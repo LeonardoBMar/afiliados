@@ -1,0 +1,107 @@
+# KuroTech BR — escopo do MVP
+
+**Escopo aprovado em 13 de dezembro de 2026.** O piloto ajuda quem vai montar o primeiro PC gamer a escolher peças para jogar em 1080p dentro do orçamento. A pessoa recebe uma lista completa para montar a torre, entende o motivo da escolha e pode seguir para as lojas. A compra acontece fora do KuroTech BR, que pode receber comissão por links de afiliado.
+
+## Jornada do visitante
+
+1. **Home.** A chamada principal leva ao Modo Guiado e explica que o orçamento cobre as peças da torre.
+2. **Modo Guiado.** A pessoa escolhe um jogo principal, define a prioridade e informa um teto em reais. A resolução de 1080p fica explícita. Aceitamos qualquer valor positivo, sem faixas obrigatórias.
+3. **Resultado.** A pessoa recebe uma recomendação explicada ou vê por que não foi possível recomendar. Pode editar as respostas e enviar uma nova tentativa.
+4. **Ofertas.** Para cada item a comprar, a pessoa compara loja, preço no PIX, data e hora da conferência e vínculo de afiliado antes de escolher o link. Pode comprar as peças em lojas diferentes.
+
+A jornada é anônima. Contas de visitantes, salvamento, compartilhamento de configurações e troca manual de componentes ficam fora do MVP.
+
+### Condição de abertura do piloto
+
+O piloto começa com **CS2 e Valorant**, ambos em **1080p**. Para cada jogo, a pessoa escolhe entre **fluidez** e **qualidade de imagem**.
+
+Cada um desses quatro perfis deve ter pelo menos uma torre completa, revisada, publicada e com todas as ofertas necessárias válidas. Uma torre pode atender a vários perfis quando houver justificativa e fonte para cada um. A cobertura inicial por perfil não garante uma opção em todo orçamento.
+
+### Recorte dos designs
+
+| Referência                                       | Decisão para o piloto                                                                                    | Motivo                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Home em grade e Modo Guiado                      | Manter a entrada pela Home, as escolhas, o teto e o resumo de peças. Simplificar a seleção para um jogo. | Uma prioridade e um jogo dão um critério claro para explicar a escolha.    |
+| Modo Bancada                                     | Aproveitar a comparação de ofertas por peça. Adiar a montagem livre e a substituição de componentes.     | A revisão técnica cobre o conjunto exato de peças.                         |
+| Radar, busca e filtros, periféricos e comunidade | Adiar essas jornadas, o histórico de preços e a sincronização automática de lojas.                       | O catálogo inicial tem curadoria manual e atende ao percurso guiado.       |
+| Painel administrativo                            | Incluir uma área restrita, adicional às telas de referência.                                             | Vários administradores precisam manter as ofertas atualizadas diariamente. |
+
+Os dois temas e os componentes seguem o [design system](../DESIGN.md). Os preços das telas são exemplos. Quantidade de lojas sincronizadas, mínima de 90 dias, “100% compatível” e “zero gargalo” não são promessas do piloto.
+
+## Como escolher a torre
+
+### 1. Verificar a composição e a evidência
+
+Partimos apenas de versões publicadas para o perfil escolhido. A equipe revisa processador, placa-mãe, memória, armazenamento, fonte, gabinete, vídeo e refrigeração em conjunto. Vídeo integrado e cooler incluído podem cumprir essas funções quando aprovados. O resultado identifica o que vem incluído e evita cobrar duas vezes.
+
+Cada associação entre torre e perfil precisa de justificativa técnica e fonte registrada. A explicação pode ser textual. Uma estimativa de FPS só aparece com medição comparável que identifique configuração, jogo, resolução, ajuste gráfico e fonte. Sem evidência de adequação, a torre fica fora da seleção para aquele perfil.
+
+### 2. Calcular o custo comparável
+
+Uma oferta precisa de link ativo, estoque, modelo e quantidade exatos e preço à vista no PIX sem depender de cupom, assinatura ou primeira compra. A conferência deve ter ocorrido há **menos de 24 horas**. Ao completar 24 horas, a oferta expira.
+
+Ordenamos as ofertas válidas de cada item pelo menor preço para a quantidade necessária, incluindo ofertas sem comissão. A comissão não influencia a posição da loja nem da torre. Somamos o menor valor válido de cada item a comprar. Se faltar qualquer item, a torre sai do cálculo.
+
+Exibir junto ao valor **“Total das peças no PIX, sem frete, montagem ou sistema operacional”**. Monitor e demais periféricos ficam fora do orçamento, assim como a compra de um PC já montado.
+
+### 3. Aplicar o teto e explicar o resultado
+
+| Situação para o perfil escolhido                            | O que mostrar                                                                                                                                       |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uma ou mais torres disponíveis custam até o teto, inclusive | Uma recomendação. Entre as que cabem, seguir a ordem de preferência editorial justificada para o perfil. Em caso de empate, escolher o menor total. |
+| Há torres disponíveis, todas acima do teto                  | **Orçamento insuficiente.** Exibir o menor total disponível e quanto falta como referência, sem recomendar uma compra acima do teto.                |
+| Nenhuma torre adequada está disponível por inteiro          | **Indisponibilidade.** Explicar a ausência de uma opção completa. Omitir total parcial e diferença de orçamento.                                    |
+
+### 4. Conferir antes da saída para a loja
+
+Antes de encaminhar o visitante, conferir a versão publicada e as ofertas atuais do catálogo. A conferência manual indica a última condição conhecida. A loja pode ter alterado o preço desde então.
+
+Se uma oferta vencer ou faltar, tentar a próxima válida do mesmo modelo e quantidade e recalcular o resultado. Se a oferta escolhida mudar, a torre for retirada ou o total mudar, interromper a saída, mostrar a situação atual e pedir nova escolha. Nunca redirecionar silenciosamente para outro preço, modelo ou loja.
+
+Se a pessoa escolher uma oferta alternativa mais cara, mostrar o total com essa escolha, compará-lo novamente ao teto e aguardar confirmação antes de prosseguir. Uma alternativa acima do teto não invalida a opção original se ela continua disponível.
+
+## Operação do catálogo
+
+Vários administradores usam contas individuais do Supabase Auth, com o mesmo papel e permissão para editar e publicar. O responsável pelo projeto concede e revoga acesso pelo Supabase, fora do painel. Não há cadastro público nem gestão de equipe na aplicação. O servidor verifica a permissão em cada operação protegida conforme o [ADR 0001](adr/0001-supabase-drizzle-e-autorizacao-na-dal.md).
+
+O painel reúne três tarefas de manutenção e um resumo de métricas.
+
+1. **Manter lojas e modelos.** Cadastrar lojas e identificar os modelos exatos que compõem as torres.
+2. **Revisar torres.** Montar um rascunho, definir quantidades, perfis, preferência editorial, justificativas e fontes, revisar e publicar. Arquivar versões retiradas. Trocar modelo, quantidade ou perfil exige nova revisão. Enquanto ela ocorre, a versão publicada continua elegível se ainda for válida. Um erro técnico permite retirada imediata.
+3. **Conferir ofertas.** Revisar diariamente uma fila que destaque ofertas vencidas ou próximas de vencer. A confirmação na loja reinicia as 24 horas mesmo com preço inalterado. Apenas editar o registro não renova esse prazo. Alterações comerciais recalculam disponibilidade e preço sem exigir nova revisão técnica, conforme o [ADR 0003](adr/0003-separar-revisao-tecnica-e-ofertas.md).
+
+Se dois administradores abrirem a mesma oferta ou torre, a primeira gravação prevalece. Quem tentar salvar uma versão desatualizada precisa conferir os dados atuais antes de salvar novamente. Cada conferência, mudança de preço e publicação registra autor e horário para consulta interna.
+
+O painel fica restrito a essa operação e às métricas. A edição da Home, a importação por CSV e a gestão de pedidos, pagamentos e entregas ficam fora do piloto.
+
+## Como medir o piloto
+
+Cada envio válido do formulário conta uma tentativa. Recarregar a página ou abrir várias lojas a partir do mesmo resultado não cria novas tentativas. Para cada jogo e prioridade, o painel mostra quantas tentativas houve, quantas exibiram uma recomendação e quantas geraram pelo menos uma saída. As tentativas sem recomendação se dividem entre orçamento insuficiente e indisponibilidade.
+
+| Indicador                                    | Cálculo                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Taxa de saída para loja, indicador principal | Tentativas com pelo menos uma saída para loja divididas pelas tentativas que exibiram uma recomendação |
+| Cobertura                                    | Tentativas que exibiram uma recomendação divididas pelo total de tentativas                            |
+
+Contar apenas encaminhamentos efetivos. Um clique interrompido para conferir uma mudança de preço ainda não é uma saída. A métrica mede intenção de compra e não comprova venda.
+
+## Casos de aceite
+
+Os valores abaixo são simulações para verificar as regras.
+
+| Cenário                                                                                                                                                | Resultado esperado                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| O catálogo cobre CS2 nas duas prioridades e Valorant só em fluidez.                                                                                    | A abertura do piloto aguarda uma torre disponível para Valorant com prioridade para qualidade de imagem.                                                                                |
+| Há justificativa e fonte para o perfil, mas falta uma medição comparável de FPS.                                                                       | A explicação aparece sem número de FPS. Sem fonte para a adequação, a configuração não participa da seleção.                                                                            |
+| A torre inclui vídeo integrado e cooler aprovado. Uma peça tem ofertas válidas de R$ 300 sem comissão e R$ 320 com comissão.                           | O resultado identifica as funções incluídas, sem custo duplicado. A oferta de R$ 300 vem primeiro e entra no cálculo.                                                                   |
+| O teto é R$ 4.500. A favorita custa R$ 4.530 e as duas seguintes empatam na preferência com R$ 4.500 e R$ 4.420.                                       | A favorita fica fora e vence a de R$ 4.420. Se a de R$ 4.500 tiver preferência maior que a de R$ 4.420, vence a de R$ 4.500.                                                            |
+| Peças custam R$ 4.420, frete custa R$ 110 e o teto é R$ 4.500.                                                                                         | A torre cabe no teto das peças. O texto junto ao total explicita que o frete fica de fora.                                                                                              |
+| Ao sair para a loja, a oferta completa 24 horas e a próxima eleva o menor total disponível de R$ 4.420 para R$ 4.530, com teto de R$ 4.500.            | O visitante permanece na página, vê que faltam R$ 30 e pode rever suas escolhas. Sem reposição e sem outra torre disponível, a página informa indisponibilidade e omite a soma parcial. |
+| A oferta escolhida expira. Outra loja oferece o mesmo modelo e a mesma quantidade pelo mesmo preço.                                                    | Mesmo com total idêntico, a página identifica a nova loja e aguarda nova escolha antes de encaminhar o visitante.                                                                       |
+| A pessoa escolhe outra loja que cobra R$ 110 a mais, mantendo disponível a torre original de R$ 4.420.                                                 | Antes da saída, a pessoa vê o total alternativo de R$ 4.530 e o excesso de R$ 30 sobre o teto de R$ 4.500. Pode voltar à oferta original.                                               |
+| Dois administradores abrem a mesma oferta. Um confirma o preço inalterado e o outro tenta gravar os dados antigos.                                     | A conferência renova as 24 horas e registra autor e horário. A segunda gravação fica bloqueada até a revisão dos dados atuais. A mesma proteção vale para torres.                       |
+| Um administrador muda a quantidade de memória de uma torre publicada.                                                                                  | A versão anterior válida continua elegível durante a revisão da nova. Se retirada por erro, deixa de aparecer imediatamente. A publicação registra autor e horário.                     |
+| Uma conta sem permissão tenta editar ou publicar diretamente.                                                                                          | O servidor recusa a operação e preserva o catálogo.                                                                                                                                     |
+| Em dez tentativas, seis recebem recomendação, três excedem o teto e uma fica sem oferta. Duas das seis geram saídas, com cliques repetidos e recargas. | A cobertura é 60% e a taxa de saída é 33,3%. O painel conta duas tentativas com saída e distingue as duas causas de ausência.                                                           |
+
+Consulte o [glossário](../GLOSSARY.md) para o significado dos termos usados nas telas, especificações e testes.

@@ -4,22 +4,38 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run lint && npm run design:lint",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix --max-warnings=0",
+    "format": "npm run lint:fix && prettier --write .",
+    "format:check": "prettier --check .",
+    "design:lint": "node scripts/check-design.mjs",
+    "skills:install": "npx --yes skills@1.10.1 install --frozen-lockfile --agent codex claude-code gemini-cli --yes"
   },
   "dependencies": {
+    "@t3-oss/env-nextjs": "^0.13.11",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@google/design.md": "^0.5.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-better-tailwindcss": "^4.12.0",
+    "eslint-plugin-unused-imports": "^4.4.1",
+    "postcss": "^8.5.23",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
