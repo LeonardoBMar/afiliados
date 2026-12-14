@@ -12,7 +12,7 @@ export function ShowcaseSkeleton({ initial = false }: { initial?: boolean }) {
             <div className="aspect-video rounded-lg bg-surface-container" />
             <div className="aspect-video rounded-lg bg-surface-container" />
           </div>
-          <div className="h-56 rounded-lg bg-surface-container-low" />
+          <div className="h-56 rounded-lg bg-surface-container-low xl:h-28" />
         </div>
       )}
       <div

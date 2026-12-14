@@ -129,11 +129,11 @@ export function ShowcaseControls({
           );
         })}
       </div>
-      <Card>
+      <Card className="xl:flex-row xl:items-start">
         <div
           role="group"
           aria-labelledby="vitrine-prioridade"
-          className="grid gap-gutter-sm"
+          className="grid gap-gutter-sm xl:shrink-0"
         >
           <h3 id="vitrine-prioridade" className="text-label-lg">
             Prioridade em 1080p
@@ -141,6 +141,7 @@ export function ShowcaseControls({
           <div className="flex flex-wrap gap-gutter-sm">
             {prioritySchema.options.map((priority) => (
               <Button
+                size="sm"
                 key={priority}
                 tone={filters.priority === priority ? "primary" : "neutral"}
                 aria-pressed={filters.priority === priority}
@@ -154,7 +155,7 @@ export function ShowcaseControls({
         <div
           role="group"
           aria-labelledby="vitrine-orcamento"
-          className="grid gap-gutter-sm"
+          className="grid min-w-0 flex-1 gap-gutter-sm"
         >
           <h3 id="vitrine-orcamento" className="text-label-lg">
             Orçamento
@@ -162,6 +163,7 @@ export function ShowcaseControls({
           <div className="flex flex-wrap gap-gutter-sm">
             {quickBudgets.map(({ value, label }) => (
               <Button
+                size="sm"
                 key={label}
                 tone={filters.budgetCents === value ? "primary" : "neutral"}
                 aria-pressed={filters.budgetCents === value}
@@ -182,8 +184,9 @@ export function ShowcaseControls({
             />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-gutter-sm">
+        <div className="flex flex-wrap items-center gap-gutter-sm xl:self-end">
           <Button
+            size="sm"
             tone="neutral"
             onClick={() =>
               applyFilters({

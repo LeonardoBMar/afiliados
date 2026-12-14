@@ -29,3 +29,23 @@ test("restaura e altera os filtros em produção sem dados de demonstração", a
     page.getByRole("button", { name: "Até R$ 3 mil", pressed: true }),
   ).toBeVisible();
 });
+
+test("prioridade e orçamento ficam lado a lado no desktop e empilham no celular", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const priority = page.getByRole("group", { name: "Prioridade em 1080p" });
+  const budget = page.getByRole("group", { name: "Orçamento", exact: true });
+  for (const width of [1366, 320]) {
+    await page.setViewportSize({ width, height: 768 });
+    const first = await priority.boundingBox();
+    const second = await budget.boundingBox();
+    if (!first || !second) throw new Error("Filtros ausentes");
+    if (width === 1366) {
+      expect(second.y).toBe(first.y);
+      expect(second.x).toBeGreaterThanOrEqual(first.x + first.width);
+    } else {
+      expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+    }
+  }
+});
