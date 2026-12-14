@@ -33,7 +33,8 @@ export function HomeCuration() {
     >
       <h2
         id="curadoria-titulo"
-        className="text-headline-lg-mobile md:text-headline-lg"
+        tabIndex={-1}
+        className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
       >
         Como funciona o KuroTech BR
       </h2>

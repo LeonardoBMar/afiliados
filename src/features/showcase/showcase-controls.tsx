@@ -109,7 +109,8 @@ export function ShowcaseControls({
       <div className="grid gap-gutter-md">
         <h2
           id="vitrine-titulo"
-          className="text-headline-lg-mobile md:text-headline-lg"
+          tabIndex={-1}
+          className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
         >
           Qual jogo você quer rodar?
         </h2>

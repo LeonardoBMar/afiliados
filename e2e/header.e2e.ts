@@ -1,5 +1,34 @@
 import { expect, test } from "@playwright/test";
 
+const sections = [
+  ["Jogos", "Qual jogo você quer rodar?"],
+  ["Radar de Ofertas", "Radar de Ofertas"],
+  ["Como funciona", "Como funciona o KuroTech BR"],
+] as const;
+
+test("os atalhos levam ao título visível sem perder os filtros", async ({
+  page,
+}) => {
+  for (const width of [1366, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto("/?jogo=valorant");
+    const nav = page.getByRole("navigation", { name: "Navegação principal" });
+    for (const [label, name] of sections) {
+      if (width === 320)
+        await nav.getByRole("button", { name: "Abrir menu" }).click();
+      const link = nav.getByRole("link", { name: label, exact: true });
+      await expect(link).toBeVisible();
+      await link.focus();
+      await page.keyboard.press("Enter");
+      const title = page.getByRole("heading", { name, level: 2, exact: true });
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport();
+      expect((await title.boundingBox())?.y).toBeGreaterThanOrEqual(80);
+      expect(new URL(page.url()).searchParams.get("jogo")).toBe("valorant");
+    }
+  }
+});
+
 test("a Home oferece a marca, o tema e somente destinos disponíveis no cabeçalho", async ({
   page,
 }) => {
@@ -10,12 +39,18 @@ test("a Home oferece a marca, o tema e somente destinos disponíveis no cabeçal
   });
   const brand = navigation.getByRole("link", { name: "KuroTech BR" });
 
-  await expect(navigation.getByRole("link")).toHaveCount(1);
+  await expect(navigation.getByRole("link")).toHaveCount(1 + sections.length);
   await expect(navigation.getByRole("button")).toHaveCount(2);
   await expect(brand).toHaveAttribute("href", "/");
   await expect(brand).toHaveAttribute("aria-current", "page");
 
   await brand.focus();
+  for (const [name] of sections) {
+    await page.keyboard.press("Tab");
+    await expect(
+      navigation.getByRole("link", { name, exact: true }),
+    ).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(
     navigation.getByRole("button", { name: "Obsidian, tema escuro" }),

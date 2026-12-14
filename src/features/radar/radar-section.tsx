@@ -36,7 +36,8 @@ export function RadarSection({
             {highlights ? (
               <h2
                 id="radar-titulo"
-                className="text-headline-lg-mobile md:text-headline-lg"
+                tabIndex={-1}
+                className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
               >
                 Radar de Ofertas
               </h2>
