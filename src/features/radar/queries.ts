@@ -77,14 +77,19 @@ function compareCards(a: RadarCard, b: RadarCard) {
   );
 }
 
+async function readOffers(load: () => Promise<unknown>, clock: () => Date) {
+  const catalog = radarCatalogSchema.parse(await load());
+  const byModel = bestOffers(catalog, z.date().parse(clock()).getTime());
+  return { catalog, byModel };
+}
+
 export function createRadarQuery(
   load: () => Promise<unknown>,
   clock: () => Date,
 ) {
   return async (input: unknown) => {
     const { view } = radarRequestSchema.parse(input);
-    const catalog = radarCatalogSchema.parse(await load());
-    const byModel = bestOffers(catalog, z.date().parse(clock()).getTime());
+    const { catalog, byModel } = await readOffers(load, clock);
     const stores = new Map(catalog.stores.map(({ id, name }) => [id, name]));
     const cards = catalog.models.flatMap((model) => {
       const offer = byModel.get(model.id);
@@ -112,10 +117,8 @@ export function createRadarRevalidation(
 ) {
   return async (input: unknown) => {
     const { modelId, selection } = radarSelectionSchema.parse(input);
-    const catalog = radarCatalogSchema.parse(await load());
-    const offer = bestOffers(catalog, z.date().parse(clock()).getTime()).get(
-      modelId,
-    );
+    const { catalog, byModel } = await readOffers(load, clock);
+    const offer = byModel.get(modelId);
     const model = catalog.models.find(({ id }) => id === modelId);
     const store = catalog.stores.find(({ id }) => id === offer?.storeId);
     if (!offer || !model || !store) return { status: "unavailable" } as const;

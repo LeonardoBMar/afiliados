@@ -2,6 +2,7 @@ import { z } from "zod";
 import { centsSchema, modelSchema, offerSchema } from "../catalog/schemas";
 
 const id = z.string().trim().min(1);
+const storeName = z.string().trim().min(1);
 const modelFields = modelSchema.pick({ id: true, name: true }).extend({
   illustration: z.enum(["mouse", "keyboard", "graphics", "storage"]).optional(),
 });
@@ -32,7 +33,7 @@ const radarOfferSchema = offerSchema.extend({
 
 export const radarCatalogSchema = z
   .strictObject({
-    stores: z.array(z.strictObject({ id, name: z.string().trim().min(1) })),
+    stores: z.array(z.strictObject({ id, name: storeName })),
     models: z.array(radarModelSchema),
     offers: z.array(radarOfferSchema),
   })
@@ -67,7 +68,7 @@ export const radarCardSchema = z.strictObject({
   model: radarModelSchema,
   offer: offerSchema
     .pick({ id: true, affiliate: true, pixCents: true, checkedAt: true })
-    .extend({ store: id }),
+    .extend({ store: storeName }),
   referenceCents: centsSchema.optional(),
   selection,
 });
