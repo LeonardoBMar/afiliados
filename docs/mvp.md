@@ -70,7 +70,7 @@ Se a preferência editorial e o total no PIX empatarem, usamos o identificador p
 
 Antes de encaminhar o visitante, conferir a versão publicada e as ofertas atuais do catálogo. A conferência manual indica a última condição conhecida. A loja pode ter alterado o preço desde então.
 
-Se uma oferta vencer ou faltar, tentar a próxima válida do mesmo modelo e quantidade e recalcular o resultado. Se a oferta escolhida mudar, a torre for retirada ou o total mudar, interromper a saída, mostrar a situação atual e pedir nova escolha. Nunca redirecionar silenciosamente para outro preço, modelo ou loja.
+Se uma oferta vencer ou faltar, tentar a próxima válida do mesmo modelo e quantidade e recalcular o resultado. Se mudar qualquer oferta selecionada, o total confirmado com essas escolhas ou a versão publicada, interromper a saída, mostrar a situação atual e pedir nova escolha. Reavaliar a torre se perder a elegibilidade. Se apenas surgir uma oferta mais barata não selecionada, atualizar o menor total disponível e preservar a saída nas condições confirmadas, conforme o [ADR 0005](adr/0005-reconferir-as-ofertas-selecionadas.md).
 
 Se a pessoa escolher uma oferta alternativa mais cara, mostrar o total com essa escolha, compará-lo novamente ao teto e aguardar confirmação antes de prosseguir. Uma alternativa acima do teto não invalida a opção original se ela continua disponível.
 
