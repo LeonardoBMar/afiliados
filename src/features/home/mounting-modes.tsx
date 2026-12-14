@@ -65,7 +65,7 @@ export function MountingModes({
                       <span className="grid size-11 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
                         <Icon aria-hidden="true" size={22} />
                       </span>
-                      <span className="rounded-full border border-outline-variant bg-surface-container px-3 py-1 text-label-md text-on-surface-variant">
+                      <span className="rounded-sm border border-outline-variant bg-surface-container px-3 py-1 text-label-md text-on-surface-variant">
                         {audience}
                       </span>
                     </div>
