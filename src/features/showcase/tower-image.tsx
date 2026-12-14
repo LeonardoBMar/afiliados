@@ -7,7 +7,9 @@ import type { TowerIllustration } from "./schemas";
 
 export function TowerImage({
   illustration,
+  sizes,
 }: {
+  sizes: string;
   illustration: TowerIllustration | undefined;
 }) {
   const [failed, setFailed] = useState(false);
@@ -19,7 +21,7 @@ export function TowerImage({
           <Image
             src={`/imagens/vitrine/${illustration}.webp`}
             alt="Imagem ilustrativa da torre"
-            sizes="(max-width: 639px) calc(100vw - 82px), (max-width: 1023px) calc(50vw - 93px), (max-width: 1279px) calc(33vw - 87px), 340px"
+            sizes={sizes}
             fill
             onError={() => setFailed(true)}
             className="object-cover motion-safe:transition-transform motion-safe:duration-state-change motion-safe:group-hover:scale-105"

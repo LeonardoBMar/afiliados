@@ -22,9 +22,11 @@ const reasons = {
 
 export function TowerCard({
   tower,
+  imageSizes,
   simulation,
 }: {
   tower: Tower;
+  imageSizes: string;
   simulation: boolean;
 }) {
   const { id, label, name, items, profile, totalCents } = tower;
@@ -56,6 +58,7 @@ export function TowerCard({
         </CardHeader>
         <CardBody className="grid content-start gap-gutter-md">
           <TowerImage
+            sizes={imageSizes}
             key={tower.illustration}
             illustration={tower.illustration}
           />
