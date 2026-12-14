@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { env } from "@/lib/env/server";
 import "@/styles/globals.css";
@@ -17,7 +17,10 @@ const jetBrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(env.SITE_URL),
   title: { default: "KuroTech BR", template: "%s | KuroTech BR" },
+  description: "Escolha as peças para montar seu primeiro PC gamer.",
 };
+
+export const viewport: Viewport = { themeColor: "#09090B" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
