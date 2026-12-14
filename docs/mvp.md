@@ -4,12 +4,14 @@
 
 ## Jornada do Modo Guiado
 
+A [especificação do Modo Guiado](modo-guiado.md) detalha a jornada e os [critérios de aceite das 16 entregas](modo-guiado.md#plano-das-16-entregas). O primeiro marco cobre o front-end com simulações identificadas. A abertura do piloto depende da integração comercial e das condições abaixo.
+
 1. **Home.** A chamada principal leva ao Modo Guiado e explica que o orçamento cobre as peças da torre.
 2. **Modo Guiado.** A pessoa escolhe um jogo principal, define a prioridade e informa um teto em reais. A resolução de 1080p fica explícita. Aceitamos qualquer valor positivo, sem faixas obrigatórias.
 3. **Resultado.** A pessoa recebe uma recomendação explicada ou vê por que não foi possível recomendar. Pode editar as respostas e enviar uma nova tentativa.
 4. **Ofertas.** Para cada item a comprar, a pessoa compara loja, preço no PIX, data e hora da conferência e vínculo de afiliado antes de escolher o link. Pode comprar as peças em lojas diferentes.
 
-A jornada é anônima. A pessoa pode copiar a recomendação para a Bancada e personalizá-la. A versão revisada continua acessível. Contas de visitantes e compartilhamento de configurações ficam fora do MVP.
+A jornada é anônima. A pessoa pode copiar a recomendação para a Bancada e personalizá-la. Ao substituir uma montagem existente, pedir confirmação para trocar a torre e manter os periféricos. Preservar a referência à revisão de origem e retirar o selo se a revisão sair de publicação ou a composição mudar. Contas de visitantes e compartilhamento de configurações ficam fora do MVP. Enviar o endereço do Guiado permite reproduzir as respostas, sem transferir uma tentativa.
 
 O teto aceita centavos, como R$ 4.500,50. Compare os valores em centavos inteiros desde a entrada até o cálculo do total e da diferença.
 
@@ -68,7 +70,7 @@ Se a preferência editorial e o total no PIX empatarem, usamos o identificador p
 
 Antes de encaminhar o visitante, conferir a versão publicada e as ofertas atuais do catálogo. A conferência manual indica a última condição conhecida. A loja pode ter alterado o preço desde então.
 
-Se uma oferta vencer ou faltar, tentar a próxima válida do mesmo modelo e quantidade e recalcular o resultado. Se a oferta escolhida mudar, a torre for retirada ou o total mudar, interromper a saída, mostrar a situação atual e pedir nova escolha. Nunca redirecionar silenciosamente para outro preço, modelo ou loja.
+Se uma oferta vencer ou faltar, tentar a próxima válida do mesmo modelo e quantidade e recalcular o resultado. Se mudar qualquer oferta selecionada, o total confirmado com essas escolhas ou a versão publicada, interromper a saída, mostrar a situação atual e pedir nova escolha. Reavaliar a torre se perder a elegibilidade. Se apenas surgir uma oferta mais barata não selecionada, atualizar o menor total disponível e preservar a saída nas condições confirmadas, conforme o [ADR 0005](adr/0005-reconferir-as-ofertas-selecionadas.md).
 
 Se a pessoa escolher uma oferta alternativa mais cara, mostrar o total com essa escolha, compará-lo novamente ao teto e aguardar confirmação antes de prosseguir. Uma alternativa acima do teto não invalida a opção original se ela continua disponível.
 
@@ -88,14 +90,20 @@ O painel fica restrito a essa operação e às métricas. A edição da Home, a 
 
 ## Como medir o piloto
 
-Cada envio válido do formulário conta uma tentativa. Recarregar a página ou abrir várias lojas a partir do mesmo resultado não cria novas tentativas. Para cada jogo e prioridade, o painel mostra quantas tentativas houve, quantas exibiram uma recomendação e quantas geraram pelo menos uma saída. As tentativas sem recomendação se dividem entre orçamento insuficiente e indisponibilidade.
+**Critérios atualizados em 14 de dezembro de 2026.** Cada envio válido e confirmado conta uma tentativa. Deduplicar o mesmo envio, inclusive após falha técnica. Recarregar, voltar pelo histórico, restaurar uma seleção ou abrir várias lojas não cria outra tentativa. Uma nova consulta explícita após um resultado comercial concluído ou a expiração da tentativa inicia outra.
+
+Preservar o primeiro resultado comercial apresentado em cada tentativa. Recomendação, orçamento insuficiente e indisponibilidade são os três desfechos comerciais. Uma mudança posterior de preço ou estoque altera a disponibilidade atual sem reescrever esse resultado. Acompanhar falhas técnicas separadamente para distinguir problemas de serviço da cobertura do catálogo.
+
+Se a pessoa abandonar ou substituir uma consulta ainda em processamento, contar uma consulta interrompida no total de tentativas e ignorar respostas atrasadas. Após uma falha técnica informada, permitir a recuperação da mesma tentativa até completar 24 horas da confirmação original. Se esse prazo terminar sem resultado comercial, a falha passa a ser definitiva. Para as taxas, considerar encerradas as tentativas com resultado comercial ou falha técnica definitiva. Manter uma contagem separada das consultas interrompidas. Uma saída interrompida após a recomendação mantém o resultado já apresentado.
 
 | Indicador                                    | Cálculo                                                                                                |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Taxa de saída para loja, indicador principal | Tentativas com pelo menos uma saída para loja divididas pelas tentativas que exibiram uma recomendação |
-| Cobertura                                    | Tentativas que exibiram uma recomendação divididas pelo total de tentativas                            |
+| Tentativas                                   | Total de envios válidos únicos, incluindo os que ainda estão em processamento                          |
+| Cobertura comercial                          | Tentativas com recomendação divididas pelas tentativas com resultado comercial                         |
+| Taxa de falha técnica                        | Tentativas encerradas com falha técnica divididas pelas tentativas encerradas                          |
 
-Contar apenas encaminhamentos efetivos. Um clique interrompido para conferir uma mudança de preço ainda não é uma saída. A métrica mede intenção de compra e não comprova venda.
+Contar apenas encaminhamentos efetivos. Um clique interrompido para conferir uma mudança de preço ainda não é uma saída. A métrica mede intenção de compra e não comprova venda. Manter contagens absolutas por jogo e prioridade, incluindo os dois motivos comerciais de ausência de recomendação. Com denominador zero, exibir “Sem dados”. Ver os [critérios de recuperação, métricas e retenção do Modo Guiado](modo-guiado.md#tentativas-e-métricas).
 
 ## Casos de aceite
 
@@ -114,7 +122,9 @@ Os valores abaixo são simulações para verificar as regras.
 | Dois administradores abrem a mesma oferta. Um confirma o preço inalterado e o outro tenta gravar os dados antigos.                                     | A conferência renova as 24 horas e registra autor e horário. A segunda gravação fica bloqueada até a revisão dos dados atuais. A mesma proteção vale para torres.                       |
 | Um administrador muda a quantidade de memória de uma torre publicada.                                                                                  | A versão anterior válida continua elegível durante a revisão da nova. Se retirada por erro, deixa de aparecer imediatamente. A publicação registra autor e horário.                     |
 | Uma conta sem permissão tenta editar ou publicar diretamente.                                                                                          | O servidor recusa a operação e preserva o catálogo.                                                                                                                                     |
-| Em dez tentativas, seis recebem recomendação, três excedem o teto e uma fica sem oferta. Duas das seis geram saídas, com cliques repetidos e recargas. | A cobertura é 60% e a taxa de saída é 33,3%. O painel conta duas tentativas com saída e distingue as duas causas de ausência.                                                           |
+| Em dez tentativas, seis recebem recomendação, três excedem o teto e uma fica sem oferta. Duas das seis geram saídas, com cliques repetidos e recargas. | A cobertura comercial é 60% e a taxa de saída é 33,3%. O painel conta duas tentativas com saída e distingue as duas causas de ausência.                                                 |
+| Em 100 tentativas encerradas, há 60 recomendações, 25 orçamentos insuficientes, 10 indisponibilidades e 5 falhas técnicas. Das 60, 18 geram saídas.    | A cobertura comercial é 63,2% (60 de 95), a taxa de saída é 30% (18 de 60) e a taxa de falha técnica é 5% (5 de 100).                                                                   |
+| Antes da resposta de CS2, a pessoa confirma Valorant e recebe uma recomendação. A resposta de CS2 chega depois.                                        | Contar duas tentativas, uma consulta interrompida e uma recomendação. A cobertura comercial é 100% (1 de 1). Não houve falha técnica.                                                   |
 
 Consulte o [glossário](../GLOSSARY.md) para o significado dos termos usados nas telas, especificações e testes.
 

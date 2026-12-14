@@ -56,16 +56,32 @@ Condição de uma **torre** com pelo menos uma **oferta válida** para cada item
 Soma dos menores preços das **ofertas válidas** para as quantidades exigidas pela **torre**, contando apenas uma vez o que já vem incluído. Exclui frete, montagem, sistema operacional e **periféricos**.  
 _Evite_ “preço final”, que pode sugerir o valor entregue e montado.
 
+**Total com suas escolhas**\
+Soma dos preços no PIX das **ofertas válidas** escolhidas pela pessoa para todas as peças da **torre**, com as mesmas exclusões do **total das peças no PIX**. Pode superar o **teto do orçamento** quando a pessoa prefere outra loja.
+
 **Estimativa de FPS**  
 Referência de quadros por segundo para uma **configuração do PC** em um jogo, resolução e ajuste gráfico específicos, acompanhada da fonte da medição.
 
 ## Formas de montar um PC
 
 **Modo Guiado**  
-Forma de escolher uma **configuração do PC** a partir de um **perfil de jogo** e do orçamento.
+Jornada em que a pessoa confirma um **perfil de jogo** e um teto para as peças da **torre**. Recebe uma única **recomendação** ou a explicação de por que nenhuma torre pôde ser recomendada.
 
 **Perfil de jogo**  
 Combinação de um jogo, uma resolução e uma prioridade gráfica, como Valorant em 1080p com prioridade para fluidez.
+
+**Prioridade gráfica**\
+Preferência entre **fluidez** e **qualidade de imagem** que orienta a avaliação das **configurações revisadas** para um **perfil de jogo**. A mesma **torre** pode atender às duas prioridades.
+
+**Fluidez**\
+**Prioridade gráfica** de quem valoriza movimentos suaves e respostas rápidas durante as partidas.
+
+**Qualidade de imagem**\
+**Prioridade gráfica** de quem valoriza detalhes visuais e efeitos gráficos, mesmo com menos quadros por segundo.\
+_Evite_ “Ultra”, que identifica um ajuste gráfico específico em alguns jogos.
+
+**Teto do orçamento**\
+Valor máximo que a pessoa aceita gastar nas peças da **torre**. Uma **recomendação** cabe nesse teto quando o **total das peças no PIX** é menor ou igual ao valor informado.
 
 **Recomendação**  
 Uma **versão publicada** com **disponibilidade comercial** que atende ao **perfil de jogo** e cabe no orçamento da pessoa. Inclui o motivo da escolha e as **ofertas** por componente.
@@ -92,7 +108,7 @@ Seleção de até três **configurações revisadas** disponíveis para explorar
 Destaque da **vitrine** para a **torre** elegível com menor **total das peças no PIX**.
 
 **Equilibrada**\
-Destaque da **vitrine** para a **torre** com melhor custo-benefício segundo a avaliação editorial justificada para o **perfil de jogo**.
+Destaque da **vitrine** para a **torre** com melhor custo-benefício segundo a avaliação editorial justificada para o **perfil de jogo**. Com o mesmo perfil, teto e condições de **catálogo**, corresponde à **recomendação** do **Modo Guiado**.
 
 **Desempenho**\
 Destaque da **vitrine** para a **torre** com maior capacidade técnica comprovada para o **perfil de jogo** entre as opções elegíveis.
@@ -103,13 +119,22 @@ Seleção de **ofertas válidas** de **componentes** e **periféricos** destacad
 ## Uso do Modo Guiado
 
 **Tentativa**  
-Envio válido das escolhas de jogo, prioridade gráfica e orçamento no **Modo Guiado**. Recarregar o resultado não cria outra tentativa.
+Envio válido e confirmado das escolhas de jogo, **prioridade gráfica** e orçamento no **Modo Guiado**. Revisar escolhas, recarregar o resultado e recuperar uma falha técnica não criam novas tentativas.
+
+**Consulta interrompida**\
+**Tentativa** que a pessoa abandona ou substitui enquanto a consulta ainda está em processamento, antes de receber um **resultado comercial** ou uma mensagem de falha. A interrupção de uma **saída para loja** ocorre depois que a **recomendação** já foi apresentada.
+
+**Resultado comercial**\
+Primeiro desfecho conclusivo apresentado em uma **tentativa** do **Modo Guiado**, que pode ser **recomendação**, **orçamento insuficiente** ou **indisponibilidade**. Mudanças posteriores nas **ofertas** podem alterar o que ainda está disponível para compra.
 
 **Saída para loja**  
 Encaminhamento do visitante a uma **oferta** a partir de uma **recomendação**. Conta como sinal de intenção de compra, sem comprovar uma venda.
 
-**Cobertura**  
-Proporção de **tentativas** que apresentam uma **recomendação**.
+**Cobertura comercial**\
+Proporção das **tentativas** com **resultado comercial** em que foi apresentada uma **recomendação**.
+
+**Taxa de falha técnica**\
+Proporção de falhas técnicas definitivas entre as **tentativas** com **resultado comercial** ou falha técnica definitiva. As **consultas interrompidas** ficam fora desse cálculo.
 
 **Taxa de saída para loja**  
 Proporção das **tentativas** com **recomendação** que geram ao menos uma **saída para loja**. Vários cliques na mesma recomendação contam uma única vez.
