@@ -32,7 +32,7 @@ describe("Modo Guiado", () => {
   it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, "4500"])(
     "rejeita teto inválido %s antes de consultar",
     async (budgetCents) => {
-      const load = vi.fn(async () => createCatalog());
+      const load = vi.fn(async () => createCatalog("single"));
       await expect(
         createRecommendationQuery(load, clock)({ ...input, budgetCents }),
       ).rejects.toThrow();
@@ -114,17 +114,17 @@ describe("Modo Guiado", () => {
     { checkedAt: "2026-12-13T15:00:01Z" },
     { modelId: "case" },
   ])("exclui oferta de memória incompatível", async (change) => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     Object.assign(memoryOffer(catalog), change);
     expect((await query(catalog)(input)).status).toBe("unavailable");
   });
   it("aceita até o último milissegundo antes de 24 horas", async () => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     memoryOffer(catalog).checkedAt = "2026-12-12T12:00:00.001-03:00";
     expect((await query(catalog)(input)).status).toBe("recommended");
   });
   it("desempata por conferência e identificador, independentemente da comissão", async () => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     const alternative = required(
       catalog.offers.find((o) => o.id === "alternativa"),
     );
@@ -141,7 +141,7 @@ describe("Modo Guiado", () => {
     expect(await first()).toBe("oferta-cpu");
   });
   it("desempata pelo ID no teto de R$ 4.500,50 e rejeita ambas um centavo abaixo", async () => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     const first = required(catalog.configurations[0]);
     first.revision = 2;
     catalog.configurations.unshift({ ...first, id: "torre-b", revision: 1 });
@@ -159,7 +159,7 @@ describe("Modo Guiado", () => {
     });
   });
   it("respeita preferência, teto, preço e ID permanente da torre", async () => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     const tower = required(catalog.configurations[0]);
     const second = structuredClone(tower);
     second.id = "torre-b";
@@ -185,7 +185,7 @@ describe("Modo Guiado", () => {
     expect(await winner(442000)).toBe("torre-a");
   });
   it("mantém a versão publicada durante a revisão e não promove o rascunho após a retirada", async () => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     const published = required(catalog.configurations[0]);
     const draft = structuredClone(published);
     draft.status = "draft";
@@ -224,14 +224,14 @@ describe("Modo Guiado", () => {
     });
   });
   it("rejeita o mesmo perfil publicado duas vezes com preferências diferentes", () => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     const tower = required(catalog.configurations[0]);
     const profile = required(tower.profiles[0]);
     tower.profiles.push({ ...profile, rank: profile.rank + 1 });
     expect(catalogSchema.safeParse(catalog).success).toBe(false);
   });
   it("rejeita dados sem integridade ou evidência", () => {
-    const catalog = createCatalog();
+    const catalog = createCatalog("single");
     const tower = required(catalog.configurations[0]);
     for (const change of [
       { items: tower.items.slice(1) },

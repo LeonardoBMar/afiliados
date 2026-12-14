@@ -20,12 +20,12 @@ export async function previewShowcase(
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
   const { createShowcaseCatalog, showcaseScenarioSchema } =
     await import("../../mocks/showcase");
-  const { referenceTime } = await import("../../mocks/catalog");
+  const { catalogClock } = await import("../../mocks/catalog");
   const selected = showcaseScenarioSchema.parse(scenario);
   if (selected === "slow-response") await setTimeout(2500);
   const query = createShowcaseQuery(
     async () => createShowcaseCatalog(selected),
-    () => new Date(referenceTime),
+    catalogClock,
   );
   const result = await query(input);
   if (result.status === "available") {

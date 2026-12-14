@@ -9,7 +9,7 @@ const profile = { game: "cs2", priority: "fluidez", resolution: "1080p" };
 const clock = () => new Date(referenceTime);
 
 it("sem teto, explica a única configuração disponível e o total no PIX", async () => {
-  const query = createShowcaseQuery(async () => createCatalog(), clock);
+  const query = createShowcaseQuery(async () => createCatalog("single"), clock);
   expect(await query(profile)).toMatchObject({
     status: "available",
     cards: [
@@ -24,7 +24,7 @@ it("sem teto, explica a única configuração disponível e o total no PIX", asy
 });
 
 it("inclui R$ 4.420 exatos e informa a diferença de um centavo abaixo", async () => {
-  const query = createShowcaseQuery(async () => createCatalog(), clock);
+  const query = createShowcaseQuery(async () => createCatalog("single"), clock);
   expect(await query({ ...profile, budgetCents: 442000 })).toMatchObject({
     status: "available",
     cards: [{ totalCents: 442000 }],
@@ -164,12 +164,15 @@ it.each([
 
 it("preserva o teto obrigatório do Guiado", async () => {
   await expect(
-    createRecommendationQuery(async () => createCatalog(), clock)(profile),
+    createRecommendationQuery(
+      async () => createCatalog("single"),
+      clock,
+    )(profile),
   ).rejects.toBeInstanceOf(z.ZodError);
 });
 
 it("rejeita catálogo com evidência sem fonte", async () => {
-  const catalog = createCatalog();
+  const catalog = createCatalog("single");
   const evidence = catalog.configurations[0]?.profiles[0];
   if (!evidence) throw new Error("Perfil ausente");
   evidence.source = "";
