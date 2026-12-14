@@ -19,7 +19,7 @@ Abra [localhost:3000](http://localhost:3000). Se já existir um `.env.local`, pr
 
 Defina `SITE_URL` com a origem HTTP ou HTTPS do site, sem credenciais, caminho ou parâmetros. O build usa essa origem na URL canônica, em `/robots.txt` e em `/sitemap.xml`. Configure o domínio real no ambiente de produção **antes** do build.
 
-O [schema do ambiente](src/lib/env/schema.ts) é validado ao carregar `next.config.ts`. Não há variáveis públicas nesta etapa. O build rejeita chaves `NEXT_PUBLIC_` não declaradas. Importe `env` de `@/lib/env/server` apenas no servidor.
+O [schema do ambiente](src/lib/env/schema.ts) é validado ao carregar `next.config.ts`. O build rejeita chaves `NEXT_PUBLIC_` da aplicação que não estejam declaradas. Com `VERCEL=1`, a validação também reconhece as [chaves de sistema documentadas para Next.js na Vercel](https://vercel.com/docs/environment-variables/framework-environment-variables). Importe `env` de `@/lib/env/server` apenas no servidor.
 
 ## Design system
 
@@ -29,15 +29,15 @@ Leia [DESIGN.md](DESIGN.md) antes de editar a interface. Os [tokens CSS](src/sty
 
 ## Verificações
 
-| Comando                | Resultado                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| `npm run typecheck`    | Gera os tipos das rotas e executa `tsc --noEmit`.                                     |
-| `npm run lint`         | Executa o ESLint diretamente e falha em avisos.                                       |
-| `npm run lint:fix`     | Aplica correções e remove imports sem uso.                                            |
-| `npm run format`       | Aplica o lint com correções e formata com Prettier.                                   |
-| `npm run format:check` | Confere a formatação sem alterar arquivos.                                            |
-| `npm run design:lint`  | Verifica o contrato visual, pares de contraste e correspondência da paleta com o CSS. |
-| `npm run build`        | Executa os lints de código e design e gera o build de produção com Turbopack.         |
+| Comando                | Resultado                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `npm run typecheck`    | Gera os tipos das rotas e executa `tsc --noEmit`.                             |
+| `npm run lint`         | Executa o ESLint diretamente e falha em avisos.                               |
+| `npm run lint:fix`     | Aplica correções e remove imports sem uso.                                    |
+| `npm run format`       | Aplica o lint com correções e formata com Prettier.                           |
+| `npm run format:check` | Confere a formatação sem alterar arquivos.                                    |
+| `npm run design:lint`  | Verifica contraste e sincronização dos tokens documentados com o CSS.         |
+| `npm run build`        | Executa os lints de código e design e gera o build de produção com Turbopack. |
 
 ## Agentes
 
