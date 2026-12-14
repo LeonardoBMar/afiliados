@@ -21,7 +21,11 @@ export function NavigationDrawer({ links }: { links: readonly DrawerLink[] }) {
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 64rem)");
     function closeAtDesktop() {
-      if (desktop.matches) dialog.current?.close();
+      const panel = dialog.current;
+      if (!desktop.matches || !panel?.open) return;
+      panel.close();
+      // A marca continua visível quando o acionador móvel desaparece.
+      panel.closest("nav")?.querySelector("a")?.focus({ preventScroll: true });
     }
     desktop.addEventListener("change", closeAtDesktop);
     return () => desktop.removeEventListener("change", closeAtDesktop);

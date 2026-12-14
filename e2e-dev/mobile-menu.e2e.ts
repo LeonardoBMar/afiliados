@@ -63,4 +63,12 @@ test("o catálogo demonstra os destinos do menu e os atalhos de busca e Minha Bu
   await expect(tabletTheme).toHaveAttribute("aria-pressed", "true");
   await expect(search).toBeVisible();
   await expect(build.getByText("Minha Build")).toBeVisible();
+
+  await navigation.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(drawer).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(drawer).toBeHidden();
+  await expect(
+    navigation.getByRole("link", { name: /KuroTech/ }),
+  ).toBeFocused();
 });
