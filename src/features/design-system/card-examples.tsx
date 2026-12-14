@@ -63,7 +63,7 @@ export function CardExample() {
           Cartão de produto
         </h3>
         <code className="text-mono-xs text-on-surface-variant" translate="no">
-          Card tone="highlight"
+          Card tone=&quot;highlight&quot;
         </code>
       </CardHeader>
       <CardBody className="flex flex-col gap-3">
