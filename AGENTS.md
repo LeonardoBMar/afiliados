@@ -52,13 +52,13 @@ Decisões fixas, ainda sem dependências instaladas.
 
 ### Testes nas próximas features
 
-Os runners entram com as features. Use `/implement` com `tdd` em ciclos de teste falhando, implementação mínima e refatoração. Teste comportamento observável de forma determinística.
+Vitest está instalado. Adicione Playwright Test na primeira jornada funcional. Use `/implement` com `tdd` em ciclos de teste falhando, implementação mínima e refatoração. Teste comportamento observável de forma determinística.
 
 - **Unitários com Vitest** são obrigatórios para regras de domínio, cálculos, utilitários críticos e schemas Zod. Isole regras e casos de uso em funções puras, independentes do runtime do Next.js.
 - **Integração com Vitest** cobre DAL, queries Drizzle e Server Actions. Exercite contratos e o banco real de teste, incluindo acesso negado e isolamento entre usuários. Evite mocks excessivos do ORM.
 - **Componentes com Vitest e Testing Library** cobrem interações reais de Client Components, como formulários, validação, erros e carregamento. Preserve a liberdade de mudar detalhes internos.
 - **E2E com Playwright** cobre autenticação, rotas com Server Components assíncronos, Server Actions e mutações críticas.
-- Antes de fechar qualquer ticket, exija `npm run typecheck` (`next typegen` e `tsc --noEmit`), `npm run lint`, `npm run format:check`, `npm run security:check`, `npm run test:currency` e os testes relevantes da entrega passando. Rode `npm run design:lint` para alterações no design system e `npm run security:build-check` ao alterar variáveis de ambiente ou configuração do Next.js. Valide mudanças de configuração e renderização com `npm run build`.
+- Antes de fechar qualquer ticket, exija `npm run typecheck` (`next typegen` e `tsc --noEmit`), `npm run lint`, `npm run format:check`, `npm run security:check`, `npm test` e os testes relevantes da entrega passando. Rode `npm run design:lint` para alterações no design system e `npm run security:build-check` ao alterar variáveis de ambiente ou configuração do Next.js. Valide mudanças de configuração e renderização com `npm run build`.
 - Scripts executados fora do Next.js usam módulos independentes do framework. Preserve `server-only` nas fronteiras do Next.js e teste as regras de domínio sem importar esses módulos.
 
 ### Git e colaboração entre agentes
@@ -72,6 +72,10 @@ Os runners entram com as features. Use `/implement` com `tdd` em ciclos de teste
 ## Agent skills
 
 Use as versões de `.agents/skills/` registradas em `skills-lock.json`. Restaure os links com `npm run skills:install`. Se o agente não expuser um comando, leia o `SKILL.md` da pasta correspondente quando o usuário o solicitar.
+
+### QA de interface
+
+Em entregas visuais ou de jornada, use [qa-review](.agents/skills/qa-review/SKILL.md) com o subagente independente `qa_reviewer` antes do merge. Forneça a URL, os critérios de aceite e as referências disponíveis. Registre evidências no PR e repita os cenários corrigidos. A skill é local e versionada diretamente no projeto. O Browse MCP usa uma aba própria no Chrome conectado.
 
 ### Issue tracker
 
