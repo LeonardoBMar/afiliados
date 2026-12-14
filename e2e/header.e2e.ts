@@ -115,6 +115,7 @@ test("o catálogo de desenvolvimento não fica disponível em produção", async
 test("o atalho ativo acompanha fragmentos, histórico e menu móvel", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/?jogo=valorant#radar-titulo");
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
   const radar = nav.getByRole("link", { name: "Radar de Ofertas" });
@@ -145,13 +146,16 @@ test("o atalho ativo acompanha fragmentos, histórico e menu móvel", async ({
   );
   await expect(page).toHaveURL("/?jogo=valorant#vitrine-titulo");
   await radar.click();
+  await expect(
+    page.getByRole("heading", { name: "Radar de Ofertas", level: 2 }),
+  ).toBeFocused();
   await page.goBack();
   const title = page.getByRole("heading", {
     name: "Qual jogo você quer rodar?",
     level: 2,
   });
   await expect(title).toBeFocused();
-  await expect(title).toBeInViewport();
+  await expect(title).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "CS2", exact: true }),

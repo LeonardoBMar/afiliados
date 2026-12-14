@@ -20,9 +20,19 @@ function subscribeToHash(notify: () => void) {
     notify();
     const active = currentSection();
     // Voltar e Avançar restauram a rolagem, mas podem deixar o foco na seção anterior.
-    if (shortcuts.some(({ href }) => href === active)) {
-      document.getElementById(active.slice(1))?.focus({ preventScroll: true });
-    }
+    if (!shortcuts.some(({ href }) => href === active)) return;
+    const title = document.getElementById(active.slice(1));
+    if (!title) return;
+    title.focus({ preventScroll: true });
+    // Após uma mudança de largura, a posição salva pode apontar para fora da tela.
+    requestAnimationFrame(() => {
+      if (document.activeElement !== title) return;
+      const { top, bottom } = title.getBoundingClientRect();
+      const margin = Number.parseFloat(getComputedStyle(title).scrollMarginTop);
+      if (top < margin || bottom > window.innerHeight) {
+        title.scrollIntoView({ block: "start" });
+      }
+    });
   }
   window.addEventListener("hashchange", syncSection);
   return () => window.removeEventListener("hashchange", syncSection);
