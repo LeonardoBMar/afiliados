@@ -11,6 +11,7 @@ colors:
     surface-container-high: "#1F1F25"
     on-surface-variant: "#A1A1AA"
     primary: "#FFFFFF"
+    primary-hover: "#D4D4D8"
     on-primary: "#09090B"
     secondary: "#18181B"
     on-secondary: "#F4F4F5"
@@ -36,6 +37,7 @@ colors:
     surface-container-high: "#E4E4E7"
     on-surface-variant: "#52525B"
     primary: "#09090B"
+    primary-hover: "#3F3F46"
     on-primary: "#FFFFFF"
     secondary: "#F4F4F5"
     on-secondary: "#09090B"
@@ -198,6 +200,9 @@ components:
     backgroundColor: "{colors.dark.primary}"
     textColor: "{colors.dark.on-primary}"
     rounded: "{rounded.control}"
+  button-primary-hover-dark:
+    backgroundColor: "{colors.dark.primary-hover}"
+    textColor: "{colors.dark.on-primary}"
   button-neutral-dark:
     backgroundColor: "{colors.dark.secondary}"
     textColor: "{colors.dark.on-secondary}"
@@ -245,6 +250,9 @@ components:
     backgroundColor: "{colors.light.primary}"
     textColor: "{colors.light.on-primary}"
     rounded: "{rounded.control}"
+  button-primary-hover-light:
+    backgroundColor: "{colors.light.primary-hover}"
+    textColor: "{colors.light.on-primary}"
   button-neutral-light:
     backgroundColor: "{colors.light.secondary}"
     textColor: "{colors.light.on-secondary}"

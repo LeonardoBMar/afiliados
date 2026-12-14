@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 const toneClasses = {
-  primary: "bg-primary text-on-primary enabled:hover:bg-on-surface",
+  primary: "bg-primary text-on-primary enabled:hover:bg-primary-hover",
   neutral:
     "border border-outline-control bg-secondary text-on-secondary enabled:hover:border-on-surface enabled:hover:bg-surface-container-high",
   danger:

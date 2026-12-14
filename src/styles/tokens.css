@@ -41,6 +41,7 @@
   --surface-container-high: var(--raw-neutral-850);
   --on-surface-variant: var(--raw-neutral-400);
   --primary: var(--raw-neutral-0);
+  --primary-hover: var(--raw-neutral-300);
   --on-primary: var(--raw-neutral-950);
   --secondary: var(--raw-neutral-900);
   --on-secondary: var(--raw-neutral-100);
@@ -70,6 +71,7 @@
   --surface-container-high: var(--raw-neutral-200);
   --on-surface-variant: var(--raw-neutral-600);
   --primary: var(--raw-neutral-950);
+  --primary-hover: var(--raw-neutral-700);
   --on-primary: var(--raw-neutral-0);
   --secondary: var(--raw-neutral-100);
   --on-secondary: var(--raw-neutral-950);
@@ -98,6 +100,7 @@
   --color-surface-container-high: var(--surface-container-high);
   --color-on-surface-variant: var(--on-surface-variant);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-secondary: var(--secondary);
   --color-on-secondary: var(--on-secondary);
@@ -138,6 +141,7 @@
   --transition-duration-surface-enter: 220ms;
   --inset-shadow-specular: inset 0 1px 0 oklch(100% 0 0 / 6%);
 
+  --text-*: initial;
   --text-display-lg: 3.5rem;
   --text-display-lg--line-height: 3.875rem;
   --text-display-lg--font-weight: 600;
