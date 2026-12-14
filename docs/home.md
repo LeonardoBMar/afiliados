@@ -12,6 +12,12 @@ Quem vai montar o primeiro PC gamer precisa descobrir quais peças funcionam em 
 
 Referências visuais do arquivo `stitch_obsidian_pc_studio.zip` — `1._home_vitrine_bento` e `1._home_tema_claro`. Usar o símbolo K próprio com KuroTech BR no cabeçalho e no rodapé. Iniciar em Obsidian. Lembrar a escolha entre Obsidian e Alabaster antes da primeira pintura.
 
+### Estado da entrega integrada (issue #25)
+
+Enquanto a busca e os destinos de montagem estiverem indisponíveis, usar a área da busca para “Explorar por jogo”. O link leva ao título da vitrine e mantém os filtros. Os dois cards apresentam os modos e indicam que ainda estão em desenvolvimento. Na Home, a cápsula e o menu móvel oferecem atalhos para Jogos, Radar de Ofertas e Como funciona. Ao ativar as integrações, seguir os contratos de busca e navegação abaixo.
+
+As referências de ambos os temas orientam a grade pontilhada, o brilho no topo, o alinhamento da cápsula com os cards, os ícones dos modos e a barra de filtros. A Home mantém as decisões aprovadas para o piloto, incluindo os dois jogos, as informações sobre preços e a curadoria antes do rodapé. As [ilustrações dos jogos e das torres](vitrine-imagens.md) e as [imagens do Radar](imagens-radar.md) têm origem documentada.
+
 ## Composição da Home
 
 Usar a mesma estrutura em Obsidian e Alabaster, com os tokens de [DESIGN.md](../DESIGN.md). A vitrine mostra opções para explorar. O Modo Guiado continua entregando uma única recomendação personalizada.
