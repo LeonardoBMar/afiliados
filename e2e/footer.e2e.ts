@@ -147,11 +147,11 @@ test("a metodologia explica revisão, FPS e preços a partir do rodapé", async 
 test("Sobre identifica o projeto e informa sobre canais no celular", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
   const light = page.getByRole("button", { name: "Alabaster, tema claro" });
   await light.click();
+  await page.setViewportSize({ width: 320, height: 720 });
 
   await footer.getByRole("link", { name: "Lojas monitoradas" }).focus();
   await page.keyboard.press("Tab");
@@ -261,4 +261,46 @@ test("Termos de uso esclarecem onde a compra acontece", async ({ page }) => {
   await main.getByRole("link", { name: "Voltar à Home" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/");
+});
+
+test("o sitemap inclui só os destinos institucionais indexáveis", async ({
+  page,
+  request,
+}) => {
+  const sitemapResponse = await request.get("/sitemap.xml");
+  expect(sitemapResponse.ok()).toBe(true);
+  const sitemap = await sitemapResponse.text();
+
+  for (const [path, indexable] of [
+    ["/sobre", true],
+    ["/como-funciona", true],
+    ["/transparencia", true],
+    ["/privacidade", false],
+    ["/termos", false],
+  ] as const) {
+    const response = await page.goto(path);
+    expect(response?.ok()).toBe(true);
+    await expect(page).toHaveTitle(/\S.+ \| KuroTech BR/);
+    await expect(page.locator('head meta[name="description"]')).toHaveAttribute(
+      "content",
+      /\S/,
+    );
+
+    const canonical = page.locator('head link[rel="canonical"]');
+    await expect(canonical).toHaveAttribute(
+      "href",
+      new RegExp(`^https?://[^/]+${path}$`),
+    );
+    const href = await canonical.getAttribute("href");
+    const entry = `<loc>${href}</loc>`;
+    const robots = page.locator('head meta[name="robots"]');
+
+    if (indexable) {
+      expect(sitemap).toContain(entry);
+      await expect(robots).toHaveCount(0);
+    } else {
+      expect(sitemap).not.toContain(entry);
+      await expect(robots).toHaveAttribute("content", /noindex,\s*follow/);
+    }
+  }
 });
