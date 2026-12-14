@@ -31,7 +31,7 @@ export function Input({
     .join(" ");
 
   return (
-    <div className={`grid min-w-0 gap-2 ${className}`}>
+    <div className={`grid min-w-0 content-start gap-2 ${className}`}>
       <label className="text-label-lg" htmlFor={id}>
         {label}
       </label>
