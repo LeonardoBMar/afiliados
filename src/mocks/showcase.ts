@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createCatalog } from "./catalog";
+import { createCatalog, expiredAtBoundary } from "./catalog";
 
 export const showcaseScenarioSchema = z.enum([
   "full-showcase",
@@ -21,7 +21,7 @@ export function createShowcaseCatalog(scenario: ShowcaseScenario) {
     return { stores: [], models: [], offers: [], configurations: [] };
   for (const offer of catalog.offers) {
     if (offer.modelId !== "memory") continue;
-    if (scenario === "expired") offer.checkedAt = "2026-12-12T15:00:00Z";
+    if (scenario === "expired") offer.checkedAt = expiredAtBoundary;
     if (scenario === "unavailable") offer.inStock = false;
   }
   if (scenario === "full-showcase" || scenario === "two-builds") {

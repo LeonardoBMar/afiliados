@@ -5,6 +5,9 @@ import {
 } from "../features/catalog/schemas";
 
 export const referenceTime = "2026-12-13T15:00:00Z";
+export const expiredAtBoundary = new Date(
+  Date.parse(referenceTime) - 24 * 60 * 60 * 1000,
+).toISOString();
 
 export function createCatalog() {
   const parts = [
