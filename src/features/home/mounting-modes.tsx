@@ -21,17 +21,6 @@ const modes = [
   },
 ] as const;
 
-const cardClasses = {
-  guided: "h-full border-outline-control bg-surface-container-high!",
-  bench: "h-full",
-};
-
-const iconClasses = {
-  guided: "bg-primary text-on-primary",
-  bench:
-    "border border-outline-variant bg-surface-container-high text-on-surface",
-};
-
 type ModeId = (typeof modes)[number]["id"];
 
 export function MountingModes({
@@ -63,11 +52,12 @@ export function MountingModes({
           const titleId = `${id}-${mode}`;
           const actionId = `${titleId}-action`;
           const card = (
-            <Card className={cardClasses[mode]}>
+            <Card
+              tone={mode === "guided" ? "highlight" : "default"}
+              className="h-full"
+            >
               <CardHeader className="gap-gutter-md">
-                <span
-                  className={`grid size-11 place-items-center rounded-md ${iconClasses[mode]}`}
-                >
+                <span className="grid size-11 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
                   <Icon aria-hidden="true" size={22} />
                 </span>
                 <ModeTitle id={titleId} className="text-headline-md">
@@ -75,7 +65,7 @@ export function MountingModes({
                 </ModeTitle>
               </CardHeader>
               <CardBody>
-                <p className="text-body-lg text-pretty text-on-surface-variant">
+                <p className="text-body-md text-pretty text-on-surface-variant">
                   {description}
                 </p>
               </CardBody>

@@ -57,11 +57,13 @@ export function CardExample() {
   const price = formatBrlFromCents(189900);
 
   return (
-    <Card>
+    <Card tone="highlight" role="article" aria-labelledby="cartao-de-produto">
       <CardHeader>
-        <h3 className="text-headline-md">Cartão de produto</h3>
+        <h3 id="cartao-de-produto" className="text-headline-md">
+          Cartão de produto
+        </h3>
         <code className="text-mono-xs text-on-surface-variant" translate="no">
-          Card
+          Card tone="highlight"
         </code>
       </CardHeader>
       <CardBody className="flex flex-col gap-3">

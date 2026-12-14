@@ -1,12 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function openHomeSearch(page: Page) {
+  await page.goto("/design-system#home");
+  const demo = page.getByRole("region", { name: "Home" });
+  const field = demo.getByRole("searchbox", { name: "Buscar peças e jogos" });
+  return { demo, field };
+}
 
 test("a demonstração da Home recebe um termo de busca pelo teclado", async ({
   page,
 }) => {
-  await page.goto("/design-system#home");
-
-  const demo = page.getByRole("region", { name: "Home" });
-  const field = demo.getByRole("searchbox", { name: "Buscar peças e jogos" });
+  const { demo, field } = await openHomeSearch(page);
   await expect(demo.getByText("Demonstração da Home")).toBeVisible();
   await field.focus();
   await expect(field).toBeFocused();
@@ -58,10 +62,7 @@ test("os cards da Home empilham no celular e levam a cada modo pelo teclado", as
 test("a demonstração da busca pede um termo quando recebe só espaços", async ({
   page,
 }) => {
-  await page.goto("/design-system#home");
-
-  const demo = page.getByRole("region", { name: "Home" });
-  const field = demo.getByRole("searchbox", { name: "Buscar peças e jogos" });
+  const { demo, field } = await openHomeSearch(page);
   const status = demo.getByRole("status");
   await field.fill("   ");
   await field.press("Enter");
