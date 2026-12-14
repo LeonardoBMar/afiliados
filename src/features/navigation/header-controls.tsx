@@ -10,18 +10,30 @@ const shortcuts = [
   { href: "#curadoria-titulo", name: "Como funciona" },
 ];
 
+function currentSection() {
+  const hash = window.location.hash;
+  return hash === "#radar-de-ofertas" ? "#radar-titulo" : hash;
+}
+
 function subscribeToHash(notify: () => void) {
-  window.addEventListener("hashchange", notify);
-  return () => window.removeEventListener("hashchange", notify);
+  function syncSection() {
+    notify();
+    const active = currentSection();
+    // Voltar e Avançar restauram a rolagem, mas podem deixar o foco na seção anterior.
+    if (shortcuts.some(({ href }) => href === active)) {
+      document.getElementById(active.slice(1))?.focus({ preventScroll: true });
+    }
+  }
+  window.addEventListener("hashchange", syncSection);
+  return () => window.removeEventListener("hashchange", syncSection);
 }
 
 export function HeaderControls({ home }: { home: boolean }) {
-  const hash = useSyncExternalStore(
+  const active = useSyncExternalStore(
     subscribeToHash,
-    () => window.location.hash,
+    currentSection,
     () => "",
   );
-  const active = hash === "#radar-de-ofertas" ? "#radar-titulo" : hash;
   const links = home
     ? shortcuts.map((link) => ({
         ...link,

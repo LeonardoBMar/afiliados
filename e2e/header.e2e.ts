@@ -125,8 +125,18 @@ test("o atalho ativo acompanha fragmentos, histórico e menu móvel", async ({
   await expect(radar).not.toHaveAttribute("aria-current", "location");
   await page.goBack();
   await expect(radar).toHaveAttribute("aria-current", "location");
+  await expect(
+    page.getByRole("heading", { name: "Radar de Ofertas", level: 2 }),
+  ).toBeFocused();
   await page.goForward();
   await expect(games).toHaveAttribute("aria-current", "location");
+  await expect(
+    page.getByRole("heading", { name: "Qual jogo você quer rodar?", level: 2 }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "CS2", exact: true }),
+  ).toBeFocused();
   await page.setViewportSize({ width: 375, height: 812 });
   await nav.getByRole("button", { name: "Abrir menu" }).click();
   await expect(games).toHaveAttribute("aria-current", "location");
@@ -134,4 +144,16 @@ test("o atalho ativo acompanha fragmentos, histórico e menu móvel", async ({
     1,
   );
   await expect(page).toHaveURL("/?jogo=valorant#vitrine-titulo");
+  await radar.click();
+  await page.goBack();
+  const title = page.getByRole("heading", {
+    name: "Qual jogo você quer rodar?",
+    level: 2,
+  });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "CS2", exact: true }),
+  ).toBeFocused();
 });
