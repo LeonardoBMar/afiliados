@@ -35,6 +35,9 @@ export function ButtonControls() {
           </svg>
           Adicionar peça
         </Button>
+        <Button tone="neutral" aria-disabled="true">
+          Conferindo oferta…
+        </Button>
         <Button
           tone="neutral"
           disabled={count === 0}
