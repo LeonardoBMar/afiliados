@@ -55,11 +55,12 @@ test("a cápsula se mantém visível durante a rolagem em uma janela estreita", 
   await expect.poll(async () => (await navigation.boundingBox())?.y).toBe(16);
   await expect(navigation).not.toHaveCSS("background-color", initialBackground);
 
-  const light = navigation.getByRole("button", {
-    name: "Alabaster, tema claro",
-  });
+  await navigation.getByRole("button", { name: "Abrir menu" }).click();
+  const dialog = page.getByRole("dialog", { name: "Menu" });
+  const light = dialog.getByRole("button", { name: "Alabaster, tema claro" });
   await light.click();
   await expect(light).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Fechar menu" }).click();
   expect(
     await page.evaluate(
       () =>

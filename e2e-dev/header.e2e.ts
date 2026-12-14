@@ -19,7 +19,7 @@ test("Montar PC abre por clique, Enter e Espaço e devolve o foco ao fechar com 
   await expect(
     page
       .getByRole("navigation", { name: "Catálogo" })
-      .getByRole("link", { name: "Cabeçalho desktop" }),
+      .getByRole("link", { name: "Cabeçalho" }),
   ).toHaveAttribute("href", "#cabecalho-desktop");
   await build.hover();
   await expect(build).toHaveAttribute("aria-expanded", "false");
@@ -44,7 +44,7 @@ test("Montar PC abre por clique, Enter e Espaço e devolve o foco ao fechar com 
 
   await page.keyboard.press("Space");
   await expect(guided).toBeVisible();
-  await page.getByRole("heading", { name: "Cabeçalho desktop" }).click();
+  await page.getByRole("heading", { name: "Cabeçalho" }).click();
   await expect(guided).toBeHidden();
 
   await build.click();
@@ -56,9 +56,7 @@ test("Montar PC abre por clique, Enter e Espaço e devolve o foco ao fechar com 
   await guided.click();
   await page.goBack();
   await expect(page).toHaveURL("/design-system");
-  await expect(
-    page.getByRole("region", { name: "Cabeçalho desktop" }),
-  ).toBeFocused();
+  await expect(page.getByRole("region", { name: "Cabeçalho" })).toBeFocused();
 });
 
 test("a seção ativa acompanha a escolha de um modo e o histórico do navegador", async ({
@@ -89,9 +87,7 @@ test("a seção ativa acompanha a escolha de um modo e o histórico do navegador
   await expect(page).toHaveURL("/design-system#cabecalho-desktop");
   await expect(brand).toHaveAttribute("aria-current", "location");
   await expect(build).not.toHaveAttribute("aria-current");
-  await expect(
-    page.getByRole("region", { name: "Cabeçalho desktop" }),
-  ).toBeFocused();
+  await expect(page.getByRole("region", { name: "Cabeçalho" })).toBeFocused();
 
   await page.goForward();
   await expect(build).toHaveAttribute("aria-current", "location");
