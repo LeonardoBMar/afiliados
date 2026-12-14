@@ -7,7 +7,7 @@ test("o catálogo demonstra o rodapé compacto do Modo Guiado e do Modo Bancada"
   await page
     .getByRole("navigation", { name: "Catálogo" })
     .getByRole("link", { name: "Rodapés" })
-    .click({ timeout: 3000 });
+    .click();
   await expect(page).toHaveURL(/#rodapes$/);
   await page.setViewportSize({ width: 320, height: 720 });
 

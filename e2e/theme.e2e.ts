@@ -6,7 +6,6 @@ test("a Home começa em Obsidian e permite escolher o tema com o teclado", async
   await page.goto("/");
   const brand = page
     .getByRole("banner")
-    .or(page.getByRole("main"))
     .getByRole("link", { name: "KuroTech BR" });
   await expect(brand).toHaveAttribute("href", "/");
   const dark = page.getByRole("button", { name: "Obsidian, tema escuro" });
