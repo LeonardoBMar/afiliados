@@ -5,6 +5,7 @@ import { MountingModes } from "@/features/home/mounting-modes";
 import { Header } from "@/features/navigation/header";
 import { RadarSection } from "@/features/radar/radar-section";
 import { ShowcaseSection } from "@/features/showcase/showcase-section";
+import { ShowcaseSkeleton } from "@/features/showcase/showcase-skeleton";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -27,7 +28,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
       >
         <HomeHero />
         <MountingModes />
-        <Suspense fallback={<p className="min-h-72">Carregando vitrine…</p>}>
+        <Suspense fallback={<ShowcaseSkeleton initial />}>
           <ShowcaseSection searchParams={searchParams} />
         </Suspense>
         <RadarSection />

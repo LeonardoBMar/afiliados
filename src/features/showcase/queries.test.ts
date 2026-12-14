@@ -115,7 +115,7 @@ it("desempata Essencial pelo ID antes da deduplicação, mesmo invertendo a entr
   const catalog = createShowcaseCatalog("full-showcase");
   const cpu = catalog.offers.find((offer) => offer.modelId === "cpu-b");
   if (!cpu) throw new Error("Processador ausente");
-  cpu.pixCents = 102000;
+  cpu.pixCents = 30000; // R$ 300 de processador e R$ 720 da placa de vídeo igualam os R$ 1.020 da torre A.
   const query = createShowcaseQuery(async () => catalog, clock);
   for (const reverse of [false, true]) {
     if (reverse) catalog.configurations.reverse();
@@ -134,7 +134,7 @@ it("não repassa Essencial em empate e usa título neutro se sobrar só a venced
   const cpu = catalog.offers.find((offer) => offer.modelId === "cpu-b");
   const evidence = catalog.configurations[0]?.profiles[0];
   if (!cpu || !evidence?.benchmark) throw new Error("Fixture incompleta");
-  cpu.pixCents = 102000;
+  cpu.pixCents = 30000;
   evidence.benchmark.fps = 200;
   const query = createShowcaseQuery(async () => catalog, clock);
   const expected = {

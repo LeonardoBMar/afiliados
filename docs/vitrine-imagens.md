@@ -1,0 +1,11 @@
+# Ilustrações da vitrine
+
+As três imagens em `public/imagens/vitrine/` foram geradas para o KuroTech BR com a ferramenta integrada ImageGen. São gabinetes genéricos sem marcas de terceiros e ilustram os cards de demonstração da Home. A composição e os preços dos cards vêm do catálogo simulado. As imagens foram otimizadas em WebP a 832 × 624 px.
+
+A direção de arte usa uma torre inteira vista de frente e de lado, em perspectiva de três quartos, sobre piso fosco e fundo neutro. A iluminação suave de estúdio destaca perfurações, acabamentos e componentes visíveis. Cada imagem foi gerada separadamente, sem texto, marcas, acessórios ou iluminação multicolorida.
+
+| Arquivo            | Pedido específico                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `essencial.webp`   | Gabinete compacto micro-ATX em aço preto, frente perfurada e refrigeração a ar sem iluminação.                       |
+| `equilibrada.webp` | Gabinete médio em grafite, vidro fumê ao lado, frente perfurada e ventiladores com luz branca fria.                  |
+| `desempenho.webp`  | Gabinete ATX em alumínio escuro e vidro panorâmico, refrigeração axial visível e iluminação branca azulada discreta. |
