@@ -66,24 +66,8 @@ export function Catalog() {
               <p className="text-on-surface-variant">
                 Modo Guiado e Modo Bancada
               </p>
-              <CompactFooter
-                privacyHref="#privacidade-do-exemplo"
-                transparencyHref="#transparencia-comercial"
-              />
+              <CompactFooter />
             </section>
-            <div>
-              <h3
-                id="privacidade-do-exemplo"
-                tabIndex={-1}
-                className="w-fit rounded-sm text-title-md"
-              >
-                Privacidade
-              </h3>
-              <p className="text-on-surface-variant">
-                A preferência de tema deste catálogo fica salva em um cookie no
-                navegador.
-              </p>
-            </div>
           </CatalogSection>
         </div>
       </main>

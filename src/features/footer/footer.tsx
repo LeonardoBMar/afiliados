@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Brand } from "@/features/appearance/brand";
 
@@ -33,11 +32,10 @@ const footerLinkClasses =
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   // A navegação nativa por fragmento também move o foco para o destino.
-  const Destination = href.includes("#") ? "a" : Link;
   return (
-    <Destination href={href} className={footerLinkClasses}>
+    <a href={href} className={footerLinkClasses}>
       {children}
-    </Destination>
+    </a>
   );
 }
 
@@ -137,12 +135,12 @@ export function FullFooter({
 }
 
 export function CompactFooter({
-  privacyHref,
-  transparencyHref,
+  privacyHref = "/privacidade",
+  transparencyHref = "/transparencia",
 }: {
-  privacyHref: string;
-  transparencyHref: string;
-}) {
+  privacyHref?: string;
+  transparencyHref?: string;
+} = {}) {
   return (
     <footer className={footerSurfaceClasses}>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-gutter-xl gap-y-gutter-md px-gutter-md py-gutter-lg sm:px-page-margin">
