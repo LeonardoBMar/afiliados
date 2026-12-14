@@ -1,6 +1,6 @@
 # KuroTech BR
 
-Base do App Router sem funcionalidades de produto. O [contrato arquitetural](AGENTS.md) separa a stack instalada das decisões para as próximas features.
+A Home apresenta a marca e permite escolher entre Obsidian e Alabaster. O [contrato arquitetural](AGENTS.md) separa a stack instalada das decisões para as próximas features.
 
 O [escopo aprovado do MVP](docs/mvp.md) descreve o Modo Guiado, a manutenção do catálogo e os casos de aceite do piloto.
 
@@ -29,6 +29,8 @@ Com `npm run dev`, abra [o catálogo de componentes](http://localhost:3000/desig
 
 Leia [DESIGN.md](DESIGN.md) antes de editar a interface. Os [tokens CSS](src/styles/tokens.css) alimentam o Tailwind v4. Importe [Button](src/components/ui/button.tsx), [Input](src/components/ui/input.tsx) e [Card](src/components/ui/card.tsx) dos respectivos módulos. Ao alterar uma primitiva, atualize seu exemplo no catálogo. Ao mudar uma cor, atualize também os valores documentados nos dois temas.
 
+A Home e o catálogo compartilham a marca K e o seletor com ícones do `lucide-react`. O navegador guarda a escolha no cookie `kurotech-theme` por um ano. Um script local aplica o tema e a cor do navegador antes de exibir o conteúdo, sem personalizar o HTML pré-renderizado no servidor.
+
 ## Verificações
 
 O `prebuild` executa `npm run versions:check` localmente e no CI. A versão principal do Node.js em execução deve coincidir com a de `.nvmrc`, `engines.node` e `@types/node`. Mantenha `tailwindcss` e `@tailwindcss/turbopack` na mesma versão exata.
@@ -47,6 +49,9 @@ O `prebuild` executa `npm run versions:check` localmente e no CI. A versão prin
 | `npm run test:watch`           | Reexecuta os testes afetados durante o desenvolvimento.                                        |
 | `npm run test:currency`        | Executa os testes monetários com Vitest.                                                       |
 | `npm run build`                | Executa os lints de código, design e segurança e gera o build de produção com Turbopack.       |
+| `npm run test:e2e`             | Testa a Home com Playwright Test no Chromium usando o build de produção.                       |
+
+Instale o navegador com `npx playwright install --only-shell chromium`. Execute `npm run build` antes de `npm run test:e2e`. O Playwright inicia um servidor próprio em `127.0.0.1:3413` e verifica a troca de tema pelo teclado, a recarga antes da hidratação e o isolamento entre visitantes.
 
 ### Dependências conhecidas (ESLint 10)
 
