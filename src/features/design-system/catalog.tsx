@@ -11,7 +11,7 @@ export function Catalog() {
       className="mx-auto w-full max-w-7xl px-gutter-md pt-4 pb-section sm:px-page-margin"
     >
       <Navigation />
-      <main id="conteudo" className="scroll-mt-28">
+      <main id="conteudo" tabIndex={-1}>
         <div className="flex items-center justify-between gap-gutter-lg py-12 md:py-10">
           <div className="space-y-4">
             <p className="flex items-center gap-2 font-mono text-mono-xs tracking-widest text-on-surface-variant uppercase">

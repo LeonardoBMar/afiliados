@@ -9,7 +9,7 @@ const sections = [
 
 export function Navigation() {
   return (
-    <header className="sticky top-4 z-10">
+    <header id="catalog-navigation" className="sticky top-4 z-10">
       <a
         href="#conteudo"
         className="sr-only rounded-control bg-primary text-on-primary focus-visible:not-sr-only focus-visible:absolute focus-visible:z-10 focus-visible:p-4"

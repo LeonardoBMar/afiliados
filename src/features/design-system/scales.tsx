@@ -106,7 +106,7 @@ export function TypeScale() {
   return (
     <CatalogSection id="tipografia" title="Tipografia">
       <Card>
-        <ul className="gap-x-12 divide-outline-variant sm:divide-y lg:columns-2 lg:divide-y-0">
+        <ul className="gap-x-12 divide-y divide-outline-variant lg:columns-2 lg:divide-y-0">
           {typographyEntries.map(([token, sampleClass]) => {
             const mono = token.startsWith("text-mono");
             return (
@@ -180,17 +180,14 @@ export function Measures() {
           <h3 className="text-headline-md">Espaçamento</h3>
           <ul className="grid flex-1 content-between gap-4 font-mono text-mono-sm tabular-nums">
             {Object.entries(spacingClasses).map(([name, spacingClass]) => (
-              <li
-                key={name}
-                className="flex items-center justify-between gap-2"
-              >
+              <li key={name} className="flex flex-wrap items-center gap-2">
                 <code className="w-28" translate="no">
                   {name}
                 </code>
-                <div className="w-16">
+                <div className="w-16 shrink-0">
                   <div className={`h-3 rounded-sm bg-info ${spacingClass}`} />
                 </div>
-                <span className="text-right text-on-surface-variant">
+                <span className="w-12 shrink-0 text-right text-on-surface-variant">
                   {measure("--spacing-" + name)}&nbsp;px
                 </span>
               </li>
