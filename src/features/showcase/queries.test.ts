@@ -231,12 +231,19 @@ it("publica uma justificativa e uma fonte editorial específicas para cada torre
   const load = createShowcaseQuery(async () => createCatalog(), clock);
   const rationales = new Set<string>();
   const sources = new Set<string>();
+  const contexts = {
+    cs2: { fluidez: "disputas de mira", qualidade: "modelos e superfícies" },
+    valorant: {
+      fluidez: "trocas rápidas de alvo",
+      qualidade: "efeitos das habilidades",
+    },
+  } as const;
 
   for (const [game, name] of [
     ["cs2", "CS2"],
     ["valorant", "Valorant"],
   ] as const) {
-    for (const priority of ["fluidez", "qualidade"]) {
+    for (const priority of ["fluidez", "qualidade"] as const) {
       const result = await load({ ...profile, game, priority });
       expect(result.status).toBe("available");
       if (result.status !== "available") continue;
@@ -249,8 +256,10 @@ it("publica uma justificativa e uma fonte editorial específicas para cada torre
         rationales.add(evidence.rationale);
         sources.add(evidence.source);
       }
-      for (const { profile: evidence } of result.cards)
+      for (const { profile: evidence } of result.cards) {
         expect.soft(evidence.rationale).toContain(name);
+        expect.soft(evidence.rationale).toContain(contexts[game][priority]);
+      }
     }
   }
 

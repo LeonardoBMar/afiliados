@@ -61,7 +61,20 @@ function offer(modelId: string, quantity: number, pixCents: number): Offer {
   };
 }
 
-const gameNames = { cs2: "CS2", valorant: "Valorant" };
+const gameProfiles = {
+  cs2: {
+    fluidez:
+      "No CS2 em 1080p, a prioridade é manter movimentos suaves nas disputas de mira.",
+    qualidade:
+      "No CS2 em 1080p, a prioridade é preservar detalhes de modelos e superfícies dos mapas.",
+  },
+  valorant: {
+    fluidez:
+      "No Valorant em 1080p, a prioridade é manter movimentos suaves nas trocas rápidas de alvo.",
+    qualidade:
+      "No Valorant em 1080p, a prioridade é preservar os efeitos das habilidades e detalhes do cenário.",
+  },
+} as const;
 const rationales = {
   a: {
     fluidez:
@@ -94,7 +107,7 @@ function profiles(
       priority,
       resolution: "1080p",
       rank,
-      rationale: `${gameNames[game]} em 1080p. ${rationales[tower][priority]}`,
+      rationale: `${gameProfiles[game][priority]} ${rationales[tower][priority]}`,
       source: `https://referencia.example/torre-${tower}/${game}/${priority}`,
       benchmark: {
         metric: "average-fps",
