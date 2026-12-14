@@ -2,14 +2,14 @@
 
 **Escopo aprovado em 13 de dezembro de 2026.** O piloto ajuda quem vai montar o primeiro PC gamer a escolher peças para jogar em 1080p dentro do orçamento. A pessoa recebe uma lista completa para montar a torre, entende o motivo da escolha e pode seguir para as lojas. A compra acontece fora do KuroTech BR, que pode receber comissão por links de afiliado.
 
-## Jornada do visitante
+## Jornada do Modo Guiado
 
 1. **Home.** A chamada principal leva ao Modo Guiado e explica que o orçamento cobre as peças da torre.
 2. **Modo Guiado.** A pessoa escolhe um jogo principal, define a prioridade e informa um teto em reais. A resolução de 1080p fica explícita. Aceitamos qualquer valor positivo, sem faixas obrigatórias.
 3. **Resultado.** A pessoa recebe uma recomendação explicada ou vê por que não foi possível recomendar. Pode editar as respostas e enviar uma nova tentativa.
 4. **Ofertas.** Para cada item a comprar, a pessoa compara loja, preço no PIX, data e hora da conferência e vínculo de afiliado antes de escolher o link. Pode comprar as peças em lojas diferentes.
 
-A jornada é anônima. Contas de visitantes, salvamento, compartilhamento de configurações e troca manual de componentes ficam fora do MVP.
+A jornada é anônima. A pessoa pode copiar a recomendação para a Bancada e personalizá-la. A versão revisada continua acessível. Contas de visitantes e compartilhamento de configurações ficam fora do MVP.
 
 O teto aceita centavos, como R$ 4.500,50. Compare os valores em centavos inteiros desde a entrada até o cálculo do total e da diferença.
 
@@ -19,18 +19,24 @@ O piloto começa com **CS2 e Valorant**, ambos em **1080p**. Para cada jogo, a p
 
 Cada um desses quatro perfis deve ter pelo menos uma torre completa, revisada, publicada e com todas as ofertas necessárias válidas. Uma torre pode atender a vários perfis quando houver justificativa e fonte para cada um. A cobertura inicial por perfil não garante uma opção em todo orçamento.
 
-### Recorte dos designs
+## Escopo público do lançamento
 
-| Referência                                       | Decisão para o piloto                                                                                    | Motivo                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Home em grade e Modo Guiado                      | Manter a entrada pela Home, as escolhas, o teto e o resumo de peças. Simplificar a seleção para um jogo. | Uma prioridade e um jogo dão um critério claro para explicar a escolha.    |
-| Modo Bancada                                     | Aproveitar a comparação de ofertas por peça. Adiar a montagem livre e a substituição de componentes.     | A revisão técnica cobre o conjunto exato de peças.                         |
-| Radar, busca e filtros, periféricos e comunidade | Adiar essas jornadas, o histórico de preços e a sincronização automática de lojas.                       | O catálogo inicial tem curadoria manual e atende ao percurso guiado.       |
-| Painel administrativo                            | Incluir uma área restrita, adicional às telas de referência.                                             | Vários administradores precisam manter as ofertas atualizadas diariamente. |
+Entregar em etapas, começando pelo cabeçalho, rodapé e Home. Seguem Modo Guiado, Bancada com Minha Build, busca, periféricos e radar. Mostrar cada destino na navegação pública quando estiver funcional. A comunidade fica fora do lançamento.
+
+- **Identidade.** Símbolo K e KuroTech BR no cabeçalho e no rodapé. Começar em Obsidian e aplicar a preferência por Obsidian ou Alabaster antes da primeira pintura nas próximas visitas pelo mesmo navegador.
+- **Cabeçalho.** “Montar PC” reúne Modo Guiado e Bancada. Incluir “Periféricos”, “Ofertas”, busca, seletor de tema e “Minha Build”.
+- **Home.** “Escolha as peças do seu primeiro PC gamer”. Texto de apoio — “Informe o jogo e seu orçamento para encontrar uma configuração de torre para jogar em 1080p”.
+- **Bancada e Minha Build.** Permitir começar do zero ou copiar uma recomendação, confirmando a substituição de uma montagem existente. Guardar uma montagem por navegador com modelos e quantidades. Recalcular preços ao reabrir e contar apenas itens escolhidos. Ao trocar peças, identificar a configuração como personalizada e mostrar somente verificações de compatibilidade sustentadas pelo catálogo. A revisão da torre original segue o ADR 0003.
+- **Busca.** Unificar componentes, periféricos e configurações revisadas. Filtrar por categoria, marca, preço, estoque e loja. Uma busca por jogo apresenta configurações adequadas e acesso ao Guiado com o jogo selecionado.
+- **Periféricos.** Permitir comparar e adicionar à Minha Build, mostrando o subtotal separado e o total combinado. O teto do Guiado cobre exclusivamente a torre.
+- **Radar de Ofertas.** Destacar ofertas válidas e última conferência na Home. “Ver todas” abre a busca filtrada. Descontos e mínimas de 90 dias exigem histórico suficiente.
+- **Rodapé.** Explicar preços no PIX, conferência manual, compra externa e possível comissão. Identificar cada link de afiliado antes do clique.
 
 Os dois temas e os componentes seguem o [design system](../DESIGN.md). Os preços das telas são exemplos. Quantidade de lojas sincronizadas, mínima de 90 dias, “100% compatível” e “zero gargalo” não são promessas do piloto.
 
-## Como escolher a torre
+Consulte a [especificação do Header, Footer e Homepage](home.md) para comportamento, critérios de aceite, integrações e plano de entrega. A vitrine e o Radar são exploratórios. Somente o envio confirmado no Modo Guiado conta como tentativa, e apenas saídas vinculadas ao resultado dessa tentativa entram na taxa de saída.
+
+## Como escolher a torre no Modo Guiado
 
 ### 1. Verificar a composição e a evidência
 
