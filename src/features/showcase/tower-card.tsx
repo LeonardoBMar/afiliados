@@ -1,0 +1,117 @@
+import { Cpu, Gauge, HardDrive, MemoryStick, Monitor } from "lucide-react";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { formatBrlFromCents } from "@/lib/format-currency";
+import type { Showcase } from "./schemas";
+import { TowerImage } from "./tower-image";
+
+type Tower = Extract<Showcase, { status: "available" }>["cards"][number];
+
+const components = [
+  { role: "cpu", label: "Processador", Icon: Cpu },
+  { role: "graphics", label: "Vídeo", Icon: Monitor },
+  { role: "memory", label: "Memória", Icon: MemoryStick },
+  { role: "storage", label: "Armazenamento", Icon: HardDrive },
+] as const;
+
+const reasons = {
+  Essencial: "Menor total no PIX",
+  Equilibrada: "Melhor custo-benefício",
+  Desempenho: "Maior FPS medido para o perfil",
+  "Configuração disponível": "",
+};
+
+export function TowerCard({
+  tower,
+  simulation,
+}: {
+  tower: Tower;
+  simulation: boolean;
+}) {
+  const { id, label, name, items, profile, totalCents } = tower;
+  const { benchmark } = profile;
+  const featured = label === "Equilibrada";
+
+  return (
+    <article className="h-full" aria-labelledby={`vitrine-${id}-nome`}>
+      <Card tone={featured ? "highlight" : "default"} className="h-full">
+        <CardHeader>
+          <p
+            className={
+              featured
+                ? "text-label-lg text-on-surface"
+                : "text-label-lg text-on-surface-variant"
+            }
+          >
+            {label}
+          </p>
+          <h3 className="mt-1 text-title-lg" id={`vitrine-${id}-nome`}>
+            {name}
+          </h3>
+          <p className="text-body-sm text-on-surface-variant">
+            {reasons[label] || profile.rationale}
+          </p>
+        </CardHeader>
+        <CardBody className="grid content-start gap-gutter-md">
+          <TowerImage
+            key={tower.illustration}
+            illustration={tower.illustration}
+          />
+          <dl className="grid">
+            {components.map(({ role, label, Icon }) => {
+              const item = items.find(({ model }) => model.role === role);
+              const value = item
+                ? `${item.quantity > 1 ? `${item.quantity} × ` : ""}${item.model.name}`
+                : "Integrado ao processador";
+              return (
+                <div
+                  key={role}
+                  className="grid grid-cols-2 items-start gap-2 border-b border-outline-variant py-2.5 text-body-sm"
+                >
+                  <dt className="flex items-start gap-2 text-on-surface-variant">
+                    <Icon
+                      size={16}
+                      aria-hidden="true"
+                      className="mt-0.5 hidden shrink-0 sm:block"
+                    />
+                    <span className="wrap-anywhere">{label}</span>
+                  </dt>
+                  <dd className="text-right wrap-anywhere">{value}</dd>
+                </div>
+              );
+            })}
+          </dl>
+          {benchmark && (
+            <div className="grid gap-1 rounded-control bg-surface-container p-3">
+              <p className="flex items-center gap-2 font-mono text-mono-md tabular-nums">
+                <Gauge size={16} aria-hidden="true" /> {benchmark.fps} FPS
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                Ajuste {benchmark.preset} · {profile.resolution}
+              </p>
+              {simulation ? (
+                <p className="text-body-sm text-on-surface-variant">
+                  Fonte da medição simulada
+                </p>
+              ) : (
+                <a
+                  className="w-fit text-body-sm text-on-surface-variant underline underline-offset-2"
+                  href={benchmark.source}
+                >
+                  Fonte da medição
+                </a>
+              )}
+            </div>
+          )}
+        </CardBody>
+        <div className="grid gap-1 border-t border-outline-variant pt-gutter-md text-right">
+          <p className="font-mono text-mono-lg wrap-anywhere tabular-nums">
+            {formatBrlFromCents(totalCents)}
+          </p>
+          <p className="text-body-sm text-on-surface-variant">
+            Total das peças no PIX, sem frete, montagem ou sistema operacional.
+          </p>
+        </div>
+      </Card>
+    </article>
+  );
+}

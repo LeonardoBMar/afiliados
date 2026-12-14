@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { gameSchema, prioritySchema } from "../catalog/schemas";
@@ -15,8 +15,11 @@ import {
   writeShowcaseFilters,
 } from "./filters";
 import { GameScenery } from "./game-scenery";
-import { showcaseSchema, type Showcase, type ShowcaseFilters } from "./schemas";
-import { ShowcaseResults } from "./showcase-results";
+import type { ShowcaseFilters } from "./schemas";
+import {
+  type InitialShowcase,
+  ShowcaseResultPanel,
+} from "./showcase-result-panel";
 
 const games = { cs2: "CS2", valorant: "Valorant" };
 const priorities = { fluidez: "Fluidez", qualidade: "Qualidade de imagem" };
@@ -41,22 +44,23 @@ function selectionUrl(patch: Partial<ShowcaseFilters> = {}) {
 export function ShowcaseControls({
   initialKey,
   initialResult,
+  initialScenario,
   simulation,
   guidedAvailable,
 }: {
   initialKey: string;
-  initialResult: Showcase | null;
+  initialResult: InitialShowcase;
+  initialScenario: string | null;
   simulation: boolean;
   guidedAvailable: boolean;
 }) {
   const params = useSearchParams();
   const filters = readShowcaseFilters(params);
   const selectionKey = writeShowcaseFilters(filters).toString();
+  const scenario = simulation ? params.get("vitrineCenario") : null;
   const [editingBudget, setEditingBudget] = useState(false);
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    result: Showcase | null;
-  }>();
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const otherGame = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const url = selectionUrl();
@@ -72,33 +76,9 @@ export function ShowcaseControls({
     return () => window.removeEventListener("popstate", resetBudgetEditor);
   }, []);
 
-  useEffect(() => {
-    if (!simulation || selectionKey === initialKey) return;
-
-    const abort = new AbortController();
-    async function load() {
-      try {
-        const response = await fetch(`/api/vitrine?${selectionKey}`, {
-          signal: abort.signal,
-        });
-        if (!response.ok) throw new Error("Resposta da vitrine indisponível");
-        const result = showcaseSchema.parse(await response.json());
-        if (!abort.signal.aborted) setLoaded({ key: selectionKey, result });
-      } catch {
-        if (!abort.signal.aborted)
-          setLoaded({ key: selectionKey, result: null });
-      }
-    }
-    void load();
-    return () => abort.abort();
-  }, [initialKey, selectionKey, simulation]);
-
-  const result =
-    !simulation || selectionKey === initialKey
-      ? initialResult
-      : loaded?.key === selectionKey
-        ? loaded.result
-        : undefined;
+  const useInitial =
+    !simulation ||
+    (selectionKey === initialKey && scenario === initialScenario);
 
   function applyFilters(patch: Partial<ShowcaseFilters>) {
     setEditingBudget(false);
@@ -130,6 +110,7 @@ export function ShowcaseControls({
             return (
               <button
                 key={game}
+                ref={selected ? undefined : otherGame}
                 type="button"
                 className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
                 aria-pressed={selected}
@@ -221,7 +202,11 @@ export function ShowcaseControls({
         </div>
       </Card>
       <div className="grid gap-gutter-md">
-        <h2 className="text-headline-lg-mobile md:text-headline-lg">
+        <h2
+          ref={resultHeading}
+          tabIndex={-1}
+          className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
+        >
           Configurações para {games[filters.game]} em 1080p
         </h2>
         {simulation && (
@@ -229,9 +214,16 @@ export function ShowcaseControls({
             Dados de demonstração
           </p>
         )}
-        <div role="status" className="min-h-38">
-          <ShowcaseResults result={result} />
-        </div>
+        <ShowcaseResultPanel
+          key={JSON.stringify([selectionKey, scenario])}
+          selectionKey={selectionKey}
+          initialResult={useInitial ? initialResult : undefined}
+          scenario={scenario}
+          simulation={simulation}
+          onRetry={() => resultHeading.current?.focus({ preventScroll: true })}
+          onChangeBudget={() => setEditingBudget(true)}
+          onViewGames={() => otherGame.current?.focus()}
+        />
       </div>
     </section>
   );

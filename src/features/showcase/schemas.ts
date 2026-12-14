@@ -12,6 +12,8 @@ export const showcaseFiltersSchema = profileSchema.extend({
   budgetCents: centsSchema.optional(),
 });
 export type ShowcaseFilters = z.infer<typeof showcaseFiltersSchema>;
+const illustrationSchema = z.enum(["essencial", "equilibrada", "desempenho"]);
+export type TowerIllustration = z.infer<typeof illustrationSchema>;
 const cardSchema = configurationSchema
   .pick({ id: true, revision: true, name: true })
   .extend({
@@ -23,6 +25,7 @@ const cardSchema = configurationSchema
     ]),
     profile: evidenceSchema,
     totalCents: centsSchema,
+    illustration: illustrationSchema.optional(),
     items: z
       .array(
         z.strictObject({ model: modelSchema, quantity: z.int().positive() }),
