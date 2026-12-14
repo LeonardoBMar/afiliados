@@ -32,7 +32,10 @@ export function TowerCard({
   const featured = label === "Equilibrada";
 
   return (
-    <article className="h-full" aria-labelledby={`vitrine-${id}-nome`}>
+    <article
+      className="h-full wrap-anywhere"
+      aria-labelledby={`vitrine-${id}-nome`}
+    >
       <Card tone={featured ? "highlight" : "default"} className="h-full">
         <CardHeader>
           <p
