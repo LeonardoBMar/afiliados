@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
-    <p role="status" className="m-auto text-on-surface-variant">
-      Carregando…
-    </p>
+    <main className="m-auto p-gutter-lg text-on-surface-variant">
+      <p role="status">Carregando…</p>
+    </main>
   );
 }
