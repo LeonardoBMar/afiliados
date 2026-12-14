@@ -31,17 +31,18 @@ Leia [DESIGN.md](DESIGN.md) antes de editar a interface. Os [tokens CSS](src/sty
 
 ## Verificações
 
-| Comando                        | Resultado                                                                                    |
-| ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `npm run typecheck`            | Gera os tipos das rotas e executa `tsc --noEmit`.                                            |
-| `npm run lint`                 | Executa o ESLint diretamente e falha em avisos.                                              |
-| `npm run lint:fix`             | Aplica correções e remove imports sem uso.                                                   |
-| `npm run format`               | Aplica o lint com correções e formata com Prettier.                                          |
-| `npm run format:check`         | Confere a formatação sem alterar arquivos.                                                   |
-| `npm run design:lint`          | Verifica contraste e sincronização bidirecional dos tokens documentados com o CSS.           |
-| `npm run security:check`       | Valida o schema de ambiente, bloqueios do ESLint contra bypass e fronteiras server-only.     |
-| `npm run security:build-check` | Executa build canário com segredos fictícios e confirma ausência de vazamento nos artefatos. |
-| `npm run build`                | Executa os lints de código, design e segurança e gera o build de produção com Turbopack.     |
+| Comando                        | Resultado                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `npm run typecheck`            | Gera os tipos das rotas e executa `tsc --noEmit`.                                              |
+| `npm run lint`                 | Executa o ESLint diretamente e falha em avisos.                                                |
+| `npm run lint:fix`             | Aplica correções e remove imports sem uso.                                                     |
+| `npm run format`               | Aplica o lint com correções e formata com Prettier.                                            |
+| `npm run format:check`         | Confere a formatação sem alterar arquivos.                                                     |
+| `npm run design:lint`          | Verifica contraste e sincronização bidirecional dos tokens documentados com o CSS.             |
+| `npm run security:check`       | Valida o schema de ambiente, bloqueios do ESLint contra bypass e fronteiras server-only.       |
+| `npm run security:build-check` | Executa o build canário em uma cópia temporária em `build/` e preserva o `.next` da aplicação. |
+| `npm run test:currency`        | Verifica a formatação de centavos em reais com o runner nativo do Node.js.                     |
+| `npm run build`                | Executa os lints de código, design e segurança e gera o build de produção com Turbopack.       |
 
 ### Dependências conhecidas (ESLint 10)
 
