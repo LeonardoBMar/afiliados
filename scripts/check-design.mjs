@@ -30,8 +30,8 @@ function collectThemeBlocks(css) {
   return { inlineTheme, staticTheme };
 }
 
-function checkDimension(theme, name, dimension, fallback) {
-  const actual = theme.get(name) ?? fallback;
+function checkDimension(theme, name, dimension) {
+  const actual = theme.get(name);
   assert.equal(dimension.unit, "px", `Use px em DESIGN.md para ${name}`);
   const rem = /^(-?[\d.]+)rem$/.exec(actual ?? "");
   const pixels = rem ? Number(rem[1]) * 16 : Number.parseFloat(actual);
@@ -351,7 +351,6 @@ export function verifyDesignSystem({
       staticTheme,
       `${property}--letter-spacing`,
       token.letterSpacing,
-      "0px",
     );
     assert.equal(
       staticTheme.get(`${property}--font-weight`),
@@ -366,9 +365,7 @@ export function verifyDesignSystem({
     expectedStaticProps.add(property);
     expectedStaticProps.add(`${property}--line-height`);
     expectedStaticProps.add(`${property}--font-weight`);
-    if (staticTheme.has(`${property}--letter-spacing`)) {
-      expectedStaticProps.add(`${property}--letter-spacing`);
-    }
+    expectedStaticProps.add(`${property}--letter-spacing`);
   }
 
   for (const [name, token] of spacing) {
