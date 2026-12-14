@@ -2,16 +2,41 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const client = {};
-const siteUrl = z.url({ protocol: /^https?$/, normalize: true }).pipe(
-  z.string().refine((value) => value === `${new URL(value).origin}/`, {
-    message:
-      "Informe apenas a origem do site, sem credenciais, caminho ou parâmetros.",
-  }),
-);
+// Chaves públicas que a Vercel injeta no build de projetos Next.js.
+const vercelPublicKeys = new Set([
+  "NEXT_PUBLIC_VERCEL_ENV",
+  "NEXT_PUBLIC_VERCEL_TARGET_ENV",
+  "NEXT_PUBLIC_VERCEL_URL",
+  "NEXT_PUBLIC_VERCEL_BRANCH_URL",
+  "NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL",
+  "NEXT_PUBLIC_VERCEL_DEPLOYMENT_ID",
+  "NEXT_PUBLIC_VERCEL_PROJECT_ID",
+  "NEXT_PUBLIC_VERCEL_GIT_PROVIDER",
+  "NEXT_PUBLIC_VERCEL_GIT_REPO_SLUG",
+  "NEXT_PUBLIC_VERCEL_GIT_REPO_OWNER",
+  "NEXT_PUBLIC_VERCEL_GIT_REPO_ID",
+  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_REF",
+  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA",
+  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_MESSAGE",
+  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_AUTHOR_LOGIN",
+  "NEXT_PUBLIC_VERCEL_GIT_COMMIT_AUTHOR_NAME",
+  "NEXT_PUBLIC_VERCEL_GIT_PREVIOUS_SHA",
+  "NEXT_PUBLIC_VERCEL_GIT_PULL_REQUEST_ID",
+]);
+const originError =
+  "Informe apenas a origem HTTP ou HTTPS, sem credenciais, caminho ou parâmetros.";
+const siteUrl = z
+  .url({ protocol: /^https?$/, error: originError })
+  .refine((value) => /^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value), originError)
+  .transform((value) => new URL(value).origin);
 
 export function validateEnv(variables: NodeJS.ProcessEnv) {
   for (const key of Object.keys(variables)) {
-    if (key.startsWith("NEXT_PUBLIC_") && !Object.hasOwn(client, key)) {
+    if (
+      key.startsWith("NEXT_PUBLIC_") &&
+      !Object.hasOwn(client, key) &&
+      !(variables.VERCEL === "1" && vercelPublicKeys.has(key))
+    ) {
       throw new Error(`Variável pública não declarada no schema: ${key}`);
     }
   }
@@ -24,8 +49,10 @@ export function validateEnv(variables: NodeJS.ProcessEnv) {
     },
     emptyStringAsUndefined: true,
     onValidationError(issues) {
-      const keys = issues.map((issue) => issue.path?.join("."));
-      throw new Error(`Variáveis ausentes ou inválidas: ${keys.join(", ")}`);
+      const details = issues.map(
+        (issue) => `${issue.path?.join(".")}: ${issue.message}`,
+      );
+      throw new Error(`Variáveis ausentes ou inválidas: ${details.join("; ")}`);
     },
   });
 }
