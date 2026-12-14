@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "versions:check": "node scripts/check-versions.mjs",
     "dev": "next dev",
-    "prebuild": "npm run lint && npm run design:lint && npm run security:check",
+    "prebuild": "npm run versions:check && npm run lint && npm run design:lint && npm run security:check",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",

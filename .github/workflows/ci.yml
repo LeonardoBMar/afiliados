@@ -46,8 +46,8 @@ jobs:
       - name: Testar valores em reais
         run: npm run test:currency
 
-      # O prebuild executa lint, design:lint e security:check.
-      - name: Validar ESLint, design, ambiente e build de produção
+      # O prebuild executa versions:check, lint, design:lint e security:check.
+      - name: Validar versões, ESLint, design, ambiente e build de produção
         run: npm run build
 
       - name: Verificar build canário isolado
