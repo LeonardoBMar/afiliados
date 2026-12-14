@@ -1,5 +1,5 @@
-import { ArrowRight, Radar } from "lucide-react";
-import Link from "next/link";
+import { Radar } from "lucide-react";
+import { RadarDemoLink } from "@/features/radar/radar-demo-link";
 import { Suspense } from "react";
 import { Card } from "@/components/ui/card";
 import { isDevelopment } from "@/lib/env/server";
@@ -58,13 +58,9 @@ export function RadarSection({
           </div>
         </div>
         {highlights && isDevelopment && (
-          // O destino público será /busca?ofertas=1 quando a busca estiver disponível.
-          <Link
-            href={demonstrationSearchHref}
-            className="inline-flex min-h-11 items-center gap-2 rounded-control border border-outline-control px-4 text-label-lg text-on-surface hover:bg-surface-container-high"
-          >
-            Ver todas <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          <Suspense fallback={null}>
+            <RadarDemoLink destination="offers" />
+          </Suspense>
         )}
       </header>
       {isDevelopment && (

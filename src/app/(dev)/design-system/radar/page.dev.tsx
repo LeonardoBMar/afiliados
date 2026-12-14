@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { RadarDemoLink } from "@/features/radar/radar-demo-link";
 import { Suspense } from "react";
 import { Header } from "@/features/navigation/header";
 import { radarScenarioSchema } from "@/features/radar/preview-scenarios";
@@ -34,12 +34,7 @@ async function Preview({ searchParams }: PreviewProps) {
   if (params.ofertas === "1") {
     return (
       <>
-        <Link
-          href="/#radar-de-ofertas"
-          className="mx-auto w-full max-w-6xl rounded-sm text-body-md underline underline-offset-4"
-        >
-          Voltar ao Radar
-        </Link>
+        <RadarDemoLink destination="home" />
         <RadarSection view="all" />
       </>
     );

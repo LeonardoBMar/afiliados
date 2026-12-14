@@ -98,7 +98,7 @@ test("serve uma busca de ofertas filtrada na demonstração e mantém o Radar in
     "Axis K75 Mecânico",
   ]);
   await radar.getByRole("link", { name: "Ver todas" }).click();
-  await expect(page).toHaveURL("/design-system/radar?ofertas=1");
+  await expect(page).toHaveURL("/design-system/radar?ofertas=1&jogo=valorant");
   await expect(
     page.getByRole("heading", { name: "Busca de ofertas" }),
   ).toBeVisible();
@@ -155,4 +155,24 @@ test("mantém os controles alinhados no desktop e evita rolagem horizontal a 320
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(320);
+});
+
+test("Voltar ao Radar mantém os filtros confirmados da vitrine", async ({
+  page,
+}) => {
+  await page.goto("/?jogo=valorant&prioridade=qualidade&orcamento=4419.99");
+  await page.getByRole("link", { name: "Ver todas" }).click();
+  await page.getByRole("link", { name: "Voltar ao Radar" }).click();
+  await expect(page).toHaveURL(
+    "/?jogo=valorant&prioridade=qualidade&orcamento=4419.99#radar-de-ofertas",
+  );
+  await expect(
+    page.getByRole("button", { name: "Valorant", pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Qualidade de imagem", pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Teto personalizado de R\$\s4.419,99/),
+  ).toBeVisible();
 });
