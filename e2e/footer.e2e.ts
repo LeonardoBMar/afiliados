@@ -1,4 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function returnHomeByKeyboard(page: Page) {
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Voltar à Home" })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+}
 
 test("o rodapé da Home explica como a plataforma recebe comissões", async ({
   page,
@@ -97,9 +106,7 @@ test("links de afiliados e lojas monitoradas explicam a transparência comercial
     main.getByText(/ainda não há uma lista pública de lojas monitoradas/i),
   ).toBeVisible();
 
-  await main.getByRole("link", { name: "Voltar à Home" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/");
+  await returnHomeByKeyboard(page);
 });
 
 test("a metodologia explica revisão, FPS e preços a partir do rodapé", async ({
@@ -139,9 +146,7 @@ test("a metodologia explica revisão, FPS e preços a partir do rodapé", async 
   await expect(main.getByText(/orçamento insuficiente/i)).toBeVisible();
   await expect(main.getByText(/indisponibilidade/i)).toBeVisible();
 
-  await main.getByRole("link", { name: "Voltar à Home" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/");
+  await returnHomeByKeyboard(page);
   await expect(
     page.getByRole("heading", { level: 1, name: /primeiro PC gamer/i }),
   ).toBeVisible();
@@ -184,9 +189,7 @@ test("Sobre identifica o projeto e informa sobre canais no celular", async ({
     320,
   );
 
-  await main.getByRole("link", { name: "Voltar à Home" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/");
+  await returnHomeByKeyboard(page);
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
 
@@ -227,9 +230,7 @@ test("Privacidade descreve o cookie de tema e os controles disponíveis", async 
     "https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares",
   );
 
-  await main.getByRole("link", { name: "Voltar à Home" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/");
+  await returnHomeByKeyboard(page);
 });
 
 test("Termos de uso esclarecem onde a compra acontece", async ({ page }) => {
@@ -261,9 +262,7 @@ test("Termos de uso esclarecem onde a compra acontece", async ({ page }) => {
     main.getByRole("link", { name: "Aviso de privacidade" }),
   ).toHaveAttribute("href", "/privacidade");
 
-  await main.getByRole("link", { name: "Voltar à Home" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/");
+  await returnHomeByKeyboard(page);
 });
 
 test("o sitemap inclui só os destinos institucionais indexáveis", async ({
