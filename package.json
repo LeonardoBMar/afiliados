@@ -20,7 +20,8 @@
     "skills:install": "npx --yes skills@1.10.1 install --frozen-lockfile --agent codex claude-code gemini-cli --yes",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:dev": "playwright test --config playwright.dev.config.ts"
   },
   "dependencies": {
     "@t3-oss/env-nextjs": "^0.13.11",
