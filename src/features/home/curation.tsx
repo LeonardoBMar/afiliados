@@ -1,5 +1,6 @@
 import { Clock, ShieldCheck, Store } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { CurationLink } from "./curation-link";
 
 const topics = [
   {
@@ -42,11 +43,7 @@ export function HomeCuration() {
 
           return (
             <li key={fragment} className="min-w-0">
-              <a
-                href={`/como-funciona#${fragment}`}
-                aria-labelledby={titleId}
-                className="group block h-full rounded-lg"
-              >
+              <CurationLink fragment={fragment}>
                 <Card className="h-full">
                   <CardHeader className="gap-gutter-md">
                     <span className="grid size-10 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
@@ -65,7 +62,7 @@ export function HomeCuration() {
                     </p>
                   </CardBody>
                 </Card>
-              </a>
+              </CurationLink>
             </li>
           );
         })}

@@ -55,7 +55,8 @@ test("os links da curadoria abrem a seção correspondente da metodologia pelo t
     const links = curation.getByRole("link");
     await expect(links).toHaveCount(destinations.length);
     await links.first().focus();
-    for (let step = 0; step < index; step++) {
+    await page.keyboard.press("Shift+Tab");
+    for (let step = 0; step <= index; step++) {
       await page.keyboard.press("Tab");
     }
 
@@ -75,6 +76,10 @@ test("os links da curadoria abrem a seção correspondente da metodologia pelo t
     expect((await heading.boundingBox())?.y).toBeGreaterThanOrEqual(
       headerBox.y + headerBox.height,
     );
+
+    await page.goBack();
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport();
   }
 });
 
