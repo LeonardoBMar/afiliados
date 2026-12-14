@@ -1,20 +1,49 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
+type ThemeId = "dark" | "light";
+
+const themeOptions: Record<
+  ThemeId,
+  {
+    name: string;
+    ariaLabel: string;
+    icon: ReactNode;
+  }
+> = {
+  dark: {
+    name: "Obsidian",
+    ariaLabel: "Obsidian, tema escuro",
+    icon: <path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z" />,
+  },
+  light: {
+    name: "Alabaster",
+    ariaLabel: "Alabaster, tema claro",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </>
+    ),
+  },
+};
+
+const themeIds: readonly ThemeId[] = ["dark", "light"];
+
 export function ThemeSwitch() {
-  const [light, setLight] = useState(false);
+  const [activeTheme, setActiveTheme] = useState<ThemeId>("dark");
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("light", light);
+    root.classList.toggle("light", activeTheme === "light");
     return () => {
       root.classList.remove("light");
     };
-  }, [light]);
+  }, [activeTheme]);
 
   return (
     <div
@@ -22,42 +51,34 @@ export function ThemeSwitch() {
       aria-label="Tema do catálogo"
       className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-1"
     >
-      {["Obsidian", "Alabaster"].map((theme) => (
-        <button
-          key={theme}
-          type="button"
-          aria-label={
-            theme === "Obsidian"
-              ? "Obsidian, tema escuro"
-              : "Alabaster, tema claro"
-          }
-          aria-pressed={light === (theme === "Alabaster")}
-          onClick={() => setLight(theme === "Alabaster")}
-          className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface aria-pressed:bg-surface-container-high aria-pressed:text-on-surface lg:px-3"
-        >
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+      {themeIds.map((themeId) => {
+        const option = themeOptions[themeId];
+        return (
+          <button
+            key={themeId}
+            type="button"
+            aria-label={option.ariaLabel}
+            aria-pressed={activeTheme === themeId}
+            onClick={() => setActiveTheme(themeId)}
+            className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface aria-pressed:bg-surface-container-high aria-pressed:text-on-surface lg:px-3"
           >
-            {theme === "Obsidian" ? (
-              <path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z" />
-            ) : (
-              <>
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-              </>
-            )}
-          </svg>
-          <span className="hidden lg:inline">{theme}</span>
-        </button>
-      ))}
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {option.icon}
+            </svg>
+            <span className="hidden lg:inline">{option.name}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
