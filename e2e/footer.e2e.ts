@@ -94,7 +94,9 @@ test("links de afiliados e lojas monitoradas explicam a transparência comercial
     main.getByText(/compra é concluída no site da loja/i),
   ).toBeVisible();
 
+  await page.waitForLoadState("load");
   await affiliates.focus();
+  await expect(affiliates).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(stores).toBeFocused();
   await page.keyboard.press("Enter");
