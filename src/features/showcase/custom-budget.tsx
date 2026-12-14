@@ -146,7 +146,7 @@ function BudgetEditor({
       }}
     >
       <form onSubmit={submit} className="grid gap-gutter-md p-gutter-md">
-        <h4 id={`${id}-title`} className="text-title-lg">
+        <h4 id={`${id}-title`} className="text-headline-md">
           Personalizar orçamento
         </h4>
         <Input

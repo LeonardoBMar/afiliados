@@ -212,3 +212,25 @@ test("mostra o orçamento em edição e descarta o rascunho ao trocar de teto", 
   await expect(clear).toBeFocused();
   await expect(page).toHaveURL("/");
 });
+
+test("a vitrine apresenta jogos em 16:9 e hierarquia de títulos por configuração", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const name of ["CS2", "Valorant"]) {
+    const artwork = page.getByRole("button", { name }).locator("svg").first();
+    const ratio = await artwork.evaluate(
+      ({ clientWidth, clientHeight }) => clientWidth / clientHeight,
+    );
+    expect(ratio).toBeCloseTo(16 / 9, 1);
+  }
+  await expect(
+    page.getByRole("heading", {
+      level: 2,
+      name: "Configurações para CS2 em 1080p",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 3, name: "Torre A (simulação)" }),
+  ).toBeVisible();
+});

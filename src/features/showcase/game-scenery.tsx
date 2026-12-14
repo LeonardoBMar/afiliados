@@ -3,8 +3,8 @@ import type { Profile } from "../catalog/schemas";
 export function GameScenery({ game }: { game: Profile["game"] }) {
   return (
     <svg
-      className="aspect-3/1 w-full bg-surface-container text-on-surface"
-      viewBox="0 0 480 160"
+      className="aspect-video w-full bg-surface-container text-on-surface"
+      viewBox="80 -20 320 180"
       aria-hidden="true"
       focusable="false"
       preserveAspectRatio="xMidYMid slice"
@@ -13,7 +13,8 @@ export function GameScenery({ game }: { game: Profile["game"] }) {
         <>
           <rect
             width="480"
-            height="160"
+            y="-20"
+            height="180"
             fill="currentColor"
             className="text-warning opacity-15"
           />
@@ -56,12 +57,13 @@ export function GameScenery({ game }: { game: Profile["game"] }) {
         <>
           <rect
             width="480"
-            height="160"
+            y="-20"
+            height="180"
             fill="currentColor"
             className="text-info opacity-15"
           />
           <path
-            d="m315 0-59 94L399 0Zm-54 0-43 80 12 2L281 0Z"
+            d="M328 -20 256 94 429 -20ZM272 -20 218 80 230 82 293 -20Z"
             fill="currentColor"
             className="text-info opacity-25"
           />

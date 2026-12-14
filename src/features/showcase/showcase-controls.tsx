@@ -121,7 +121,7 @@ export function ShowcaseControls({
         <div
           role="group"
           aria-labelledby="vitrine-titulo"
-          className="grid gap-gutter-md sm:grid-cols-2"
+          className="grid gap-gutter-lg sm:grid-cols-2"
         >
           {gameSchema.options.map((game) => {
             const selected = filters.game === game;
@@ -219,9 +219,9 @@ export function ShowcaseControls({
         </div>
       </Card>
       <div className="grid gap-gutter-md">
-        <h3 className="text-headline-md">
+        <h2 className="text-headline-lg-mobile md:text-headline-lg">
           Configurações para {games[filters.game]} em 1080p
-        </h3>
+        </h2>
         {simulation && (
           <p className="text-body-sm text-on-surface-variant">
             Dados de demonstração
