@@ -2,6 +2,10 @@ import { Gamepad2 } from "lucide-react";
 import { useState } from "react";
 import Image from "next/image";
 import type { Profile } from "../catalog/schemas";
+import cs2 from "./covers/cs2.jpg";
+import valorant from "./covers/valorant.jpg";
+
+const covers = { cs2, valorant };
 
 export function GameScenery({ game }: { game: Profile["game"] }) {
   const [failed, setFailed] = useState(false);
@@ -15,7 +19,7 @@ export function GameScenery({ game }: { game: Profile["game"] }) {
       ) : (
         <Image
           onError={() => setFailed(true)}
-          src={`/imagens/vitrine/${game}.webp`}
+          src={covers[game]}
           alt=""
           fill
           loading={game === "cs2" ? "eager" : "lazy"}
