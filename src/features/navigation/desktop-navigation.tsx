@@ -31,7 +31,10 @@ function subscribeToHash(onChange: () => void) {
     onChange();
     // Leitores de tela devem acompanhar também Voltar e Avançar.
     const id = window.location.hash.slice(1);
-    if (destinations.some((destination) => destination.id === id))
+    if (
+      id === start ||
+      destinations.some((destination) => destination.id === id)
+    )
       document.getElementById(id)?.focus({ preventScroll: true });
   }
   window.addEventListener("hashchange", syncLocation);
