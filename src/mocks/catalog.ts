@@ -42,10 +42,32 @@ function offer(modelId: string, quantity: number, pixCents: number): Offer {
   };
 }
 
+const gameNames = { cs2: "CS2", valorant: "Valorant" };
+const rationales = {
+  a: {
+    fluidez:
+      "O vídeo integrado mantém o custo da torre mais baixo. Usar o ajuste baixo favorece movimentos suaves nas partidas.",
+    qualidade:
+      "O vídeo integrado é a opção de entrada para detalhes em 1080p, com margem menor para ativar efeitos e manter a fluidez.",
+  },
+  b: {
+    fluidez:
+      "A placa de vídeo dedicada de 6 GB oferece margem para jogar no ajuste baixo, com uma composição que prioriza fluidez e custo.",
+    qualidade:
+      "A placa de vídeo dedicada de 6 GB permite priorizar detalhes e efeitos no ajuste alto dentro da proposta de custo da torre.",
+  },
+  c: {
+    fluidez:
+      "O processador de oito núcleos e o vídeo dedicado de 8 GB compõem a opção voltada para partidas rápidas no ajuste baixo.",
+    qualidade:
+      "A placa de vídeo dedicada de 8 GB dá margem para priorizar texturas, sombras e efeitos no ajuste alto.",
+  },
+} as const;
+
 function profiles(
   rank: number,
   fps: number,
-  rationale: string,
+  tower: keyof typeof rationales,
 ): Configuration["profiles"] {
   return gameSchema.options.flatMap((game) =>
     prioritySchema.options.map((priority) => ({
@@ -53,13 +75,13 @@ function profiles(
       priority,
       resolution: "1080p",
       rank,
-      rationale: game + " · " + rationale,
-      source: `https://referencia.example/${game}/${priority}`,
+      rationale: `${gameNames[game]} em 1080p. ${rationales[tower][priority]}`,
+      source: `https://referencia.example/torre-${tower}/${game}/${priority}`,
       benchmark: {
         metric: "average-fps",
         fps,
         preset: priority === "fluidez" ? "baixo" : "alto",
-        source: `https://medicao.example/${game}/${priority}`,
+        source: `https://medicao.example/torre-${tower}/${game}/${priority}`,
       },
     })),
   );
@@ -88,11 +110,7 @@ export function createCatalog(variant: "full" | "single" | "two" = "full") {
     status: "published",
     name: "Torre A (simulação)",
     items: parts.map(([modelId, , quantity]) => ({ modelId, quantity })),
-    profiles: profiles(
-      variant === "full" ? 2 : 1,
-      100,
-      "A combinação com vídeo integrado reduz o total das peças para jogar em 1080p.",
-    ),
+    profiles: profiles(variant === "full" ? 2 : 1, 100, "a"),
   };
   const configurations = [base];
   const alternatives =
@@ -131,11 +149,7 @@ export function createCatalog(variant: "full" | "single" | "two" = "full") {
         ),
         { modelId: graphics, quantity: 1 },
       ],
-      profiles: profiles(
-        variant === "two" ? 2 : rank,
-        fps,
-        "O vídeo dedicado permite atingir mais quadros por segundo em 1080p nesta simulação.",
-      ),
+      profiles: profiles(variant === "two" ? 2 : rank, fps, id),
     });
   }
 

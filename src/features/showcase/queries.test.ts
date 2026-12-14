@@ -17,7 +17,7 @@ it("sem teto, explica a única configuração disponível e o total no PIX", asy
         id: "torre-a",
         label: "Configuração disponível",
         totalCents: 442000,
-        profile: { ...profile, rationale: expect.stringContaining("cs2") },
+        profile: { ...profile, rationale: expect.stringContaining("CS2") },
       },
     ],
   });
@@ -69,7 +69,7 @@ it("ordena os três destaques distintos e identifica medição e fonte", async (
           benchmark: {
             fps: 180,
             preset: "baixo",
-            source: "https://medicao.example/cs2/fluidez",
+            source: "https://medicao.example/torre-c/cs2/fluidez",
           },
         },
       },
@@ -225,4 +225,35 @@ it("distingue catálogo vazio, ausência de avaliação e falta de oferta comple
     reason: "empty-catalog",
   });
   expect(await showcase(filters)).toEqual({ status: "empty" });
+});
+
+it("publica uma justificativa e uma fonte editorial específicas para cada torre e perfil", async () => {
+  const load = createShowcaseQuery(async () => createCatalog(), clock);
+  const rationales = new Set<string>();
+  const sources = new Set<string>();
+
+  for (const [game, name] of [
+    ["cs2", "CS2"],
+    ["valorant", "Valorant"],
+  ] as const) {
+    for (const priority of ["fluidez", "qualidade"]) {
+      const result = await load({ ...profile, game, priority });
+      expect(result.status).toBe("available");
+      if (result.status !== "available") continue;
+      expect(result.cards.map(({ id }) => id)).toEqual([
+        "torre-a",
+        "torre-b",
+        "torre-c",
+      ]);
+      for (const { profile: evidence } of result.cards) {
+        rationales.add(evidence.rationale);
+        sources.add(evidence.source);
+      }
+      for (const { profile: evidence } of result.cards)
+        expect.soft(evidence.rationale).toContain(name);
+    }
+  }
+
+  expect(rationales.size).toBe(12);
+  expect(sources.size).toBe(12);
 });
