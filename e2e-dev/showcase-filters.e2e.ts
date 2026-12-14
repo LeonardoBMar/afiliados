@@ -213,23 +213,39 @@ test("mostra o orçamento em edição e descarta o rascunho ao trocar de teto", 
   await expect(page).toHaveURL("/");
 });
 
-test("a vitrine apresenta jogos em 16:9 e hierarquia de títulos por configuração", async ({
+test("as capas dos jogos têm o mesmo tamanho em 16:9 nas duas grades", async ({
   page,
 }) => {
   await page.goto("/");
-  for (const name of ["CS2", "Valorant"]) {
-    const artwork = page.getByRole("button", { name }).locator("img");
-    await expect(artwork).toBeVisible();
-    await expect
-      .poll(() =>
-        artwork.evaluate((image: HTMLImageElement) => image.naturalWidth),
-      )
-      .toBeGreaterThan(0);
-    const ratio = await artwork.evaluate(
-      ({ clientWidth, clientHeight }) => clientWidth / clientHeight,
+  const games = page.getByRole("group", { name: "Qual jogo você quer rodar?" });
+  const covers = games.locator("img");
+  await expect(covers).toHaveCount(2);
+  for (const width of [320, 639, 640, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await games.scrollIntoViewIfNeeded();
+    for (const cover of await covers.all()) {
+      await expect(cover).toBeVisible();
+      await expect(cover).toHaveCSS("object-fit", "cover");
+      await expect
+        .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    const [first, second] = await covers.evaluateAll((images) =>
+      images.map((image) => {
+        const { width, height } = image.getBoundingClientRect();
+        return { width, height };
+      }),
     );
-    expect(ratio).toBeCloseTo(16 / 9, 1);
+    if (!first) throw new Error("Capa do jogo ausente");
+    expect(second).toEqual(first);
+    expect(first.width / first.height).toBeCloseTo(16 / 9, 2);
   }
+});
+
+test("a vitrine apresenta a hierarquia de títulos por configuração", async ({
+  page,
+}) => {
+  await page.goto("/");
   await expect(
     page.getByRole("heading", {
       level: 2,
@@ -244,7 +260,7 @@ test("a vitrine apresenta jogos em 16:9 e hierarquia de títulos por configuraç
 test("se faltar a arte, o jogo mantém o espaço e continua selecionável", async ({
   page,
 }) => {
-  await page.route(/valorant\.webp/, (route) => route.abort());
+  await page.route(/valorant\.jpg/, (route) => route.abort());
   await page.goto("/");
   const game = page.getByRole("button", { name: "Valorant", exact: true });
   const other = page.getByRole("button", { name: "CS2", exact: true });

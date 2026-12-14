@@ -15,7 +15,7 @@ export function GameScenery({ game }: { game: Profile["game"] }) {
       ) : (
         <Image
           onError={() => setFailed(true)}
-          src={`/imagens/vitrine/${game}.webp`}
+          src={`/imagens/vitrine/${game}.jpg`}
           alt=""
           fill
           loading={game === "cs2" ? "eager" : "lazy"}
