@@ -105,7 +105,7 @@ Enquanto o Guiado for o único modo funcional, mostrar “Modo Guiado” como p�
 
 Distribuir os controles diretamente sobre o fundo da página, sem um card envolvendo todo o formulário.
 
-1. **“Qual é o seu jogo principal?”** Reutilizar as [capas da Home](vitrine-imagens.md) em 16:9, com intervalo de 12 px, raio de 12 px e nomes de 14 px. Manter CS2 e Valorant lado a lado inclusive no celular enquanto os nomes e indicadores couberem. Empilhar quando necessário. O card inteiro é acionável. Identificar a seleção por borda de alto contraste e círculo com marca de confirmação.
+1. **“Qual é o seu jogo principal?”** Usar um grupo de opções nativas com intervalo de 12 px entre os controles. Reutilizar as [capas da Home](vitrine-imagens.md) em 16:9, com raio de 12 px na imagem e nomes de 14 px. Manter CS2 e Valorant lado a lado inclusive no celular enquanto os nomes e indicadores couberem. Empilhar quando necessário. Toda a área da opção é acionável. Identificar a seleção por borda de alto contraste e círculo com marca de confirmação.
 2. **“Qual é seu orçamento máximo?”** Dar ao campo monetário um card próprio e valor destacado.
 3. **“O que você prefere em 1080p?”** Usar um controle segmentado para escolher a prioridade gráfica.
 

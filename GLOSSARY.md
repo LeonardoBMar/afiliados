@@ -108,7 +108,7 @@ Seleção de até três **configurações revisadas** disponíveis para explorar
 Destaque da **vitrine** para a **torre** elegível com menor **total das peças no PIX**.
 
 **Equilibrada**\
-Destaque da **vitrine** para a **torre** com melhor custo-benefício segundo a avaliação editorial justificada para o **perfil de jogo**. Com o mesmo perfil, teto e condições de catálogo, corresponde à **recomendação** do **Modo Guiado**.
+Destaque da **vitrine** para a **torre** com melhor custo-benefício segundo a avaliação editorial justificada para o **perfil de jogo**. Com o mesmo perfil, teto e condições de **catálogo**, corresponde à **recomendação** do **Modo Guiado**.
 
 **Desempenho**\
 Destaque da **vitrine** para a **torre** com maior capacidade técnica comprovada para o **perfil de jogo** entre as opções elegíveis.
@@ -119,7 +119,7 @@ Seleção de **ofertas válidas** de **componentes** e **periféricos** destacad
 ## Uso do Modo Guiado
 
 **Tentativa**  
-Envio válido e confirmado das escolhas de jogo, prioridade gráfica e orçamento no **Modo Guiado**. Revisar escolhas, recarregar o resultado e recuperar uma falha técnica não criam novas tentativas.
+Envio válido e confirmado das escolhas de jogo, **prioridade gráfica** e orçamento no **Modo Guiado**. Revisar escolhas, recarregar o resultado e recuperar uma falha técnica não criam novas tentativas.
 
 **Consulta interrompida**\
 **Tentativa** que a pessoa abandona ou substitui antes da apresentação de um **resultado comercial**. A interrupção de uma **saída para loja** ocorre depois que a **recomendação** já foi apresentada.
