@@ -16,11 +16,13 @@ A prévia de compartilhamento da Home em `public/imagens/compartilhamento-home.j
 
 Na Home, todas as capas ocupam a mesma área **16:9** em cada largura, inclusive quando empilhadas no celular. Use a arte horizontal com `next/image`, preenchimento proporcional e recorte central. Mantenha os logotipos e rostos visíveis. O espaço reservado deve permanecer igual durante o carregamento e em caso de falha.
 
-As duas artes em `public/imagens/vitrine/` foram fornecidas pelo responsável pelo projeto em 14/12/2026. Os JPEGs preservam a resolução de origem. O Next.js entrega versões responsivas para cada tela.
+As duas artes em `src/features/showcase/covers/` foram fornecidas pelo responsável pelo projeto em 14/12/2026. As importações estáticas permitem ao Next.js gerar uma URL nova quando o conteúdo muda e entregar versões responsivas de cada capa.
 
-| Jogo     | Arquivo local  | Original recebido                                                          | Resolução      |
-| -------- | -------------- | -------------------------------------------------------------------------- | -------------- |
-| CS2      | `cs2.jpg`      | `capsule_616x353.jpg`                                                      | 616 × 353 px   |
-| Valorant | `valorant.jpg` | `EGS_VALORANT_RiotGames_S1_2560x1440-3f7a97d6442c4dd8bab8544872738fc0.jpg` | 2560 × 1440 px |
+| Jogo     | Arquivo local  | Original recebido                                                          | Resolução original |
+| -------- | -------------- | -------------------------------------------------------------------------- | ------------------ |
+| CS2      | `cs2.jpg`      | `capsule_616x353.jpg`                                                      | 616 × 353 px       |
+| Valorant | `valorant.jpg` | `EGS_VALORANT_RiotGames_S1_2560x1440-3f7a97d6442c4dd8bab8544872738fc0.jpg` | 2560 × 1440 px     |
 
-Antes da publicação comercial, confirmar e registrar a autorização de uso das duas artes. Para novas capas, preferir originais horizontais de pelo menos 1200 × 675 px para telas de alta densidade.
+A capa de CS2 foi ampliada com Sharp para 1232 × 693 px com recorte central e nitidez leve. A de Valorant preserva a resolução original. Para novas capas, preferir originais horizontais de pelo menos 1200 × 675 px para telas de alta densidade.
+
+Antes da publicação comercial, confirmar e registrar a autorização de uso das duas artes.

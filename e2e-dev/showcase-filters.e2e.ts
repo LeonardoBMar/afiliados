@@ -260,7 +260,7 @@ test("a vitrine apresenta a hierarquia de títulos por configuração", async ({
 test("se faltar a arte, o jogo mantém o espaço e continua selecionável", async ({
   page,
 }) => {
-  await page.route(/valorant\.jpg/, (route) => route.abort());
+  await page.route(/valorant[^/?&]*\.jpg/, (route) => route.abort());
   await page.goto("/");
   const game = page.getByRole("button", { name: "Valorant", exact: true });
   const other = page.getByRole("button", { name: "CS2", exact: true });
