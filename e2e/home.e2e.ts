@@ -142,8 +142,13 @@ test("a chamada da Home leva pelo teclado à escolha do jogo", async ({
   await expect(
     page.getByRole("heading", { name: "Qual jogo você quer rodar?" }),
   ).toBeFocused();
+  const cs2 = page.getByRole("button", { name: "CS2", exact: true });
+  await expect(cs2).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("button", { name: "CS2", exact: true }),
-  ).toBeFocused();
+    page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Jogos" }),
+  ).toHaveAttribute("aria-current", "location");
+  await expect(cs2).toBeFocused();
 });

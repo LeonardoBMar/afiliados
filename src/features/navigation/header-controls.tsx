@@ -23,7 +23,13 @@ function subscribeToHash(notify: () => void) {
     if (!shortcuts.some(({ href }) => href === active)) return;
     const title = document.getElementById(active.slice(1));
     if (!title) return;
-    title.focus({ preventScroll: true });
+    // O hashchange pode chegar depois de Tab. Não interrompa a próxima interação.
+    if (
+      document.activeElement === document.body ||
+      document.activeElement?.matches("h2[tabindex]")
+    ) {
+      title.focus({ preventScroll: true });
+    }
     // Após uma mudança de largura, a posição salva pode apontar para fora da tela.
     requestAnimationFrame(() => {
       if (document.activeElement !== title) return;
