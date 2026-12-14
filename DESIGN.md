@@ -344,7 +344,7 @@ Importe diretamente do módulo em `src/components/ui/`. Os nomes de combinaçõe
 
 - [Button](src/components/ui/button.tsx) recebe `tone` (`primary`, `neutral`, `danger`) e `size` (`sm`, `md`, `lg`). O tipo padrão é `button`. Para enviar um formulário, declare `type="submit"`. Use links para navegar.
 - [Input](src/components/ui/input.tsx) exige `name` e `label`. Informe `id` apenas quando outro elemento precisar referenciar o campo. Use `hint` para orientação e `error` para indicar como corrigir uma entrada. O componente associa os textos ao campo.
-- [Card](src/components/ui/card.tsx) aceita `CardHeader`, `CardBody` e `CardFooter` por composição. Escolha o nível do título conforme a página e mantenha a lógica de negócio na feature.
+- [Card](src/components/ui/card.tsx) recebe `tone` (`default`, `highlight`) e aceita `CardHeader`, `CardBody` e `CardFooter` por composição. Escolha o nível do título conforme a página e mantenha a lógica de negócio na feature.
 
 Prefira HTML nativo. Se um componente complexo exigir gestão de foco, navegação por teclado e posicionamento, avalie [Base UI](https://base-ui.com/react/overview/quick-start) sob demanda. Para calendários ou internacionalização avançada, avalie [React Aria](https://react-aria.adobe.com/). Documente o caso de uso antes de adicionar uma dependência.
 
