@@ -1,9 +1,39 @@
 "use client";
 
-import { CircuitBoard, Mouse } from "lucide-react";
+import {
+  CircuitBoard,
+  Cpu,
+  MemoryStick,
+  HardDrive,
+  Plug,
+  PcCase,
+  Gpu,
+  Fan,
+  Mouse,
+  Keyboard,
+  Monitor,
+  Headphones,
+  RectangleHorizontal,
+} from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import type { RadarCard } from "./schemas";
+
+const categoryIcons = {
+  cpu: Cpu,
+  motherboard: CircuitBoard,
+  memory: MemoryStick,
+  storage: HardDrive,
+  powerSupply: Plug,
+  case: PcCase,
+  graphics: Gpu,
+  cooling: Fan,
+  mouse: Mouse,
+  keyboard: Keyboard,
+  monitor: Monitor,
+  headset: Headphones,
+  mousepad: RectangleHorizontal,
+} satisfies Record<RadarCard["model"]["category"], typeof Mouse>;
 
 export function RadarProductImage({
   model,
@@ -13,7 +43,7 @@ export function RadarProductImage({
   category: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const FallbackIcon = model.kind === "component" ? CircuitBoard : Mouse;
+  const FallbackIcon = categoryIcons[model.category];
   return (
     <figure className="relative aspect-4/3 overflow-hidden rounded-md border border-outline-variant bg-surface-container">
       {model.illustration && !failed ? (
