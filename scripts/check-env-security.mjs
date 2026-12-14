@@ -225,13 +225,50 @@ async function checkEslintEnvGuards() {
     },
   ];
 
+  for (const [filePath, code] of [
+    ...[
+      "@/lib/env/server.ts",
+      "../../lib/env/server",
+      "@/server",
+      "server-only",
+      "@/features/x/dal/queries",
+    ].flatMap((specifier) =>
+      [
+        `import "${specifier}"`,
+        `export const module = import("${specifier}")`,
+        `export const module = import(\`${specifier}\`)`,
+      ].map((code) => ["src/components/ui/security-probe.tsx", code]),
+    ),
+    ["src/app/security-probe.cts", "export const value = process.env"],
+    ["src/app/security-probe.cjs", 'module.exports = require("node:process")'],
+    ["src/lib/env/sub/security-probe.ts", 'import "../schema"'],
+    [
+      "src/lib/env/security-probe.ts",
+      'export const value = import("./schema")',
+    ],
+    [
+      "src/app/security-probe.ts",
+      "export const value = import(`@/lib/env/schema`)",
+    ],
+    [
+      "src/app/security-probe.ts",
+      "export const { process: proc } = globalThis as typeof globalThis",
+    ],
+    [
+      "src/app/security-probe.ts",
+      "export const value = Reflect.get(globalThis, `process`)",
+    ],
+  ]) {
+    blockedCases.push({ name: code, filePath, code });
+  }
+
   for (const testCase of blockedCases) {
     const [result] = await eslint.lintText(testCase.code, {
       filePath: testCase.filePath,
     });
     const errors = result.messages.filter((message) => message.severity === 2);
     assert.ok(
-      errors.length > 0,
+      errors.some(({ ruleId }) => ruleId?.startsWith("no-restricted-")),
       `ESLint deveria bloquear: ${testCase.name} (${testCase.filePath})`,
     );
   }

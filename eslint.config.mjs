@@ -32,6 +32,75 @@ const restrictedEnvImportPatterns = [
   },
 ];
 
+const uiPrivatePaths = {
+  regex: String.raw`(^|/)(server|dal)(/|\.|$)|^server-only$`,
+  message: uiBoundaryMessage,
+};
+
+function restrictModuleCalls(pattern, message) {
+  return [
+    ["ImportExpression", "source"],
+    ['CallExpression[callee.name="require"]', "arguments.0"],
+  ].flatMap(([selector, argument]) => [
+    {
+      selector: `${selector}[${argument}.type="Literal"][${argument}.value=/${pattern}/]`,
+      message,
+    },
+    {
+      selector: `${selector}[${argument}.type="TemplateLiteral"][${argument}.quasis.length=1][${argument}.quasis.0.value.cooked=/${pattern}/]`,
+      message,
+    },
+  ]);
+}
+
+const envSyntax = [
+  {
+    selector:
+      'MemberExpression[object.property.name="process"][property.name="env"]',
+    message: envAccessMessage,
+  },
+  {
+    selector:
+      'MemberExpression[property.name="process"] > :matches(TSAsExpression, TSTypeAssertion, TSNonNullExpression) Identifier[name=/^(globalThis|global|window|self)$/]',
+    message: envAccessMessage,
+  },
+  {
+    selector:
+      'MemberExpression[computed=true][property.type="Literal"][property.value="process"]',
+    message: envAccessMessage,
+  },
+  {
+    selector:
+      'MemberExpression[computed=true][property.type="TemplateLiteral"][property.quasis.length=1][property.quasis.0.value.cooked="process"]',
+    message: envAccessMessage,
+  },
+  {
+    selector:
+      'VariableDeclarator[init.name=/^(globalThis|global|window|self)$/] > ObjectPattern > Property[key.name="process"]',
+    message: envAccessMessage,
+  },
+  {
+    selector:
+      'VariableDeclarator[init.name=/^(globalThis|global|window|self)$/] > ObjectPattern > Property[key.value="process"]',
+    message: envAccessMessage,
+  },
+  ...restrictModuleCalls("^(node:)?(process|module)$", envAccessMessage),
+  ...restrictModuleCalls(
+    String.raw`(^|\/)env\/schema(\.[cm]?[jt]s)?$`,
+    envSchemaMessage,
+  ),
+  {
+    selector:
+      'VariableDeclarator:has(:matches(TSAsExpression, TSTypeAssertion, TSNonNullExpression, TSSatisfiesExpression) > Identifier[name=/^(globalThis|global|window|self)$/]) > ObjectPattern > :matches(Property[key.name="process"], Property[key.value="process"])',
+    message: envAccessMessage,
+  },
+  {
+    selector:
+      'CallExpression[arguments.0.name=/^(globalThis|global|window|self)$/]:matches([arguments.1.value="process"], [arguments.1.quasis.length=1][arguments.1.quasis.0.value.cooked="process"])',
+    message: envAccessMessage,
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -82,7 +151,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/**/*.{js,jsx,mjs,ts,tsx,mts}"],
+    files: ["src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     ignores: ["src/lib/env/server.ts"],
     rules: {
       "no-restricted-globals": [
@@ -127,106 +196,50 @@ const eslintConfig = defineConfig([
           message: envAccessMessage,
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            'MemberExpression[object.property.name="process"][property.name="env"]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'MemberExpression[property.name="process"] > :matches(TSAsExpression, TSTypeAssertion, TSNonNullExpression) Identifier[name=/^(globalThis|global|window|self)$/]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'MemberExpression[computed=true][property.type="Literal"][property.value="process"]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'MemberExpression[computed=true][property.type="TemplateLiteral"][property.quasis.length=1][property.quasis.0.value.cooked="process"]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'VariableDeclarator[init.name=/^(globalThis|global|window|self)$/] > ObjectPattern > Property[key.name="process"]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'VariableDeclarator[init.name=/^(globalThis|global|window|self)$/] > ObjectPattern > Property[key.value="process"]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'ImportExpression[source.type="Literal"][source.value=/^(node:)?(process|module)$/]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'ImportExpression[source.type="TemplateLiteral"][source.quasis.length=1][source.quasis.0.value.cooked=/^(node:)?(process|module)$/]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'ImportExpression[source.type="Literal"][source.value=/(^@\\/lib\\/env\\/schema|\\/lib\\/env\\/schema)(\\.[cm]?[jt]s)?$/]',
-          message: envSchemaMessage,
-        },
-        {
-          selector:
-            'CallExpression[callee.name="require"][arguments.0.type="Literal"][arguments.0.value=/^(node:)?(process|module)$/]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'CallExpression[callee.name="require"][arguments.0.type="TemplateLiteral"][arguments.0.quasis.length=1][arguments.0.quasis.0.value.cooked=/^(node:)?(process|module)$/]',
-          message: envAccessMessage,
-        },
-        {
-          selector:
-            'CallExpression[arguments.0.name=/^(globalThis|global|window|self)$/][arguments.1.type="Literal"][arguments.1.value="process"]',
-          message: envAccessMessage,
-        },
-      ],
+      "no-restricted-syntax": ["error", ...envSyntax],
     },
   },
   {
-    files: ["src/lib/env/**/*.{js,jsx,mjs,ts,tsx,mts}"],
+    files: ["src/lib/env/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     ignores: ["src/lib/env/server.ts", "src/lib/env/schema.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            ...restrictedEnvImportPaths,
-            { name: "./schema", message: envSchemaMessage },
-            { name: "./schema.ts", message: envSchemaMessage },
+          paths: restrictedEnvImportPaths,
+          patterns: [
+            ...restrictedEnvImportPatterns,
+            { group: ["**/schema", "**/schema.*"], message: envSchemaMessage },
           ],
-          patterns: restrictedEnvImportPatterns,
         },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        ...envSyntax,
+        ...restrictModuleCalls(
+          String.raw`(^|\/)schema(\.[cm]?[jt]s)?$`,
+          envSchemaMessage,
+        ),
       ],
     },
   },
   {
-    files: ["src/components/ui/**/*.{js,jsx,mjs,ts,tsx,mts}"],
+    files: ["src/components/ui/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            ...restrictedEnvImportPaths,
-            { name: "@/lib/env/server", message: uiBoundaryMessage },
-          ],
-          patterns: [
-            ...restrictedEnvImportPatterns,
-            {
-              group: ["@/server/**", "**/server/**", "**/dal", "**/dal.*"],
-              message: uiBoundaryMessage,
-            },
-          ],
+          paths: restrictedEnvImportPaths,
+          patterns: [...restrictedEnvImportPatterns, uiPrivatePaths],
         },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        ...envSyntax,
+        ...restrictModuleCalls(
+          uiPrivatePaths.regex.replaceAll("/", "\\/"),
+          uiBoundaryMessage,
+        ),
       ],
     },
   },
