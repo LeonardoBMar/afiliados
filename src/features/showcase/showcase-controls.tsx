@@ -27,6 +27,17 @@ const quickBudgets = [
   { value: 500000, label: "Até R$ 5 mil" },
 ];
 
+function selectionUrl(patch: Partial<ShowcaseFilters> = {}) {
+  // A URL já reflete o último clique, mesmo antes da próxima renderização.
+  const url = new URL(window.location.href);
+  const current = readShowcaseFilters(url.searchParams);
+  url.search = writeShowcaseFilters(
+    { ...current, ...patch },
+    url.searchParams,
+  ).toString();
+  return url;
+}
+
 export function ShowcaseControls({
   initialKey,
   initialResult,
@@ -48,11 +59,7 @@ export function ShowcaseControls({
   }>();
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    url.search = writeShowcaseFilters(
-      readShowcaseFilters(url.searchParams),
-      url.searchParams,
-    ).toString();
+    const url = selectionUrl();
     if (url.href !== window.location.href)
       window.history.replaceState(null, "", url);
   }, [params]);
@@ -95,12 +102,7 @@ export function ShowcaseControls({
 
   function applyFilters(patch: Partial<ShowcaseFilters>) {
     setEditingBudget(false);
-    const url = new URL(window.location.href);
-    const current = readShowcaseFilters(url.searchParams);
-    url.search = writeShowcaseFilters(
-      { ...current, ...patch },
-      url.searchParams,
-    ).toString();
+    const url = selectionUrl(patch);
     if (url.href !== window.location.href)
       window.history.pushState(null, "", url);
   }
