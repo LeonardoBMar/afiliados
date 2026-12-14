@@ -24,6 +24,10 @@ function required<T>(value: T | undefined) {
   return value;
 }
 
+function memoryOffer(catalog: Catalog) {
+  return required(catalog.offers.find((offer) => offer.modelId === "memory"));
+}
+
 describe("Modo Guiado", () => {
   it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, "4500"])(
     "rejeita teto inválido %s antes de consultar",
@@ -111,16 +115,12 @@ describe("Modo Guiado", () => {
     { modelId: "case" },
   ])("exclui oferta de memória incompatível", async (change) => {
     const catalog = createCatalog();
-    Object.assign(
-      required(catalog.offers.find((o) => o.modelId === "memory")),
-      change,
-    );
+    Object.assign(memoryOffer(catalog), change);
     expect((await query(catalog)(input)).status).toBe("unavailable");
   });
   it("aceita até o último milissegundo antes de 24 horas", async () => {
     const catalog = createCatalog();
-    required(catalog.offers.find((o) => o.modelId === "memory")).checkedAt =
-      "2026-12-12T12:00:00.001-03:00";
+    memoryOffer(catalog).checkedAt = "2026-12-12T12:00:00.001-03:00";
     expect((await query(catalog)(input)).status).toBe("recommended");
   });
   it("desempata por conferência e identificador, independentemente da comissão", async () => {
@@ -145,10 +145,7 @@ describe("Modo Guiado", () => {
     const first = required(catalog.configurations[0]);
     first.revision = 2;
     catalog.configurations.unshift({ ...first, id: "torre-b", revision: 1 });
-    const memory = required(
-      catalog.offers.find((offer) => offer.modelId === "memory"),
-    );
-    memory.pixCents = 64050;
+    memoryOffer(catalog).pixCents = 64050;
 
     const recommend = query(catalog);
     expect(await recommend({ ...input, budgetCents: 450050 })).toMatchObject({
@@ -176,8 +173,12 @@ describe("Modo Guiado", () => {
     expect(await winner()).toBe("torre-a");
     const part = required(second.items.find((i) => i.modelId === "memory"));
     part.quantity = 4;
-    const offer = required(catalog.offers.find((o) => o.modelId === "memory"));
-    catalog.offers.push({ ...offer, id: "kit", quantity: 4, pixCents: 60000 });
+    catalog.offers.push({
+      ...memoryOffer(catalog),
+      id: "kit",
+      quantity: 4,
+      pixCents: 60000,
+    });
     expect(await winner()).toBe("torre-a");
     rank.rank = 2;
     expect(await winner()).toBe("torre-b");
@@ -193,11 +194,8 @@ describe("Modo Guiado", () => {
       draft.items.find((item) => item.modelId === "memory"),
     );
     memory.quantity = 4;
-    const offer = required(
-      catalog.offers.find((item) => item.modelId === "memory"),
-    );
     catalog.offers.push({
-      ...offer,
+      ...memoryOffer(catalog),
       id: "kit-rascunho",
       quantity: 4,
       pixCents: 55000,
