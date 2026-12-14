@@ -2,7 +2,11 @@ import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { GraphicsCard } from "./artwork";
-import { ButtonControls, QuantityField, SaveExample } from "./examples";
+import {
+  ButtonControls,
+  QuantityField,
+  SpecificationsExample,
+} from "./examples";
 
 export function ButtonExample() {
   return (
@@ -30,10 +34,9 @@ export function InputExample() {
       <CardBody className="@container grid content-center">
         <div className="grid gap-5 @xs:grid-cols-2">
           <Input
-            id="setup"
-            name="setup"
-            label="Nome do setup"
-            placeholder="Ex. Estúdio 01…"
+            name="configuration"
+            label="Nome da configuração do PC"
+            placeholder="Ex. PC para CS2"
             autoComplete="off"
             className="@xs:col-span-2"
           />
@@ -43,7 +46,6 @@ export function InputExample() {
             name="part-availability"
             label="Disponibilidade"
             defaultValue="Sem estoque"
-            error="Escolha outra loja."
             disabled
           />
         </div>
@@ -72,7 +74,7 @@ export function CardExample() {
             GeForce RTX 4060
           </p>
           <span
-            className="font-mono text-mono-xs text-on-surface-variant"
+            className="font-mono text-mono-xs text-on-surface-variant tabular-nums"
             translate="no"
           >
             8&nbsp;GB GDDR6
@@ -80,7 +82,7 @@ export function CardExample() {
         </div>
       </CardBody>
       <CardFooter className="justify-between">
-        <SaveExample />
+        <SpecificationsExample />
         <span className="ml-auto text-right font-mono text-mono-lg tabular-nums">
           {price}
         </span>

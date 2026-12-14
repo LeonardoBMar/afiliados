@@ -58,6 +58,10 @@ export function Layers() {
   );
 }
 
+const bladeAngles = Array.from({ length: 11 }, (_, index) =>
+  ((index * 360) / 11).toFixed(1),
+);
+
 export function GraphicsCard() {
   const id = useId();
   return (
@@ -79,10 +83,10 @@ export function GraphicsCard() {
             fill="var(--surface)"
             stroke="var(--outline-control)"
           />
-          {Array.from({ length: 11 }, (_, index) => (
+          {bladeAngles.map((angle) => (
             <path
-              key={index}
-              transform={`rotate(${(index * 360) / 11})`}
+              key={angle}
+              transform={`rotate(${angle})`}
               d="M-5-13Q-2-37 8-44Q23-40 25-34Q10-32 2-12Z"
               fill={`url(#${id}-housing)`}
               stroke="var(--outline-control)"

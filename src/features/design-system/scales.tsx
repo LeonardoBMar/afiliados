@@ -1,3 +1,4 @@
+import { catalogSections } from "./sections";
 import { CatalogSection } from "./catalog-section";
 import { createMeasureLookup } from "./measures";
 import { Card } from "@/components/ui/card";
@@ -35,7 +36,7 @@ const colorSwatchClasses = {
 
 export function ColorScale() {
   return (
-    <CatalogSection id="cores" title="Cores semânticas">
+    <CatalogSection {...catalogSections.colors}>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {Object.entries(colorSwatchClasses).map(([name, swatchClass]) => (
           <li key={name} className="space-y-2">
@@ -104,7 +105,7 @@ const typographyEntries = Object.entries(typographyClasses) as [
 
 export function TypeScale() {
   return (
-    <CatalogSection id="tipografia" title="Tipografia">
+    <CatalogSection {...catalogSections.typography}>
       <Card>
         <ul className="gap-x-12 divide-y divide-outline-variant lg:columns-2 lg:divide-y-0">
           {typographyEntries.map(([token, sampleClass]) => {
@@ -152,7 +153,7 @@ const spacingClasses = {
 export function Measures() {
   const measure = createMeasureLookup();
   return (
-    <CatalogSection id="medidas" title="Medidas">
+    <CatalogSection {...catalogSections.measures}>
       <div className="grid gap-gutter-lg md:grid-cols-2">
         <Card>
           <h3 className="text-headline-md">Raios</h3>

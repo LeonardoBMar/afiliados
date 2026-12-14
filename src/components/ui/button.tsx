@@ -6,7 +6,7 @@ const toneClasses = {
   neutral:
     "border border-outline-control bg-secondary text-on-secondary enabled:hover:border-on-surface enabled:hover:bg-surface-container-high",
   danger:
-    "border border-error-text text-error-text enabled:hover:bg-error enabled:hover:text-on-error",
+    "border border-error-text text-error-text enabled:hover:border-error enabled:hover:bg-error enabled:hover:text-on-error",
 };
 
 const sizeClasses = {

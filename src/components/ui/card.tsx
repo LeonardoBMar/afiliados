@@ -12,7 +12,7 @@ export function Card({ className = "", ...props }: CardProps) {
 }
 
 export function CardHeader({ className = "", ...props }: CardProps) {
-  return <div {...props} className={`grid gap-1 ${className}`} />;
+  return <div {...props} className={`grid min-w-0 gap-1 ${className}`} />;
 }
 
 export function CardBody({ className = "", ...props }: CardProps) {

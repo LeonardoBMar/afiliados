@@ -174,29 +174,11 @@ export function QuantityField() {
   );
 }
 
-export function SaveExample() {
-  const [saved, setSaved] = useState(false);
-
+export function SpecificationsExample() {
   return (
-    <Button
-      size="sm"
-      tone={saved ? "neutral" : "primary"}
-      aria-pressed={saved}
-      onClick={() => setSaved((value) => !value)}
-    >
-      <svg
-        aria-hidden="true"
-        width="15"
-        height="15"
-        viewBox="0 0 16 16"
-        fill={saved ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      >
-        <path d="M3 2h10v12l-5-3.5L3 14Z" />
-      </svg>
-      Salvar
-    </Button>
+    <details>
+      <summary className="text-label-lg text-info">Ver especificações</summary>
+      <p className="mt-2 text-body-sm text-on-surface-variant">Memória GDDR6</p>
+    </details>
   );
 }

@@ -1,3 +1,4 @@
+import { catalogSections } from "./sections";
 import { Layers } from "./artwork";
 import { ButtonExample, InputExample, CardExample } from "./card-examples";
 import { CatalogSection } from "./catalog-section";
@@ -32,7 +33,7 @@ export function Catalog() {
           <Layers />
         </div>
         <div className="grid min-w-0 gap-section">
-          <CatalogSection id="componentes" title="Componentes">
+          <CatalogSection {...catalogSections.components}>
             <div className="grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3">
               <ButtonExample />
               <InputExample />
@@ -49,7 +50,7 @@ export function Catalog() {
           href="#inicio"
           className="text-label-lg text-on-surface-variant hover:text-on-surface"
         >
-          Voltar ao topo ↑
+          Voltar ao topo <span aria-hidden="true">&#8593;</span>
         </a>
       </footer>
     </div>

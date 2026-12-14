@@ -145,7 +145,8 @@
   --ease-ui: cubic-bezier(0.2, 0, 0, 1);
   --transition-duration-state-change: 120ms;
   --transition-duration-surface-enter: 220ms;
-  --inset-shadow-specular: inset 0 1px 0 oklch(100% 0 0 / 6%);
+  --inset-shadow-specular: inset 0 1px 0
+    color-mix(in oklch, var(--on-surface) 6%, transparent);
 
   --text-*: initial;
   --text-display-lg: 3.5rem;

@@ -1,11 +1,6 @@
 import { ThemeSwitch } from "./examples";
 
-const sections = [
-  ["componentes", "Componentes"],
-  ["cores", "Cores"],
-  ["tipografia", "Tipografia"],
-  ["medidas", "Medidas"],
-] as const;
+import { catalogSections } from "./sections";
 
 export function Navigation() {
   return (
@@ -40,13 +35,13 @@ export function Navigation() {
           KuroTech BR
         </a>
         <div className="hidden gap-1 md:flex">
-          {sections.map(([id, name]) => (
+          {Object.values(catalogSections).map(({ id, title }) => (
             <a
               key={id}
               href={`#${id}`}
               className="rounded-full px-3 py-2 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
             >
-              {name}
+              {title}
             </a>
           ))}
         </div>
