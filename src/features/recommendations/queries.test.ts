@@ -140,6 +140,27 @@ describe("Modo Guiado", () => {
     alternative.checkedAt = "2026-12-13T13:59:59Z";
     expect(await first()).toBe("oferta-cpu");
   });
+  it("desempata pelo ID no teto de R$ 4.500,50 e rejeita ambas um centavo abaixo", async () => {
+    const catalog = createCatalog();
+    const first = required(catalog.configurations[0]);
+    first.revision = 2;
+    catalog.configurations.unshift({ ...first, id: "torre-b", revision: 1 });
+    const memory = required(
+      catalog.offers.find((offer) => offer.modelId === "memory"),
+    );
+    memory.pixCents = 64050;
+
+    const recommend = query(catalog);
+    expect(await recommend({ ...input, budgetCents: 450050 })).toMatchObject({
+      status: "recommended",
+      configuration: { id: "torre-a", totalCents: 450050 },
+    });
+    expect(await recommend({ ...input, budgetCents: 450049 })).toEqual({
+      status: "over-budget",
+      minimumCents: 450050,
+      missingCents: 1,
+    });
+  });
   it("respeita preferência, teto, preço e ID permanente da torre", async () => {
     const catalog = createCatalog();
     const tower = required(catalog.configurations[0]);
