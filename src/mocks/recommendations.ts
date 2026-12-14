@@ -1,5 +1,5 @@
 import { createRecommendationQuery } from "../features/recommendations/queries";
-import { createCatalog, referenceTime } from "./catalog";
+import { createCatalog, expiredAtBoundary, referenceTime } from "./catalog";
 
 export const scenarios = [
   "available",
@@ -21,7 +21,7 @@ export function createMockQuery(scenario: Scenario = "available") {
         return { stores: [], models: [], offers: [], configurations: [] };
       const catalog = createCatalog();
       for (const offer of catalog.offers) {
-        if (scenario === "expired") offer.checkedAt = "2026-12-12T15:00:00Z";
+        if (scenario === "expired") offer.checkedAt = expiredAtBoundary;
         if (scenario === "out-of-stock" && offer.modelId === "memory")
           offer.inStock = false;
         if (scenario === "price-change" && offer.id === "oferta-cpu")

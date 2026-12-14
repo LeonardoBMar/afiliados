@@ -1,0 +1,192 @@
+import { z } from "zod";
+import { createRecommendationQuery } from "../recommendations/queries";
+import { createShowcaseCatalog } from "../../mocks/showcase";
+import { expect, it } from "vitest";
+import { createCatalog, referenceTime } from "../../mocks/catalog";
+import { createShowcaseQuery } from "./queries";
+
+const profile = { game: "cs2", priority: "fluidez", resolution: "1080p" };
+const clock = () => new Date(referenceTime);
+
+it("sem teto, explica a única configuração disponível e o total no PIX", async () => {
+  const query = createShowcaseQuery(async () => createCatalog(), clock);
+  expect(await query(profile)).toMatchObject({
+    status: "available",
+    cards: [
+      {
+        id: "torre-a",
+        label: "Configuração disponível",
+        totalCents: 442000,
+        profile: { ...profile, rationale: expect.stringContaining("cs2") },
+      },
+    ],
+  });
+});
+
+it("inclui R$ 4.420 exatos e informa a diferença de um centavo abaixo", async () => {
+  const query = createShowcaseQuery(async () => createCatalog(), clock);
+  expect(await query({ ...profile, budgetCents: 442000 })).toMatchObject({
+    status: "available",
+    cards: [{ totalCents: 442000 }],
+  });
+  expect(await query({ ...profile, budgetCents: 441999 })).toEqual({
+    status: "over-budget",
+    minimumCents: 442000,
+    missingCents: 1,
+  });
+});
+
+it.each(["unavailable", "expired", "empty"] as const)(
+  "distingue %s sem total parcial ou diferença",
+  async (scenario) => {
+    const query = createShowcaseQuery(
+      async () => createShowcaseCatalog(scenario),
+      clock,
+    );
+    expect(await query({ ...profile, budgetCents: 1 })).toEqual({
+      status: scenario === "empty" ? "empty" : "unavailable",
+    });
+  },
+);
+
+it("ordena os três destaques distintos e identifica medição e fonte", async () => {
+  const catalog = createShowcaseCatalog("full-showcase");
+  expect(
+    await createShowcaseQuery(async () => catalog, clock)(profile),
+  ).toMatchObject({
+    status: "available",
+    cards: [
+      { id: "torre-a", label: "Essencial", totalCents: 442000 },
+      { id: "torre-b", label: "Equilibrada", totalCents: 462000 },
+      {
+        id: "torre-c",
+        label: "Desempenho",
+        totalCents: 492000,
+        profile: {
+          ...profile,
+          benchmark: {
+            fps: 180,
+            preset: "baixo",
+            source: "https://medicao.example/cs2/fluidez",
+          },
+        },
+      },
+    ],
+  });
+});
+
+it.each(["ausente", "outro ajuste", "empate"] as const)(
+  "omite Desempenho sem superioridade comparável (%s)",
+  async (reason) => {
+    const catalog = createShowcaseCatalog("full-showcase");
+    const evidence = catalog.configurations[0]?.profiles[0];
+    if (!evidence?.benchmark) throw new Error("Medição ausente");
+    if (reason === "ausente") delete evidence.benchmark;
+    else if (reason === "outro ajuste") evidence.benchmark.preset = "alto";
+    else evidence.benchmark.fps = 180;
+    const result = await createShowcaseQuery(
+      async () => catalog,
+      clock,
+    )(profile);
+    expect(result).toMatchObject({
+      status: "available",
+      cards: [{ label: "Essencial" }, { label: "Equilibrada" }],
+    });
+    if (result.status === "available" && reason !== "empate")
+      expect(result.cards[0]?.profile.benchmark).toBeUndefined();
+  },
+);
+
+it("mantém Equilibrada antes de Essencial e não repassa o destaque", async () => {
+  const query = createShowcaseQuery(
+    async () => createShowcaseCatalog("two-builds"),
+    clock,
+  );
+  expect(await query(profile)).toMatchObject({
+    status: "available",
+    cards: [
+      { id: "torre-a", label: "Equilibrada" },
+      { id: "torre-b", label: "Desempenho" },
+    ],
+  });
+});
+
+it("desempata Essencial pelo ID antes da deduplicação, mesmo invertendo a entrada", async () => {
+  const catalog = createShowcaseCatalog("full-showcase");
+  const cpu = catalog.offers.find((offer) => offer.modelId === "cpu-b");
+  if (!cpu) throw new Error("Processador ausente");
+  cpu.pixCents = 102000;
+  const query = createShowcaseQuery(async () => catalog, clock);
+  for (const reverse of [false, true]) {
+    if (reverse) catalog.configurations.reverse();
+    expect(await query(profile)).toMatchObject({
+      cards: [
+        { id: "torre-a", label: "Essencial" },
+        { id: "torre-b", label: "Equilibrada" },
+        { id: "torre-c", label: "Desempenho" },
+      ],
+    });
+  }
+});
+
+it("não repassa Essencial em empate e usa título neutro se sobrar só a vencedora", async () => {
+  const catalog = createShowcaseCatalog("two-builds");
+  const cpu = catalog.offers.find((offer) => offer.modelId === "cpu-b");
+  const evidence = catalog.configurations[0]?.profiles[0];
+  if (!cpu || !evidence?.benchmark) throw new Error("Fixture incompleta");
+  cpu.pixCents = 102000;
+  evidence.benchmark.fps = 200;
+  const query = createShowcaseQuery(async () => catalog, clock);
+  const expected = {
+    cards: [{ id: "torre-a", label: "Configuração disponível" }],
+  };
+  expect(await query(profile)).toMatchObject(expected);
+  catalog.configurations.reverse();
+  expect(await query(profile)).toMatchObject(expected);
+});
+
+it.each([
+  { game: "outro" },
+  { priority: "outro" },
+  { resolution: "4k" },
+  { budgetCents: 0 },
+  { budgetCents: 1.5 },
+  { budgetCents: Number.MAX_SAFE_INTEGER + 1 },
+  { budgetCents: "442000" },
+])("rejeita filtros inválidos antes da leitura %j", async (change) => {
+  const query = createShowcaseQuery(async () => {
+    throw new Error("Leitura inesperada");
+  }, clock);
+  await expect(query({ ...profile, ...change })).rejects.toBeInstanceOf(
+    z.ZodError,
+  );
+});
+
+it("preserva o teto obrigatório do Guiado", async () => {
+  await expect(
+    createRecommendationQuery(async () => createCatalog(), clock)(profile),
+  ).rejects.toBeInstanceOf(z.ZodError);
+});
+
+it("rejeita catálogo com evidência sem fonte", async () => {
+  const catalog = createCatalog();
+  const evidence = catalog.configurations[0]?.profiles[0];
+  if (!evidence) throw new Error("Perfil ausente");
+  evidence.source = "";
+  await expect(
+    createShowcaseQuery(async () => catalog, clock)(profile),
+  ).rejects.toBeInstanceOf(z.ZodError);
+});
+
+it("reavalia os destaques dentro do teto e conserva Equilibrada se ela também vence Desempenho", async () => {
+  const query = createShowcaseQuery(
+    async () => createShowcaseCatalog("full-showcase"),
+    clock,
+  );
+  expect(await query({ ...profile, budgetCents: 462000 })).toMatchObject({
+    cards: [
+      { id: "torre-a", label: "Essencial" },
+      { id: "torre-b", label: "Equilibrada" },
+    ],
+  });
+});
