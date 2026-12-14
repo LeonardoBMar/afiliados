@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   profileSchema,
   centsSchema,
+  overBudgetSchema,
   modelSchema,
   configurationSchema,
   evidenceSchema,
@@ -31,11 +32,7 @@ const cardSchema = configurationSchema
 export const showcaseSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("empty") }),
   z.strictObject({ status: z.literal("unavailable") }),
-  z.strictObject({
-    status: z.literal("over-budget"),
-    minimumCents: centsSchema,
-    missingCents: centsSchema,
-  }),
+  overBudgetSchema,
   z.strictObject({
     status: z.literal("available"),
     cards: z.array(cardSchema).min(1).max(3),
