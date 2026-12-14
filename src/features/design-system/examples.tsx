@@ -158,7 +158,6 @@ export function QuantityField() {
 
   return (
     <Input
-      id="quantity"
       name="quantity"
       type="number"
       label="Quantidade"

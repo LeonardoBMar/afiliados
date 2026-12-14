@@ -1,3 +1,4 @@
+import "./catalog.css";
 import type { Metadata } from "next";
 import { Catalog } from "@/features/design-system/catalog";
 

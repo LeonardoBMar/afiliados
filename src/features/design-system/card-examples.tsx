@@ -42,7 +42,6 @@ export function InputExample() {
           />
           <QuantityField />
           <Input
-            id="part-availability"
             name="part-availability"
             label="Disponibilidade"
             defaultValue="Sem estoque"
