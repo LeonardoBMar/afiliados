@@ -33,7 +33,7 @@ const footerLinkClasses =
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   // A navegação nativa por fragmento também move o foco para o destino.
-  const Destination = href.startsWith("#") ? "a" : Link;
+  const Destination = href.includes("#") ? "a" : Link;
   return (
     <Destination href={href} className={footerLinkClasses}>
       {children}
@@ -69,9 +69,23 @@ export function FullFooter({
             <Heading className="text-label-md font-semibold">
               Transparência
             </Heading>
-            <FooterLink href="#transparencia-comercial">
-              Links de afiliados
-            </FooterLink>
+            <ul className="space-y-gutter-xs">
+              <li>
+                <FooterLink href="/como-funciona#como-escolhemos">
+                  Como escolhemos
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href="/como-funciona#precos">
+                  Como comparamos preços
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href="#transparencia-comercial">
+                  Links de afiliados
+                </FooterLink>
+              </li>
+            </ul>
           </div>
           <div className="space-y-gutter-sm lg:col-span-3">
             <Heading className="text-label-md font-semibold">
