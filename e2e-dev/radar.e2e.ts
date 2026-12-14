@@ -29,6 +29,10 @@ test("exige nova escolha e substitui as condições exibidas quando a melhor ofe
     .getByRole("button", { name: /Escolher oferta atualizada/ })
     .press("Enter");
   await expect(card.getByRole("status")).toHaveText(/Demonstração concluída/);
+  const confirmed = card.getByRole("button");
+  await expect(confirmed).toBeDisabled();
+  await expect(confirmed).toBeFocused();
+  await expect(confirmed).toHaveCSS("cursor", "not-allowed");
   expect(context.pages()).toHaveLength(1);
 });
 
