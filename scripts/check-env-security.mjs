@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import path from "node:path";
 import { ESLint } from "eslint";
 import { validateEnv } from "../src/lib/env/schema.ts";
@@ -269,6 +277,29 @@ function checkServerOnlyBoundaries() {
 }
 
 function runCanaryBuildCheck() {
+  // O Next também gera next-env.d.ts e pode atualizar tsconfig.json.
+  // Isole todo o projeto de teste, compartilhando só as dependências do diretório pai.
+  mkdirSync("build", { recursive: true });
+  const workspace = mkdtempSync(path.resolve("build", "canary-"));
+  try {
+    for (const entry of [
+      "src",
+      "package.json",
+      "tsconfig.json",
+      "next.config.ts",
+    ]) {
+      cpSync(entry, path.join(workspace, entry), { recursive: true });
+    }
+    if (existsSync("public")) {
+      cpSync("public", path.join(workspace, "public"), { recursive: true });
+    }
+    checkCanaryArtifacts(workspace);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+function checkCanaryArtifacts(workspace) {
   const nextBin = path.resolve("node_modules/next/dist/bin/next");
   assert.ok(existsSync(nextBin), "Binário do Next.js não encontrado.");
 
@@ -285,6 +316,7 @@ function runCanaryBuildCheck() {
   }
 
   const rejectedBuild = spawnSync(process.execPath, [nextBin, "build"], {
+    cwd: workspace,
     env: {
       ...baseEnv,
       NEXT_PUBLIC_CANARY_LEAK: "kurotech-canary-public-leak-1a2b",
@@ -303,6 +335,7 @@ function runCanaryBuildCheck() {
   );
 
   const canaryBuild = spawnSync(process.execPath, [nextBin, "build"], {
+    cwd: workspace,
     env: {
       ...baseEnv,
       ...CANARY_SECRETS,
@@ -315,8 +348,10 @@ function runCanaryBuildCheck() {
     `Build canário falhou:\n${canaryBuild.stdout}\n${canaryBuild.stderr}`,
   );
 
-  const staticFiles = walkFiles(path.join(".next", "static"));
-  const serverAppFiles = walkFiles(path.join(".next", "server", "app"));
+  const staticFiles = walkFiles(path.join(workspace, ".next", "static"));
+  const serverAppFiles = walkFiles(
+    path.join(workspace, ".next", "server", "app"),
+  );
   assert.ok(
     staticFiles.length > 0,
     "Nenhum bundle público encontrado em .next/static.",
