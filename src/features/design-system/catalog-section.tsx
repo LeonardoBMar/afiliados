@@ -7,6 +7,7 @@ export function CatalogSection({ id, title, children }: CatalogSectionProps) {
   return (
     <section
       id={id}
+      tabIndex={-1}
       aria-labelledby={headingId}
       className="scroll-mt-28 space-y-6"
     >

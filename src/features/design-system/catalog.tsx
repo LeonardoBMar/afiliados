@@ -4,6 +4,7 @@ import { Layers } from "./artwork";
 import { ButtonExample, InputExample, CardExample } from "./card-examples";
 import { CatalogSection } from "./catalog-section";
 import { Navigation } from "./navigation";
+import { HeaderExample } from "./header-example";
 import { ColorScale, TypeScale, Measures } from "./scales";
 
 export function Catalog() {
@@ -34,6 +35,7 @@ export function Catalog() {
           <Layers />
         </div>
         <div className="grid min-w-0 gap-section">
+          <HeaderExample />
           <CatalogSection {...catalogSections.components}>
             <div className="grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3">
               <ButtonExample />

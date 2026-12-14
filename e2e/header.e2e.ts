@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+
+test("a Home oferece a marca, o tema e somente destinos disponíveis no cabeçalho", async ({
+  page,
+}) => {
+  await page.goto("/?origem=teste");
+
+  const navigation = page.getByRole("navigation", {
+    name: "Navegação principal",
+  });
+  const brand = navigation.getByRole("link", { name: "KuroTech BR" });
+
+  await expect(navigation.getByRole("link")).toHaveCount(1);
+  await expect(navigation.getByRole("button")).toHaveCount(2);
+  await expect(brand).toHaveAttribute("href", "/");
+  await expect(brand).toHaveAttribute("aria-current", "page");
+
+  await brand.focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    navigation.getByRole("button", { name: "Obsidian, tema escuro" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    navigation.getByRole("button", { name: "Alabaster, tema claro" }),
+  ).toBeFocused();
+
+  await brand.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+  await expect(page).toHaveURL("/?origem=teste");
+});
+
+test("a cápsula se mantém visível durante a rolagem em uma janela estreita", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 180 });
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", {
+    name: "Navegação principal",
+  });
+
+  await expect(
+    navigation.getByRole("link", { name: "KuroTech BR" }),
+  ).toBeVisible();
+  const initialBackground = await navigation.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0);
+  await expect.poll(async () => (await navigation.boundingBox())?.y).toBe(16);
+  await expect(navigation).not.toHaveCSS("background-color", initialBackground);
+
+  const light = navigation.getByRole("button", {
+    name: "Alabaster, tema claro",
+  });
+  await light.click();
+  await expect(light).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+});
+
+test("o catálogo de desenvolvimento não fica disponível em produção", async ({
+  request,
+}) => {
+  const response = await request.get("/design-system");
+  expect(response.status()).toBe(404);
+});
