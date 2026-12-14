@@ -3,14 +3,18 @@ import { notFound } from "next/navigation";
 import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/card";
 import { isDevelopment } from "@/lib/env/server";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { GraphicsCard, Layers } from "./artwork";
+import { GraphicsCard, Layers } from "@/features/design-system/artwork";
 import {
   ButtonExample,
   InputExample,
   SaveExample,
   ThemeSwitch,
-} from "./examples";
-import { ColorScale, TypeScale, Measures } from "./scales";
+} from "@/features/design-system/examples";
+import {
+  ColorScale,
+  TypeScale,
+  Measures,
+} from "@/features/design-system/scales";
 
 export function generateMetadata(): Metadata {
   if (!isDevelopment) return {};
