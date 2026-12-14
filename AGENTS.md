@@ -61,6 +61,14 @@ Os runners entram com as features. Use `/implement` com `tdd` em ciclos de teste
 - Antes de fechar qualquer ticket, exija `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run format:check`, `npm run security:check` e a suíte de testes passando. Rode `npm run design:lint` para alterações no design system e `npm run security:build-check` ao alterar variáveis de ambiente ou configuração do Next.js. Valide mudanças de configuração e renderização com `npm run build`.
 - Scripts executados fora do Next.js usam módulos independentes do framework. Preserve `server-only` nas fronteiras do Next.js e teste as regras de domínio sem importar esses módulos.
 
+### Git e colaboração entre agentes
+
+- Parta da `main` atualizada. Use uma branch por ticket, como `codex/12-catalogo`, `claude/13-ofertas` ou `gemini/14-painel`. Para execução simultânea, use um worktree por agente com `git worktree add`. Combine antes quem editará arquivos compartilhados.
+- Confira `git status` e o diff antes de trabalhar e antes de cada commit. Preserve mudanças de outros agentes, inclua apenas arquivos da entrega e nunca faça force push na `main`.
+- Procure implementações existentes antes de criar abstrações. Preserve a API pública dos componentes e respeite os limites entre features. Justifique novas dependências e registre decisões duradouras em ADRs.
+- Faça commits pequenos e atômicos em Conventional Commits. Use tipo em inglês, escopo opcional e descrição em português, como `fix(ofertas): respeitar a validade de 24 horas`. Use `feat`, `fix`, `test`, `refactor`, `docs`, `ci` ou `chore` conforme a intenção.
+- Vincule o PR ao ticket e apresente evidências das verificações. Antes do merge, execute `/code-review` contra a base do PR, resolva bloqueadores e confira o CI do último commit. Registre qualquer validação pendente com o motivo.
+
 ## Agent skills
 
 Use as versões de `.agents/skills/` registradas em `skills-lock.json`. Restaure os links com `npm run skills:install`. Se o agente não expuser um comando, leia o `SKILL.md` da pasta correspondente quando o usuário o solicitar.

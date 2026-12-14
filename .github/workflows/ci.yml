@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "codex/ci-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Qualidade e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: https://kurotech.example
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências do lockfile
+        run: npm ci
+
+      - name: Conferir formatação
+        run: npm run format:check
+
+      - name: Verificar tipos
+        run: npm run typecheck
+
+      - name: Testar valores em reais
+        run: npm run test:currency
+
+      # O prebuild executa lint, design:lint e security:check.
+      - name: Validar ESLint, design, ambiente e build de produção
+        run: npm run build
+
+      - name: Verificar build canário isolado
+        run: npm run security:build-check

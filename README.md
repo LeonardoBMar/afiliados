@@ -6,7 +6,7 @@ O [escopo aprovado do MVP](docs/mvp.md) descreve o Modo Guiado, a manutenção d
 
 ## Primeiro uso
 
-Ambiente validado com Node.js 24 e npm 11. Em um clone novo, execute no PowerShell
+Use a versão do Node.js indicada em [.nvmrc](.nvmrc) e npm 11. Em um clone novo, execute no PowerShell
 
 ```powershell
 npm ci
@@ -47,6 +47,14 @@ Leia [DESIGN.md](DESIGN.md) antes de editar a interface. Os [tokens CSS](src/sty
 ### Dependências conhecidas (ESLint 10)
 
 O projeto mantém `eslint@^10.17.0` porque a linha 9 encerrou o [suporte oficial do ESLint](https://eslint.org/version-support/) em 6 de agosto de 2026. Os plugins transitivos `eslint-plugin-import@2.32.0`, `eslint-plugin-jsx-a11y@6.10.2` e `eslint-plugin-react@7.37.5` (via `eslint-config-next@16.5.1`) ainda declaram peer dependency até `^9`, o que gera avisos em `npm ci` e faz `npm ci --strict-peer-deps` e `npm ls eslint` reportarem conflito, embora `npm run lint` funcione normalmente. Preserve essa visibilidade — não use `--legacy-peer-deps` nem `overrides` forçados — e revise as versões assim que os plugins e o `eslint-config-next` publicarem releases compatíveis com ESLint 10.
+
+## Integração contínua
+
+O [CI](.github/workflows/ci.yml) roda em PRs para `main`, em pushes na `main` e em branches `codex/ci-*` para testar o próprio pipeline. Também aceita execução manual no GitHub Actions. O job usa a versão de Node da raiz e uma origem fictícia para validar a aplicação sem depender de `.env.local`.
+
+O [Dependabot](.github/dependabot.yml) verifica npm e GitHub Actions às segundas, às 9h de São Paulo. Agrupa atualizações menores e correções por família. Mudanças de versão principal passam por revisão individual.
+
+Siga as [convenções Git](AGENTS.md#git-e-colaboração-entre-agentes) e o [modelo de PR](.github/pull_request_template.md). A equipe confere o resultado do CI antes de integrar a entrega.
 
 ## Agentes
 
