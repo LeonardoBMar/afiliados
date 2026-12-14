@@ -265,3 +265,24 @@ describe("Modo Guiado", () => {
     ).toBe(false);
   });
 });
+
+it("mantém a avaliação técnica e omite FPS sem tipo de métrica", async () => {
+  const catalog = createCatalog("single");
+  const evidence = catalog.configurations[0]?.profiles[0];
+  if (!evidence?.benchmark) throw new Error("Medição ausente");
+  evidence.benchmark = {
+    fps: 140,
+    preset: "baixo",
+    source: "https://medicao.example/140-fps",
+  };
+
+  const result = await query(catalog)(input);
+  expect(result).toMatchObject({
+    status: "recommended",
+    configuration: {
+      profile: { rationale: evidence.rationale, source: evidence.source },
+    },
+  });
+  if (result.status === "recommended")
+    expect(result.configuration.profile.benchmark).toBeUndefined();
+});

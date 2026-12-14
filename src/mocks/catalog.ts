@@ -56,6 +56,7 @@ function profiles(
       rationale: game + " · " + rationale,
       source: `https://referencia.example/${game}/${priority}`,
       benchmark: {
+        metric: "average-fps",
         fps,
         preset: priority === "fluidez" ? "baixo" : "alto",
         source: `https://medicao.example/${game}/${priority}`,

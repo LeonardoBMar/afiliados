@@ -78,7 +78,13 @@ export function evaluateTowers(
         id: tower.id,
         revision: tower.revision,
         name: tower.name,
-        profile,
+        profile: {
+          ...profile,
+          benchmark:
+            profile.benchmark?.metric === "average-fps"
+              ? { ...profile.benchmark, metric: "average-fps" as const }
+              : undefined,
+        },
         items,
         totalCents,
       },

@@ -55,14 +55,29 @@ export const modelSchema = z.strictObject({
   included: z.array(z.enum(["graphics", "cooling"])).default([]),
 });
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
+const measurementSchema = z.strictObject({
+  fps: z.number().positive(),
+  preset: text,
+  source: url,
+});
+const catalogMeasurementSchema = measurementSchema.extend({
+  metric: z
+    .enum(["average-fps", "1-percent-low", "minimum-fps", "maximum-fps"])
+    .optional(),
+});
+const averageFpsSchema = measurementSchema.extend({
+  metric: z.literal("average-fps"),
+});
+
 export const evidenceSchema = profileSchema.extend({
   rank: positive,
   rationale: text,
   source: url,
   // A medição herda jogo, resolução e versão da torre desta associação.
-  benchmark: z
-    .strictObject({ fps: z.number().positive(), preset: text, source: url })
-    .optional(),
+  benchmark: averageFpsSchema.optional(),
+});
+const catalogEvidenceSchema = evidenceSchema.extend({
+  benchmark: catalogMeasurementSchema.optional(),
 });
 export const configurationSchema = z.strictObject({
   id: text,
@@ -70,7 +85,7 @@ export const configurationSchema = z.strictObject({
   name: text,
   status: z.enum(["draft", "published", "archived"]),
   items: z.array(itemSchema),
-  profiles: z.array(evidenceSchema),
+  profiles: z.array(catalogEvidenceSchema),
 });
 export const offerSchema = itemSchema.extend({
   id: text,
