@@ -81,8 +81,8 @@ export function TowerCard({
             })}
           </dl>
           {benchmark && (
-            <div className="grid gap-1 rounded-control bg-surface-container p-3">
-              <p className="flex items-center gap-2 font-mono text-mono-md tabular-nums">
+            <div className="grid gap-1 rounded-md bg-surface-container p-3">
+              <p className="flex items-center justify-end gap-2 font-mono text-mono-md tabular-nums">
                 <Gauge size={16} aria-hidden="true" /> {benchmark.fps} FPS
               </p>
               <p className="text-body-sm text-on-surface-variant">
