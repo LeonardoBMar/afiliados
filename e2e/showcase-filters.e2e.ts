@@ -49,3 +49,30 @@ test("prioridade e orçamento ficam lado a lado no desktop e empilham no celular
     }
   }
 });
+
+test("ao voltar pelo teclado em tela baixa, a cápsula não cobre os filtros", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 356, height: 240 });
+  await page.goto("/");
+  const clear = page.getByRole("button", { name: "Limpar filtros" });
+  await clear.focus();
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const bottom = await nav.evaluate((el) => el.getBoundingClientRect().bottom);
+  for (const name of [
+    "Personalizar",
+    "Até R$ 5 mil",
+    "Até R$ 4 mil",
+    "Até R$ 3 mil",
+    "Qualquer orçamento",
+    "Qualidade de imagem",
+    "Fluidez",
+  ]) {
+    await page.keyboard.press("Shift+Tab");
+    const button = page.getByRole("button", { name, exact: true });
+    await expect(button).toBeFocused();
+    expect((await button.boundingBox())?.y, name).toBeGreaterThanOrEqual(
+      bottom,
+    );
+  }
+});

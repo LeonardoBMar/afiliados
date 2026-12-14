@@ -19,6 +19,12 @@
     background-repeat: no-repeat, repeat;
   }
 
+  body:has(main[data-home])
+    :is(main, footer)
+    :is(a, button, input):not(dialog *) {
+    scroll-margin-top: 6rem;
+  }
+
   html:has(#catalog-navigation) {
     scroll-padding-top: 7rem;
   }
