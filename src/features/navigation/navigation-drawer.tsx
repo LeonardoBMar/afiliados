@@ -1,0 +1,129 @@
+"use client";
+
+import { Menu, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useId, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { ThemeSwitch } from "@/features/appearance/theme-switch";
+
+type DrawerLink = {
+  href: string;
+  name: string;
+  current?: "page" | "location";
+};
+
+export function NavigationDrawer({ links }: { links: readonly DrawerLink[] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pointerOnBackdrop = useRef(false);
+  const dialogId = useId();
+  const titleId = useId();
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    function closeAtDesktop() {
+      if (desktop.matches) dialog.current?.close();
+    }
+    desktop.addEventListener("change", closeAtDesktop);
+    return () => desktop.removeEventListener("change", closeAtDesktop);
+  }, []);
+
+  return (
+    <div className="lg:hidden">
+      <button
+        type="button"
+        aria-label="Abrir menu"
+        aria-haspopup="dialog"
+        aria-controls={dialogId}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container-high"
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          dialog.current?.showModal();
+        }}
+      >
+        <Menu aria-hidden="true" size={20} />
+      </button>
+      <dialog
+        ref={dialog}
+        id={dialogId}
+        data-navigation-drawer
+        closedby="any"
+        aria-labelledby={titleId}
+        className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none max-w-90 overflow-y-auto overscroll-contain border-l border-outline-variant bg-surface-container text-on-surface inset-shadow-specular motion-safe:transition-transform motion-safe:duration-surface-enter motion-safe:ease-ui motion-safe:starting:translate-x-full"
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+
+          // Nos extremos, o navegador pode enviar o foco para sua barra de ferramentas.
+          const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+            "button:enabled, a[href]",
+          );
+          const first = controls.item(0);
+          const last = controls.item(controls.length - 1);
+          const [from, to] = event.shiftKey ? [first, last] : [last, first];
+          if (event.target === from && to) {
+            event.preventDefault();
+            to.focus();
+          }
+        }}
+        onPointerDown={(event) => {
+          pointerOnBackdrop.current = event.target === event.currentTarget;
+        }}
+        onClick={(event) => {
+          // Compatibilidade com navegadores sem fechamento pelo fundo nativo.
+          if (
+            !("closedBy" in event.currentTarget) &&
+            pointerOnBackdrop.current &&
+            event.target === event.currentTarget
+          ) {
+            event.currentTarget.close();
+          }
+        }}
+      >
+        <div className="flex min-h-full flex-col gap-gutter-lg p-gutter-md sm:p-gutter-lg">
+          <div className="flex items-center justify-between gap-gutter-md">
+            <h2 id={titleId} className="text-headline-md">
+              Menu
+            </h2>
+            <form method="dialog">
+              <Button
+                aria-label="Fechar menu"
+                type="submit"
+                tone="neutral"
+                size="sm"
+              >
+                <X aria-hidden="true" size={20} />
+              </Button>
+            </form>
+          </div>
+          <nav aria-label="Destinos do menu">
+            <ul className="space-y-gutter-xs">
+              {links.map(({ href, name, current }) => {
+                const MenuLink = href.startsWith("#") ? "a" : Link;
+                return (
+                  <li key={href}>
+                    <MenuLink
+                      href={href}
+                      aria-current={current}
+                      className="flex min-h-11 items-center rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline"
+                      onClick={() => dialog.current?.close()}
+                    >
+                      {name}
+                    </MenuLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <section
+            className="space-y-gutter-sm"
+            aria-labelledby={`${titleId}-appearance`}
+          >
+            <h3 id={`${titleId}-appearance`} className="text-label-lg">
+              Aparência
+            </h3>
+            <ThemeSwitch />
+          </section>
+        </div>
+      </dialog>
+    </div>
+  );
+}
