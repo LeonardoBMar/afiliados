@@ -8,6 +8,12 @@ updates:
       time: "09:00"
       timezone: America/Sao_Paulo
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Retirar quando typescript-eslint aceitar TypeScript 7.
+      - dependency-name: "typescript"
+        versions: ["7.x"]
     commit-message:
       prefix: chore
       include: scope
@@ -17,11 +23,10 @@ updates:
           ["next", "eslint-config-next", "react", "react-dom", "@types/react*"]
         update-types: [minor, patch]
       tailwind:
-        patterns:
-          ["tailwindcss", "@tailwindcss/*", "prettier-plugin-tailwindcss"]
-        update-types: [minor, patch]
+        patterns: ["*tailwindcss*"]
       ferramentas:
         dependency-type: development
+        exclude-patterns: ["*tailwindcss*"]
         update-types: [minor, patch]
       aplicacao:
         dependency-type: production

@@ -31,6 +31,8 @@ Leia [DESIGN.md](DESIGN.md) antes de editar a interface. Os [tokens CSS](src/sty
 
 ## Verificações
 
+O `prebuild` executa `npm run versions:check` localmente e no CI. A versão principal do Node.js em execução deve coincidir com a de `.nvmrc`, `engines.node` e `@types/node`. Mantenha `tailwindcss` e `@tailwindcss/turbopack` na mesma versão exata.
+
 | Comando                        | Resultado                                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `npm run typecheck`            | Gera os tipos das rotas e executa `tsc --noEmit`.                                              |
@@ -52,7 +54,7 @@ O projeto mantém `eslint@^10.17.0` porque a linha 9 encerrou o [suporte oficial
 
 O [CI](.github/workflows/ci.yml) roda em PRs para `main`, em pushes na `main` e em branches `codex/ci-*` para testar o próprio pipeline. Também aceita execução manual no GitHub Actions. O job usa a versão de Node da raiz e uma origem fictícia para validar a aplicação sem depender de `.env.local`.
 
-O [Dependabot](.github/dependabot.yml) verifica npm e GitHub Actions às segundas, às 9h de São Paulo. Agrupa atualizações menores e correções por família. Mudanças de versão principal passam por revisão individual.
+O [Dependabot](.github/dependabot.yml) verifica npm e GitHub Actions às segundas, às 9h de São Paulo. Agrupa atualizações menores e correções por família e reúne toda a família Tailwind em um único grupo, inclusive mudanças de versão principal. Atualize a versão principal de `@types/node` manualmente junto com o runtime. Remova a exceção de TypeScript 7 quando o `typescript-eslint` utilizado pelo projeto oferecer suporte.
 
 Siga as [convenções Git](AGENTS.md#git-e-colaboração-entre-agentes) e o [modelo de PR](.github/pull_request_template.md). A equipe confere o resultado do CI antes de integrar a entrega.
 
