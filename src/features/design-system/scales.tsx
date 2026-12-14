@@ -1,3 +1,5 @@
+import { CatalogSection } from "./catalog-section";
+import { readMeasures } from "./measures";
 import { Card } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
 
@@ -33,17 +35,7 @@ const colorSwatchClasses = {
 
 export function ColorScale() {
   return (
-    <section
-      id="cores"
-      aria-labelledby="cores-titulo"
-      className="scroll-mt-28 space-y-6"
-    >
-      <h2
-        id="cores-titulo"
-        className="text-headline-lg-mobile md:text-headline-lg"
-      >
-        Cores semânticas
-      </h2>
+    <CatalogSection id="cores" title="Cores semânticas">
       <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {Object.entries(colorSwatchClasses).map(([name, swatchClass]) => (
           <li key={name} className="space-y-2">
@@ -59,7 +51,7 @@ export function ColorScale() {
           </li>
         ))}
       </ul>
-    </section>
+    </CatalogSection>
   );
 }
 
@@ -112,17 +104,7 @@ const typographyEntries = Object.entries(typographyClasses) as [
 
 export function TypeScale() {
   return (
-    <section
-      id="tipografia"
-      aria-labelledby="tipografia-titulo"
-      className="scroll-mt-28 space-y-6"
-    >
-      <h2
-        id="tipografia-titulo"
-        className="text-headline-lg-mobile md:text-headline-lg"
-      >
-        Tipografia
-      </h2>
+    <CatalogSection id="tipografia" title="Tipografia">
       <Card>
         <ul className="gap-x-12 divide-outline-variant sm:divide-y lg:columns-2 lg:divide-y-0">
           {typographyEntries.map(([token, sampleClass]) => {
@@ -144,7 +126,7 @@ export function TypeScale() {
           })}
         </ul>
       </Card>
-    </section>
+    </CatalogSection>
   );
 }
 
@@ -157,19 +139,6 @@ const radiusClasses = {
   "rounded-full": "rounded-full",
 };
 
-type RadiusToken = keyof typeof radiusClasses;
-
-const radiusValues: Record<RadiusToken, number | null> = {
-  "rounded-sm": 6,
-  "rounded-control": 8,
-  "rounded-md": 12,
-  "rounded-lg": 16,
-  "rounded-xl": 24,
-  "rounded-full": null,
-};
-
-const radiusEntries = Object.entries(radiusClasses) as [RadiusToken, string][];
-
 const spacingClasses = {
   "gutter-xs": "w-gutter-xs",
   "gutter-sm": "w-gutter-sm",
@@ -180,42 +149,19 @@ const spacingClasses = {
   section: "w-section",
 };
 
-type SpacingToken = keyof typeof spacingClasses;
-
-const spacingValues: Record<SpacingToken, number> = {
-  "gutter-xs": 4,
-  "gutter-sm": 8,
-  "gutter-md": 16,
-  "gutter-lg": 24,
-  "gutter-xl": 32,
-  "page-margin": 32,
-  section: 64,
-};
-
-const spacingEntries = Object.entries(spacingClasses) as [
-  SpacingToken,
-  string,
-][];
-
 export function Measures() {
+  const measure = readMeasures();
   return (
-    <section
-      id="medidas"
-      aria-labelledby="medidas-titulo"
-      className="scroll-mt-28 space-y-6"
-    >
-      <h2
-        id="medidas-titulo"
-        className="text-headline-lg-mobile md:text-headline-lg"
-      >
-        Medidas
-      </h2>
+    <CatalogSection id="medidas" title="Medidas">
       <div className="grid gap-gutter-lg md:grid-cols-2">
         <Card>
           <h3 className="text-headline-md">Raios</h3>
           <ul className="grid grid-cols-2 gap-6 text-center font-mono text-mono-xs tabular-nums sm:grid-cols-3">
-            {radiusEntries.map(([token, radiusClass]) => {
-              const radius = radiusValues[token];
+            {Object.entries(radiusClasses).map(([token, radiusClass]) => {
+              const radius =
+                token === "rounded-full"
+                  ? null
+                  : measure(token.replace("rounded-", "--radius-"));
               return (
                 <li key={token} className="grid justify-items-center gap-2">
                   <div
@@ -223,7 +169,7 @@ export function Measures() {
                   />
                   <code translate="no">{token}</code>
                   <span className="text-on-surface-variant">
-                    {radius ? <>{radius}&nbsp;px</> : "Pílula"}
+                    {radius !== null ? <>{radius}&nbsp;px</> : "Pílula"}
                   </span>
                 </li>
               );
@@ -233,7 +179,7 @@ export function Measures() {
         <Card>
           <h3 className="text-headline-md">Espaçamento</h3>
           <ul className="grid flex-1 content-between gap-4 font-mono text-mono-sm tabular-nums">
-            {spacingEntries.map(([name, spacingClass]) => (
+            {Object.entries(spacingClasses).map(([name, spacingClass]) => (
               <li
                 key={name}
                 className="flex items-center justify-between gap-2"
@@ -245,13 +191,13 @@ export function Measures() {
                   <div className={`h-3 rounded-sm bg-info ${spacingClass}`} />
                 </div>
                 <span className="text-right text-on-surface-variant">
-                  {spacingValues[name]}&nbsp;px
+                  {measure("--spacing-" + name)}&nbsp;px
                 </span>
               </li>
             ))}
           </ul>
         </Card>
       </div>
-    </section>
+    </CatalogSection>
   );
 }

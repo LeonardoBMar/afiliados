@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/card";
+import { CardBody, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 type ThemeId = "dark" | "light";
@@ -60,7 +60,7 @@ export function ThemeSwitch() {
             aria-label={option.ariaLabel}
             aria-pressed={activeTheme === themeId}
             onClick={() => setActiveTheme(themeId)}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface aria-pressed:bg-surface-container-high aria-pressed:text-on-surface lg:px-3"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface aria-pressed:bg-surface-container-high aria-pressed:text-on-surface aria-pressed:inset-ring-2 aria-pressed:inset-ring-info lg:px-3"
           >
             <svg
               aria-hidden="true"
@@ -83,17 +83,11 @@ export function ThemeSwitch() {
   );
 }
 
-export function ButtonExample() {
+export function ButtonControls() {
   const [count, setCount] = useState(0);
 
   return (
-    <Card>
-      <CardHeader>
-        <h3 className="text-headline-md">Botões</h3>
-        <code className="text-mono-xs text-on-surface-variant" translate="no">
-          Button
-        </code>
-      </CardHeader>
+    <>
       <CardBody className="flex flex-col justify-center gap-3">
         <Button size="lg" onClick={() => setCount((value) => value + 1)}>
           <svg
@@ -136,59 +130,28 @@ export function ButtonExample() {
           {count}
         </output>
       </CardFooter>
-    </Card>
+    </>
   );
 }
 
-export function InputExample() {
+export function QuantityField() {
   const [invalid, setInvalid] = useState(true);
 
   return (
-    <Card>
-      <CardHeader>
-        <h3 className="text-headline-md">Campos de texto</h3>
-        <code className="text-mono-xs text-on-surface-variant" translate="no">
-          Input
-        </code>
-      </CardHeader>
-      <CardBody className="@container grid content-center">
-        <div className="grid gap-5 @xs:grid-cols-2">
-          <Input
-            id="setup"
-            name="setup"
-            label="Nome do setup"
-            placeholder="Ex. Estúdio 01…"
-            autoComplete="off"
-            className="@xs:col-span-2"
-          />
-          <Input
-            id="quantity"
-            name="quantity"
-            type="number"
-            label="Quantidade"
-            min={1}
-            required
-            defaultValue={0}
-            inputMode="numeric"
-            autoComplete="off"
-            onChange={(event) =>
-              setInvalid(!event.currentTarget.validity.valid)
-            }
-            error={
-              invalid ? "Informe um número inteiro a partir de 1." : undefined
-            }
-            hint={invalid ? undefined : "Informe a quantidade de peças."}
-          />
-          <Input
-            id="part-availability"
-            name="part-availability"
-            label="Disponibilidade"
-            defaultValue="Sem estoque"
-            disabled
-          />
-        </div>
-      </CardBody>
-    </Card>
+    <Input
+      id="quantity"
+      name="quantity"
+      type="number"
+      label="Quantidade"
+      min={1}
+      required
+      defaultValue={0}
+      inputMode="numeric"
+      autoComplete="off"
+      onChange={(event) => setInvalid(!event.currentTarget.validity.valid)}
+      error={invalid ? "Informe um número inteiro a partir de 1." : undefined}
+      hint={invalid ? undefined : "Informe a quantidade de peças."}
+    />
   );
 }
 
