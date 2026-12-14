@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { formatBrlFromCents } from "../src/lib/format-currency.ts";
 
 test("formata valores em reais sem perder centavos", () => {
