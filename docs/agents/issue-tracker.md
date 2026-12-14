@@ -8,7 +8,8 @@ Use [LeonardoBMar/afiliados](https://github.com/LeonardoBMar/afiliados/issues). 
 2. `/to-spec` publica uma issue de especificação com problema, resultado esperado, escopo, exclusões e estratégia de testes. Guarde a URL da issue.
 3. `/to-tickets` apresenta entregas verticais com critérios observáveis de aceite. Após aprovação, crie uma sub-issue por entrega, começando pelas que desbloqueiam as demais. Registre as dependências nativas do GitHub. O vínculo com a issue mãe organiza o trabalho e não representa um bloqueio.
 4. `/implement` lê o ticket, seus comentários e a especificação antes de começar. Confira se todos os bloqueios foram resolvidos. Cubra os critérios de aceite com TDD e valide conforme [AGENTS.md](../../AGENTS.md). Ao concluir, registre o resultado e as verificações. Trate o fechamento da especificação separadamente.
-5. `/retro` identifica melhorias no processo ao final do trabalho.
+5. `/code-review` compara a mudança com a base do PR antes do merge. Resolva os bloqueadores e confira o CI do último commit.
+6. `/retro` identifica melhorias no processo ao final do trabalho.
 
 ## Operações com a CLI
 

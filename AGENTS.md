@@ -30,7 +30,7 @@ Codex, Claude e Gemini seguem este arquivo. Mantenha aqui as decisões compartil
 
 ### Organização e renderização
 
-- Reserve `src/app/` para rotas, layouts, estados de carregamento e erro e metadados. Separe as rotas públicas e internas em `(marketing)` e `(dashboard)`.
+- Reserve `src/app/` para rotas, layouts, estados de carregamento e erro e metadados. Separe as rotas públicas e internas em `(marketing)` e `(dashboard)`. Reserve `(dev)` para ferramentas locais. As páginas com sufixo `.dev.tsx` entram apenas no servidor de desenvolvimento.
 - Reúna componentes, schemas Zod, regras de domínio, queries, `dal.ts` e Server Actions em `src/features/<feature>/`. Coloque utilitários compartilhados em `src/lib/` e infraestrutura exclusiva do servidor em `src/server/`. Marque a DAL e módulos privados com `import "server-only"`.
 - Páginas e contêineres são Server Components. Envolva partes assíncronas em `<Suspense>` para streaming. Restrinja `"use client"` às folhas interativas e aos limites de erro que o Next exige.
 - Use `next/image` com `sizes` adequado ao layout e `preload` para a imagem LCP conhecida. Evite a prop obsoleta `priority`. Use `next/font` e a Metadata API, com `metadata` estático ou `generateMetadata` para dados dinâmicos. Mantenha `sitemap.ts` e `robots.ts` coerentes com as rotas públicas.
@@ -58,7 +58,7 @@ Os runners entram com as features. Use `/implement` com `tdd` em ciclos de teste
 - **Integração com Vitest** cobre DAL, queries Drizzle e Server Actions. Exercite contratos e o banco real de teste, incluindo acesso negado e isolamento entre usuários. Evite mocks excessivos do ORM.
 - **Componentes com Vitest e Testing Library** cobrem interações reais de Client Components, como formulários, validação, erros e carregamento. Preserve a liberdade de mudar detalhes internos.
 - **E2E com Playwright** cobre autenticação, rotas com Server Components assíncronos, Server Actions e mutações críticas.
-- Antes de fechar qualquer ticket, exija `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run format:check`, `npm run security:check` e a suíte de testes passando. Rode `npm run design:lint` para alterações no design system e `npm run security:build-check` ao alterar variáveis de ambiente ou configuração do Next.js. Valide mudanças de configuração e renderização com `npm run build`.
+- Antes de fechar qualquer ticket, exija `npm run typecheck` (`next typegen` e `tsc --noEmit`), `npm run lint`, `npm run format:check`, `npm run security:check`, `npm run test:currency` e os testes relevantes da entrega passando. Rode `npm run design:lint` para alterações no design system e `npm run security:build-check` ao alterar variáveis de ambiente ou configuração do Next.js. Valide mudanças de configuração e renderização com `npm run build`.
 - Scripts executados fora do Next.js usam módulos independentes do framework. Preserve `server-only` nas fronteiras do Next.js e teste as regras de domínio sem importar esses módulos.
 
 ### Git e colaboração entre agentes
