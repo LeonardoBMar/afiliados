@@ -81,8 +81,13 @@ export function FullFooter({
                 </FooterLink>
               </li>
               <li>
-                <FooterLink href="#transparencia-comercial">
+                <FooterLink href="/transparencia#afiliados">
                   Links de afiliados
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href="/transparencia#lojas-monitoradas">
+                  Lojas monitoradas
                 </FooterLink>
               </li>
             </ul>

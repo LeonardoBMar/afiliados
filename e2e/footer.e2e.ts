@@ -59,30 +59,47 @@ test("os quatro grupos do rodapé se reorganizam sem rolagem lateral", async ({
   }
 });
 
-test("os links do rodapé levam aos destinos publicados pelo teclado", async ({
+test("links de afiliados e lojas monitoradas explicam a transparência comercial", async ({
   page,
 }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
-  const brand = footer.getByRole("link", { name: "KuroTech BR" });
-  const home = footer.getByRole("link", { name: "Página inicial" });
-  const disclosure = footer.getByRole("link", { name: "Links de afiliados" });
-  const disclosureHeading = footer.getByRole("heading", {
-    name: "Transparência comercial",
-  });
+  const affiliates = footer.getByRole("link", { name: "Links de afiliados" });
+  const stores = footer.getByRole("link", { name: "Lojas monitoradas" });
 
-  await expect(home).toHaveAttribute("href", "/");
-  await brand.focus();
+  await footer.getByRole("link", { name: "Como comparamos preços" }).focus();
   await page.keyboard.press("Tab");
-  await expect(home).toBeFocused();
-  await expect(home).toHaveCSS("outline-style", "solid");
-  await page.keyboard.press("Tab");
-  await expect(disclosure).toBeFocused();
+  await expect(affiliates).toBeFocused();
+  await expect(affiliates).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
 
-  await expect(page).toHaveURL("/#transparencia-comercial");
-  await expect(disclosureHeading).toBeFocused();
-  await expect(disclosureHeading).toBeInViewport();
+  await expect(page).toHaveURL("/transparencia#afiliados");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { name: "Links de afiliados" }),
+  ).toBeFocused();
+  await expect(
+    main.getByText(/comissão fica fora da ordem das ofertas/i),
+  ).toBeVisible();
+  await expect(
+    main.getByText(/compra é concluída no site da loja/i),
+  ).toBeVisible();
+
+  await affiliates.focus();
+  await page.keyboard.press("Tab");
+  await expect(stores).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/transparencia#lojas-monitoradas");
+  await expect(
+    main.getByRole("heading", { name: "Lojas monitoradas" }),
+  ).toBeFocused();
+  await expect(
+    main.getByText(/ainda não há uma lista pública de lojas monitoradas/i),
+  ).toBeVisible();
+
+  await main.getByRole("link", { name: "Voltar à Home" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
 });
 
 test("a metodologia explica revisão, FPS e preços a partir do rodapé", async ({
