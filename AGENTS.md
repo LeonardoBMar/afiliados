@@ -58,7 +58,8 @@ Os runners entram com as features. Use `/implement` com `tdd` em ciclos de teste
 - **Integração com Vitest** cobre DAL, queries Drizzle e Server Actions. Exercite contratos e o banco real de teste, incluindo acesso negado e isolamento entre usuários. Evite mocks excessivos do ORM.
 - **Componentes com Vitest e Testing Library** cobrem interações reais de Client Components, como formulários, validação, erros e carregamento. Preserve a liberdade de mudar detalhes internos.
 - **E2E com Playwright** cobre autenticação, rotas com Server Components assíncronos, Server Actions e mutações críticas.
-- Antes de fechar qualquer ticket, exija `npm run typecheck` (`tsc --noEmit`), `npm run lint` e a suíte de testes passando. Valide mudanças de configuração e renderização com `npm run build`.
+- Antes de fechar qualquer ticket, exija `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run format:check` e a suíte de testes passando. Rode `npm run design:lint` para alterações no design system. Valide mudanças de configuração e renderização com `npm run build`.
+- Scripts executados fora do Next.js usam módulos independentes do framework. Preserve `server-only` nas fronteiras do Next.js e teste as regras de domínio sem importar esses módulos.
 
 ## Agent skills
 
