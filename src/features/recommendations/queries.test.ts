@@ -1,0 +1,186 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  catalogSchema,
+  gameSchema,
+  prioritySchema,
+  guidedRequestSchema,
+  type Catalog,
+} from "../catalog/schemas";
+import { createCatalog, referenceTime } from "../../mocks/catalog";
+import { createMockQuery } from "../../mocks/recommendations";
+import { createRecommendationQuery } from "./queries";
+
+const input = {
+  game: "cs2",
+  priority: "fluidez",
+  resolution: "1080p",
+  budgetCents: 450000,
+};
+const clock = () => new Date(referenceTime);
+const query = (catalog: Catalog) =>
+  createRecommendationQuery(async () => catalog, clock);
+function required<T>(value: T | undefined) {
+  if (!value) throw new Error("Fixture incompleta");
+  return value;
+}
+
+describe("Modo Guiado", () => {
+  it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, "4500"])(
+    "rejeita teto inválido %s antes de consultar",
+    async (budgetCents) => {
+      const load = vi.fn(async () => createCatalog());
+      await expect(
+        createRecommendationQuery(load, clock)({ ...input, budgetCents }),
+      ).rejects.toThrow();
+      expect(load).not.toHaveBeenCalled();
+    },
+  );
+  it.each([
+    { game: "warzone" },
+    { resolution: "1440p" },
+    { priority: "custo" },
+    { admin: true },
+  ])("rejeita perfil fora do piloto", (change) => {
+    expect(guidedRequestSchema.safeParse({ ...input, ...change }).success).toBe(
+      false,
+    );
+  });
+  for (const game of gameSchema.options)
+    for (const priority of prioritySchema.options) {
+      it(`cobre ${game} com ${priority} e cobra cada item uma vez`, async () => {
+        const result = await createMockQuery()({
+          ...input,
+          game,
+          priority,
+          budgetCents: 442000,
+        });
+        expect(result.status).toBe("recommended");
+        if (result.status !== "recommended") return;
+        expect(result.configuration.totalCents).toBe(442000);
+        expect(result.configuration.items).toHaveLength(6);
+        expect(result.configuration.items[0]?.model.included).toEqual([
+          "graphics",
+          "cooling",
+        ]);
+        expect(
+          result.configuration.items[0]?.offers.map((o) => o.pixCents),
+        ).toEqual([102000, 113000]);
+        expect(result.configuration.items[0]?.offers[0]).not.toHaveProperty(
+          "url",
+        );
+      });
+    }
+  it("calcula diferença de um centavo", async () => {
+    expect(await createMockQuery()({ ...input, budgetCents: 441999 })).toEqual({
+      status: "over-budget",
+      minimumCents: 442000,
+      missingCents: 1,
+    });
+  });
+  it.each(["expired", "empty", "withdrawn", "out-of-stock"] as const)(
+    "omite total parcial em %s",
+    async (scenario) => {
+      expect(await createMockQuery(scenario)(input)).toEqual({
+        status: "unavailable",
+      });
+    },
+  );
+  it("recalcula com a próxima oferta e preserva a fixture original", async () => {
+    expect(await createMockQuery("price-change")(input)).toEqual({
+      status: "over-budget",
+      minimumCents: 453000,
+      missingCents: 3000,
+    });
+    expect((await createMockQuery()(input)).status).toBe("recommended");
+  });
+  it("distingue erro de leitura de indisponibilidade", async () => {
+    await expect(createMockQuery("failure")(input)).rejects.toThrow(
+      "Falha simulada",
+    );
+  });
+  it.each([
+    { quantity: 1 },
+    { conditional: true },
+    { active: false },
+    { checkedAt: "2026-12-13T15:00:01Z" },
+    { modelId: "case" },
+  ])("exclui oferta de memória incompatível", async (change) => {
+    const catalog = createCatalog();
+    Object.assign(
+      required(catalog.offers.find((o) => o.modelId === "memory")),
+      change,
+    );
+    expect((await query(catalog)(input)).status).toBe("unavailable");
+  });
+  it("aceita até o último milissegundo antes de 24 horas", async () => {
+    const catalog = createCatalog();
+    required(catalog.offers.find((o) => o.modelId === "memory")).checkedAt =
+      "2026-12-12T12:00:00.001-03:00";
+    expect((await query(catalog)(input)).status).toBe("recommended");
+  });
+  it("desempata por conferência e identificador, independentemente da comissão", async () => {
+    const catalog = createCatalog();
+    const alternative = required(
+      catalog.offers.find((o) => o.id === "alternativa"),
+    );
+    alternative.pixCents = 102000;
+    async function first() {
+      const result = await query(catalog)(input);
+      return (
+        result.status === "recommended" &&
+        result.configuration.items[0]?.offers[0]?.id
+      );
+    }
+    expect(await first()).toBe("alternativa");
+    alternative.checkedAt = "2026-12-13T13:59:59Z";
+    expect(await first()).toBe("oferta-cpu");
+  });
+  it("respeita preferência, teto, preço e ID permanente da torre", async () => {
+    const catalog = createCatalog();
+    const tower = required(catalog.configurations[0]);
+    const second = structuredClone(tower);
+    second.id = "torre-b";
+    second.revision = 2;
+    catalog.configurations.unshift(second);
+    const rank = required(tower.profiles[0]);
+    async function winner(budgetCents = 450000) {
+      const result = await query(catalog)({ ...input, budgetCents });
+      return result.status === "recommended" && result.configuration.id;
+    }
+    expect(await winner()).toBe("torre-a");
+    const part = required(second.items.find((i) => i.modelId === "memory"));
+    part.quantity = 4;
+    const offer = required(catalog.offers.find((o) => o.modelId === "memory"));
+    catalog.offers.push({ ...offer, id: "kit", quantity: 4, pixCents: 60000 });
+    expect(await winner()).toBe("torre-a");
+    rank.rank = 2;
+    expect(await winner()).toBe("torre-b");
+    expect(await winner(442000)).toBe("torre-a");
+  });
+  it("rejeita dados sem integridade ou evidência", () => {
+    const catalog = createCatalog();
+    const tower = required(catalog.configurations[0]);
+    for (const change of [
+      { items: tower.items.slice(1) },
+      { profiles: [] },
+      { profiles: [{ ...tower.profiles[0], source: "" }] },
+      { profiles: [{ ...tower.profiles[0], benchmark: { fps: 90 } }] },
+    ]) {
+      expect(
+        catalogSchema.safeParse({
+          ...catalog,
+          configurations: [{ ...tower, ...change }],
+        }).success,
+      ).toBe(false);
+    }
+    expect(catalogSchema.safeParse({ ...catalog, stores: [] }).success).toBe(
+      false,
+    );
+    expect(
+      catalogSchema.safeParse({
+        ...catalog,
+        configurations: [tower, { ...tower, revision: 2 }],
+      }).success,
+    ).toBe(false);
+  });
+});
