@@ -125,3 +125,4 @@ export const catalogSchema = z
     });
   });
 export type Catalog = z.infer<typeof catalogSchema>;
+export type Profile = z.infer<typeof profileSchema>;
