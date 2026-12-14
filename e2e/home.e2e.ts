@@ -126,3 +126,20 @@ test("a cápsula e as seções da Home mantêm as mesmas margens nos dois temas"
   }
   expect(errors).toEqual([]);
 });
+
+test("a chamada da Home leva pelo teclado à escolha do jogo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const explore = page.getByRole("link", { name: "Explorar por jogo" });
+  await expect(explore).toBeVisible();
+  await explore.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Qual jogo você quer rodar?" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "CS2", exact: true }),
+  ).toBeFocused();
+});

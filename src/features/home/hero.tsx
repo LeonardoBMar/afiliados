@@ -1,3 +1,4 @@
+import { ArrowDown } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function HomeHero({
@@ -13,16 +14,23 @@ export function HomeHero({
         Escolha as peças do seu primeiro PC gamer
       </Heading>
       <div className="space-y-gutter-sm text-on-surface-variant">
-        <p className="mx-auto max-w-lg text-body-lg text-balance">
+        <p className="text-body-lg text-balance">
           Informe o jogo e seu orçamento para encontrar uma configuração de
           torre para jogar em 1080p
         </p>
-        <p className="mx-auto max-w-xl text-body-md text-balance">
+        <p className="text-body-md text-balance">
           O orçamento cobre só as peças da torre, sem monitor, outros
           periféricos, montagem, sistema operacional ou frete.
         </p>
       </div>
-      {children}
+      {children ?? (
+        <a
+          href="#vitrine-titulo"
+          className="inline-flex min-h-12 items-center justify-center gap-gutter-sm rounded-control bg-primary px-gutter-lg text-label-lg text-on-primary hover:bg-primary-hover motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+        >
+          Explorar por jogo <ArrowDown size={18} aria-hidden="true" />
+        </a>
+      )}
     </div>
   );
 }

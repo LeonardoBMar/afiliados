@@ -101,52 +101,33 @@ export function ShowcaseControls({
   }
 
   return (
-    <section
-      id="vitrine"
-      aria-labelledby="vitrine-titulo"
-      className="grid w-full gap-gutter-lg text-left"
-    >
-      <div className="grid gap-gutter-md">
-        <div className="space-y-gutter-xs">
-          <h2
-            id="vitrine-titulo"
-            tabIndex={-1}
-            className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
-          >
-            Qual jogo você quer rodar?
-          </h2>
-          <p className="text-body-md text-on-surface-variant">
-            Escolha um jogo para explorar as torres em 1080p. Imagens
-            ilustrativas.
-          </p>
-        </div>
-        <div
-          role="group"
-          aria-labelledby="vitrine-titulo"
-          className="grid gap-gutter-lg sm:grid-cols-2"
-        >
-          {gameSchema.options.map((game) => {
-            const selected = filters.game === game;
-            return (
-              <button
-                key={game}
-                ref={selected ? undefined : otherGame}
-                type="button"
-                className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
-                aria-pressed={selected}
-                onClick={() => applyFilters({ game })}
-              >
-                <GameScenery game={game} />
-                <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
-                  {games[game]}
-                  <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
-                    {selected && <Check size={16} aria-hidden="true" />}
-                  </span>
+    <>
+      <div
+        role="group"
+        aria-labelledby="vitrine-titulo"
+        className="grid gap-gutter-lg sm:grid-cols-2"
+      >
+        {gameSchema.options.map((game) => {
+          const selected = filters.game === game;
+          return (
+            <button
+              key={game}
+              ref={selected ? undefined : otherGame}
+              type="button"
+              className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+              aria-pressed={selected}
+              onClick={() => applyFilters({ game })}
+            >
+              <GameScenery game={game} />
+              <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
+                {games[game]}
+                <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+                  {selected && <Check size={16} aria-hidden="true" />}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <Card>
         <div
@@ -247,6 +228,6 @@ export function ShowcaseControls({
           onViewGames={() => otherGame.current?.focus()}
         />
       </div>
-    </section>
+    </>
   );
 }
