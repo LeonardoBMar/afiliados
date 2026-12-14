@@ -5,6 +5,17 @@ import { isDevelopment } from "@/lib/env/server";
 export async function GET(request: Request) {
   if (!isDevelopment) return new Response(null, { status: 404 });
 
-  const filters = readShowcaseFilters(new URL(request.url).searchParams);
-  return Response.json(await readShowcase(filters));
+  const { searchParams } = new URL(request.url);
+  const filters = readShowcaseFilters(searchParams);
+  try {
+    return Response.json(
+      await readShowcase(
+        filters,
+        searchParams,
+        searchParams.get("tentarNovamente") === "1",
+      ),
+    );
+  } catch {
+    return new Response(null, { status: 503 });
+  }
 }
