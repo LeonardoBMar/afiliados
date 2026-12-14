@@ -2,6 +2,10 @@
 @import "./tokens.css";
 
 @layer base {
+  html:has(#catalog-navigation) {
+    scroll-padding-top: 7rem;
+  }
+
   :focus-visible {
     outline: 2px solid var(--info);
     outline-offset: 4px;

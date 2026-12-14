@@ -1,0 +1,25 @@
+@media (width < 20rem) {
+  #inicio {
+    overflow-wrap: anywhere;
+    padding-inline: var(--spacing-gutter-sm);
+  }
+
+  #catalog-navigation {
+    position: static;
+  }
+
+  #catalog-navigation nav {
+    flex-direction: column;
+    padding-inline: var(--spacing-gutter-sm);
+    border-radius: var(--radius-lg);
+  }
+
+  #inicio main :is(ul, .grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #inicio main :is(div, span, code, button, input, svg) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

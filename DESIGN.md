@@ -343,14 +343,16 @@ Escreva em pt-BR e siga [GLOSSARY.md](GLOSSARY.md). Prefira verbos que antecipem
 Importe diretamente do módulo em `src/components/ui/`. Os nomes de combinações no YAML documentam exemplos de uso e contraste. A API pública das primitivas está nos arquivos abaixo.
 
 - [Button](src/components/ui/button.tsx) recebe `tone` (`primary`, `neutral`, `danger`) e `size` (`sm`, `md`, `lg`). O tipo padrão é `button`. Para enviar um formulário, declare `type="submit"`. Use links para navegar.
-- [Input](src/components/ui/input.tsx) exige `id`, `name` e `label`. Use `hint` para orientação e `error` para indicar como corrigir uma entrada. O componente associa os textos ao campo.
+- [Input](src/components/ui/input.tsx) exige `name` e `label`. Informe `id` apenas quando outro elemento precisar referenciar o campo. Use `hint` para orientação e `error` para indicar como corrigir uma entrada. O componente associa os textos ao campo.
 - [Card](src/components/ui/card.tsx) aceita `CardHeader`, `CardBody` e `CardFooter` por composição. Escolha o nível do título conforme a página e mantenha a lógica de negócio na feature.
 
 Prefira HTML nativo. Se um componente complexo exigir gestão de foco, navegação por teclado e posicionamento, avalie [Base UI](https://base-ui.com/react/overview/quick-start) sob demanda. Para calendários ou internacionalização avançada, avalie [React Aria](https://react-aria.adobe.com/). Documente o caso de uso antes de adicionar uma dependência.
 
 ## Do's and Don'ts
 
+A borda interna `inset-shadow-specular` usa um traço superior de 1 px com 6% da cor `on-surface` do tema.
+
 - Use classes completas e estáticas em mapas TypeScript com sufixo `Classes`, como `toneClasses`, para que o ESLint valide as variantes. Reserve `className` para a posição do componente no layout. Expresse variações visuais por propriedades semânticas.
 - Se faltar um token reutilizável, defina-o no CSS e atualize o contrato. Evite cores literais, classes da paleta padrão e medidas arbitrárias.
-- Ao mudar uma primitiva, atualize [o catálogo](<src/app/(dev)/design-system/page.tsx>) e confira em `/design-system` os dois temas, a ordem de foco, os estados de erro e desabilitado e a leitura em tela estreita.
-- Antes de entregar, execute `npm run design:lint`, `npm run lint` e `npm run format:check`. O linter verifica os pares de texto e fundo declarados. Confira também opacidades, bordas e foco no navegador.
+- Ao mudar uma primitiva, atualize [o catálogo](<src/app/(dev)/design-system/page.dev.tsx>) e confira em `/design-system` os dois temas, a ordem de foco, os estados de erro e desabilitado e a leitura em tela estreita.
+- Antes de entregar, execute `npm run design:lint`, `npm run lint`, `npm run typecheck` e `npm run format:check`. O linter verifica os pares de texto e fundo declarados. Confira também opacidades, bordas e foco no navegador.

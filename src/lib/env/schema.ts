@@ -26,8 +26,16 @@ const vercelPublicKeys = new Set([
 const originError =
   "Informe apenas a origem HTTP ou HTTPS, sem credenciais, caminho ou parâmetros.";
 const siteUrl = z
-  .url({ protocol: /^https?$/, error: originError })
-  .refine((value) => /^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value), originError)
+  .string()
+  .refine(
+    (value) =>
+      /^https?:\/\/[^/?#@\\\s\u0000-\u001f\u007f]+(?<!:)\/?$/i.test(value),
+    {
+      error: originError,
+      abort: true,
+    },
+  )
+  .pipe(z.url({ protocol: /^https?$/, error: originError }))
   .transform((value) => new URL(value).origin);
 
 export function validateEnv(

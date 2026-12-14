@@ -7,10 +7,12 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmdirSync,
   rmSync,
 } from "node:fs";
 import path from "node:path";
 import { ESLint } from "eslint";
+import ts from "typescript";
 import { validateEnv } from "../src/lib/env/schema.ts";
 
 const CANARY_SECRETS = {
@@ -58,6 +60,9 @@ function checkSchemaContract() {
     "https://user:pass@kurotech.com.br",
     "ftp://kurotech.com.br",
     "nao-e-url",
+    "https://example.com\u0000",
+    "https://foo:",
+    "https://foo:/",
   ]) {
     assert.throws(
       () => validateEnv({ NODE_ENV: "production", SITE_URL: invalidUrl }),
@@ -225,13 +230,50 @@ async function checkEslintEnvGuards() {
     },
   ];
 
+  for (const [filePath, code] of [
+    ...[
+      "@/lib/env/server.ts",
+      "../../lib/env/server",
+      "@/server",
+      "server-only",
+      "@/features/x/dal/queries",
+    ].flatMap((specifier) =>
+      [
+        `import "${specifier}"`,
+        `export const module = import("${specifier}")`,
+        `export const module = import(\`${specifier}\`)`,
+      ].map((code) => ["src/components/ui/security-probe.tsx", code]),
+    ),
+    ["src/app/security-probe.cts", "export const value = process.env"],
+    ["src/app/security-probe.cjs", 'module.exports = require("node:process")'],
+    ["src/lib/env/sub/security-probe.ts", 'import "../schema"'],
+    [
+      "src/lib/env/security-probe.ts",
+      'export const value = import("./schema")',
+    ],
+    [
+      "src/app/security-probe.ts",
+      "export const value = import(`@/lib/env/schema`)",
+    ],
+    [
+      "src/app/security-probe.ts",
+      "export const { process: proc } = globalThis as typeof globalThis",
+    ],
+    [
+      "src/app/security-probe.ts",
+      "export const value = Reflect.get(globalThis, `process`)",
+    ],
+  ]) {
+    blockedCases.push({ name: code, filePath, code });
+  }
+
   for (const testCase of blockedCases) {
     const [result] = await eslint.lintText(testCase.code, {
       filePath: testCase.filePath,
     });
     const errors = result.messages.filter((message) => message.severity === 2);
     assert.ok(
-      errors.length > 0,
+      errors.some(({ ruleId }) => ruleId?.startsWith("no-restricted-")),
       `ESLint deveria bloquear: ${testCase.name} (${testCase.filePath})`,
     );
   }
@@ -248,14 +290,15 @@ async function checkEslintEnvGuards() {
 }
 
 function checkServerOnlyBoundaries() {
-  const serverOnlyPattern = /^\s*import\s+["']server-only["'];?/m;
-  const srcFiles = walkFiles("src").filter((file) => /\.(ts|tsx)$/.test(file));
+  const srcFiles = walkFiles("src").filter((file) =>
+    /\.[cm]?[jt]sx?$/.test(file),
+  );
   const protectedFiles = srcFiles.filter((file) => {
     const normalized = file.replaceAll("\\", "/");
     return (
       normalized === "src/lib/env/server.ts" ||
       normalized.startsWith("src/server/") ||
-      /^src\/features\/.+\/dal\.ts$/.test(normalized)
+      /^src\/features\/.+\/dal(?:\/|\.)/.test(normalized)
     );
   });
 
@@ -268,9 +311,15 @@ function checkServerOnlyBoundaries() {
 
   for (const file of protectedFiles) {
     const source = readFileSync(file, "utf8");
-    assert.match(
-      source,
-      serverOnlyPattern,
+    const syntax = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+    assert.ok(
+      syntax.statements.some(
+        (statement) =>
+          ts.isImportDeclaration(statement) &&
+          !statement.importClause &&
+          ts.isStringLiteral(statement.moduleSpecifier) &&
+          statement.moduleSpecifier.text === "server-only",
+      ),
       `Módulo exclusivo do servidor precisa declarar import "server-only": ${file}`,
     );
   }
@@ -279,7 +328,7 @@ function checkServerOnlyBoundaries() {
 function runCanaryBuildCheck() {
   // O Next também gera next-env.d.ts e pode atualizar tsconfig.json.
   // Isole todo o projeto de teste, compartilhando só as dependências do diretório pai.
-  mkdirSync("build", { recursive: true });
+  const createdParent = mkdirSync("build", { recursive: true });
   const workspace = mkdtempSync(path.resolve("build", "canary-"));
   try {
     for (const entry of [
@@ -296,6 +345,13 @@ function runCanaryBuildCheck() {
     checkCanaryArtifacts(workspace);
   } finally {
     rmSync(workspace, { recursive: true, force: true, maxRetries: 3 });
+    if (createdParent) {
+      try {
+        rmdirSync(createdParent);
+      } catch (error) {
+        if (error.code !== "ENOTEMPTY" && error.code !== "ENOENT") throw error;
+      }
+    }
   }
 }
 
@@ -303,17 +359,22 @@ function checkCanaryArtifacts(workspace) {
   const nextBin = path.resolve("node_modules/next/dist/bin/next");
   assert.ok(existsSync(nextBin), "Binário do Next.js não encontrado.");
 
-  const baseEnv = {
-    ...process.env,
-    NODE_ENV: "production",
-    SITE_URL: "https://kurotech.example",
-  };
-  delete baseEnv.VERCEL;
-  for (const key of Object.keys(baseEnv)) {
-    if (key.startsWith("NEXT_PUBLIC_")) {
-      delete baseEnv[key];
-    }
-  }
+  const baseEnv = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => {
+      const name = process.platform === "win32" ? key.toUpperCase() : key;
+      return (
+        !name.startsWith("NEXT_PUBLIC_") &&
+        ![
+          "VERCEL",
+          "NODE_ENV",
+          "SITE_URL",
+          ...Object.keys(CANARY_SECRETS),
+        ].includes(name)
+      );
+    }),
+  );
+  baseEnv.NODE_ENV = "production";
+  baseEnv.SITE_URL = "https://kurotech.example";
 
   const rejectedBuild = spawnSync(process.execPath, [nextBin, "build"], {
     cwd: workspace,
@@ -323,6 +384,7 @@ function checkCanaryArtifacts(workspace) {
     },
     encoding: "utf8",
   });
+  if (rejectedBuild.error) throw rejectedBuild.error;
   assert.notEqual(
     rejectedBuild.status,
     0,
@@ -342,6 +404,7 @@ function checkCanaryArtifacts(workspace) {
     },
     encoding: "utf8",
   });
+  if (canaryBuild.error) throw canaryBuild.error;
   assert.equal(
     canaryBuild.status,
     0,
@@ -361,7 +424,10 @@ function checkCanaryArtifacts(workspace) {
     "Nenhum artefato de página encontrado em .next/server/app.",
   );
 
-  const secretEntries = Object.entries(CANARY_SECRETS);
+  const secretEntries = [
+    ...Object.entries(CANARY_SECRETS),
+    ["senha de DATABASE_URL", new URL(CANARY_SECRETS.DATABASE_URL).password],
+  ];
   const filesToScan = [...staticFiles, ...serverAppFiles];
   const leaks = [];
   for (const file of filesToScan) {

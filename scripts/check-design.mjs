@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contrastRatio, lint } from "@google/design.md/linter";
 import postcss from "postcss";
 import ts from "typescript";
+import { cssLengthToReferencePixels } from "../src/lib/css-length.mts";
 
 const EXTRA_ALLOWED_THEME_PROPS = new Set(["--inset-shadow-specular"]);
 
@@ -30,13 +31,12 @@ function collectThemeBlocks(css) {
   return { inlineTheme, staticTheme };
 }
 
-function checkDimension(theme, name, dimension, fallback) {
-  const actual = theme.get(name) ?? fallback;
+function checkDimension(theme, name, dimension) {
+  const actual = theme.get(name);
   assert.equal(dimension.unit, "px", `Use px em DESIGN.md para ${name}`);
-  const rem = /^(-?[\d.]+)rem$/.exec(actual ?? "");
-  const pixels = rem ? Number(rem[1]) * 16 : Number.parseFloat(actual);
-  assert.ok(
-    (rem || /^-?[\d.]+px$/.test(actual ?? "")) && pixels === dimension.value,
+  assert.equal(
+    cssLengthToReferencePixels(actual),
+    dimension.value,
     `Dimensão divergente em ${name}: esperado ${dimension.value}px, encontrado ${actual}`,
   );
 }
@@ -335,7 +335,11 @@ export function verifyDesignSystem({
     "Propriedades inesperadas ou ausentes em @theme inline.",
   );
 
-  const { typography, spacing, rounded, motion } = report.designSystem;
+  checkDimensionTokens(staticTheme, report.designSystem);
+}
+
+function checkDimensionTokens(staticTheme, designSystem) {
+  const { typography, spacing, rounded, motion } = designSystem;
   const expectedStaticProps = new Set([
     "--radius-*",
     "--text-*",
@@ -351,7 +355,6 @@ export function verifyDesignSystem({
       staticTheme,
       `${property}--letter-spacing`,
       token.letterSpacing,
-      "0px",
     );
     assert.equal(
       staticTheme.get(`${property}--font-weight`),
@@ -366,9 +369,7 @@ export function verifyDesignSystem({
     expectedStaticProps.add(property);
     expectedStaticProps.add(`${property}--line-height`);
     expectedStaticProps.add(`${property}--font-weight`);
-    if (staticTheme.has(`${property}--letter-spacing`)) {
-      expectedStaticProps.add(`${property}--letter-spacing`);
-    }
+    expectedStaticProps.add(`${property}--letter-spacing`);
   }
 
   for (const [name, token] of spacing) {
@@ -482,9 +483,93 @@ export function runRegressionSelfChecks(baseline) {
   );
 }
 
+function catalogMapKeys(source, name, prefix) {
+  const syntax = ts.createSourceFile(
+    "scales.tsx",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  for (const statement of syntax.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (declaration.name.getText(syntax) !== name) continue;
+      const map = declaration.initializer;
+      assert.ok(
+        map && ts.isObjectLiteralExpression(map),
+        `Mapa inválido: ${name}`,
+      );
+      return new Set(
+        map.properties.map((property) => {
+          assert.ok(
+            property.name &&
+              (ts.isIdentifier(property.name) ||
+                ts.isStringLiteral(property.name)),
+          );
+          const key = property.name.text;
+          assert.ok(
+            ts.isPropertyAssignment(property) &&
+              ts.isStringLiteral(property.initializer),
+          );
+          assert.ok(
+            property.initializer.text.split(/\s+/).includes(prefix + key),
+            `Classe divergente em ${name}.${key}`,
+          );
+          return key;
+        }),
+      );
+    }
+  }
+  throw new Error(`Mapa ausente no catálogo: ${name}`);
+}
+
+function checkCatalogAndBranding({ designMarkdown, layoutSource }) {
+  const { colors, typography, rounded, spacing } =
+    lint(designMarkdown).designSystem;
+  const scales = readFileSync("src/features/design-system/scales.tsx", "utf8");
+  for (const [map, keys, prefix = ""] of [
+    ["colorSwatchClasses", checkThemeParity(colors), "bg-"],
+    [
+      "typographyClasses",
+      new Set(Array.from(typography.keys(), (key) => `text-${key}`)),
+    ],
+    [
+      "radiusClasses",
+      new Set(Array.from(rounded.keys(), (key) => `rounded-${key}`)),
+    ],
+    ["spacingClasses", new Set(spacing.keys()), "w-"],
+  ]) {
+    assert.deepEqual(
+      catalogMapKeys(scales, map, prefix),
+      keys,
+      `Tokens divergentes em ${map}`,
+    );
+  }
+
+  const darkSurface = colors.get("dark.surface").hex.toLowerCase();
+  const lightSurface = colors.get("light.surface").hex.toLowerCase();
+  assert.equal(
+    /themeColor:\s*"(#[\da-f]+)"/i.exec(layoutSource)?.[1].toLowerCase(),
+    darkSurface,
+    "themeColor deve usar a cor de fundo Obsidian",
+  );
+  const icon = readFileSync("src/app/icon.svg", "utf8");
+  const iconColors = new Set(
+    Array.from(icon.matchAll(/(?:fill|stroke)="(#[\da-f]+)"/gi), ([, color]) =>
+      color.toLowerCase(),
+    ),
+  );
+  assert.deepEqual(
+    iconColors,
+    new Set([darkSurface, lightSurface]),
+    "O ícone deve usar as cores de fundo dos dois temas",
+  );
+}
+
 if (
   process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   const baseline = {
     designMarkdown: readFileSync("DESIGN.md", "utf8"),
@@ -494,6 +579,7 @@ if (
 
   verifyDesignSystem(baseline);
   runRegressionSelfChecks(baseline);
+  checkCatalogAndBranding(baseline);
   console.log(
     "Cores, fontes, seletores, namespaces, tipografia, espaçamento, raios e movimento verificados bidirecionalmente.",
   );

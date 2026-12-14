@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { CardBody, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -37,11 +37,20 @@ const themeIds: readonly ThemeId[] = ["dark", "light"];
 export function ThemeSwitch() {
   const [activeTheme, setActiveTheme] = useState<ThemeId>("dark");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("light", activeTheme === "light");
+    const meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    const previous = meta?.content;
+    if (meta)
+      meta.content = getComputedStyle(root)
+        .getPropertyValue("--surface")
+        .trim();
     return () => {
       root.classList.remove("light");
+      if (meta && previous !== undefined) meta.content = previous;
     };
   }, [activeTheme]);
 
@@ -85,11 +94,21 @@ export function ThemeSwitch() {
 
 export function ButtonControls() {
   const [count, setCount] = useState(0);
+  const addButton = useRef<HTMLButtonElement>(null);
+
+  function changeCount(nextCount: number) {
+    if (nextCount === 0) addButton.current?.focus();
+    setCount(nextCount);
+  }
 
   return (
     <>
       <CardBody className="flex flex-col justify-center gap-3">
-        <Button size="lg" onClick={() => setCount((value) => value + 1)}>
+        <Button
+          ref={addButton}
+          size="lg"
+          onClick={() => setCount((value) => value + 1)}
+        >
           <svg
             aria-hidden="true"
             width="16"
@@ -106,7 +125,7 @@ export function ButtonControls() {
         <Button
           tone="neutral"
           disabled={count === 0}
-          onClick={() => setCount((value) => value - 1)}
+          onClick={() => changeCount(count - 1)}
         >
           Desfazer adição
         </Button>
@@ -114,7 +133,7 @@ export function ButtonControls() {
           tone="danger"
           size="sm"
           disabled={count === 0}
-          onClick={() => setCount(0)}
+          onClick={() => changeCount(0)}
         >
           Limpar seleção
         </Button>
@@ -139,7 +158,6 @@ export function QuantityField() {
 
   return (
     <Input
-      id="quantity"
       name="quantity"
       type="number"
       label="Quantidade"
@@ -155,29 +173,11 @@ export function QuantityField() {
   );
 }
 
-export function SaveExample() {
-  const [saved, setSaved] = useState(false);
-
+export function SpecificationsExample() {
   return (
-    <Button
-      size="sm"
-      tone={saved ? "neutral" : "primary"}
-      aria-pressed={saved}
-      onClick={() => setSaved((value) => !value)}
-    >
-      <svg
-        aria-hidden="true"
-        width="15"
-        height="15"
-        viewBox="0 0 16 16"
-        fill={saved ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      >
-        <path d="M3 2h10v12l-5-3.5L3 14Z" />
-      </svg>
-      Salvar
-    </Button>
+    <details>
+      <summary className="text-label-lg text-info">Ver especificações</summary>
+      <p className="mt-2 text-body-sm text-on-surface-variant">Memória GDDR6</p>
+    </details>
   );
 }

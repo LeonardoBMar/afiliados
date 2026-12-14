@@ -25,7 +25,7 @@ O [schema do ambiente](src/lib/env/schema.ts) é validado ao carregar `next.conf
 
 ## Design system
 
-Com `npm run dev`, abra [o catálogo de componentes](http://localhost:3000/design-system). Alterne entre Obsidian e Alabaster, adicione e remova peças e mude a quantidade para conferir a mensagem de validação. Os exemplos usam dados de demonstração e estado local. Em produção, a rota retorna 404.
+Com `npm run dev`, abra [o catálogo de componentes](http://localhost:3000/design-system). Alterne entre Obsidian e Alabaster, adicione e remova peças e mude a quantidade para conferir a mensagem de validação. Os exemplos usam dados de demonstração e estado local. A rota e seu JavaScript são exclusivos de `next dev`. Em produção, o endereço usa o 404 padrão.
 
 Leia [DESIGN.md](DESIGN.md) antes de editar a interface. Os [tokens CSS](src/styles/tokens.css) alimentam o Tailwind v4. Importe [Button](src/components/ui/button.tsx), [Input](src/components/ui/input.tsx) e [Card](src/components/ui/card.tsx) dos respectivos módulos. Ao alterar uma primitiva, atualize seu exemplo no catálogo. Ao mudar uma cor, atualize também os valores documentados nos dois temas.
 
@@ -62,7 +62,7 @@ Siga as [convenções Git](AGENTS.md#git-e-colaboração-entre-agentes) e o [mod
 
 Codex e Gemini CLI usam `.agents/skills/`. O comando `npm run skills:install` usa o [lockfile](skills-lock.json) e recria os links locais do Claude Code. Versione as skills e o lockfile juntos. Os links ficam fora do Git.
 
-O [tracker](docs/agents/issue-tracker.md) é o [GitHub Issues de LeonardoBMar/afiliados](https://github.com/LeonardoBMar/afiliados/issues). Use `gh repo view` para conferir o destino. A [convenção de domínio](docs/agents/domain.md) orienta a leitura e manutenção do [glossário](GLOSSARY.md) e dos [ADRs](docs/adr/).
+O [tracker](docs/agents/issue-tracker.md) é o [GitHub Issues de LeonardoBMar/afiliados](https://github.com/LeonardoBMar/afiliados/issues). Use `gh repo view` para conferir o destino e execute `/code-review` antes do merge. A [convenção de domínio](docs/agents/domain.md) orienta a leitura e manutenção do [glossário](GLOSSARY.md) e dos [ADRs](docs/adr/).
 
 Para uma nova funcionalidade, comece com `/grill-with-docs`. Depois use `/to-spec` para publicar a especificação, `/to-tickets` para dividi-la em sub-issues, `/implement` para trabalhar em um ticket e `/retro` para revisar o processo. Se o comando não aparecer, indique o arquivo `.agents/skills/<nome>/SKILL.md` ao agente. As convenções podem ser editadas diretamente em `docs/agents/`. Refaça o setup se decidir trocar de tracker.
 

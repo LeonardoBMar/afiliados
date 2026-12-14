@@ -1,4 +1,7 @@
+import { useId } from "react";
+
 export function Layers() {
+  const id = useId();
   return (
     <svg
       aria-hidden="true"
@@ -6,19 +9,24 @@ export function Layers() {
       className="hidden w-80 shrink-0 text-on-surface-variant md:block lg:w-96"
     >
       <defs>
-        <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse">
+        <pattern
+          id={`${id}-grid`}
+          width="14"
+          height="14"
+          patternUnits="userSpaceOnUse"
+        >
           <circle cx="1" cy="1" r="0.9" fill="currentColor" opacity=".28" />
         </pattern>
-        <linearGradient id="plate" x2="1" y2="1">
+        <linearGradient id={`${id}-plate`} x2="1" y2="1">
           <stop stopColor="var(--surface-container-high)" />
           <stop offset="1" stopColor="var(--surface-container-low)" />
         </linearGradient>
         <path
-          id="layer"
+          id={`${id}-layer`}
           d="M204 5q6-3 12 0l108 48q7 3 0 6L216 107q-6 3-12 0L96 59q-7-3 0-6Z"
         />
       </defs>
-      <rect width="420" height="190" fill="url(#grid)" />
+      <rect width="420" height="190" fill={`url(#${id}-grid)`} />
       <g fill="none" stroke="currentColor" strokeWidth=".8">
         <path
           d="M17 25h65l288 128h36M402 25h-64L50 153H17"
@@ -26,12 +34,12 @@ export function Layers() {
         />
         <path d="M28 8v10m-5-5h10m355 0h10m-5-5v10M28 171v10m-5-5h10m355 0h10m-5-5v10" />
       </g>
-      <g fill="url(#plate)" strokeLinejoin="round">
-        <use href="#layer" y="76" stroke="currentColor" />
-        <use href="#layer" y="66" stroke="var(--outline-control)" />
-        <use href="#layer" y="44" stroke="var(--success)" />
-        <use href="#layer" y="22" stroke="var(--info)" />
-        <use href="#layer" stroke="var(--on-surface)" />
+      <g fill={`url(#${id}-plate)`} strokeLinejoin="round">
+        <use href={`#${id}-layer`} y="76" stroke="currentColor" />
+        <use href={`#${id}-layer`} y="66" stroke="var(--outline-control)" />
+        <use href={`#${id}-layer`} y="44" stroke="var(--success)" />
+        <use href={`#${id}-layer`} y="22" stroke="var(--info)" />
+        <use href={`#${id}-layer`} stroke="var(--on-surface)" />
       </g>
       <g
         transform="matrix(1 .44 -1 .44 210 19)"
@@ -50,7 +58,12 @@ export function Layers() {
   );
 }
 
+const bladeAngles = Array.from({ length: 11 }, (_, index) =>
+  ((index * 360) / 11).toFixed(1),
+);
+
 export function GraphicsCard() {
+  const id = useId();
   return (
     <svg
       aria-hidden="true"
@@ -58,24 +71,24 @@ export function GraphicsCard() {
       className="w-full max-w-72 text-on-surface"
     >
       <defs>
-        <linearGradient id="housing" x2=".8" y2="1">
+        <linearGradient id={`${id}-housing`} x2=".8" y2="1">
           <stop stopColor="var(--on-surface-variant)" />
           <stop offset=".25" stopColor="var(--outline)" />
           <stop offset=".5" stopColor="var(--surface-container-high)" />
           <stop offset="1" stopColor="var(--outline-control)" />
         </linearGradient>
-        <g id="rotor">
+        <g id={`${id}-rotor`}>
           <circle
             r="48"
             fill="var(--surface)"
             stroke="var(--outline-control)"
           />
-          {Array.from({ length: 11 }, (_, index) => (
+          {bladeAngles.map((angle) => (
             <path
-              key={index}
-              transform={`rotate(${(index * 360) / 11})`}
+              key={angle}
+              transform={`rotate(${angle})`}
               d="M-5-13Q-2-37 8-44Q23-40 25-34Q10-32 2-12Z"
-              fill="url(#housing)"
+              fill={`url(#${id}-housing)`}
               stroke="var(--outline-control)"
               strokeWidth=".5"
             />
@@ -101,7 +114,7 @@ export function GraphicsCard() {
       />
       <path
         d="M40 10h224l13 13v82l-13 13H40l-10-10V20Z"
-        fill="url(#housing)"
+        fill={`url(#${id}-housing)`}
         stroke="var(--outline-control)"
       />
       <path
@@ -109,8 +122,8 @@ export function GraphicsCard() {
         fill="var(--surface)"
         opacity=".64"
       />
-      <use href="#rotor" x="95" y="64" />
-      <use href="#rotor" x="213" y="64" />
+      <use href={`#${id}-rotor`} x="95" y="64" />
+      <use href={`#${id}-rotor`} x="213" y="64" />
     </svg>
   );
 }

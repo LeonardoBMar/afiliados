@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <main className="m-auto p-6">
+    <main className="m-auto p-gutter-lg">
       <h1
         className="text-headline-lg-mobile md:text-headline-lg"
         translate="no"
