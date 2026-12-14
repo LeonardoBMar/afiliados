@@ -78,7 +78,7 @@ export function EditorialPage({
               <h2
                 id={id}
                 tabIndex={-1}
-                className="w-fit max-w-full scroll-mt-28 rounded-sm text-headline-md"
+                className="w-fit max-w-full scroll-mt-28 rounded-sm text-headline-lg-mobile wrap-anywhere md:text-headline-lg"
               >
                 {title}
               </h2>
