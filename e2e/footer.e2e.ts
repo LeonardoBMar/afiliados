@@ -228,3 +228,37 @@ test("Privacidade descreve o cookie de tema e os controles disponíveis", async 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/");
 });
+
+test("Termos de uso esclarecem onde a compra acontece", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("link", { name: "Privacidade" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    footer.getByRole("link", { name: "Termos de uso" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL("/termos");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 1, name: "Termos de uso" }),
+  ).toBeVisible();
+  await main.getByRole("link", { name: "Compras nas lojas" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/termos#compras-nas-lojas");
+  await expect(
+    main.getByRole("heading", { name: "Compras nas lojas" }),
+  ).toBeFocused();
+  await expect(main.getByText(/a loja recebe o pagamento/i)).toBeVisible();
+  await expect(
+    main.getByText(/o preço e o estoque podem mudar/i),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: "Aviso de privacidade" }),
+  ).toHaveAttribute("href", "/privacidade");
+
+  await main.getByRole("link", { name: "Voltar à Home" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+});
