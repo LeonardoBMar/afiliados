@@ -1,0 +1,121 @@
+import { z } from "zod";
+
+const text = z.string().trim().min(1);
+const positive = z.int().positive();
+const url = z.url({ protocol: /^https?$/ });
+export const centsSchema = positive;
+export const gameSchema = z.enum(["cs2", "valorant"]);
+export const prioritySchema = z.enum(["fluidez", "qualidade"]);
+export const profileSchema = z.strictObject({
+  game: gameSchema,
+  priority: prioritySchema,
+  resolution: z.literal("1080p"),
+});
+export const guidedRequestSchema = profileSchema.extend({
+  budgetCents: centsSchema,
+});
+export type GuidedRequest = z.infer<typeof guidedRequestSchema>;
+
+const role = z.enum([
+  "cpu",
+  "motherboard",
+  "memory",
+  "storage",
+  "powerSupply",
+  "case",
+  "graphics",
+  "cooling",
+]);
+export const modelSchema = z.strictObject({
+  id: text,
+  name: text,
+  role,
+  included: z.array(z.enum(["graphics", "cooling"])).default([]),
+});
+const itemSchema = z.strictObject({ modelId: text, quantity: positive });
+export const evidenceSchema = profileSchema.extend({
+  rank: positive,
+  rationale: text,
+  source: url,
+  // A medição herda jogo, resolução e versão da torre desta associação.
+  benchmark: z
+    .strictObject({ fps: z.number().positive(), preset: text, source: url })
+    .optional(),
+});
+export const configurationSchema = z.strictObject({
+  id: text,
+  revision: positive,
+  name: text,
+  status: z.enum(["draft", "published", "archived"]),
+  items: z.array(itemSchema),
+  profiles: z.array(evidenceSchema),
+});
+export const offerSchema = itemSchema.extend({
+  id: text,
+  storeId: text,
+  url,
+  affiliate: z.boolean(),
+  // Preço total da quantidade anunciada.
+  pixCents: centsSchema,
+  checkedAt: z.iso.datetime({ offset: true }),
+  active: z.boolean(),
+  inStock: z.boolean(),
+  conditional: z.boolean(),
+});
+export type Offer = z.infer<typeof offerSchema>;
+export type Configuration = z.infer<typeof configurationSchema>;
+
+function unique(values: string[]) {
+  return new Set(values).size === values.length;
+}
+export const catalogSchema = z
+  .strictObject({
+    stores: z.array(z.strictObject({ id: text, name: text })),
+    models: z.array(modelSchema),
+    configurations: z.array(configurationSchema),
+    offers: z.array(offerSchema),
+  })
+  .superRefine(({ stores, models, configurations, offers }, ctx) => {
+    function invalid(path: (string | number)[], message: string) {
+      ctx.addIssue({ code: "custom", path, message });
+    }
+    for (const [name, records] of Object.entries({ stores, models, offers })) {
+      if (!unique(records.map((row) => row.id)))
+        invalid([name], "Identificador duplicado");
+    }
+    const storeIds = new Set(stores.map((s) => s.id));
+    const byModel = new Map(models.map((m) => [m.id, m]));
+    offers.forEach((offer, i) => {
+      if (!storeIds.has(offer.storeId) || !byModel.has(offer.modelId))
+        invalid(["offers", i], "Loja ou modelo inexistente");
+    });
+    const published = new Set<string>();
+    const revisions = new Set<string>();
+    configurations.forEach((tower, i) => {
+      const path = ["configurations", i];
+      const key = JSON.stringify([tower.id, tower.revision]);
+      if (revisions.has(key)) invalid(path, "Versão duplicada");
+      revisions.add(key);
+      const roles: string[] = [];
+      for (const item of tower.items) {
+        const model = byModel.get(item.modelId);
+        if (!model) invalid(path, "Modelo inexistente");
+        else roles.push(model.role, ...model.included);
+      }
+      if (tower.status !== "published") return;
+      if (published.has(tower.id))
+        invalid(path, "Mais de uma versão publicada");
+      published.add(tower.id);
+      if (
+        !unique(tower.items.map((item) => item.modelId)) ||
+        !role.options.every((r) => roles.includes(r))
+      )
+        invalid(path, "Torre incompleta ou com modelos duplicados");
+      if (
+        !tower.profiles.length ||
+        !unique(tower.profiles.map((p) => p.game + "-" + p.priority))
+      )
+        invalid(path, "Perfil ausente ou duplicado");
+    });
+  });
+export type Catalog = z.infer<typeof catalogSchema>;

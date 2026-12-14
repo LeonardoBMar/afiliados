@@ -28,6 +28,15 @@ Codex, Claude e Gemini seguem este arquivo. Mantenha aqui as decisões compartil
 - Antes de criar ou alterar UI, leia [DESIGN.md](DESIGN.md) e reutilize `src/components/ui/`. Atualize o catálogo de desenvolvimento em `/design-system` ao mudar uma primitiva. Verifique os dois temas, teclado e telas estreitas.
 - Valide o ambiente com `@t3-oss/env-nextjs` e Zod em `src/lib/env/schema.ts`. Atualize `.env.example` sem valores sensíveis. Na aplicação, importe `@/lib/env/server` apenas no servidor e centralize credenciais em módulos exclusivos do servidor (`src/lib/env/server.ts` e `src/server/`). O ESLint bloqueia acessos diretos e alternativos ao ambiente (`process.env`, `node:process`, `globalThis.process`, `require`/`import` dinâmico e bypass de `schema.ts`), e primitivas de `src/components/ui/` não podem importar ambiente ou DAL. Só dados públicos declarados podem ter prefixo `NEXT_PUBLIC_`. Nunca envie segredos em props, respostas, logs ou metadados. **Limites da proteção automatizada:** regras estáticas e o build canário reduzem vazamentos acidentais, mas não impedem um Server Component de interpolar um segredo diretamente no HTML, serializar propriedades extras para um Client Component ou burlar o lint com chaves ofuscadas; mantenha DTOs explícitos, revisão de código e testes.
 
+### Frontend First
+
+Siga o [ADR 0004](docs/adr/0004-frontend-first-com-contratos-tipados.md) durante a construção do front-end e a integração posterior.
+
+- Defina contratos Zod e tipos inferidos antes das telas. Valide a entrada antes da consulta e valide também os dados recebidos. Mantenha regras puras e injete a fonte de dados e o relógio.
+- Páginas e componentes usam consultas da feature. Reserve importações de `src/mocks/` para testes e adaptadores de desenvolvimento exclusivos do servidor. Identifique simulações na interface. Mantenha ofertas fictícias, autenticação simulada e métricas de exemplo fora de produção.
+- Use fixtures determinísticas e independentes por cenário. Use centavos inteiros e instantes com fuso explícito. Represente na interface sucesso, carregamento, vazio, indisponibilidade e erro quando aplicáveis.
+- Prefira a URL para estado compartilhável da navegação. Use estado local para interações transitórias. A persistência futura cabe à DAL. Preserve o contrato público ao substituir as fixtures e execute os mesmos testes de comportamento com a nova fonte.
+
 ### Organização e renderização
 
 - Reserve `src/app/` para rotas, layouts, estados de carregamento e erro e metadados. Separe as rotas públicas e internas em `(marketing)` e `(dashboard)`. Reserve `(dev)` para ferramentas locais. As páginas com sufixo `.dev.tsx` entram apenas no servidor de desenvolvimento.
