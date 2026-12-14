@@ -109,6 +109,29 @@ test("links de afiliados e lojas monitoradas explicam a transparência comercial
   await returnHomeByKeyboard(page);
 });
 
+test("os atalhos do rodapé preservam os filtros e funcionam a partir das páginas institucionais", async ({
+  page,
+}) => {
+  const footer = page.getByRole("contentinfo");
+  for (const [name, heading, fragment] of [
+    ["Radar de Ofertas", "Radar de Ofertas", "radar-titulo"],
+    ["Explorar por jogo", "Qual jogo você quer rodar?", "vitrine-titulo"],
+  ] as const) {
+    for (const origin of ["/?jogo=valorant", "/sobre"]) {
+      await page.goto(origin);
+      const link = footer.getByRole("link", { name });
+      await expect(link).toBeVisible();
+      await link.click();
+      await expect(page).toHaveURL(
+        (origin === "/sobre" ? "/" : origin) + "#" + fragment,
+      );
+      await expect(
+        page.getByRole("heading", { level: 2, name: heading }),
+      ).toBeFocused();
+    }
+  }
+});
+
 test("a metodologia explica revisão, FPS e preços a partir do rodapé", async ({
   page,
 }) => {
@@ -116,10 +139,14 @@ test("a metodologia explica revisão, FPS e preços a partir do rodapé", async 
   const footer = page.getByRole("contentinfo");
 
   await footer.getByRole("link", { name: "Página inicial" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(
-    footer.getByRole("link", { name: "Como escolhemos" }),
-  ).toBeFocused();
+  for (const name of [
+    "Radar de Ofertas",
+    "Explorar por jogo",
+    "Como escolhemos",
+  ]) {
+    await page.keyboard.press("Tab");
+    await expect(footer.getByRole("link", { name })).toBeFocused();
+  }
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL("/como-funciona#como-escolhemos");

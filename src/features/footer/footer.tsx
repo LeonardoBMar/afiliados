@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { Brand } from "@/features/appearance/brand";
+import { HomeSectionLink } from "./home-section-link";
 
 const calendarYear = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -61,7 +62,27 @@ export function FullFooter({
             <Heading className="text-label-md font-semibold">
               Plataforma
             </Heading>
-            <FooterLink href="/">Página inicial</FooterLink>
+            <ul className="space-y-gutter-xs">
+              <li>
+                <FooterLink href="/">Página inicial</FooterLink>
+              </li>
+              <li>
+                <HomeSectionLink
+                  fragment="#radar-titulo"
+                  className={footerLinkClasses}
+                >
+                  Radar de Ofertas
+                </HomeSectionLink>
+              </li>
+              <li>
+                <HomeSectionLink
+                  fragment="#vitrine-titulo"
+                  className={footerLinkClasses}
+                >
+                  Explorar por jogo
+                </HomeSectionLink>
+              </li>
+            </ul>
           </div>
           <div className="space-y-gutter-sm lg:col-span-2">
             <Heading className="text-label-md font-semibold">

@@ -133,7 +133,9 @@ test("a chamada da Home leva pelo teclado à escolha do jogo", async ({
   page,
 }) => {
   await page.goto("/");
-  const explore = page.getByRole("link", { name: "Explorar por jogo" });
+  const explore = page
+    .getByRole("main")
+    .getByRole("link", { name: "Explorar por jogo" });
   await expect(explore).toBeVisible();
   await explore.focus();
   await page.keyboard.press("Enter");
