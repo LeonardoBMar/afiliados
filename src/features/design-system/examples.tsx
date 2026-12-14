@@ -89,7 +89,7 @@ export function ButtonExample() {
   return (
     <Card>
       <CardHeader>
-        <h3 className="text-title-lg">Botões</h3>
+        <h3 className="text-headline-md">Botões</h3>
         <code className="text-mono-xs text-on-surface-variant" translate="no">
           Button
         </code>
@@ -131,7 +131,7 @@ export function ButtonExample() {
         </span>
         <output
           aria-label="Peças selecionadas"
-          className="font-mono text-mono-md tabular-nums"
+          className="text-right font-mono text-mono-md tabular-nums"
         >
           {count}
         </output>
@@ -146,7 +146,7 @@ export function InputExample() {
   return (
     <Card>
       <CardHeader>
-        <h3 className="text-title-lg">Campos de texto</h3>
+        <h3 className="text-headline-md">Campos de texto</h3>
         <code className="text-mono-xs text-on-surface-variant" translate="no">
           Input
         </code>

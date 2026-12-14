@@ -38,7 +38,10 @@ export function ColorScale() {
       aria-labelledby="cores-titulo"
       className="scroll-mt-28 space-y-6"
     >
-      <h2 id="cores-titulo" className="text-headline-md">
+      <h2
+        id="cores-titulo"
+        className="text-headline-lg-mobile md:text-headline-lg"
+      >
         Cores semânticas
       </h2>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
@@ -85,10 +88,10 @@ type TypographyToken = keyof typeof typographyClasses;
 const typographySamples: Record<TypographyToken, string> = {
   "text-display-lg": "Display",
   "text-display-lg-mobile": "Display móvel",
-  "text-headline-lg": "Título",
-  "text-headline-lg-mobile": "Título móvel",
-  "text-headline-md": "Seção",
-  "text-title-lg": "Montar PC",
+  "text-headline-lg": "Seção",
+  "text-headline-lg-mobile": "Seção móvel",
+  "text-headline-md": "Subseção",
+  "text-title-lg": "GeForce RTX 4060",
   "text-title-md": "Placa de vídeo",
   "text-body-lg": "Escolha as peças.",
   "text-body-md": "Compare preços.",
@@ -114,7 +117,10 @@ export function TypeScale() {
       aria-labelledby="tipografia-titulo"
       className="scroll-mt-28 space-y-6"
     >
-      <h2 id="tipografia-titulo" className="text-headline-md">
+      <h2
+        id="tipografia-titulo"
+        className="text-headline-lg-mobile md:text-headline-lg"
+      >
         Tipografia
       </h2>
       <Card>
@@ -198,12 +204,15 @@ export function Measures() {
       aria-labelledby="medidas-titulo"
       className="scroll-mt-28 space-y-6"
     >
-      <h2 id="medidas-titulo" className="text-headline-md">
+      <h2
+        id="medidas-titulo"
+        className="text-headline-lg-mobile md:text-headline-lg"
+      >
         Medidas
       </h2>
       <div className="grid gap-gutter-lg md:grid-cols-2">
         <Card>
-          <h3 className="text-title-lg">Raios</h3>
+          <h3 className="text-headline-md">Raios</h3>
           <ul className="grid grid-cols-2 gap-6 text-center font-mono text-mono-xs tabular-nums sm:grid-cols-3">
             {radiusEntries.map(([token, radiusClass]) => {
               const radius = radiusValues[token];
@@ -222,7 +231,7 @@ export function Measures() {
           </ul>
         </Card>
         <Card>
-          <h3 className="text-title-lg">Espaçamento</h3>
+          <h3 className="text-headline-md">Espaçamento</h3>
           <ul className="grid flex-1 content-between gap-4 font-mono text-mono-sm tabular-nums">
             {spacingEntries.map(([name, spacingClass]) => (
               <li
@@ -235,7 +244,7 @@ export function Measures() {
                 <div className="w-16">
                   <div className={`h-3 rounded-sm bg-info ${spacingClass}`} />
                 </div>
-                <span className="text-on-surface-variant">
+                <span className="text-right text-on-surface-variant">
                   {spacingValues[name]}&nbsp;px
                 </span>
               </li>

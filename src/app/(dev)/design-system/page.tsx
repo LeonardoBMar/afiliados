@@ -87,7 +87,7 @@ function CardExample() {
   return (
     <Card>
       <CardHeader>
-        <h3 className="text-title-lg">Cartão de produto</h3>
+        <h3 className="text-headline-md">Cartão de produto</h3>
         <code className="text-mono-xs text-on-surface-variant" translate="no">
           Card
         </code>
@@ -97,7 +97,7 @@ function CardExample() {
           <GraphicsCard />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-title-md" translate="no">
+          <p className="text-title-lg" translate="no">
             GeForce RTX 4060
           </p>
           <span
@@ -109,8 +109,10 @@ function CardExample() {
         </div>
       </CardBody>
       <CardFooter className="justify-between">
-        <span className="font-mono text-mono-md tabular-nums">{price}</span>
         <SaveExample />
+        <span className="ml-auto text-right font-mono text-mono-lg tabular-nums">
+          {price}
+        </span>
       </CardFooter>
     </Card>
   );
@@ -151,7 +153,10 @@ export default function DesignSystemPage() {
             id="componentes"
             aria-labelledby="componentes-titulo"
           >
-            <h2 id="componentes-titulo" className="text-headline-md">
+            <h2
+              id="componentes-titulo"
+              className="text-headline-lg-mobile md:text-headline-lg"
+            >
               Componentes
             </h2>
             <div className="grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3">
