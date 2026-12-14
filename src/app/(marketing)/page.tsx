@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { HomeHero } from "@/features/home/hero";
+import { MountingModes } from "@/features/home/mounting-modes";
 import { Header } from "@/features/navigation/header";
 
 export const metadata: Metadata = {
@@ -8,11 +10,20 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
+      <a
+        href="#conteudo"
+        className="sr-only rounded-control bg-primary text-on-primary focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-30 focus-visible:p-4"
+      >
+        Ir para o conteúdo
+      </a>
       <Header />
-      <main className="mx-auto my-auto px-gutter-md py-section text-center">
-        <h1 className="mx-auto max-w-3xl text-display-lg-mobile md:text-display-lg">
-          Escolha as peças do seu primeiro PC gamer
-        </h1>
+      <main
+        id="conteudo"
+        tabIndex={-1}
+        className="mx-auto grid w-full max-w-7xl flex-1 scroll-mt-24 content-start gap-section px-gutter-md py-section sm:px-page-margin"
+      >
+        <HomeHero />
+        <MountingModes />
       </main>
     </>
   );
