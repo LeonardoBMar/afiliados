@@ -60,7 +60,7 @@ export function ThemeSwitch() {
             activeTheme === undefined ? undefined : activeTheme === id
           }
           onClick={() => choose(id)}
-          className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui lg:px-3 theme-selected:bg-surface-container-high theme-selected:text-on-surface theme-selected:inset-ring-2 theme-selected:inset-ring-info"
+          className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-transparent px-2 text-label-md text-on-surface-variant enabled:hover:text-on-surface disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui lg:px-3 theme-selected:inset-ring-2 theme-selected:inset-ring-info theme-selected:enabled:bg-surface-container-high theme-selected:enabled:text-on-surface"
         >
           <Icon aria-hidden="true" size={16} />
           <span className="hidden lg:inline" translate="no">

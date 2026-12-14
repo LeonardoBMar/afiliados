@@ -85,6 +85,7 @@ test("Alabaster persiste antes da pintura e após a hidratação, só para quem 
     for (const button of [dark, light]) {
       await expect(button).not.toHaveAttribute("aria-pressed");
       await expect(button).toBeDisabled();
+      await expect(button).toHaveCSS("cursor", "not-allowed");
     }
   } finally {
     hydrate();
