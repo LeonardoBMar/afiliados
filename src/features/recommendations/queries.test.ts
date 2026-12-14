@@ -91,6 +91,12 @@ describe("Modo Guiado", () => {
     async (scenario) => {
       expect(await createMockQuery(scenario)(input)).toEqual({
         status: "unavailable",
+        reason:
+          scenario === "empty"
+            ? "empty-catalog"
+            : scenario === "withdrawn"
+              ? "no-profile-evidence"
+              : "no-complete-offers",
       });
     },
   );
@@ -212,7 +218,10 @@ describe("Modo Guiado", () => {
       },
     });
     published.status = "archived";
-    expect(await recommend(input)).toEqual({ status: "unavailable" });
+    expect(await recommend(input)).toEqual({
+      status: "unavailable",
+      reason: "no-profile-evidence",
+    });
     draft.status = "published";
     expect(await recommend(input)).toMatchObject({
       status: "recommended",
@@ -235,7 +244,6 @@ describe("Modo Guiado", () => {
     const tower = required(catalog.configurations[0]);
     for (const change of [
       { items: tower.items.slice(1) },
-      { profiles: [] },
       { profiles: [{ ...tower.profiles[0], source: "" }] },
       { profiles: [{ ...tower.profiles[0], benchmark: { fps: 90 } }] },
     ]) {

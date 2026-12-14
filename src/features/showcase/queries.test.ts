@@ -43,9 +43,11 @@ it.each(["unavailable", "expired", "empty"] as const)(
       async () => createShowcaseCatalog(scenario),
       clock,
     );
-    expect(await query({ ...profile, budgetCents: 1 })).toEqual({
-      status: scenario === "empty" ? "empty" : "unavailable",
-    });
+    expect(await query({ ...profile, budgetCents: 1 })).toEqual(
+      scenario === "empty"
+        ? { status: "empty" }
+        : { status: "unavailable", reason: "no-complete-offers" },
+    );
   },
 );
 
@@ -192,4 +194,35 @@ it("reavalia os destaques dentro do teto e conserva Equilibrada se ela também v
       { id: "torre-b", label: "Equilibrada" },
     ],
   });
+});
+
+it("distingue catálogo vazio, ausência de avaliação e falta de oferta completa", async () => {
+  const catalog = createCatalog("single");
+  const tower = catalog.configurations[0];
+  if (!tower) throw new Error("Torre ausente na fixture");
+  const filters = { ...profile, budgetCents: 450000 };
+  const recommend = createRecommendationQuery(async () => catalog, clock);
+  const showcase = createShowcaseQuery(async () => catalog, clock);
+
+  const profiles = tower.profiles;
+  tower.profiles = [];
+  const withoutEvidence = {
+    status: "unavailable",
+    reason: "no-profile-evidence",
+  };
+  expect(await recommend(filters)).toEqual(withoutEvidence);
+  expect(await showcase(filters)).toEqual(withoutEvidence);
+
+  tower.profiles = profiles;
+  catalog.offers = [];
+  const withoutOffers = { status: "unavailable", reason: "no-complete-offers" };
+  expect(await recommend(filters)).toEqual(withoutOffers);
+  expect(await showcase(filters)).toEqual(withoutOffers);
+
+  catalog.configurations = [];
+  expect(await recommend(filters)).toEqual({
+    status: "unavailable",
+    reason: "empty-catalog",
+  });
+  expect(await showcase(filters)).toEqual({ status: "empty" });
 });

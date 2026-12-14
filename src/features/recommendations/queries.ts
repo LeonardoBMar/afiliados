@@ -6,15 +6,16 @@ import {
   type Catalog,
   type GuidedRequest,
 } from "../catalog/schemas";
-import { availableTowers, overBudget } from "../catalog/availability";
+import { evaluateTowers, overBudget } from "../catalog/availability";
 
 function quote(catalog: Catalog, request: GuidedRequest, now: number) {
-  const candidates = availableTowers(catalog, request, now);
-  if (!candidates.length) return { status: "unavailable" } as const;
-  const selected = candidates.find(
+  const availability = evaluateTowers(catalog, request, now);
+  if (availability.status === "unavailable") return availability;
+  const { towers } = availability;
+  const selected = towers.find(
     (candidate) => candidate.totalCents <= request.budgetCents,
   );
-  if (!selected) return overBudget(candidates, request.budgetCents);
+  if (!selected) return overBudget(towers, request.budgetCents);
   return { status: "recommended", configuration: selected } as const;
 }
 

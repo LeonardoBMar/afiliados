@@ -26,6 +26,7 @@ it("disponibiliza o cenário escolhido em desenvolvimento", async () => {
   runtime.isDevelopment = true;
   await expect(previewRecommendation(request, "withdrawn")).resolves.toEqual({
     status: "unavailable",
+    reason: "no-profile-evidence",
   });
   await expect(previewRecommendation(request)).resolves.toMatchObject({
     status: "recommended",

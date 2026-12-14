@@ -9,6 +9,14 @@ export const overBudgetSchema = z.strictObject({
   minimumCents: centsSchema,
   missingCents: centsSchema,
 });
+export const unavailableSchema = z.strictObject({
+  status: z.literal("unavailable"),
+  reason: z.enum([
+    "empty-catalog",
+    "no-profile-evidence",
+    "no-complete-offers",
+  ]),
+});
 export const gameSchema = z.enum(["cs2", "valorant"]);
 export const prioritySchema = z.enum(["fluidez", "qualidade"]);
 export const profileSchema = z.strictObject({
@@ -125,8 +133,8 @@ export const catalogSchema = z
         !role.options.every((r) => roles.includes(r))
       )
         invalid(path, "Torre incompleta ou com modelos duplicados");
-      if (!tower.profiles.length || !unique(tower.profiles.map(profileKey)))
-        invalid(path, "Perfil ausente ou duplicado");
+      if (!unique(tower.profiles.map(profileKey)))
+        invalid(path, "Perfil duplicado");
     });
   });
 export type Catalog = z.infer<typeof catalogSchema>;

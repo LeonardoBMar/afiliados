@@ -23,5 +23,6 @@ export async function readShowcase(
       minimumCents: result.minimumCents,
       missingCents: result.missingCents,
     };
+  if (status === "unavailable") return { status, reason: result.reason };
   return { status };
 }
