@@ -273,3 +273,33 @@ test("se faltar a arte, o jogo mantém o espaço e continua selecionável", asyn
   await game.click();
   await expect(game).toHaveAttribute("aria-pressed", "true");
 });
+
+test("cola o teto com o prefixo R$ e confirma os centavos exatos na Home", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const custom = page.getByRole("button", { name: "Personalizar" });
+  await custom.click();
+  const input = page.getByRole("textbox", {
+    name: "Teto do orçamento em reais",
+  });
+  await expect(input).toBeFocused();
+  await page.evaluate(() => navigator.clipboard.writeText("R$ 4.500,50"));
+  await input.press("ControlOrMeta+V");
+  await expect(input).toHaveValue("R$ 4.500,50");
+  await input.press("Enter");
+
+  await expect(page).toHaveURL(/\/\?orcamento=4500\.50?$/);
+  await expect(custom).toBeFocused();
+  await expect(
+    page.getByText(/Teto personalizado de R\$\s4\.500,50/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Revisar no Modo Guiado" }),
+  ).toHaveCount(0);
+
+  await custom.press("Enter");
+  await expect(input).toHaveValue("4500,50");
+});
