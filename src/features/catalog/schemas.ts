@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { centsSchema } from "../../lib/brl-budget";
+
+export { centsSchema };
 
 const text = z.string().trim().min(1);
 const positive = z.int().positive();
 const url = z.url({ protocol: /^https?$/ });
-export const centsSchema = positive;
 export const overBudgetSchema = z.strictObject({
   status: z.literal("over-budget"),
   minimumCents: centsSchema,

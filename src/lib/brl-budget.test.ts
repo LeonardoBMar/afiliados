@@ -1,0 +1,69 @@
+import { expect, it } from "vitest";
+import {
+  formatBrlBudget,
+  formatDecimalBudget,
+  readBrlBudget,
+  readDecimalBudget,
+} from "./brl-budget";
+
+it.each([
+  ["4500", 450000],
+  ["4.500", 450000],
+  ["0004500", 450000],
+  ["4500,5", 450050],
+  ["4500,50", 450050],
+  ["4.500,50", 450050],
+  ["R$ 4.500,50", 450050],
+  [" R$\u00a04.500,50 ", 450050],
+  ["3.000,50", 300050],
+  ["4419,99", 441999],
+  ["0,01", 1],
+  ["90.071.992.547.409,91", Number.MAX_SAFE_INTEGER],
+  ["90071992547409,91", Number.MAX_SAFE_INTEGER],
+])("converte %s em centavos exatos", (input, cents) => {
+  expect(readBrlBudget(input)).toBe(cents);
+});
+
+it.each([
+  "",
+  "0",
+  "-4500",
+  "4500.50",
+  "4.500,999",
+  "12,345",
+  "1e5",
+  "4k",
+  "3.00.000",
+  "30.00,50",
+  "90.071.992.547.409,92",
+  "90071992547409,92",
+])("deixa em aberto um valor monetário inválido (%s)", (input) => {
+  expect(readBrlBudget(input)).toBeUndefined();
+});
+
+it.each([
+  ["R$ 0,01", 1, "0.01", "0,01"],
+  ["R$ 4.500,50", 450050, "4500.5", "4500,50"],
+  [
+    "R$ 90.071.992.547.409,91",
+    Number.MAX_SAFE_INTEGER,
+    "90071992547409.91",
+    "90071992547409,91",
+  ],
+])(
+  "preserva %s na ida e volta entre o campo, os centavos e a URL",
+  (input, cents, decimal, field) => {
+    expect(readBrlBudget(input)).toBe(cents);
+    expect(formatDecimalBudget(cents)).toBe(decimal);
+    expect(readDecimalBudget(decimal)).toBe(cents);
+    expect(formatBrlBudget(cents)).toBe(field);
+    expect(readBrlBudget(field)).toBe(cents);
+  },
+);
+
+it.each(["0", "0.001", "-4500", "1e5", "4500,50", "90071992547409.92"])(
+  "rejeita um teto inválido no formato da URL (%s)",
+  (value) => {
+    expect(readDecimalBudget(value)).toBeUndefined();
+  },
+);

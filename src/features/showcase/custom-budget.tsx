@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { formatCustomBudget, readCustomBudget } from "./filters";
+import { formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
 
 export function CustomBudget({
   budgetCents,
@@ -76,10 +76,10 @@ function BudgetEditor({
   const input = useRef<HTMLInputElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState(
-    initialValue === undefined ? "" : formatCustomBudget(initialValue),
+    initialValue === undefined ? "" : formatBrlBudget(initialValue),
   );
   const [edited, setEdited] = useState(false);
-  const cents = readCustomBudget(draft);
+  const cents = readBrlBudget(draft);
 
   useEffect(() => {
     const panel = dialog.current;
