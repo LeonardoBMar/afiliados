@@ -1,0 +1,180 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { formatBrlFromCents } from "@/lib/format-currency";
+import { formatCustomBudget, readCustomBudget } from "./filters";
+
+export function CustomBudget({
+  budgetCents,
+  selected,
+  editing,
+  onOpen,
+  onClose,
+  onApply,
+}: {
+  budgetCents: number | undefined;
+  selected: boolean;
+  editing: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onApply: (cents: number) => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialogId = useId();
+
+  return (
+    <>
+      <Button
+        ref={trigger}
+        tone={selected ? "primary" : "neutral"}
+        aria-expanded={editing}
+        aria-haspopup="dialog"
+        aria-describedby={selected ? `${dialogId}-selection` : undefined}
+        aria-controls={editing ? dialogId : undefined}
+        onClick={editing ? onClose : onOpen}
+      >
+        Personalizar
+      </Button>
+      {selected && budgetCents !== undefined && (
+        <p
+          id={`${dialogId}-selection`}
+          className="self-center text-body-md text-on-surface-variant"
+        >
+          Teto personalizado de {formatBrlFromCents(budgetCents)}
+        </p>
+      )}
+      {editing && (
+        <BudgetEditor
+          id={dialogId}
+          initialValue={budgetCents}
+          onApply={onApply}
+          onClose={() => {
+            onClose();
+            trigger.current?.focus();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function BudgetEditor({
+  id,
+  initialValue,
+  onApply,
+  onClose,
+}: {
+  id: string;
+  initialValue: number | undefined;
+  onApply: (cents: number) => void;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const [draft, setDraft] = useState(
+    initialValue === undefined ? "" : formatCustomBudget(initialValue),
+  );
+  const [edited, setEdited] = useState(false);
+  const cents = readCustomBudget(draft);
+
+  useEffect(() => {
+    const panel = dialog.current;
+    if (!panel) return;
+    const desktop = window.matchMedia("(min-width: 40rem)");
+
+    function openEditor() {
+      if (!panel) return;
+      if (panel.open) panel.close();
+      if (desktop.matches) panel.show();
+      else panel.showModal();
+      input.current?.focus();
+    }
+
+    openEditor();
+    desktop.addEventListener("change", openEditor);
+    return () => {
+      desktop.removeEventListener("change", openEditor);
+      panel.close();
+    };
+  }, []);
+
+  function closeEditor() {
+    dialog.current?.close();
+    onClose();
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (cents === undefined) {
+      setEdited(true);
+      input.current?.focus();
+      return;
+    }
+    onApply(cents);
+    closeEditor();
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      id={id}
+      data-showcase-budget
+      aria-labelledby={`${id}-title`}
+      className="fixed inset-0 m-auto max-h-dvh w-11/12 max-w-lg overflow-auto overscroll-contain rounded-lg border border-outline-variant bg-surface-container text-on-surface sm:static sm:m-0 sm:w-full sm:basis-full"
+      onCancel={(event) => {
+        event.preventDefault();
+        closeEditor();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeEditor();
+        }
+        if (event.key !== "Tab" || !event.currentTarget.matches(":modal"))
+          return;
+
+        const [from, to] = event.shiftKey
+          ? [input.current, cancel.current]
+          : [cancel.current, input.current];
+        if (event.target === from && to) {
+          event.preventDefault();
+          to.focus();
+        }
+      }}
+    >
+      <form onSubmit={submit} className="grid gap-gutter-md p-gutter-md">
+        <h4 id={`${id}-title`} className="text-title-lg">
+          Personalizar orçamento
+        </h4>
+        <Input
+          ref={input}
+          name="orcamento"
+          label="Teto do orçamento em reais"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="Ex. 4419,99"
+          hint="O teto cobre somente as peças da torre."
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setEdited(true);
+          }}
+          error={
+            edited && cents === undefined
+              ? "Informe um valor positivo com até duas casas decimais."
+              : undefined
+          }
+        />
+        <div className="flex flex-wrap gap-gutter-sm">
+          <Button type="submit">Aplicar orçamento</Button>
+          <Button ref={cancel} tone="neutral" onClick={closeEditor}>
+            Cancelar
+          </Button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

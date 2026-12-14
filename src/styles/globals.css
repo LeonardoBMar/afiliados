@@ -6,7 +6,7 @@
     scroll-padding-top: 7rem;
   }
 
-  html:has([data-navigation-drawer]:modal) {
+  html:has([data-navigation-drawer]:modal, [data-showcase-budget]:modal) {
     overflow: hidden;
   }
 
@@ -14,7 +14,8 @@
     width: calc(100% - var(--spacing-gutter-xl));
   }
 
-  [data-navigation-drawer]::backdrop {
+  [data-navigation-drawer]::backdrop,
+  [data-showcase-budget]::backdrop {
     background: color-mix(
       in oklch,
       light-dark(var(--on-surface), var(--surface)) 65%,

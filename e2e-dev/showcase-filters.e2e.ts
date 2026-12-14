@@ -1,0 +1,214 @@
+import { expect, test } from "@playwright/test";
+
+test("restaura filtros por URL, com histórico, recarga, foco e rolagem", async ({
+  page,
+}) => {
+  await page.goto(
+    "/?jogo=valorant&prioridade=fluidez&orcamento=04420.01&origem=menu",
+  );
+  await expect(page).toHaveURL("/?origem=menu&jogo=valorant&orcamento=4420.01");
+  await expect(
+    page.getByRole("button", { name: "Valorant", pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Fluidez", pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Configurações para Valorant em 1080p" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Torre A (simulação)", { exact: true }),
+  ).toBeVisible();
+
+  const quality = page.getByRole("button", { name: "Qualidade de imagem" });
+  await quality.scrollIntoViewIfNeeded();
+  const top = await page.evaluate(() => scrollY);
+  await quality.focus();
+  await quality.press("Enter");
+  await expect(quality).toBeFocused();
+  await expect(quality).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(
+    "/?origem=menu&jogo=valorant&prioridade=qualidade&orcamento=4420.01",
+  );
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
+
+  const budget = page.getByRole("button", { name: "Até R$ 4 mil" });
+  await budget.click();
+  await expect(
+    page.getByText("Orçamento insuficiente", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    "/?origem=menu&jogo=valorant&prioridade=qualidade&orcamento=4000",
+  );
+
+  await page.goBack();
+  await expect(quality).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByText("Torre A (simulação)", { exact: true }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(budget).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(budget).toHaveAttribute("aria-pressed", "true");
+  await expect(quality).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page).toHaveURL("/?origem=menu");
+  await expect(
+    page.getByRole("button", { name: "CS2", pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Fluidez", pressed: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Qualquer orçamento", pressed: true }),
+  ).toBeVisible();
+});
+
+for (const mobile of [false, true]) {
+  test(`edita o orçamento por teclado em ${mobile ? "tela estreita" : "desktop"}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(
+      mobile ? { width: 375, height: 812 } : { width: 1440, height: 900 },
+    );
+    await page.goto("/?jogo=valorant&orcamento=4000");
+
+    const trigger = page.getByRole("button", { name: "Personalizar" });
+    const input = page.getByRole("textbox", {
+      name: "Teto do orçamento em reais",
+    });
+    await trigger.focus();
+    await trigger.press("Enter");
+    await expect(input).toBeFocused();
+    if (mobile)
+      await expect(
+        page.getByRole("dialog", { name: "Personalizar orçamento" }),
+      ).toBeVisible();
+
+    await input.fill("4419,999");
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await input.press("Enter");
+    await expect(page).toHaveURL("/?jogo=valorant&orcamento=4000");
+    await input.press("Escape");
+    await expect(input).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await trigger.press("Enter");
+    await input.fill("4.419,99");
+    await input.press("Enter");
+    await expect(page).toHaveURL("/?jogo=valorant&orcamento=4419.99");
+    await expect(trigger).toBeFocused();
+    await expect(
+      page.getByText(/Faltam R\$\s0,01 no seu orçamento/),
+    ).toBeVisible();
+
+    await trigger.click();
+    await expect(input).toHaveValue("4419,99");
+    await input.fill("4420");
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page).toHaveURL("/?jogo=valorant&orcamento=4419.99");
+
+    await trigger.click();
+    await input.fill("4420");
+    await page.getByRole("button", { name: "Aplicar orçamento" }).click();
+    await expect(trigger).toBeFocused();
+    await expect(page).toHaveURL("/?jogo=valorant&orcamento=4420");
+    await expect(
+      page.getByText("Torre A (simulação)", { exact: true }),
+    ).toBeVisible();
+  });
+}
+
+test("ignora a resposta atrasada de outro perfil", async ({ page }) => {
+  const available = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const finished = Promise.withResolvers<void>();
+  await page.route("**/api/vitrine?jogo=valorant", async (route) => {
+    const response = await route.fetch();
+    available.resolve();
+    await release.promise;
+    try {
+      await route.fulfill({ response });
+    } finally {
+      finished.resolve();
+    }
+  });
+
+  await page.goto("/");
+  await expect(
+    page.getByText("Torre A (simulação)", { exact: true }),
+  ).toBeVisible();
+  const valorant = page.getByRole("button", { name: "Valorant" });
+  await valorant.click();
+
+  try {
+    await available.promise;
+    await expect(page.getByText("Atualizando configurações…")).toBeVisible();
+    await page.getByRole("button", { name: "CS2" }).click();
+    await page.getByRole("button", { name: "Até R$ 3 mil" }).click();
+    await expect(
+      page.getByText("Orçamento insuficiente", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    release.resolve();
+  }
+
+  await finished.promise;
+  await expect(
+    page.getByRole("heading", { name: "Configurações para CS2 em 1080p" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Orçamento insuficiente", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL("/?orcamento=3000");
+});
+
+test("mantém o foco dentro do diálogo de orçamento no celular", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Personalizar" }).click();
+
+  const input = page.getByRole("textbox", {
+    name: "Teto do orçamento em reais",
+  });
+  const cancel = page.getByRole("button", { name: "Cancelar" });
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(input).toBeFocused();
+});
+
+test("mostra o orçamento em edição e descarta o rascunho ao trocar de teto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 450 });
+  await page.goto("/");
+  const custom = page.getByRole("button", { name: "Personalizar" });
+  await custom.focus();
+  await custom.press("Enter");
+  const input = page.getByRole("textbox", {
+    name: "Teto do orçamento em reais",
+  });
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport({ ratio: 1 });
+  await input.fill("3500");
+
+  const quick = page.getByRole("button", { name: "Até R$ 4 mil" });
+  await quick.click();
+  await expect(input).toBeHidden();
+  await expect(quick).toBeFocused();
+  await expect(page).toHaveURL("/?orcamento=4000");
+  await custom.click();
+  await expect(input).toHaveValue("4000");
+  await input.fill("5000");
+
+  const clear = page.getByRole("button", { name: "Limpar filtros" });
+  await clear.click();
+  await expect(input).toBeHidden();
+  await expect(clear).toBeFocused();
+  await expect(page).toHaveURL("/");
+});
