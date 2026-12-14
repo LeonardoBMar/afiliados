@@ -35,13 +35,18 @@ test("o catálogo demonstra o rodapé compacto do Modo Guiado e do Modo Bancada"
   await page.keyboard.press("Tab");
   await expect(transparency).toBeFocused();
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/transparencia");
   await expect(
-    full.getByRole("heading", { name: "Transparência comercial" }),
-  ).toBeFocused();
+    page.getByRole("heading", { level: 1, name: "Transparência" }),
+  ).toBeVisible();
 
+  await page.goBack();
+  await expect(page).toHaveURL(/\/design-system#rodapes$/);
   await privacy.focus();
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/privacidade");
   await expect(
-    page.getByRole("heading", { name: "Privacidade" }),
-  ).toBeFocused();
+    page.getByRole("heading", { level: 1, name: "Privacidade" }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });

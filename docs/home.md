@@ -130,6 +130,13 @@ Manter cinco páginas em código, versionadas no Git. Publicar somente canais at
 - `/privacidade` descreve dados, finalidades, armazenamento, retenção, controles e direitos. Permitir limpar buscas e montagem locais. Minimizar métricas no servidor e manter contas administrativas no Supabase Auth. Começar sem rastreadores publicitários próprios ou ferramentas externas de rastreamento.
 - `/termos` descreve condições de uso e responsabilidades. Antes do lançamento comercial, revisar termos, privacidade e eventuais mecanismos de consentimento conforme a operação efetiva.
 
+#### Pendências antes do lançamento comercial
+
+- Confirmar o responsável pela operação e publicar um e-mail institucional ativo para correções, sugestões, assuntos comerciais, dúvidas e solicitações de privacidade. Vincular Contato no rodapé após validar o recebimento e definir quem responde.
+- Validar as lojas realmente monitoradas e os vínculos de afiliado. Conferir divulgação da comissão, rótulos, destinos e condições contratuais antes de ativar as ofertas. Publicar na Transparência só as lojas verificadas.
+- Confirmar a origem pública usada nos metadados. Inventariar o tratamento efetivo de dados, incluindo registros da hospedagem, prestadores, finalidade, retenção e procedimento para atender titulares. Revisar o aviso de privacidade, os termos e eventuais mecanismos de consentimento com base na operação efetiva.
+- Quando busca, Minha Build, autenticação administrativa ou métricas forem integradas, atualizar o aviso com os dados e os controles implementados. Confirmar a limpeza de buscas e montagens locais e limitar as métricas aos dados necessários.
+
 ## SEO e compartilhamento da Home
 
 - **Título.** Monte seu PC Gamer e Compare Preços | KuroTech BR

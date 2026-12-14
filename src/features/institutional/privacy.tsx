@@ -1,0 +1,79 @@
+import { themeCookie, themeCookieDays } from "@/features/appearance/theme.mts";
+import {
+  EditorialLink,
+  EditorialPage,
+  type EditorialSection,
+} from "./editorial-page";
+
+const sections = [
+  {
+    id: "tema",
+    title: "Preferência de tema",
+    content: (
+      <>
+        <p>
+          Ao escolher Obsidian ou Alabaster, o site grava o cookie{" "}
+          <code className="font-mono text-mono-sm">{themeCookie}</code> no seu
+          navegador por até {themeCookieDays} dias. O cookie guarda apenas o
+          tema escolhido, para retomá-lo na próxima visita.
+        </p>
+        <p>
+          Para remover essa preferência, apague os dados deste site nas
+          configurações do navegador. O tema inicial volta a ser Obsidian. Se
+          você bloquear cookies, a troca de tema funciona na página aberta, mas
+          a escolha pode se perder ao recarregar.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "navegacao",
+    title: "Navegação e armazenamento",
+    content: (
+      <>
+        <p>
+          A navegação pública é aberta, sem cadastro de visitantes. A versão
+          atual não oferece histórico de buscas, armazenamento de montagens ou
+          rastreamento publicitário no KuroTech BR.
+        </p>
+        <p>
+          Para carregar as páginas, seu navegador faz requisições à
+          infraestrutura de hospedagem. Essa infraestrutura pode registrar dados
+          técnicos, como endereços IP e informações sobre requisições. A
+          retenção desses registros depende da configuração da hospedagem.
+        </p>
+        <p>
+          Ao sair para uma loja, passam a valer as práticas de privacidade do
+          destino. Em links de afiliado, a loja ou a rede parceira pode usar
+          identificadores para atribuir uma compra à indicação.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "direitos",
+    title: "Direitos sobre seus dados",
+    content: (
+      <p>
+        A LGPD prevê direitos como saber se seus dados pessoais são tratados,
+        acessar esses dados e pedir a correção de informações inexatas. O
+        atendimento de pedidos como a eliminação de dados depende das condições
+        aplicáveis ao tratamento.{" "}
+        <EditorialLink href="https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares">
+          Direitos dos titulares na ANPD
+        </EditorialLink>
+        .
+      </p>
+    ),
+  },
+] satisfies readonly EditorialSection[];
+
+export function Privacy() {
+  return (
+    <EditorialPage
+      title="Privacidade"
+      introduction="Veja quais informações a versão atual do KuroTech BR usa, por que são necessárias e o que você pode controlar no navegador."
+      sections={sections}
+    />
+  );
+}

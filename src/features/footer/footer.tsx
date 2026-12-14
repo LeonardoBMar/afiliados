@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Brand } from "@/features/appearance/brand";
 
@@ -33,11 +32,10 @@ const footerLinkClasses =
 
 function FooterLink({ href, children }: { href: string; children: ReactNode }) {
   // A navegação nativa por fragmento também move o foco para o destino.
-  const Destination = href.startsWith("#") ? "a" : Link;
   return (
-    <Destination href={href} className={footerLinkClasses}>
+    <a href={href} className={footerLinkClasses}>
       {children}
-    </Destination>
+    </a>
   );
 }
 
@@ -69,17 +67,44 @@ export function FullFooter({
             <Heading className="text-label-md font-semibold">
               Transparência
             </Heading>
-            <FooterLink href="#transparencia-comercial">
-              Links de afiliados
-            </FooterLink>
+            <ul className="space-y-gutter-xs">
+              <li>
+                <FooterLink href="/como-funciona#como-escolhemos">
+                  Como escolhemos
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href="/como-funciona#precos">
+                  Como comparamos preços
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href="/transparencia#afiliados">
+                  Links de afiliados
+                </FooterLink>
+              </li>
+              <li>
+                <FooterLink href="/transparencia#lojas-monitoradas">
+                  Lojas monitoradas
+                </FooterLink>
+              </li>
+            </ul>
           </div>
           <div className="space-y-gutter-sm lg:col-span-3">
             <Heading className="text-label-md font-semibold">
               Institucional
             </Heading>
-            <p className="max-w-52 text-on-surface-variant">
-              Projeto editorial brasileiro dedicado a hardware e periféricos.
-            </p>
+            <ul className="space-y-gutter-xs">
+              <li>
+                <FooterLink href="/sobre">Sobre nós</FooterLink>
+              </li>
+              <li>
+                <FooterLink href="/privacidade">Privacidade</FooterLink>
+              </li>
+              <li>
+                <FooterLink href="/termos">Termos de uso</FooterLink>
+              </li>
+            </ul>
           </div>
         </div>
         <div className="space-y-gutter-sm border-l-2 border-outline pl-gutter-md">
@@ -110,12 +135,12 @@ export function FullFooter({
 }
 
 export function CompactFooter({
-  privacyHref,
-  transparencyHref,
+  privacyHref = "/privacidade",
+  transparencyHref = "/transparencia",
 }: {
-  privacyHref: string;
-  transparencyHref: string;
-}) {
+  privacyHref?: string;
+  transparencyHref?: string;
+} = {}) {
   return (
     <footer className={footerSurfaceClasses}>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-gutter-xl gap-y-gutter-md px-gutter-md py-gutter-lg sm:px-page-margin">
