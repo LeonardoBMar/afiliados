@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { formatBrlFromCents } from "@/lib/format-currency";
 
 const colors = [
   ["surface", "bg-surface"],
@@ -73,13 +74,7 @@ const typography = [
   ["text-label-lg", "Ver na loja"],
   ["text-label-md", "Disponível"],
   ["text-label-sm", "Novo"],
-  [
-    "text-mono-lg",
-    new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    }).format(1899),
-  ],
+  ["text-mono-lg", formatBrlFromCents(189900)],
   ["text-mono-md", "420\u00a0W / 650\u00a0W"],
   ["text-mono-sm", "180\u00a0FPS"],
   ["text-mono-xs", "AM4 · DDR4"],

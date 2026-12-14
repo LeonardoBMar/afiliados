@@ -1,0 +1,14 @@
+const brlFormatter = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+export function formatBrlFromCents(cents: number): string {
+  if (!Number.isSafeInteger(cents)) {
+    throw new RangeError(
+      `Valor monetário em centavos deve ser um inteiro seguro: ${String(cents)}`,
+    );
+  }
+
+  return brlFormatter.format(cents / 100);
+}

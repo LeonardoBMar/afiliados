@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/card";
 import { isDevelopment } from "@/lib/env/server";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { GraphicsCard, Layers } from "./artwork";
 import {
   ButtonExample,
@@ -77,10 +78,7 @@ function Navigation() {
 }
 
 function CardExample() {
-  const price = new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(1899);
+  const price = formatBrlFromCents(189900);
 
   return (
     <Card>
