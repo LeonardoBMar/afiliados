@@ -111,3 +111,27 @@ test("o catálogo de desenvolvimento não fica disponível em produção", async
   const response = await request.get("/design-system");
   expect(response.status()).toBe(404);
 });
+
+test("o atalho ativo acompanha fragmentos, histórico e menu móvel", async ({
+  page,
+}) => {
+  await page.goto("/?jogo=valorant#radar-titulo");
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const radar = nav.getByRole("link", { name: "Radar de Ofertas" });
+  const games = nav.getByRole("link", { name: "Jogos" });
+  await expect(radar).toHaveAttribute("aria-current", "location");
+  await games.click();
+  await expect(games).toHaveAttribute("aria-current", "location");
+  await expect(radar).not.toHaveAttribute("aria-current", "location");
+  await page.goBack();
+  await expect(radar).toHaveAttribute("aria-current", "location");
+  await page.goForward();
+  await expect(games).toHaveAttribute("aria-current", "location");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await nav.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(games).toHaveAttribute("aria-current", "location");
+  await expect(page.getByRole("dialog").locator("a[aria-current]")).toHaveCount(
+    1,
+  );
+  await expect(page).toHaveURL("/?jogo=valorant#vitrine-titulo");
+});
