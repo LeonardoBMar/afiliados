@@ -1,5 +1,5 @@
 import { CatalogSection } from "./catalog-section";
-import { readMeasures } from "./measures";
+import { createMeasureLookup } from "./measures";
 import { Card } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
 
@@ -150,7 +150,7 @@ const spacingClasses = {
 };
 
 export function Measures() {
-  const measure = readMeasures();
+  const measure = createMeasureLookup();
   return (
     <CatalogSection id="medidas" title="Medidas">
       <div className="grid gap-gutter-lg md:grid-cols-2">

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import type { NextConfig } from "next";
 import { validateEnv } from "./src/lib/env/schema.ts";
@@ -21,6 +22,13 @@ const nextConfig: NextConfig = {
 };
 
 export default function config(phase: string): NextConfig {
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    process.env.KUROTECH_DESIGN_TOKENS_FILE = join(
+      __dirname,
+      "src/styles/tokens.css",
+    );
+  }
+
   return {
     ...nextConfig,
     pageExtensions:

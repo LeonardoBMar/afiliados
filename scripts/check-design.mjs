@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { contrastRatio, lint } from "@google/design.md/linter";
 import postcss from "postcss";
 import ts from "typescript";
+import { cssLengthToReferencePixels } from "../src/lib/css-length.mts";
 
 const EXTRA_ALLOWED_THEME_PROPS = new Set(["--inset-shadow-specular"]);
 
@@ -33,10 +34,9 @@ function collectThemeBlocks(css) {
 function checkDimension(theme, name, dimension) {
   const actual = theme.get(name);
   assert.equal(dimension.unit, "px", `Use px em DESIGN.md para ${name}`);
-  const rem = /^(-?[\d.]+)rem$/.exec(actual ?? "");
-  const pixels = rem ? Number(rem[1]) * 16 : Number.parseFloat(actual);
-  assert.ok(
-    (rem || /^-?[\d.]+px$/.test(actual ?? "")) && pixels === dimension.value,
+  assert.equal(
+    cssLengthToReferencePixels(actual),
+    dimension.value,
     `Dimensão divergente em ${name}: esperado ${dimension.value}px, encontrado ${actual}`,
   );
 }

@@ -1,21 +1,28 @@
 import "server-only";
 
 import { readFileSync } from "node:fs";
+import postcss from "postcss";
+import { designTokensFile } from "@/lib/env/server";
+import { cssLengthToReferencePixels } from "@/lib/css-length.mts";
 
-// O catálogo exibe os pixels de referência do contrato (1 rem = 16 px).
-export function readMeasures() {
+export function createMeasureLookup() {
   const values = new Map<string, number>();
-  const css = readFileSync("src/styles/tokens.css", "utf8");
-  const dimensions =
-    /^\s*(--(?:radius|spacing)-[\w-]+):\s*(\d+(?:\.\d+)?)(rem|px);/gm;
-  for (const [, name, value, unit] of css.matchAll(dimensions)) {
-    if (name) values.set(name, Number(value) * (unit === "rem" ? 16 : 1));
-  }
+  if (!designTokensFile)
+    throw new Error("Arquivo de tokens do cat�logo n�o configurado.");
+  const css = readFileSync(designTokensFile, "utf8");
+  postcss.parse(css).walkAtRules("theme", (rule) => {
+    if (rule.params.trim()) return;
+    rule.walkDecls(/^--(?:radius|spacing)-/, ({ prop, value }) => {
+      const pixels = cssLengthToReferencePixels(value);
+      if (pixels !== undefined) values.set(prop, pixels);
+    });
+  });
 
   return (name: string) => {
     const value = values.get(name);
-    if (value === undefined)
-      throw new Error(`Medida ausente no catálogo: ${name}`);
+    if (value === undefined) {
+      throw new Error(`Medida ausente no cat�logo: ${name}`);
+    }
     return value;
   };
 }
