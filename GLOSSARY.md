@@ -8,7 +8,7 @@ O KuroTech BR ajuda quem vai montar o primeiro PC gamer a escolher peças e comp
 Peça que integra a montagem do PC, como processador, placa de vídeo ou fonte de alimentação.
 
 **Modelo**  
-Identificação exata de um **componente**, incluindo a variante escolhida. Lojas diferentes podem vender o mesmo modelo.
+Identificação exata de um **componente** ou **periférico**, incluindo a variante escolhida. Lojas diferentes podem vender o mesmo modelo.
 
 **Periférico**  
 Equipamento conectado ao PC para interação ou reprodução, como teclado, mouse, monitor ou headset.
@@ -25,7 +25,7 @@ Seleção completa de **componentes** para uma **torre**, avaliada pela equipe d
 _Evite_ “PC pronto”, que sugere uma máquina vendida já montada.
 
 **Versão publicada**  
-Versão de uma **configuração revisada** que a equipe liberou para o **Modo Guiado**. Ela pode continuar publicada enquanto uma nova versão está em revisão.
+Versão de uma **configuração revisada** que a equipe liberou para a **vitrine** e o **Modo Guiado**. Ela pode continuar publicada enquanto uma nova versão está em revisão.
 
 **Setup**  
 Conjunto que reúne o PC, os **periféricos** e a disposição desses equipamentos no espaço de uso.
@@ -78,6 +78,27 @@ Situação em que nenhuma **versão publicada** adequada ao **perfil de jogo** t
 
 **Modo Bancada**  
 Forma de montar uma **configuração do PC** pela seleção individual de **componentes** e pela comparação das suas especificações.
+
+**Minha Build**\
+Montagem atual da pessoa no **Modo Bancada**, com a **configuração do PC** e os **periféricos** escolhidos. Pode estar incompleta.
+
+**Configuração personalizada**\
+**Configuração do PC** montada pela pessoa ou resultante da troca de peças de uma **recomendação**. A revisão técnica original vale somente para a composição avaliada.
+
+**Vitrine**\
+Seleção de até três **configurações revisadas** disponíveis para explorar por **perfil de jogo**, com orçamento opcional. Explorar a vitrine não gera uma **tentativa** no **Modo Guiado**.
+
+**Essencial**\
+Destaque da **vitrine** para a **torre** elegível com menor **total das peças no PIX**.
+
+**Equilibrada**\
+Destaque da **vitrine** para a **torre** com melhor custo-benefício segundo a avaliação editorial justificada para o **perfil de jogo**.
+
+**Desempenho**\
+Destaque da **vitrine** para a **torre** com maior capacidade técnica comprovada para o **perfil de jogo** entre as opções elegíveis.
+
+**Radar de Ofertas**\
+Seleção de **ofertas válidas** de **componentes** e **periféricos** destacadas na Home. O destaque por si só não indica desconto.
 
 ## Uso do Modo Guiado
 
