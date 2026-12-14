@@ -18,6 +18,7 @@ export function GameScenery({ game }: { game: Profile["game"] }) {
           src={`/imagens/vitrine/${game}.webp`}
           alt=""
           fill
+          loading={game === "cs2" ? "eager" : "lazy"}
           sizes="(min-width: 1280px) 594px, (min-width: 640px) calc(50vw - 46px), calc(100vw - 34px)"
           className="object-cover opacity-80 group-hover:opacity-100 group-aria-pressed:opacity-100 motion-safe:transition-opacity motion-safe:duration-state-change motion-safe:ease-ui"
         />
