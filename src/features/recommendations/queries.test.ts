@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { describe, expect, it, vi } from "vitest";
 import {
   catalogSchema,
@@ -285,4 +286,111 @@ it("mantém a avaliação técnica e omite FPS sem tipo de métrica", async () =
   });
   if (result.status === "recommended")
     expect(result.configuration.profile.benchmark).toBeUndefined();
+});
+
+it("rejeita função incluída duplicada no mesmo modelo antes de publicar a cotação", async () => {
+  const catalog = createCatalog();
+  const processor = required(catalog.models.find(({ id }) => id === "cpu"));
+  processor.included.push("cooling");
+
+  await expect(query(catalog)(input)).rejects.toBeInstanceOf(ZodError);
+});
+
+it("exclui apenas a candidata sem avaliação para o perfil solicitado", async () => {
+  const catalog = createCatalog();
+  const preferred = required(
+    catalog.configurations.find(({ id }) => id === "torre-b"),
+  );
+  preferred.profiles = preferred.profiles.filter(
+    ({ game, priority }) => game !== "cs2" || priority !== "fluidez",
+  );
+  const recommend = query(catalog);
+  const request = { ...input, budgetCents: 500000 };
+
+  expect(await recommend(request)).toMatchObject({
+    configuration: { id: "torre-a", totalCents: 442000 },
+  });
+  expect(await recommend({ ...request, priority: "qualidade" })).toMatchObject({
+    configuration: { id: "torre-b", totalCents: 462000 },
+  });
+});
+
+it("encontra o novo menor total quando faltam ofertas para a torre mais barata", async () => {
+  const catalog = createCatalog();
+  for (const offer of catalog.offers)
+    if (offer.modelId === "cpu") offer.inStock = false;
+
+  expect(await query(catalog)(input)).toEqual({
+    status: "over-budget",
+    minimumCents: 462000,
+    missingCents: 12000,
+  });
+});
+
+it("aceita modelos distintos da mesma categoria e soma cada oferta da quantidade exata", async () => {
+  const catalog = createCatalog("single");
+  const tower = required(catalog.configurations[0]);
+  catalog.models.push({
+    id: "memory-b",
+    name: "Módulo DDR4 · 16 GB",
+    role: "memory",
+    included: [],
+  });
+  tower.items.push({ modelId: "memory-b", quantity: 1 });
+  catalog.offers.push({
+    ...memoryOffer(catalog),
+    id: "oferta-memory-b",
+    modelId: "memory-b",
+    quantity: 1,
+    pixCents: 80001,
+  });
+  catalog.offers.push({
+    ...memoryOffer(catalog),
+    id: "oferta-memory-unitaria",
+    quantity: 1,
+    pixCents: 28000,
+  });
+
+  const result = await query(catalog)({ ...input, budgetCents: 522001 });
+
+  expect(result).toMatchObject({
+    configuration: {
+      totalCents: 522001,
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          model: expect.objectContaining({ id: "memory" }),
+          quantity: 2,
+          offers: [expect.objectContaining({ pixCents: 56000 })],
+        }),
+        expect.objectContaining({
+          model: expect.objectContaining({ id: "memory-b" }),
+          quantity: 1,
+          offers: [expect.objectContaining({ pixCents: 80001 })],
+        }),
+      ]),
+    },
+  });
+});
+
+it.each([
+  ["tipo de métrica desconhecido", { metric: "desconhecido" }],
+  ["fonte de medição inválida", { source: "sem endereço" }],
+])("rejeita %s como erro estrutural", async (_, change) => {
+  const catalog = createCatalog("single");
+  const evidence = required(required(catalog.configurations[0]).profiles[0]);
+  Object.assign(required(evidence.benchmark), change);
+
+  await expect(query(catalog)(input)).rejects.toBeInstanceOf(ZodError);
+});
+
+it.each([
+  { quantity: 0 },
+  { pixCents: 4420.5 },
+  { affiliate: "true" },
+  { checkedAt: "2026-12-13T14:00:00" },
+])("rejeita oferta com dado público inválido %j", async (change) => {
+  const catalog = createCatalog("single");
+  Object.assign(memoryOffer(catalog), change);
+
+  await expect(query(catalog)(input)).rejects.toBeInstanceOf(ZodError);
 });

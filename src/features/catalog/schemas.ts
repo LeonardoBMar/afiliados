@@ -48,11 +48,17 @@ const role = z.enum([
   "graphics",
   "cooling",
 ]);
+function unique(values: string[]) {
+  return new Set(values).size === values.length;
+}
 export const modelSchema = z.strictObject({
   id: text,
   name: text,
   role,
-  included: z.array(z.enum(["graphics", "cooling"])).default([]),
+  included: z
+    .array(z.enum(["graphics", "cooling"]))
+    .refine(unique, "Função incluída duplicada")
+    .default([]),
 });
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
 const measurementSchema = z.strictObject({
@@ -102,9 +108,6 @@ export const offerSchema = itemSchema.extend({
 export type Offer = z.infer<typeof offerSchema>;
 export type Configuration = z.infer<typeof configurationSchema>;
 
-function unique(values: string[]) {
-  return new Set(values).size === values.length;
-}
 export const catalogSchema = z
   .strictObject({
     stores: z.array(z.strictObject({ id: text, name: text })),
