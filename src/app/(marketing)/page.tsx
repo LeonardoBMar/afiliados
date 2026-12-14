@@ -10,7 +10,7 @@ export default function Home() {
     <>
       <Header />
       <main className="mx-auto my-auto px-gutter-md py-section text-center">
-        <h1 className="text-headline-lg-mobile md:text-headline-lg">
+        <h1 className="mx-auto max-w-3xl text-display-lg-mobile md:text-display-lg">
           Escolha as peças do seu primeiro PC gamer
         </h1>
       </main>
