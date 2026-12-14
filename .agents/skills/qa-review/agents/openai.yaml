@@ -1,0 +1,4 @@
+interface:
+  display_name: "QA do KuroTech BR"
+  short_description: "Verifique jornadas, acessibilidade e layout no navegador"
+  default_prompt: "Use $qa-review para validar a entrega do KuroTech BR no navegador."

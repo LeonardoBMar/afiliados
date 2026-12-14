@@ -43,8 +43,8 @@ jobs:
       - name: Verificar tipos
         run: npm run typecheck
 
-      - name: Testar valores em reais
-        run: npm run test:currency
+      - name: Executar testes com Vitest
+        run: npm test
 
       # O prebuild executa versions:check, lint, design:lint e security:check.
       - name: Validar versões, ESLint, design, ambiente e build de produção

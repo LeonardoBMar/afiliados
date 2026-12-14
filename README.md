@@ -43,7 +43,9 @@ O `prebuild` executa `npm run versions:check` localmente e no CI. A versão prin
 | `npm run design:lint`          | Verifica contraste e sincronização bidirecional dos tokens documentados com o CSS.             |
 | `npm run security:check`       | Valida o schema de ambiente, bloqueios do ESLint contra bypass e fronteiras server-only.       |
 | `npm run security:build-check` | Executa o build canário em uma cópia temporária em `build/` e preserva o `.next` da aplicação. |
-| `npm run test:currency`        | Verifica a formatação de centavos em reais com o runner nativo do Node.js.                     |
+| `npm test`                     | Executa a suíte Vitest uma vez, como no CI.                                                    |
+| `npm run test:watch`           | Reexecuta os testes afetados durante o desenvolvimento.                                        |
+| `npm run test:currency`        | Executa os testes monetários com Vitest.                                                       |
 | `npm run build`                | Executa os lints de código, design e segurança e gera o build de produção com Turbopack.       |
 
 ### Dependências conhecidas (ESLint 10)
@@ -67,3 +69,11 @@ O [tracker](docs/agents/issue-tracker.md) é o [GitHub Issues de LeonardoBMar/af
 Para uma nova funcionalidade, comece com `/grill-with-docs`. Depois use `/to-spec` para publicar a especificação, `/to-tickets` para dividi-la em sub-issues, `/implement` para trabalhar em um ticket e `/retro` para revisar o processo. Se o comando não aparecer, indique o arquivo `.agents/skills/<nome>/SKILL.md` ao agente. As convenções podem ser editadas diretamente em `docs/agents/`. Refaça o setup se decidir trocar de tracker.
 
 A skill [next-dev-loop](.agents/skills/next-dev-loop/SKILL.md) requer `next dev` em execução e `agent-browser` 0.31.1 ou superior no PATH. Esse utilitário é externo à base do projeto.
+
+## QA no navegador
+
+Inicie `npm run dev`. Use `$qa-review` no Codex ou `/qa-review` no Claude Code e Gemini CLI. Exemplo de pedido para o [revisor](.agents/skills/qa-review/SKILL.md) — “Em http://127.0.0.1:3000/design-system, valide a mudança de tema e a devolução de foco ao desfazer a última adição.”
+
+O [OpenCode Browse](https://github.com/anomalyco/browse) é instalado por usuário. Em uma máquina nova, siga a instalação oficial, conecte a extensão no Chrome e execute `browse install -a codex claude gemini`. Confira `browse status` e recarregue os clientes. A configuração do MCP fica fora do Git. O agente `qa_reviewer` e a skill local são versionados neste projeto, separados do lockfile de skills externas.
+
+Playwright Test entra na primeira jornada funcional.

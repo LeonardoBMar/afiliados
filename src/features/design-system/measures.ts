@@ -10,13 +10,16 @@ export function createMeasureLookup() {
   if (!designTokensFile)
     throw new Error("Arquivo de tokens do catálogo não configurado.");
   const css = readFileSync(designTokensFile, "utf8");
-  postcss.parse(css).walkAtRules("theme", (rule) => {
-    if (rule.params.trim()) return;
-    rule.walkDecls(/^--(?:radius|spacing)-/, ({ prop, value }) => {
-      const pixels = cssLengthToReferencePixels(value);
-      if (pixels !== undefined) values.set(prop, pixels);
+  // Sem a origem, o PostCSS gera um ID aleatório durante a pré-renderização.
+  postcss
+    .parse(css, { from: designTokensFile })
+    .walkAtRules("theme", (rule) => {
+      if (rule.params.trim()) return;
+      rule.walkDecls(/^--(?:radius|spacing)-/, ({ prop, value }) => {
+        const pixels = cssLengthToReferencePixels(value);
+        if (pixels !== undefined) values.set(prop, pixels);
+      });
     });
-  });
 
   return (name: string) => {
     const value = values.get(name);
