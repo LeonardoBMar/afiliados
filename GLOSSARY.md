@@ -122,7 +122,7 @@ Seleção de **ofertas válidas** de **componentes** e **periféricos** destacad
 Envio válido e confirmado das escolhas de jogo, **prioridade gráfica** e orçamento no **Modo Guiado**. Revisar escolhas, recarregar o resultado e recuperar uma falha técnica não criam novas tentativas.
 
 **Consulta interrompida**\
-**Tentativa** que a pessoa abandona ou substitui antes da apresentação de um **resultado comercial**. A interrupção de uma **saída para loja** ocorre depois que a **recomendação** já foi apresentada.
+**Tentativa** que a pessoa abandona ou substitui enquanto a consulta ainda está em processamento, antes de receber um **resultado comercial** ou uma mensagem de falha. A interrupção de uma **saída para loja** ocorre depois que a **recomendação** já foi apresentada.
 
 **Resultado comercial**\
 Primeiro desfecho conclusivo apresentado em uma **tentativa** do **Modo Guiado**, que pode ser **recomendação**, **orçamento insuficiente** ou **indisponibilidade**. Mudanças posteriores nas **ofertas** podem alterar o que ainda está disponível para compra.

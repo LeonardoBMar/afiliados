@@ -340,6 +340,8 @@ Usar um identificador opaco por envio válido confirmado, sem identificar a pess
 
 O primeiro resultado comercial apresentado determina a classificação da tentativa. Atualizar o que pode ser comprado agora sem reescrever a classificação histórica. Após orçamento insuficiente ou indisponibilidade, oferecer “Consultar novamente” para uma nova busca explícita, mesmo com as mesmas respostas. Uma nova confirmação após expiração também cria outra tentativa.
 
+Se a pessoa fechar a aba após receber uma mensagem de falha técnica da consulta inicial, preservar a falha como recuperável até o limite de 24 horas da confirmação original. Se a recuperação apresentar um resultado comercial dentro do prazo, contar apenas esse resultado. Se o prazo expirar sem recuperação, contar uma falha definitiva. Uma falha na saída após uma recomendação afeta apenas o diagnóstico da saída.
+
 | Situação da tentativa                       | Tratamento                                                                                                                                                                              |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Em processamento                            | Contar no total de envios únicos. Excluir dos denominadores que exigem conclusão.                                                                                                       |
@@ -630,7 +632,7 @@ Os critérios por entrega abaixo complementam os requisitos comuns. As verifica�
 ### MG14 Medir tentativas e saídas simuladas
 
 - Em E15, deduplicar envios e contar uma única tentativa com saída mesmo após encaminhamentos para várias lojas. Falha e interrupção de saída não contam. Preservar a classificação comercial inicial após mudança de preço.
-- Reproduzir os exemplos do MVP com 10 e 100 tentativas, duas consultas concorrentes, recuperação de falha, nova busca explícita após indisponibilidade e denominadores vazios. Conferir contagens, taxas, períodos de Brasília e separação por perfil.
+- Reproduzir os exemplos do MVP com 10 e 100 tentativas, duas consultas concorrentes, nova busca após indisponibilidade e denominadores vazios. Comparar abandono em processamento, recuperação após erro e fechamento após erro sem recuperação às 24 horas. Conferir contagens, taxas, períodos de Brasília e separação por perfil.
 - Verificar isolamento entre sessões, registros mínimos, prazos de 24 horas, 30 dias e 24 meses com relógio controlado e motivos agregados de interrupção. Excluir dados simulados da operação real.
 
 ### MG15 Integrar a Home e preparar a publicação
