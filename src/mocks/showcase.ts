@@ -21,8 +21,13 @@ export function createShowcaseCatalog(scenario: ShowcaseScenario) {
   if (scenario === "empty")
     return { stores: [], models: [], offers: [], configurations: [] };
   if (scenario === "two-builds") return createCatalog("two");
-  if (scenario === "single-build" || scenario === "over-budget")
-    return createCatalog("single");
+  if (scenario === "single-build" || scenario === "over-budget") {
+    const catalog = createCatalog("single");
+    // Esta demonstração tem avaliação editorial, mas não tem medição de FPS.
+    for (const tower of catalog.configurations)
+      for (const profile of tower.profiles) delete profile.benchmark;
+    return catalog;
+  }
 
   const catalog = createCatalog();
   for (const offer of catalog.offers) {
