@@ -132,6 +132,9 @@ test("a metodologia explica revisão, FPS e preços a partir do rodapé", async 
   await expect(page).toHaveURL("/como-funciona#precos");
   await expect(prices).toBeFocused();
   await expect(prices).toBeInViewport();
+  await expect(
+    main.getByText(/identificador persistente da oferta em ordem crescente/i),
+  ).toBeVisible();
   await expect(main.getByText(/ao completar 24 horas/i)).toBeVisible();
   await expect(main.getByText(/orçamento insuficiente/i)).toBeVisible();
   await expect(main.getByText(/indisponibilidade/i)).toBeVisible();

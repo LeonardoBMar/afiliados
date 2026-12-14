@@ -70,8 +70,8 @@ const sections = [
         <p>
           Para cada item, ordenamos as ofertas válidas pelo menor preço da
           quantidade necessária. Em empate, vem primeiro a conferência mais
-          recente. Se ainda houver empate, usamos uma ordem estável pelo
-          identificador da oferta. A comissão fica fora da ordenação.
+          recente. Se ainda houver empate, usamos o identificador persistente da
+          oferta em ordem crescente. A comissão fica fora da ordenação.
         </p>
         <p>
           O total das peças no PIX soma os menores preços válidos da torre e
