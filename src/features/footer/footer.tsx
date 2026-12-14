@@ -100,6 +100,9 @@ export function FullFooter({
               <li>
                 <FooterLink href="/sobre">Sobre nós</FooterLink>
               </li>
+              <li>
+                <FooterLink href="/privacidade">Privacidade</FooterLink>
+              </li>
             </ul>
           </div>
         </div>

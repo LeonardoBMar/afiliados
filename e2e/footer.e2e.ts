@@ -186,3 +186,45 @@ test("Sobre identifica o projeto e informa sobre canais no celular", async ({
   await expect(page).toHaveURL("/");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
+
+test("Privacidade descreve o cookie de tema e os controles disponíveis", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("link", { name: "Sobre nós" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(footer.getByRole("link", { name: "Privacidade" })).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL("/privacidade");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 1, name: "Privacidade" }),
+  ).toBeVisible();
+  await expect(main.getByText(/kurotech-theme/)).toBeVisible();
+  await expect(main.getByText(/365 dias/)).toBeVisible();
+  await expect(
+    main.getByText(
+      /apague os dados deste site nas configurações do navegador/i,
+    ),
+  ).toBeVisible();
+  await expect(main.getByText(/endereços IP/i)).toBeVisible();
+
+  await main.getByRole("link", { name: "Direitos sobre seus dados" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/privacidade#direitos");
+  await expect(
+    main.getByRole("heading", { name: "Direitos sobre seus dados" }),
+  ).toBeFocused();
+  await expect(
+    main.getByRole("link", { name: "Direitos dos titulares na ANPD" }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares",
+  );
+
+  await main.getByRole("link", { name: "Voltar à Home" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+});
