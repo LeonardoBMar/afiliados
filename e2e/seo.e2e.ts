@@ -1,6 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.use({ javaScriptEnabled: false });
+
+async function readCanonicalHome(page: Page) {
+  const selector = 'link[rel="canonical"]';
+  await expect(page.locator(selector)).toHaveCount(1);
+  const canonical = page.locator("head").locator(selector);
+  await expect(canonical).toHaveCount(1);
+  return new URL((await canonical.getAttribute("href")) ?? "");
+}
 
 test("a Home pública publica a identidade e a hierarquia no HTML do servidor", async ({
   page,
@@ -22,11 +30,7 @@ test("a Home pública publica a identidade e a hierarquia no HTML do servidor", 
     "content",
     "Escolha as peças do seu primeiro PC gamer, encontre configurações para CS2 e Valorant em 1080p e compare preços em lojas brasileiras.",
   );
-  const canonical = head.locator('link[rel="canonical"]');
-  await expect(canonical).toHaveCount(1);
-  expect(new URL((await canonical.getAttribute("href")) ?? "").href).toBe(
-    publicHome,
-  );
+  expect((await readCanonicalHome(page)).href).toBe(publicHome);
 
   const main = page.getByRole("main");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -92,12 +96,10 @@ test("indexa apenas páginas públicas e exclui os filtros e cenários da Home",
     const response = await page.goto(path);
     expect(response?.ok()).toBe(true);
     expect(response?.headers()["x-robots-tag"]).toBeUndefined();
-    const head = page.locator("head");
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-    const canonical = await head
-      .locator('link[rel="canonical"]')
-      .getAttribute("href");
-    expect(new URL(canonical ?? "").href).toBe(new URL("/", origin).href);
+    expect((await readCanonicalHome(page)).href).toBe(
+      new URL("/", origin).href,
+    );
   }
 
   for (const path of [
@@ -108,15 +110,11 @@ test("indexa apenas páginas públicas e exclui os filtros e cenários da Home",
   ]) {
     const response = await page.goto(path);
     expect(response?.ok()).toBe(true);
-    const head = page.locator("head");
     expect(response?.headers()["x-robots-tag"]).toBe("noindex, follow");
-    const canonical = head.locator('link[rel="canonical"]');
-    await expect(canonical).toHaveCount(1);
-    expect(new URL((await canonical.getAttribute("href")) ?? "").href).toBe(
+    expect((await readCanonicalHome(page)).href).toBe(
       new URL("/", origin).href,
     );
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-    await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
     expect(await response?.text()).not.toContain("Dados de demonstração");
   }
 });
@@ -132,10 +130,7 @@ test.describe("raspador de compartilhamento", () => {
     expect(response?.ok()).toBe(true);
 
     const head = page.locator("head");
-    const canonical = await head
-      .locator('link[rel="canonical"]')
-      .getAttribute("href");
-    const home = new URL(canonical ?? "");
+    const home = await readCanonicalHome(page);
     const title = await head.locator("title").textContent();
     const description = await head
       .locator('meta[name="description"]')
