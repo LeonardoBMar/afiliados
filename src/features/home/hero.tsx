@@ -13,11 +13,11 @@ export function HomeHero({
         Escolha as peças do seu primeiro PC gamer
       </Heading>
       <div className="space-y-gutter-sm text-on-surface-variant">
-        <p className="text-body-lg text-pretty">
+        <p className="mx-auto max-w-lg text-body-lg text-balance">
           Informe o jogo e seu orçamento para encontrar uma configuração de
           torre para jogar em 1080p
         </p>
-        <p className="text-body-md text-pretty">
+        <p className="mx-auto max-w-xl text-body-md text-balance">
           O orçamento cobre só as peças da torre, sem monitor, outros
           periféricos, montagem, sistema operacional ou frete.
         </p>

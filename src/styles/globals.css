@@ -2,6 +2,23 @@
 @import "./tokens.css";
 
 @layer base {
+  body:has(main[data-home]) {
+    background-image:
+      radial-gradient(
+        ellipse 65% 50% at 50% 0%,
+        color-mix(in oklch, var(--info) 8%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        color-mix(in oklch, var(--on-surface) 6%, transparent) 1px,
+        transparent 1px
+      );
+    background-size:
+      100% 24rem,
+      var(--spacing-gutter-lg) var(--spacing-gutter-lg);
+    background-repeat: no-repeat, repeat;
+  }
+
   html:has(#catalog-navigation) {
     scroll-padding-top: 7rem;
   }

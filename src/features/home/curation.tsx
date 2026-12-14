@@ -29,7 +29,7 @@ export function HomeCuration() {
   return (
     <section
       aria-labelledby="curadoria-titulo"
-      className="mx-auto grid w-full max-w-6xl gap-gutter-lg"
+      className="grid w-full gap-gutter-lg"
     >
       <h2
         id="curadoria-titulo"

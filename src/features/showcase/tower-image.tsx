@@ -19,7 +19,7 @@ export function TowerImage({
           <Image
             src={`/imagens/vitrine/${illustration}.webp`}
             alt="Imagem ilustrativa da torre"
-            sizes="(max-width: 639px) calc(100vw - 82px), (max-width: 1023px) calc(50vw - 93px), (max-width: 1215px) calc(33vw - 73px), 318px"
+            sizes="(max-width: 639px) calc(100vw - 82px), (max-width: 1023px) calc(50vw - 93px), (max-width: 1279px) calc(33vw - 87px), 340px"
             fill
             onError={() => setFailed(true)}
             className="object-cover motion-safe:transition-transform motion-safe:duration-state-change motion-safe:group-hover:scale-105"

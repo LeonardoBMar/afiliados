@@ -104,7 +104,7 @@ export function ShowcaseControls({
     <section
       id="vitrine"
       aria-labelledby="vitrine-titulo"
-      className="mx-auto grid w-full max-w-6xl gap-gutter-lg text-left"
+      className="grid w-full gap-gutter-lg text-left"
     >
       <div className="grid gap-gutter-md">
         <div className="space-y-gutter-xs">

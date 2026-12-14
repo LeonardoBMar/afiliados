@@ -78,6 +78,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <Header />
       <main
         id="conteudo"
+        data-home
         tabIndex={-1}
         className="mx-auto grid w-full max-w-7xl flex-1 scroll-mt-24 content-start gap-section px-gutter-md py-section sm:px-page-margin"
       >

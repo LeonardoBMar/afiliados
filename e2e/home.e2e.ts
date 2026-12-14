@@ -87,3 +87,42 @@ test("a chamada e os modos se ajustam aos dois temas sem rolagem horizontal", as
     }
   }
 });
+
+test("a cápsula e as seções da Home mantêm as mesmas margens nos dois temas", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const content = page.getByRole("main");
+  for (const theme of ["Obsidian, tema escuro", "Alabaster, tema claro"]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const toggle = nav.getByRole("button", { name: theme });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    for (const width of [320, 375, 430, 768, 1366, 1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bounds = await nav.boundingBox();
+      for (const name of [
+        "Como você quer montar seu PC?",
+        "Qual jogo você quer rodar?",
+        "Radar de Ofertas",
+        "Como funciona o KuroTech BR",
+      ]) {
+        const region = content.getByRole("region", { name, exact: true });
+        const box = await region.boundingBox();
+        expect(box?.x, theme + " " + width + " " + name).toBe(bounds?.x);
+        expect(box?.width).toBe(bounds?.width);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    }
+  }
+  expect(errors).toEqual([]);
+});
