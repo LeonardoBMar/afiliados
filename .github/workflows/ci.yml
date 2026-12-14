@@ -50,5 +50,11 @@ jobs:
       - name: Validar versões, ESLint, design, ambiente e build de produção
         run: npm run build
 
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Testar a Home no build de produção
+        run: npm run test:e2e
+
       - name: Verificar build canário isolado
         run: npm run security:build-check
