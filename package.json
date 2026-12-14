@@ -1,5 +1,5 @@
 {
-  "name": "afilliates-project",
+  "name": "kurotech-br",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -25,10 +25,10 @@
   "devDependencies": {
     "@google/design.md": "^0.5.0",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^10",
+    "eslint": "^10.17.0",
     "eslint-config-next": "16.5.1",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
@@ -38,5 +38,9 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "24.x",
+    "npm": "11.x"
   }
 }
