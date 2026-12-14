@@ -38,7 +38,7 @@ export function NavigationDrawer({ links }: { links: readonly DrawerLink[] }) {
         aria-label="Abrir menu"
         aria-haspopup="dialog"
         aria-controls={dialogId}
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container-high"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low text-on-surface hover:bg-surface-container-high motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
         onClick={(event) => {
           event.currentTarget.focus({ preventScroll: true });
           dialog.current?.showModal();
@@ -107,7 +107,7 @@ export function NavigationDrawer({ links }: { links: readonly DrawerLink[] }) {
                     <MenuLink
                       href={href}
                       aria-current={current}
-                      className="flex min-h-11 items-center rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline"
+                      className="flex min-h-11 items-center rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
                       onClick={() => dialog.current?.close()}
                     >
                       {name}

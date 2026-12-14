@@ -27,6 +27,8 @@ const start = headerExampleSection.id;
 const navigationControlClasses =
   "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-label-lg whitespace-nowrap text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-expanded:bg-surface-container-high aria-expanded:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui";
 
+const shortcutClasses = `${navigationControlClasses} border border-outline-variant bg-surface-container-low max-md:w-10 max-md:px-0`;
+
 function subscribeToHash(onChange: () => void) {
   const sections = new Set<string>([
     start,
@@ -146,7 +148,7 @@ export function HeaderDemoNavigation() {
           aria-current={
             active === searchDestination.id ? "location" : undefined
           }
-          className={`${navigationControlClasses} border border-outline-variant bg-surface-container-low max-md:w-10 max-md:px-0`}
+          className={shortcutClasses}
         >
           <Search aria-hidden="true" size={16} />
           <span className="hidden md:max-lg:inline xl:inline">
@@ -160,7 +162,7 @@ export function HeaderDemoNavigation() {
           href={`#${buildDestination.id}`}
           aria-label={buildDestination.name}
           aria-current={active === buildDestination.id ? "location" : undefined}
-          className={`${navigationControlClasses} border border-outline-variant bg-surface-container-low max-md:w-10 max-md:px-0`}
+          className={shortcutClasses}
         >
           <Cpu aria-hidden="true" size={16} />
           <span className="hidden md:inline">{buildDestination.name}</span>
