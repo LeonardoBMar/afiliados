@@ -1,15 +1,26 @@
 import { profileKey, type Catalog, type Offer, type Profile } from "./schemas";
 
 const validityMs = 24 * 60 * 60 * 1000;
-function compareId(a: string, b: string) {
+export function compareId(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function compareOffers(a: Offer, b: Offer) {
+export function compareOffers(a: Offer, b: Offer) {
   return (
     a.pixCents - b.pixCents ||
     Date.parse(b.checkedAt) - Date.parse(a.checkedAt) ||
     compareId(a.id, b.id)
+  );
+}
+
+export function isOfferValid(offer: Offer, now: number) {
+  const age = now - Date.parse(offer.checkedAt);
+  return (
+    age >= 0 &&
+    age < validityMs &&
+    offer.active &&
+    offer.inStock &&
+    !offer.conditional
   );
 }
 
@@ -21,16 +32,7 @@ export function availableTowers(
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   const models = new Map(catalog.models.map((model) => [model.id, model]));
   const valid = catalog.offers
-    .filter((offer) => {
-      const age = now - Date.parse(offer.checkedAt);
-      return (
-        age >= 0 &&
-        age < validityMs &&
-        offer.active &&
-        offer.inStock &&
-        !offer.conditional
-      );
-    })
+    .filter((offer) => isOfferValid(offer, now))
     .sort(compareOffers);
 
   const requestedKey = profileKey(request);
