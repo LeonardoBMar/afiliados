@@ -183,6 +183,48 @@ describe("Modo Guiado", () => {
     expect(await winner()).toBe("torre-b");
     expect(await winner(442000)).toBe("torre-a");
   });
+  it("mantém a versão publicada durante a revisão e não promove o rascunho após a retirada", async () => {
+    const catalog = createCatalog();
+    const published = required(catalog.configurations[0]);
+    const draft = structuredClone(published);
+    draft.status = "draft";
+    draft.revision = published.revision + 1;
+    const memory = required(
+      draft.items.find((item) => item.modelId === "memory"),
+    );
+    memory.quantity = 4;
+    const offer = required(
+      catalog.offers.find((item) => item.modelId === "memory"),
+    );
+    catalog.offers.push({
+      ...offer,
+      id: "kit-rascunho",
+      quantity: 4,
+      pixCents: 55000,
+    });
+    catalog.configurations.unshift(draft);
+
+    const recommend = query(catalog);
+    expect(await recommend(input)).toMatchObject({
+      status: "recommended",
+      configuration: {
+        id: published.id,
+        revision: published.revision,
+        totalCents: 442000,
+      },
+    });
+    published.status = "archived";
+    expect(await recommend(input)).toEqual({ status: "unavailable" });
+    draft.status = "published";
+    expect(await recommend(input)).toMatchObject({
+      status: "recommended",
+      configuration: {
+        id: published.id,
+        revision: draft.revision,
+        totalCents: 441000,
+      },
+    });
+  });
   it("rejeita o mesmo perfil publicado duas vezes com preferências diferentes", () => {
     const catalog = createCatalog();
     const tower = required(catalog.configurations[0]);
