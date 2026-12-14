@@ -85,23 +85,18 @@ export function ShowcaseResults({
   return <ShowcaseCards result={result} simulation={simulation} />;
 }
 
-// Os tamanhos descontam margens, intervalos da grade e o preenchimento do card.
-const towerLayouts = {
-  single: {
-    grid: "grid max-w-lg gap-gutter-lg",
-    sizes: "(max-width: 543px) calc(100vw - 82px), 462px",
-  },
-  pair: {
-    grid: "grid max-w-4xl gap-gutter-lg sm:grid-cols-2",
-    sizes:
-      "(max-width: 639px) calc(100vw - 82px), (max-width: 959px) calc(50vw - 94px), 386px",
-  },
-  full: {
-    grid: "grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3",
-    sizes:
-      "(max-width: 639px) calc(100vw - 82px), (max-width: 1023px) calc(50vw - 94px), (max-width: 1279px) calc(33.34vw - 87px), 340px",
-  },
+const towerGridClasses = {
+  single: "grid max-w-lg gap-gutter-lg",
+  pair: "grid max-w-4xl gap-gutter-lg sm:grid-cols-2",
+  full: "grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3",
 };
+
+// Os tamanhos descontam margens, intervalos da grade e o preenchimento do card.
+const towerImageSizes = {
+  single: "(max-width: 543px) calc(100vw - 82px), 462px",
+  pair: "(max-width: 639px) calc(100vw - 82px), (max-width: 959px) calc(50vw - 94px), 386px",
+  full: "(max-width: 639px) calc(100vw - 82px), (max-width: 1023px) calc(50vw - 94px), (max-width: 1279px) calc(33.34vw - 87px), 340px",
+} satisfies Record<keyof typeof towerGridClasses, string>;
 
 export function ShowcaseCards({
   result,
@@ -112,10 +107,10 @@ export function ShowcaseCards({
 }) {
   const layout =
     result.cards.length === 1
-      ? towerLayouts.single
+      ? "single"
       : result.cards.length === 2
-        ? towerLayouts.pair
-        : towerLayouts.full;
+        ? "pair"
+        : "full";
   return (
     <>
       <p className="sr-only" role="status">
@@ -123,11 +118,11 @@ export function ShowcaseCards({
           ? "Uma configuração disponível."
           : result.cards.length + " configurações disponíveis."}
       </p>
-      <ul className={layout.grid}>
+      <ul className={towerGridClasses[layout]}>
         {result.cards.map((tower) => (
           <li key={tower.id}>
             <TowerCard
-              imageSizes={layout.sizes}
+              imageSizes={towerImageSizes[layout]}
               tower={tower}
               simulation={simulation}
             />
