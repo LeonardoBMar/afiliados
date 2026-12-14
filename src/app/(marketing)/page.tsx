@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { HomeHero } from "@/features/home/hero";
 import { MountingModes } from "@/features/home/mounting-modes";
 import { Header } from "@/features/navigation/header";
+import { RadarSection } from "@/features/radar/radar-section";
 import { ShowcaseSection } from "@/features/showcase/showcase-section";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <Suspense fallback={<p className="min-h-72">Carregando vitrine…</p>}>
           <ShowcaseSection searchParams={searchParams} />
         </Suspense>
+        <RadarSection />
       </main>
     </>
   );

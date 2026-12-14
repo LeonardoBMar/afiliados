@@ -1,0 +1,158 @@
+import { expect, test } from "@playwright/test";
+
+test("exige nova escolha e substitui as condições exibidas quando a melhor oferta muda", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/design-system/radar?cenario=price-change");
+  const card = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Quartz G8 Dual 8 GB" }),
+  });
+  await expect(card.getByText("R$ 1.699,90")).toBeVisible();
+  await expect(card.getByText("Queda de preço")).toBeVisible();
+  await expect(card.getByText("Link de afiliado")).toBeVisible();
+  await expect(
+    card.getByText("Na versão comercial, abre em nova aba."),
+  ).toBeVisible();
+
+  await card.getByRole("button", { name: /Ver oferta/ }).press("Enter");
+  await expect(card.getByRole("status")).toHaveText(
+    /As condições da oferta mudaram/,
+  );
+  await expect(card.getByText("R$ 1.799,90")).toBeVisible();
+  await expect(card.getByText("Pulso Digital")).toBeVisible();
+  await expect(card.getByText("Queda de preço")).toHaveCount(0);
+  await expect(card.getByText("Link de afiliado")).toHaveCount(0);
+  expect(context.pages()).toHaveLength(1);
+
+  await card
+    .getByRole("button", { name: /Escolher oferta atualizada/ })
+    .press("Enter");
+  await expect(card.getByRole("status")).toHaveText(/Demonstração concluída/);
+  expect(context.pages()).toHaveLength(1);
+});
+
+test("recupera só o Radar e conserva a seleção e o histórico da vitrine", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 480 });
+  await page.goto("/design-system/radar?cenario=failure&jogo=valorant");
+  const radar = page.getByRole("region", { name: "Radar de Ofertas" });
+  await expect(radar.getByRole("status")).toHaveText(
+    "Não foi possível carregar as ofertas do Radar.",
+  );
+  const showcase = page.getByRole("heading", {
+    name: "Configurações para Valorant em 1080p",
+  });
+  await expect(showcase).toBeVisible();
+  await radar.getByRole("button", { name: "Tentar novamente" }).press("Enter");
+  await expect(radar.getByRole("article")).toHaveCount(4);
+  const results = radar.getByRole("group", { name: "Resultados do Radar" });
+  await expect(results).toBeFocused();
+  await expect
+    .poll(async () => (await results.boundingBox())?.y ?? 0)
+    .toBeGreaterThan(82);
+  await expect(showcase).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("jogo")).toBe("valorant");
+});
+
+test("distingue Radar vazio, expirado e parcial", async ({ page }) => {
+  const radar = page.getByRole("region", { name: "Radar de Ofertas" });
+  for (const scenario of ["empty-radar", "expired"]) {
+    await page.goto(`/design-system/radar?cenario=${scenario}`);
+    await expect(radar.getByRole("status")).toHaveText(
+      "Nenhuma oferta válida disponível no momento.",
+    );
+    await expect(
+      radar.getByRole("button", { name: "Tentar novamente" }),
+    ).toHaveCount(0);
+  }
+  await page.goto("/design-system/radar?cenario=partial-radar");
+  await expect(radar.getByRole("article").getByRole("heading")).toHaveText([
+    "Quartz G8 Dual 8 GB",
+    "Nova X4 NVMe 1 TB",
+    "Vector M2 Wireless",
+  ]);
+});
+
+test("serve uma busca de ofertas filtrada na demonstração e mantém o Radar independente dos jogos", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const radar = page.getByRole("region", { name: "Radar de Ofertas" });
+  const cards = radar.getByRole("article").getByRole("heading");
+  await expect(cards).toHaveText([
+    "Quartz G8 Dual 8 GB",
+    "Nova X4 NVMe 1 TB",
+    "Vector M2 Wireless",
+    "Axis K75 Mecânico",
+  ]);
+  await page.getByRole("button", { name: "Valorant" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Configurações para Valorant em 1080p" }),
+  ).toBeVisible();
+  await expect(cards).toHaveText([
+    "Quartz G8 Dual 8 GB",
+    "Nova X4 NVMe 1 TB",
+    "Vector M2 Wireless",
+    "Axis K75 Mecânico",
+  ]);
+  await radar.getByRole("link", { name: "Ver todas" }).click();
+  await expect(page).toHaveURL("/design-system/radar?ofertas=1");
+  await expect(
+    page.getByRole("heading", { name: "Busca de ofertas" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Filtro ativo: ofertas válidas por modelo."),
+  ).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(5);
+  await expect(
+    page.getByRole("heading", { name: "Flux D16 DDR5 16 GB" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(cards).toHaveCount(4);
+  await expect(
+    page.getByRole("button", { name: "Valorant", pressed: true }),
+  ).toBeVisible();
+});
+
+test("transmite o carregamento e preserva o espaço da ilustração ausente", async ({
+  page,
+}) => {
+  await page.goto("/design-system/radar?cenario=slow-response", {
+    waitUntil: "commit",
+  });
+  const radar = page.getByRole("region", { name: "Radar de Ofertas" });
+  await expect(radar.getByText("Carregando ofertas do Radar…")).toBeAttached();
+  await expect(radar.getByRole("article")).toHaveCount(4);
+  const figure = radar.getByRole("figure").first();
+  const withImage = await figure.boundingBox();
+
+  await page.goto("/design-system/radar?cenario=missing-image");
+  await expect(radar.getByRole("article")).toHaveCount(4);
+  await expect(figure).toHaveAccessibleName("Ilustração de placa de vídeo");
+  const withoutImage = await figure.boundingBox();
+  expect(withoutImage?.height).toBe(withImage?.height);
+});
+
+test("mantém os controles alinhados no desktop e evita rolagem horizontal a 320 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  const radar = page.getByRole("region", { name: "Radar de Ofertas" });
+  const offers = radar.getByRole("button", { name: /Ver oferta/ });
+  await expect(offers).toHaveCount(4);
+  const positions = await Promise.all(
+    (await offers.all()).map((button) => button.boundingBox()),
+  );
+  expect(new Set(positions.map((box) => box?.y)).size).toBe(1);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(
+    radar.getByRole("heading", { name: "Radar de Ofertas" }),
+  ).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBe(320);
+});
