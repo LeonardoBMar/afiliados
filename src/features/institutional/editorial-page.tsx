@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { EditorialFragmentFocus } from "./editorial-fragment-focus";
 
 export type EditorialSection = {
   id: string;
@@ -97,6 +98,7 @@ export function EditorialPage({
           </div>
         </article>
       </div>
+      <EditorialFragmentFocus sectionIds={sections.map(({ id }) => id)} />
     </main>
   );
 }
