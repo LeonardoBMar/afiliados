@@ -44,12 +44,12 @@ export function Catalog() {
           <ColorScale />
           <TypeScale />
           <Measures />
-          <CatalogSection id="rodapes" title="Rodapés">
+          <CatalogSection {...catalogSections.footers}>
             <section
               aria-labelledby="rodape-completo"
               className="space-y-gutter-sm"
             >
-              <h3 id="rodape-completo" className="text-title-lg">
+              <h3 id="rodape-completo" className="text-title-md">
                 Rodapé completo
               </h3>
               <FullFooter heading="h4" />
@@ -58,7 +58,7 @@ export function Catalog() {
               aria-labelledby="rodape-compacto"
               className="space-y-gutter-sm"
             >
-              <h3 id="rodape-compacto" className="text-title-lg">
+              <h3 id="rodape-compacto" className="text-title-md">
                 Rodapé compacto
               </h3>
               <p className="text-on-surface-variant">

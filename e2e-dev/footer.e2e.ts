@@ -3,8 +3,13 @@ import { expect, test } from "@playwright/test";
 test("o catálogo demonstra o rodapé compacto do Modo Guiado e do Modo Bancada", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/design-system");
+  await page
+    .getByRole("navigation", { name: "Catálogo" })
+    .getByRole("link", { name: "Rodapés" })
+    .click({ timeout: 3000 });
+  await expect(page).toHaveURL(/#rodapes$/);
+  await page.setViewportSize({ width: 320, height: 720 });
 
   const full = page.getByRole("region", { name: "Rodapé completo" });
   const compact = page.getByRole("region", { name: "Rodapé compacto" });
