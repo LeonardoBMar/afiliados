@@ -151,38 +151,42 @@ export function InputExample() {
           Input
         </code>
       </CardHeader>
-      <CardBody className="grid content-center gap-5 sm:grid-cols-2">
-        <Input
-          id="setup"
-          name="setup"
-          label="Nome do setup"
-          placeholder="Ex. Estúdio 01…"
-          autoComplete="off"
-          className="sm:col-span-2"
-        />
-        <Input
-          id="quantity"
-          name="quantity"
-          type="number"
-          label="Quantidade"
-          min={1}
-          required
-          defaultValue={0}
-          inputMode="numeric"
-          autoComplete="off"
-          onChange={(event) => setInvalid(!event.currentTarget.validity.valid)}
-          error={
-            invalid ? "Informe um número inteiro a partir de 1." : undefined
-          }
-          hint={invalid ? undefined : "Informe a quantidade de peças."}
-        />
-        <Input
-          id="part-availability"
-          name="part-availability"
-          label="Disponibilidade"
-          defaultValue="Sem estoque"
-          disabled
-        />
+      <CardBody className="@container grid content-center">
+        <div className="grid gap-5 @xs:grid-cols-2">
+          <Input
+            id="setup"
+            name="setup"
+            label="Nome do setup"
+            placeholder="Ex. Estúdio 01…"
+            autoComplete="off"
+            className="@xs:col-span-2"
+          />
+          <Input
+            id="quantity"
+            name="quantity"
+            type="number"
+            label="Quantidade"
+            min={1}
+            required
+            defaultValue={0}
+            inputMode="numeric"
+            autoComplete="off"
+            onChange={(event) =>
+              setInvalid(!event.currentTarget.validity.valid)
+            }
+            error={
+              invalid ? "Informe um número inteiro a partir de 1." : undefined
+            }
+            hint={invalid ? undefined : "Informe a quantidade de peças."}
+          />
+          <Input
+            id="part-availability"
+            name="part-availability"
+            label="Disponibilidade"
+            defaultValue="Sem estoque"
+            disabled
+          />
+        </div>
       </CardBody>
     </Card>
   );
