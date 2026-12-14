@@ -2,6 +2,7 @@ import {
   catalogSchema,
   gameSchema,
   prioritySchema,
+  type Catalog,
   type Configuration,
   type Offer,
 } from "../features/catalog/schemas";
@@ -21,10 +22,28 @@ const parts = [
   ["case", "Gabinete F", 1, 61000],
 ] as const;
 
-const dedicated = [
-  ["b", 6, 50000, 72000, 140, 1],
-  ["c", 8, 58000, 94000, 180, 3],
-] as const;
+const dedicated = {
+  b: {
+    cpuCores: 6,
+    videoMemoryGb: 6,
+    cpuPrice: 50000,
+    videoPrice: 72000,
+    fps: 140,
+  },
+  c: {
+    cpuCores: 8,
+    videoMemoryGb: 8,
+    cpuPrice: 58000,
+    videoPrice: 94000,
+    fps: 180,
+  },
+};
+
+const variants = {
+  full: { a: 2, b: 1, c: 3 },
+  single: { a: 1, b: undefined, c: undefined },
+  two: { a: 1, b: 2, c: undefined },
+} as const;
 
 function offer(modelId: string, quantity: number, pixCents: number): Offer {
   return {
@@ -87,7 +106,15 @@ function profiles(
   );
 }
 
-export function createCatalog(variant: "full" | "single" | "two" = "full") {
+export function createCatalog(
+  variant: keyof typeof variants | "empty" | "failure" = "full",
+): Catalog {
+  if (variant === "failure")
+    throw new Error("Falha simulada na leitura do catálogo");
+  if (variant === "empty")
+    return { stores: [], models: [], offers: [], configurations: [] };
+
+  const ranks = variants[variant];
   const offers = parts.map(([modelId, , quantity, pixCents]) =>
     offer(modelId, quantity, pixCents),
   );
@@ -110,30 +137,28 @@ export function createCatalog(variant: "full" | "single" | "two" = "full") {
     status: "published",
     name: "Torre A (simulação)",
     items: parts.map(([modelId, , quantity]) => ({ modelId, quantity })),
-    profiles: profiles(variant === "full" ? 2 : 1, 100, "a"),
+    profiles: profiles(ranks.a, 100, "a"),
   };
   const configurations = [base];
-  const alternatives =
-    variant === "full"
-      ? dedicated
-      : variant === "two"
-        ? dedicated.slice(0, 1)
-        : [];
   const additionalModels = [];
-  for (const [id, spec, cpuPrice, videoPrice, fps, rank] of alternatives) {
+  for (const id of ["b", "c"] as const) {
+    const rank = ranks[id];
+    if (rank === undefined) continue;
+    const { cpuCores, videoMemoryGb, cpuPrice, videoPrice, fps } =
+      dedicated[id];
     const cpu = "cpu-" + id;
     const graphics = "video-" + id;
     const name = id.toUpperCase();
     additionalModels.push(
       {
         id: cpu,
-        name: `Processador ${name} · ${spec} núcleos`,
+        name: `Processador ${name} · ${cpuCores} núcleos`,
         role: "cpu",
         included: ["cooling"],
       },
       {
         id: graphics,
-        name: `Placa de vídeo ${name} · ${spec} GB`,
+        name: `Placa de vídeo ${name} · ${videoMemoryGb} GB`,
         role: "graphics",
         included: [],
       },
@@ -149,7 +174,7 @@ export function createCatalog(variant: "full" | "single" | "two" = "full") {
         ),
         { modelId: graphics, quantity: 1 },
       ],
-      profiles: profiles(variant === "two" ? 2 : rank, fps, id),
+      profiles: profiles(rank, fps, id),
     });
   }
 

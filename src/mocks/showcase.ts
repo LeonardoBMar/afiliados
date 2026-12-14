@@ -16,10 +16,8 @@ export const showcaseScenarioSchema = z.enum([
 export type ShowcaseScenario = z.infer<typeof showcaseScenarioSchema>;
 
 export function createShowcaseCatalog(scenario: ShowcaseScenario) {
-  if (scenario === "failure")
-    throw new Error("Falha simulada na leitura do catálogo");
-  if (scenario === "empty")
-    return { stores: [], models: [], offers: [], configurations: [] };
+  if (scenario === "empty" || scenario === "failure")
+    return createCatalog(scenario);
   if (scenario === "two-builds") return createCatalog("two");
   if (scenario === "single-build" || scenario === "over-budget") {
     const catalog = createCatalog("single");

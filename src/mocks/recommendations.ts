@@ -14,10 +14,8 @@ export type Scenario = (typeof scenarios)[number];
 
 export function createMockQuery(scenario: Scenario = "available") {
   return createRecommendationQuery(async () => {
-    if (scenario === "failure")
-      throw new Error("Falha simulada na leitura do catálogo");
-    if (scenario === "empty")
-      return { stores: [], models: [], offers: [], configurations: [] };
+    if (scenario === "empty" || scenario === "failure")
+      return createCatalog(scenario);
     const catalog = createCatalog();
     for (const offer of catalog.offers) {
       if (scenario === "expired") offer.checkedAt = expiredAtBoundary;
