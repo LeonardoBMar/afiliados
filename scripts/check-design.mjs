@@ -483,7 +483,7 @@ export function runRegressionSelfChecks(baseline) {
   );
 }
 
-function catalogMapKeys(source, name) {
+function catalogMapKeys(source, name, prefix) {
   const syntax = ts.createSourceFile(
     "scales.tsx",
     source,
@@ -507,7 +507,16 @@ function catalogMapKeys(source, name) {
               (ts.isIdentifier(property.name) ||
                 ts.isStringLiteral(property.name)),
           );
-          return property.name.text;
+          const key = property.name.text;
+          assert.ok(
+            ts.isPropertyAssignment(property) &&
+              ts.isStringLiteral(property.initializer),
+          );
+          assert.ok(
+            property.initializer.text.split(/\s+/).includes(prefix + key),
+            `Classe divergente em ${name}.${key}`,
+          );
+          return key;
         }),
       );
     }
@@ -519,8 +528,8 @@ function checkCatalogAndBranding({ designMarkdown, layoutSource }) {
   const { colors, typography, rounded, spacing } =
     lint(designMarkdown).designSystem;
   const scales = readFileSync("src/features/design-system/scales.tsx", "utf8");
-  for (const [map, keys] of [
-    ["colorSwatchClasses", checkThemeParity(colors)],
+  for (const [map, keys, prefix = ""] of [
+    ["colorSwatchClasses", checkThemeParity(colors), "bg-"],
     [
       "typographyClasses",
       new Set(Array.from(typography.keys(), (key) => `text-${key}`)),
@@ -529,10 +538,10 @@ function checkCatalogAndBranding({ designMarkdown, layoutSource }) {
       "radiusClasses",
       new Set(Array.from(rounded.keys(), (key) => `rounded-${key}`)),
     ],
-    ["spacingClasses", new Set(spacing.keys())],
+    ["spacingClasses", new Set(spacing.keys()), "w-"],
   ]) {
     assert.deepEqual(
-      catalogMapKeys(scales, map),
+      catalogMapKeys(scales, map, prefix),
       keys,
       `Tokens divergentes em ${map}`,
     );
