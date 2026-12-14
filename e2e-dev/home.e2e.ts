@@ -54,3 +54,27 @@ test("os cards da Home empilham no celular e levam a cada modo pelo teclado", as
     page.getByRole("heading", { name: "Modo Guiado", exact: true }),
   ).toBeFocused();
 });
+
+test("a demonstração da busca pede um termo quando recebe só espaços", async ({
+  page,
+}) => {
+  await page.goto("/design-system#home");
+
+  const demo = page.getByRole("region", { name: "Home" });
+  const field = demo.getByRole("searchbox", { name: "Buscar peças e jogos" });
+  const status = demo.getByRole("status");
+  await field.fill("   ");
+  await field.press("Enter");
+
+  await expect(field).toBeFocused();
+  await expect(field).toHaveJSProperty(
+    "validationMessage",
+    "Digite um termo para buscar.",
+  );
+  await expect(status).toBeEmpty();
+
+  await field.fill("RTX 4060");
+  await field.press("Enter");
+  await expect(field).toHaveJSProperty("validationMessage", "");
+  await expect(status).toHaveText("Busca simulada por “RTX 4060”.");
+});

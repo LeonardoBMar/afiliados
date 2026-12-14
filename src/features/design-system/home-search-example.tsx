@@ -29,6 +29,13 @@ export function HomeSearchExample() {
           type="search"
           placeholder="Ex.: RTX 4060"
           required
+          onInput={({ currentTarget }) => {
+            const { value } = currentTarget;
+            currentTarget.setCustomValidity(
+              value && !value.trim() ? "Digite um termo para buscar." : "",
+            );
+            setQuery("");
+          }}
         />
         <Button type="submit" className="shrink-0">
           <Search aria-hidden="true" size={16} />
