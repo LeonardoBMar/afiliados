@@ -78,7 +78,7 @@ Vários administradores usam contas individuais do Supabase Auth, com o mesmo pa
 
 O painel reúne três tarefas de manutenção e um resumo de métricas.
 
-1. **Manter lojas e modelos.** Cadastrar lojas e identificar os modelos exatos que compõem as torres.
+1. **Manter lojas e modelos.** Cadastrar lojas e modelos exatos de componentes e periféricos, incluindo os que aparecem no Radar. Manter ofertas de ambas as categorias na fila de conferência.
 2. **Revisar torres.** Montar um rascunho, definir quantidades, perfis, preferência editorial, justificativas e fontes, revisar e publicar. Arquivar versões retiradas. Trocar modelo, quantidade ou perfil exige nova revisão. Enquanto ela ocorre, a versão publicada continua elegível se ainda for válida. Um erro técnico permite retirada imediata.
 3. **Conferir ofertas.** Revisar diariamente uma fila que destaque ofertas vencidas ou próximas de vencer. A confirmação na loja reinicia as 24 horas mesmo com preço inalterado. Apenas editar o registro não renova esse prazo. Alterações comerciais recalculam disponibilidade e preço sem exigir nova revisão técnica, conforme o [ADR 0003](adr/0003-separar-revisao-tecnica-e-ofertas.md).
 
