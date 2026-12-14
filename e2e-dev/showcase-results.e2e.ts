@@ -1,13 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test as base, type Locator } from "@playwright/test";
+
+const test = base.extend<{ vitrine: Locator }>({
+  vitrine: async ({ page }, use) => {
+    await use(page.getByRole("region", { name: "Qual jogo você quer rodar?" }));
+  },
+});
 
 test("compara torres únicas por peças, medição e total no PIX", async ({
   page,
+  vitrine,
 }) => {
   await page.goto("/");
-  const showcase = page.getByRole("region", {
-    name: "Qual jogo você quer rodar?",
-  });
-  const towers = showcase.getByRole("article");
+  const towers = vitrine.getByRole("article");
   await expect(towers).toHaveCount(3);
   for (const [index, label] of [
     "Essencial",
@@ -34,7 +38,10 @@ test("compara torres únicas por peças, medição e total no PIX", async ({
   await expect(balanced.getByText(/Fonte.*medição simulada/i)).toBeVisible();
 });
 
-test("reserva a vitrine durante o carregamento inicial", async ({ page }) => {
+test("reserva a vitrine durante o carregamento inicial", async ({
+  page,
+  vitrine,
+}) => {
   await page.goto("/?vitrineCenario=slow-response", { waitUntil: "commit" });
   await expect(
     page.getByRole("heading", {
@@ -46,15 +53,18 @@ test("reserva a vitrine durante o carregamento inicial", async ({ page }) => {
     .filter({ hasText: "Carregando vitrine…" });
   await expect(loading).toBeVisible({ timeout: 4000 });
   expect((await loading.boundingBox())?.height).toBeGreaterThan(400);
-  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(vitrine.getByRole("article")).toHaveCount(3);
   await expect(loading).toBeHidden();
 });
 
-test("preserva o recorte 4:3 com e sem a imagem da torre", async ({ page }) => {
+test("preserva o recorte 4:3 com e sem a imagem da torre", async ({
+  page,
+  vitrine,
+}) => {
   await page.goto("/?vitrineCenario=missing-image");
   const [first, second] = [
-    page.getByRole("article").nth(0),
-    page.getByRole("article").nth(1),
+    vitrine.getByRole("article").nth(0),
+    vitrine.getByRole("article").nth(1),
   ];
   const fallback = first.getByRole("img", {
     name: "Ilustração genérica de uma torre",
@@ -78,16 +88,17 @@ test("preserva o recorte 4:3 com e sem a imagem da torre", async ({ page }) => {
 
 test("recupera falha da vitrine com os mesmos filtros sem recarregar a Home", async ({
   page,
+  vitrine,
 }) => {
   const url =
     "/?vitrineCenario=failure&jogo=valorant&prioridade=qualidade&orcamento=5000";
   await page.goto(url);
-  const retry = page.getByRole("button", { name: "Tentar novamente" });
+  const retry = vitrine.getByRole("button", { name: "Tentar novamente" });
   await expect(retry).toBeVisible();
   await expect(
-    page.getByText("Não foi possível carregar as configurações."),
+    vitrine.getByText("Não foi possível carregar as configurações."),
   ).toBeVisible();
-  const heading = page.getByRole("heading", {
+  const heading = vitrine.getByRole("heading", {
     name: "Configurações para Valorant em 1080p",
   });
   const previousDocument = await page.evaluate(() => performance.timeOrigin);
@@ -100,7 +111,7 @@ test("recupera falha da vitrine com os mesmos filtros sem recarregar a Home", as
   expect(searchParams.get("jogo")).toBe("valorant");
   expect(searchParams.get("prioridade")).toBe("qualidade");
   expect(searchParams.get("orcamento")).toBe("5000");
-  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(vitrine.getByRole("article")).toHaveCount(3);
   await expect(heading).toBeFocused();
   await expect(page).toHaveURL(url);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(
@@ -110,48 +121,54 @@ test("recupera falha da vitrine com os mesmos filtros sem recarregar a Home", as
 
 test("distingue orçamento insuficiente e oferece voltar aos filtros", async ({
   page,
+  vitrine,
 }) => {
   await page.goto("/?orcamento=4419.99");
   await expect(
-    page.getByRole("heading", { name: "Orçamento insuficiente" }),
+    vitrine.getByRole("heading", { name: "Orçamento insuficiente" }),
   ).toBeVisible();
   await expect(
-    page.getByText(
+    vitrine.getByText(
       /O menor total das peças no PIX é R\$\s4\.420,00\. Faltam R\$\s0,01/,
     ),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Ver outros jogos" }).press("Enter");
+  await vitrine
+    .getByRole("button", { name: "Ver outros jogos" })
+    .press("Enter");
   await expect(
-    page.getByRole("button", { name: "Valorant", pressed: false }),
+    vitrine.getByRole("button", { name: "Valorant", pressed: false }),
   ).toBeFocused();
   await expect(page).toHaveURL("/?orcamento=4419.99");
 
-  await page.getByRole("button", { name: "Alterar orçamento" }).press("Enter");
-  const input = page.getByRole("textbox", {
+  await vitrine
+    .getByRole("button", { name: "Alterar orçamento" })
+    .press("Enter");
+  const input = vitrine.getByRole("textbox", {
     name: "Teto do orçamento em reais",
   });
   await expect(input).toBeFocused();
   await input.fill("4420");
   await input.press("Enter");
-  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(vitrine.getByRole("article")).toHaveCount(1);
   await expect(
-    page.getByText("Configuração disponível", { exact: true }),
+    vitrine.getByText("Configuração disponível", { exact: true }),
   ).toBeVisible();
 });
 
 test("mantém o foco da recuperação visível abaixo do cabeçalho em tela baixa", async ({
   page,
+  vitrine,
 }) => {
   await page.setViewportSize({ width: 335, height: 340 });
   await page.goto("/?vitrineCenario=failure&jogo=valorant&orcamento=4420");
-  const retry = page.getByRole("button", { name: "Tentar novamente" });
+  const retry = vitrine.getByRole("button", { name: "Tentar novamente" });
   await retry.evaluate((button) => button.scrollIntoView({ block: "center" }));
   await retry.focus();
   await retry.press("Enter");
-  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(vitrine.getByRole("article")).toHaveCount(1);
 
-  const heading = page.getByRole("heading", {
+  const heading = vitrine.getByRole("heading", {
     name: "Configurações para Valorant em 1080p",
   });
   const header = page.getByRole("banner");
@@ -177,23 +194,25 @@ for (const [scenario, title] of [
 ] as const) {
   test(`distingue ${scenario} e preserva o restante da Home`, async ({
     page,
+    vitrine,
   }) => {
     await page.goto(`/?vitrineCenario=${scenario}&orcamento=3000`);
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
-    await expect(page.getByRole("article")).toHaveCount(0);
-    await expect(page.getByText(/Faltam R\$/)).toHaveCount(0);
-    await expect(page.getByText(/Total das peças no PIX/)).toHaveCount(0);
+    await expect(vitrine.getByRole("heading", { name: title })).toBeVisible();
+    await expect(vitrine.getByRole("article")).toHaveCount(0);
+    await expect(vitrine.getByText(/Faltam R\$/)).toHaveCount(0);
+    await expect(vitrine.getByText(/Total das peças no PIX/)).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "CS2", pressed: true }),
+      vitrine.getByRole("button", { name: "CS2", pressed: true }),
     ).toBeVisible();
   });
 }
 
 test("preserva a configuração única e deduplica o par de destaques", async ({
   page,
+  vitrine,
 }) => {
   await page.goto("/?vitrineCenario=single-build");
-  const towers = page.getByRole("article");
+  const towers = vitrine.getByRole("article");
   await expect(towers).toHaveCount(1);
   await expect(
     towers.first().getByText("Configuração disponível", { exact: true }),
@@ -208,5 +227,5 @@ test("preserva a configuração única e deduplica o par de destaques", async ({
   await expect(
     towers.last().getByText("Desempenho", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("Essencial", { exact: true })).toHaveCount(0);
+  await expect(vitrine.getByText("Essencial", { exact: true })).toHaveCount(0);
 });
