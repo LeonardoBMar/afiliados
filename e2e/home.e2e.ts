@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function selectTheme(page: Page, theme: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const toggle = nav.getByRole("button", { name: theme });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+}
 
 test("a Home apresenta a proposta e compara os modos indisponíveis sem controles inoperantes", async ({
   browser,
@@ -59,10 +67,7 @@ test("a chamada e os modos se ajustam aos dois temas sem rolagem horizontal", as
   await page.goto("/");
 
   for (const theme of ["Obsidian, tema escuro", "Alabaster, tema claro"]) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const toggle = page.getByRole("button", { name: theme });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await selectTheme(page, theme);
 
     for (const width of [1440, 768, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -101,10 +106,7 @@ test("a cápsula e as seções da Home mantêm as mesmas margens nos dois temas"
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
   const content = page.getByRole("main");
   for (const theme of ["Obsidian, tema escuro", "Alabaster, tema claro"]) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const toggle = nav.getByRole("button", { name: theme });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await selectTheme(page, theme);
     for (const width of [320, 375, 430, 768, 1366, 1440, 1920, 2560]) {
       await page.setViewportSize({ width, height: 900 });
       const bounds = await nav.boundingBox();
