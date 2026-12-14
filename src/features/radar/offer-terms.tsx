@@ -71,7 +71,7 @@ export function OfferTerms({
             </span>
           )}
         </p>
-        <h3 className="text-title-lg wrap-break-word">{model.name}</h3>
+        <h3 className="text-title-lg">{model.name}</h3>
       </div>
       <div className="mt-auto grid gap-gutter-xs">
         {!unavailable && (

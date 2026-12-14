@@ -17,20 +17,27 @@ test("a Home explica as três etapas da curadoria mesmo sem JavaScript", async (
     await expect(
       curation.getByRole("heading", { name: sectionName, level: 2 }),
     ).toBeVisible();
-    await expect(curation.getByRole("heading", { level: 3 })).toHaveText([
-      "Configurações revisadas",
-      "Preços conferidos",
-      "Compra nas lojas",
-    ]);
-
-    for (const description of [
-      "Avaliamos as peças em conjunto para cada perfil de jogo.",
-      "Confira quando cada oferta foi verificada e compare os valores no PIX.",
-      "Você escolhe a oferta e finaliza a compra diretamente na loja.",
-    ]) {
-      await expect(
-        curation.getByText(description, { exact: true }),
-      ).toBeVisible();
+    const topics = [
+      [
+        "Configurações revisadas",
+        "Avaliamos as peças em conjunto para cada perfil de jogo.",
+      ],
+      [
+        "Preços conferidos",
+        "Confira quando cada oferta foi verificada e compare os valores no PIX.",
+      ],
+      [
+        "Compra nas lojas",
+        "Você escolhe a oferta e finaliza a compra diretamente na loja.",
+      ],
+    ] as const;
+    await expect(curation.getByRole("heading", { level: 3 })).toHaveText(
+      topics.map(([title]) => title),
+    );
+    for (const [title, description] of topics) {
+      const link = curation.getByRole("link", { name: title });
+      await expect(link.getByText(description, { exact: true })).toBeVisible();
+      await expect(link).toHaveAccessibleName(`${title} ${description}`);
     }
   } finally {
     await page.close();
@@ -46,21 +53,22 @@ test("os links da curadoria abrem a seção correspondente da metodologia pelo t
     ["Compra nas lojas", "Compra nas lojas", "compras-nas-lojas"],
   ] as const;
 
-  for (const [
-    index,
-    [linkName, headingName, target],
-  ] of destinations.entries()) {
-    await page.goto("/");
-    const curation = page.getByRole("region", { name: sectionName });
-    const links = curation.getByRole("link");
-    await expect(links).toHaveCount(destinations.length);
-    await links.first().focus();
-    await page.keyboard.press("Shift+Tab");
-    for (let step = 0; step <= index; step++) {
-      await page.keyboard.press("Tab");
-    }
+  await page.goto("/");
+  const curation = page.getByRole("region", { name: sectionName });
+  await expect(curation.getByRole("link")).toHaveCount(destinations.length);
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const shortcut = nav.getByRole("link", {
+    name: "Como funciona",
+    exact: true,
+  });
+  await shortcut.click();
+  await expect(shortcut).toHaveAttribute("aria-current", "location");
+  await expect(curation.getByRole("heading", { level: 2 })).toBeFocused();
 
-    const link = curation.getByRole("link", { name: linkName, exact: true });
+  for (const [linkName, headingName, target] of destinations) {
+    await page.keyboard.press("Tab");
+
+    const link = curation.getByRole("link", { name: linkName });
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS("outline-style", "solid");
     await page.keyboard.press("Enter");
@@ -78,6 +86,7 @@ test("os links da curadoria abrem a seção correspondente da metodologia pelo t
     );
 
     await page.goBack();
+    await expect(shortcut).toHaveAttribute("aria-current", "location");
     await expect(link).toBeFocused();
     await expect(link).toBeInViewport();
   }

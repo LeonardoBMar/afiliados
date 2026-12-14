@@ -231,3 +231,26 @@ test("preserva a configuração única e deduplica o par de destaques", async ({
   ).toBeVisible();
   await expect(vitrine.getByText("Essencial", { exact: true })).toHaveCount(0);
 });
+
+test("a imagem recebida cobre a largura da torre em grades parciais", async ({
+  page,
+  vitrine,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const scenario of ["single-build", "two-builds"]) {
+    await page.goto("/?vitrineCenario=" + scenario);
+    const tower = vitrine
+      .getByRole("img", { name: "Imagem ilustrativa da torre" })
+      .first();
+    await tower.scrollIntoViewIfNeeded();
+    const image = await tower.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const res = await fetch(img.currentSrc);
+      const bitmap = await createImageBitmap(await res.blob());
+      const width = bitmap.width;
+      bitmap.close();
+      return { width, displayed: img.clientWidth };
+    });
+    expect(image.width, scenario).toBeGreaterThanOrEqual(image.displayed);
+  }
+});

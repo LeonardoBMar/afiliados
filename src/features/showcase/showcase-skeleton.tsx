@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 
 export function ShowcaseSkeleton({ initial = false }: { initial?: boolean }) {
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-gutter-md" role="status">
+    <div className="grid w-full gap-gutter-md" role="status">
       <p className="text-body-md text-on-surface-variant">
         {initial ? "Carregando vitrine…" : "Atualizando configurações…"}
       </p>
@@ -12,7 +12,7 @@ export function ShowcaseSkeleton({ initial = false }: { initial?: boolean }) {
             <div className="aspect-video rounded-lg bg-surface-container" />
             <div className="aspect-video rounded-lg bg-surface-container" />
           </div>
-          <div className="h-56 rounded-lg bg-surface-container-low" />
+          <div className="h-56 rounded-lg bg-surface-container-low xl:h-28" />
         </div>
       )}
       <div

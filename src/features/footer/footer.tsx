@@ -1,6 +1,8 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { Brand } from "@/features/appearance/brand";
+import { FooterLink } from "./footer-link";
+import { HomeSectionLink } from "./home-section-link";
 
 const calendarYear = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -27,18 +29,6 @@ function Copyright() {
 
 const footerSurfaceClasses =
   "border-t border-outline-variant bg-secondary text-on-secondary";
-const footerLinkClasses =
-  "inline-flex min-h-6 items-center rounded-sm text-on-surface-variant underline decoration-outline-control underline-offset-4 transition-colors duration-state-change ease-ui hover:text-on-surface hover:decoration-current motion-reduce:transition-none";
-
-function FooterLink({ href, children }: { href: string; children: ReactNode }) {
-  // A navegação nativa por fragmento também move o foco para o destino.
-  return (
-    <a href={href} className={footerLinkClasses}>
-      {children}
-    </a>
-  );
-}
-
 export function FullFooter({
   heading: Heading = "h2",
 }: {
@@ -61,7 +51,21 @@ export function FullFooter({
             <Heading className="text-label-md font-semibold">
               Plataforma
             </Heading>
-            <FooterLink href="/">Página inicial</FooterLink>
+            <ul className="space-y-gutter-xs">
+              <li>
+                <FooterLink href="/">Página inicial</FooterLink>
+              </li>
+              <li>
+                <HomeSectionLink fragment="#radar-titulo">
+                  Radar de Ofertas
+                </HomeSectionLink>
+              </li>
+              <li>
+                <HomeSectionLink fragment="#vitrine-titulo">
+                  Explorar por jogo
+                </HomeSectionLink>
+              </li>
+            </ul>
           </div>
           <div className="space-y-gutter-sm lg:col-span-2">
             <Heading className="text-label-md font-semibold">

@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { HomeCuration } from "@/features/home/curation";
 import { HomeHero } from "@/features/home/hero";
 import { MountingModes } from "@/features/home/mounting-modes";
 import { Header } from "@/features/navigation/header";
 import { RadarSection } from "@/features/radar/radar-section";
 import { ShowcaseSection } from "@/features/showcase/showcase-section";
-import { ShowcaseSkeleton } from "@/features/showcase/showcase-skeleton";
 import { env, isDevelopment } from "@/lib/env/server";
 
 const siteName = "KuroTech BR";
@@ -78,14 +76,13 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <Header />
       <main
         id="conteudo"
+        data-home
         tabIndex={-1}
         className="mx-auto grid w-full max-w-7xl flex-1 scroll-mt-24 content-start gap-section px-gutter-md py-section sm:px-page-margin"
       >
         <HomeHero />
         <MountingModes />
-        <Suspense fallback={<ShowcaseSkeleton initial />}>
-          <ShowcaseSection searchParams={searchParams} />
-        </Suspense>
+        <ShowcaseSection searchParams={searchParams} />
         <RadarSection />
         <HomeCuration />
       </main>

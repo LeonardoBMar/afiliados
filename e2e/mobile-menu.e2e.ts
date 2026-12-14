@@ -24,7 +24,12 @@ test("em 320 px, o menu abre com o teclado e devolve o foco ao fechar", async ({
   await expect(drawer).toHaveCSS("width", "288px");
   await expect(drawer).toHaveCSS("transition-duration", "0.22s");
   const start = drawer.getByRole("link", { name: "Início" });
-  await expect(drawer.getByRole("link")).toHaveCount(1);
+  await expect(drawer.getByRole("link")).toHaveText([
+    "Início",
+    "Jogos",
+    "Radar de Ofertas",
+    "Como funciona",
+  ]);
   await expect(start).toHaveAttribute("href", "/");
   await expect(start).toHaveAttribute("aria-current", "page");
   await expect(start).toHaveCSS("text-decoration-line", "underline");
@@ -41,7 +46,10 @@ test("em 320 px, o menu abre com o teclado e devolve o foco ao fechar", async ({
   await expect(light).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(close).toBeFocused();
-  await page.keyboard.press("Tab");
+  for (const link of await drawer.getByRole("link").all()) {
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(dark).toBeFocused();
   await page.keyboard.press("Tab");

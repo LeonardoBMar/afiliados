@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function selectTheme(page: Page, theme: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const toggle = nav.getByRole("button", { name: theme });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+}
 
 test("a Home apresenta a proposta e compara os modos indisponíveis sem controles inoperantes", async ({
   browser,
@@ -59,10 +67,7 @@ test("a chamada e os modos se ajustam aos dois temas sem rolagem horizontal", as
   await page.goto("/");
 
   for (const theme of ["Obsidian, tema escuro", "Alabaster, tema claro"]) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const toggle = page.getByRole("button", { name: theme });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await selectTheme(page, theme);
 
     for (const width of [1440, 768, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -86,4 +91,64 @@ test("a chamada e os modos se ajustam aos dois temas sem rolagem horizontal", as
       ).toBe(true);
     }
   }
+});
+
+test("a cápsula e as seções da Home mantêm as mesmas margens nos dois temas", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const content = page.getByRole("main");
+  for (const theme of ["Obsidian, tema escuro", "Alabaster, tema claro"]) {
+    await selectTheme(page, theme);
+    for (const width of [320, 375, 430, 768, 1366, 1440, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bounds = await nav.boundingBox();
+      for (const name of [
+        "Como você quer montar seu PC?",
+        "Qual jogo você quer rodar?",
+        "Radar de Ofertas",
+        "Como funciona o KuroTech BR",
+      ]) {
+        const region = content.getByRole("region", { name, exact: true });
+        const box = await region.boundingBox();
+        expect(box?.x, theme + " " + width + " " + name).toBe(bounds?.x);
+        expect(box?.width).toBe(bounds?.width);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test("a chamada da Home leva pelo teclado à escolha do jogo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const explore = page
+    .getByRole("main")
+    .getByRole("link", { name: "Explorar por jogo" });
+  await expect(explore).toBeVisible();
+  await explore.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Qual jogo você quer rodar?" }),
+  ).toBeFocused();
+  const cs2 = page.getByRole("button", { name: "CS2", exact: true });
+  await expect(cs2).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Jogos" }),
+  ).toHaveAttribute("aria-current", "location");
+  await expect(cs2).toBeFocused();
 });

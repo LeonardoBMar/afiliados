@@ -218,7 +218,13 @@ test("a vitrine apresenta jogos em 16:9 e hierarquia de títulos por configuraç
 }) => {
   await page.goto("/");
   for (const name of ["CS2", "Valorant"]) {
-    const artwork = page.getByRole("button", { name }).locator("svg").first();
+    const artwork = page.getByRole("button", { name }).locator("img");
+    await expect(artwork).toBeVisible();
+    await expect
+      .poll(() =>
+        artwork.evaluate((image: HTMLImageElement) => image.naturalWidth),
+      )
+      .toBeGreaterThan(0);
     const ratio = await artwork.evaluate(
       ({ clientWidth, clientHeight }) => clientWidth / clientHeight,
     );
@@ -233,4 +239,21 @@ test("a vitrine apresenta jogos em 16:9 e hierarquia de títulos por configuraç
   await expect(
     page.getByRole("heading", { level: 3, name: "Torre A (simulação)" }),
   ).toBeVisible();
+});
+
+test("se faltar a arte, o jogo mantém o espaço e continua selecionável", async ({
+  page,
+}) => {
+  await page.route(/valorant\.webp/, (route) => route.abort());
+  await page.goto("/");
+  const game = page.getByRole("button", { name: "Valorant", exact: true });
+  const other = page.getByRole("button", { name: "CS2", exact: true });
+  await game.scrollIntoViewIfNeeded();
+  await expect(game.locator("img")).toHaveCount(0);
+  await expect(game.locator("svg")).toBeVisible();
+  expect((await game.boundingBox())?.height).toBe(
+    (await other.boundingBox())?.height,
+  );
+  await game.click();
+  await expect(game).toHaveAttribute("aria-pressed", "true");
 });

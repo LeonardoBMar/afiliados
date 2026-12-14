@@ -4,17 +4,11 @@ test("a Home começa em Obsidian e permite escolher o tema com o teclado", async
   page,
 }) => {
   await page.goto("/");
-  const brand = page
-    .getByRole("banner")
-    .getByRole("link", { name: "KuroTech BR" });
-  await expect(brand).toHaveAttribute("href", "/");
   const dark = page.getByRole("button", { name: "Obsidian, tema escuro" });
   const light = page.getByRole("button", { name: "Alabaster, tema claro" });
   await expect(dark).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-  await brand.focus();
-  await page.keyboard.press("Tab");
-  await expect(dark).toBeFocused();
+  await dark.focus();
   await page.keyboard.press("Tab");
   await expect(light).toBeFocused();
   await page.keyboard.press("Enter");

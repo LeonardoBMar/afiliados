@@ -22,9 +22,11 @@ const reasons = {
 
 export function TowerCard({
   tower,
+  imageSizes,
   simulation,
 }: {
   tower: Tower;
+  imageSizes: string;
   simulation: boolean;
 }) {
   const { id, label, name, items, profile, totalCents } = tower;
@@ -32,7 +34,10 @@ export function TowerCard({
   const featured = label === "Equilibrada";
 
   return (
-    <article className="h-full" aria-labelledby={`vitrine-${id}-nome`}>
+    <article
+      className="h-full wrap-anywhere"
+      aria-labelledby={`vitrine-${id}-nome`}
+    >
       <Card tone={featured ? "highlight" : "default"} className="h-full">
         <CardHeader>
           <p
@@ -53,6 +58,7 @@ export function TowerCard({
         </CardHeader>
         <CardBody className="grid content-start gap-gutter-md">
           <TowerImage
+            sizes={imageSizes}
             key={tower.illustration}
             illustration={tower.illustration}
           />

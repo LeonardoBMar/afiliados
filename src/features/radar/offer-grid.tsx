@@ -51,7 +51,7 @@ function RadarOfferCard({
   scenario: RadarScenario;
 }) {
   return (
-    <article className="grid">
+    <article className="grid wrap-anywhere">
       <Card className="group">
         <RadarProductImage
           model={card.model}

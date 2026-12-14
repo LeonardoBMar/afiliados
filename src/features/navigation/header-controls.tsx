@@ -1,0 +1,96 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { ThemeSwitch } from "@/features/appearance/theme-switch";
+import { NavigationDrawer } from "./navigation-drawer";
+
+const shortcuts = [
+  { href: "#vitrine-titulo", name: "Jogos" },
+  { href: "#radar-titulo", name: "Radar de Ofertas" },
+  { href: "#curadoria-titulo", name: "Como funciona" },
+];
+
+function currentSection() {
+  const hash = window.location.hash;
+  return hash === "#radar-de-ofertas" ? "#radar-titulo" : hash;
+}
+
+function subscribeToHash(notify: () => void) {
+  function syncSection() {
+    notify();
+    const active = currentSection();
+    // Voltar e Avançar restauram a rolagem, mas podem deixar o foco na seção anterior.
+    if (!shortcuts.some(({ href }) => href === active)) return;
+    const title = document.getElementById(active.slice(1));
+    if (!title) return;
+    // O hashchange pode chegar depois de Tab. Não interrompa a próxima interação.
+    if (
+      document.activeElement === document.body ||
+      document.activeElement?.matches("h2[tabindex]")
+    ) {
+      title.focus({ preventScroll: true });
+    }
+    // Após uma mudança de largura, a posição salva pode apontar para fora da tela.
+    requestAnimationFrame(() => {
+      if (document.activeElement !== title) return;
+      const { top, bottom } = title.getBoundingClientRect();
+      const margin = Number.parseFloat(getComputedStyle(title).scrollMarginTop);
+      if (top < margin || bottom > window.innerHeight) {
+        title.scrollIntoView({ block: "start" });
+      }
+    });
+  }
+  window.addEventListener("hashchange", syncSection);
+  return () => window.removeEventListener("hashchange", syncSection);
+}
+
+export function HeaderControls({ home }: { home: boolean }) {
+  const active = useSyncExternalStore(
+    subscribeToHash,
+    currentSection,
+    () => "",
+  );
+  const links = home
+    ? shortcuts.map((link) => ({
+        ...link,
+        current: link.href === active ? ("location" as const) : undefined,
+      }))
+    : [];
+  return (
+    <>
+      {home && (
+        <ul className="hidden gap-1 lg:flex">
+          {links.map(({ href, name, current }) => (
+            <li key={href}>
+              <a
+                href={href}
+                aria-current={current}
+                className="inline-flex min-h-11 items-center rounded-full px-gutter-md text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+              >
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-center gap-2">
+        <div className="hidden md:flex">
+          <ThemeSwitch />
+        </div>
+        <NavigationDrawer
+          links={[
+            {
+              href: "/",
+              name: "Início",
+              current:
+                home && !links.some((link) => link.current)
+                  ? "page"
+                  : undefined,
+            },
+            ...links,
+          ]}
+        />
+      </div>
+    </>
+  );
+}

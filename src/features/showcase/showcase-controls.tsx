@@ -101,49 +101,39 @@ export function ShowcaseControls({
   }
 
   return (
-    <section
-      id="vitrine"
-      aria-labelledby="vitrine-titulo"
-      className="mx-auto grid w-full max-w-6xl gap-gutter-lg text-left"
-    >
-      <div className="grid gap-gutter-md">
-        <h2
-          id="vitrine-titulo"
-          className="text-headline-lg-mobile md:text-headline-lg"
-        >
-          Qual jogo você quer rodar?
-        </h2>
-        <div
-          role="group"
-          aria-labelledby="vitrine-titulo"
-          className="grid gap-gutter-lg sm:grid-cols-2"
-        >
-          {gameSchema.options.map((game) => {
-            const selected = filters.game === game;
-            return (
-              <button
-                key={game}
-                ref={selected ? undefined : otherGame}
-                type="button"
-                className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
-                aria-pressed={selected}
-                onClick={() => applyFilters({ game })}
-              >
-                <GameScenery game={game} />
-                <span className="flex min-h-11 items-center justify-between gap-gutter-sm px-gutter-md group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
-                  {games[game]}
-                  {selected && <Check size={18} aria-hidden="true" />}
+    <>
+      <div
+        role="group"
+        aria-labelledby="vitrine-titulo"
+        className="grid gap-gutter-lg sm:grid-cols-2"
+      >
+        {gameSchema.options.map((game) => {
+          const selected = filters.game === game;
+          return (
+            <button
+              key={game}
+              ref={selected ? undefined : otherGame}
+              type="button"
+              className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+              aria-pressed={selected}
+              onClick={() => applyFilters({ game })}
+            >
+              <GameScenery game={game} />
+              <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
+                {games[game]}
+                <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+                  {selected && <Check size={16} aria-hidden="true" />}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <Card>
+      <Card className="xl:flex-row xl:items-start">
         <div
           role="group"
           aria-labelledby="vitrine-prioridade"
-          className="grid gap-gutter-sm"
+          className="grid gap-gutter-sm xl:shrink-0"
         >
           <h3 id="vitrine-prioridade" className="text-label-lg">
             Prioridade em 1080p
@@ -151,6 +141,7 @@ export function ShowcaseControls({
           <div className="flex flex-wrap gap-gutter-sm">
             {prioritySchema.options.map((priority) => (
               <Button
+                size="sm"
                 key={priority}
                 tone={filters.priority === priority ? "primary" : "neutral"}
                 aria-pressed={filters.priority === priority}
@@ -164,7 +155,7 @@ export function ShowcaseControls({
         <div
           role="group"
           aria-labelledby="vitrine-orcamento"
-          className="grid gap-gutter-sm"
+          className="grid min-w-0 flex-1 gap-gutter-sm"
         >
           <h3 id="vitrine-orcamento" className="text-label-lg">
             Orçamento
@@ -172,6 +163,7 @@ export function ShowcaseControls({
           <div className="flex flex-wrap gap-gutter-sm">
             {quickBudgets.map(({ value, label }) => (
               <Button
+                size="sm"
                 key={label}
                 tone={filters.budgetCents === value ? "primary" : "neutral"}
                 aria-pressed={filters.budgetCents === value}
@@ -192,8 +184,9 @@ export function ShowcaseControls({
             />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-gutter-sm">
+        <div className="flex flex-wrap items-center gap-gutter-sm xl:self-end">
           <Button
+            size="sm"
             tone="neutral"
             onClick={() =>
               applyFilters({
@@ -238,6 +231,6 @@ export function ShowcaseControls({
           onViewGames={() => otherGame.current?.focus()}
         />
       </div>
-    </section>
+    </>
   );
 }

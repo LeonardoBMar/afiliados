@@ -25,7 +25,7 @@ export function RadarSection({
     <section
       id="radar-de-ofertas"
       aria-labelledby="radar-titulo"
-      className="mx-auto grid w-full max-w-6xl scroll-mt-28 gap-gutter-lg"
+      className="grid w-full scroll-mt-28 gap-gutter-lg"
     >
       <header className="flex flex-wrap items-end justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
         <div className="flex min-w-0 items-start gap-gutter-md">
@@ -36,7 +36,8 @@ export function RadarSection({
             {highlights ? (
               <h2
                 id="radar-titulo"
-                className="text-headline-lg-mobile md:text-headline-lg"
+                tabIndex={-1}
+                className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
               >
                 Radar de Ofertas
               </h2>

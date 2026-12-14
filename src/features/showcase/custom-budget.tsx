@@ -28,6 +28,7 @@ export function CustomBudget({
     <>
       <Button
         ref={trigger}
+        size="sm"
         tone={selected ? "primary" : "neutral"}
         aria-expanded={editing}
         aria-haspopup="dialog"
