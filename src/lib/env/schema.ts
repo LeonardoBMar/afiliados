@@ -30,7 +30,10 @@ const siteUrl = z
   .refine((value) => /^https?:\/\/[^/?#@\\\s]+\/?$/i.test(value), originError)
   .transform((value) => new URL(value).origin);
 
-export function validateEnv(variables: NodeJS.ProcessEnv) {
+export function validateEnv(
+  variables: NodeJS.ProcessEnv,
+  options?: { isServer?: boolean },
+) {
   for (const key of Object.keys(variables)) {
     if (
       key.startsWith("NEXT_PUBLIC_") &&
@@ -42,12 +45,18 @@ export function validateEnv(variables: NodeJS.ProcessEnv) {
   }
 
   return createEnv({
+    isServer: options?.isServer,
     server: { SITE_URL: siteUrl },
     client,
     runtimeEnv: {
       SITE_URL: variables.SITE_URL,
     },
     emptyStringAsUndefined: true,
+    onInvalidAccess(variable) {
+      throw new Error(
+        `Tentativa de acessar variável privada do servidor no cliente: ${variable}`,
+      );
+    },
     onValidationError(issues) {
       const details = issues.map(
         (issue) => `${issue.path?.join(".")}: ${issue.message}`,
