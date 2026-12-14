@@ -2,7 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { surface, themeCookie } from "./theme.mts";
+import { surface, themeCookie, themeCookieDays } from "./theme.mts";
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -29,7 +29,7 @@ function choose(theme: Theme) {
   );
   if (meta) meta.content = surface[theme];
   try {
-    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=${themeCookieDays * 24 * 60 * 60}; SameSite=Lax`;
   } catch {
     // Com cookies bloqueados, mantenha a escolha na página atual.
   }

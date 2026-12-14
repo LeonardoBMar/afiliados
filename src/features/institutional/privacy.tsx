@@ -1,4 +1,4 @@
-import { themeCookie } from "@/features/appearance/theme.mts";
+import { themeCookie, themeCookieDays } from "@/features/appearance/theme.mts";
 import {
   EditorialLink,
   EditorialPage,
@@ -14,8 +14,8 @@ const sections = [
         <p>
           Ao escolher Obsidian ou Alabaster, o site grava o cookie{" "}
           <code className="font-mono text-mono-sm">{themeCookie}</code> no seu
-          navegador por até 365 dias. O cookie guarda apenas o tema escolhido,
-          para retomá-lo na próxima visita.
+          navegador por até {themeCookieDays} dias. O cookie guarda apenas o
+          tema escolhido, para retomá-lo na próxima visita.
         </p>
         <p>
           Para remover essa preferência, apague os dados deste site nas
