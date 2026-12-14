@@ -56,6 +56,11 @@ describe("Modo Guiado", () => {
         });
         expect(result.status).toBe("recommended");
         if (result.status !== "recommended") return;
+        expect(result.configuration.profile).toMatchObject({
+          game,
+          priority,
+          resolution: input.resolution,
+        });
         expect(result.configuration.totalCents).toBe(442000);
         expect(result.configuration.items).toHaveLength(6);
         expect(result.configuration.items[0]?.model.included).toEqual([
@@ -156,6 +161,13 @@ describe("Modo Guiado", () => {
     rank.rank = 2;
     expect(await winner()).toBe("torre-b");
     expect(await winner(442000)).toBe("torre-a");
+  });
+  it("rejeita o mesmo perfil publicado duas vezes com preferências diferentes", () => {
+    const catalog = createCatalog();
+    const tower = required(catalog.configurations[0]);
+    const profile = required(tower.profiles[0]);
+    tower.profiles.push({ ...profile, rank: profile.rank + 1 });
+    expect(catalogSchema.safeParse(catalog).success).toBe(false);
   });
   it("rejeita dados sem integridade ou evidência", () => {
     const catalog = createCatalog();

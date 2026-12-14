@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { profileSchema } from "../catalog/schemas";
+import { profileKey, profileSchema } from "../catalog/schemas";
 
 const id = z.string().trim().min(1);
 const revision = z.int().positive();
@@ -38,15 +38,14 @@ export const attemptSchema = profileSchema
   );
 
 export function summarizeProfile(profile: unknown, records: unknown) {
-  const { game, priority } = profileSchema.parse(profile);
+  const requestedKey = profileKey(profileSchema.parse(profile));
   const attempts = z.array(attemptSchema).parse(records);
   const byId = new Map<string, z.infer<typeof attemptSchema>>();
   for (const attempt of attempts) {
     const previous = byId.get(attempt.id);
     if (
       previous &&
-      (previous.game !== attempt.game ||
-        previous.priority !== attempt.priority ||
+      (profileKey(previous) !== profileKey(attempt) ||
         previous.result !== attempt.result)
     ) {
       throw new Error("Dados divergentes para uma mesma tentativa");
@@ -54,7 +53,7 @@ export function summarizeProfile(profile: unknown, records: unknown) {
     if (!previous?.exited) byId.set(attempt.id, attempt);
   }
   const matching = [...byId.values()].filter(
-    (a) => a.game === game && a.priority === priority,
+    (attempt) => profileKey(attempt) === requestedKey,
   );
   const total = matching.length;
   const recommended = matching.filter((a) => a.result === "recommended").length;
