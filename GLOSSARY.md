@@ -89,16 +89,16 @@ Montagem atual da pessoa no **Modo Bancada**, com a **configuração do PC** e o
 Seleção de até três **configurações revisadas** disponíveis para explorar por **perfil de jogo**, com orçamento opcional. Explorar a vitrine não gera uma **tentativa** no **Modo Guiado**.
 
 **Essencial**\
-Destaque da **vitrine** para a torre elegível com menor **total das peças no PIX**.
+Destaque da **vitrine** para a **torre** elegível com menor **total das peças no PIX**.
 
 **Equilibrada**\
-Destaque da **vitrine** para a torre com melhor custo-benefício segundo a avaliação editorial justificada para o **perfil de jogo**.
+Destaque da **vitrine** para a **torre** com melhor custo-benefício segundo a avaliação editorial justificada para o **perfil de jogo**.
 
 **Desempenho**\
-Destaque da **vitrine** para a torre com maior capacidade técnica comprovada para o **perfil de jogo** entre as opções elegíveis.
+Destaque da **vitrine** para a **torre** com maior capacidade técnica comprovada para o **perfil de jogo** entre as opções elegíveis.
 
 **Radar de Ofertas**\
-Seleção de **ofertas válidas** de componentes e periféricos destacadas na Home. O destaque por si só não indica desconto.
+Seleção de **ofertas válidas** de **componentes** e **periféricos** destacadas na Home. O destaque por si só não indica desconto.
 
 ## Uso do Modo Guiado
 

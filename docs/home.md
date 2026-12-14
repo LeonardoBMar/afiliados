@@ -59,8 +59,8 @@ Separar consultas, limites de `Suspense` e recuperação de falhas por seção. 
 | Condição                            | Resultado observável                                                                                                                            |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Carregamento inicial ou atualização | Esqueleto com dimensões próximas ao conteúdo na primeira carga. Nas trocas, indicar atualização sem atribuir resultados antigos ao novo filtro. |
-| Teto insuficiente                   | Mostrar o menor total disponível e a diferença como referência. Oferecer “Alterar orçamento” e “Ver outros jogos”.                              |
-| Perfil indisponível                 | Explicar que falta uma opção completa, oferecer alternativas e omitir total parcial e diferença.                                                |
+| Orçamento insuficiente              | Mostrar o menor total disponível e a diferença como referência. Oferecer “Alterar orçamento” e “Ver outros jogos”.                              |
+| Indisponibilidade                   | Explicar que falta uma opção completa, oferecer alternativas e omitir total parcial e diferença.                                                |
 | Catálogo vazio ou Radar vazio       | Explicar a ausência de dados na seção afetada. Preservar o restante da navegação.                                                               |
 | Falha temporária                    | Oferecer “Tentar novamente” na seção afetada sem reiniciar os filtros ou as demais consultas.                                                   |
 | Imagem ausente                      | Preservar as dimensões e usar ilustração neutra da categoria.                                                                                   |
@@ -85,7 +85,7 @@ Ao buscar pela Bancada, preservar categoria e origem, por exemplo `/busca?catego
 
 Abrir diretamente a Bancada. Se estiver vazia, oferecer começar do zero ou pelo Modo Guiado. O indicador conta modelos distintos escolhidos, incluindo periféricos. Um kit ou várias unidades do mesmo modelo contam uma vez. Vídeo integrado e cooler incluído não somam itens. Ocultar zero e exibir “99+” acima de 99.
 
-Guardar no `localStorage` um registro versionado com identificador da configuração de origem quando houver, identificadores dos modelos e periféricos, quantidades e instante da atualização. Validar com Zod ao restaurar e sincronizar entre abas do navegador. Consultar novamente produtos e preços e manter itens indisponíveis sinalizados.
+Guardar no `localStorage` um registro versionado com identificador da configuração de origem quando houver, identificadores dos modelos de componentes e periféricos, quantidades e instante da atualização. Validar com Zod ao restaurar e sincronizar entre abas do navegador. Consultar novamente produtos e preços e manter itens indisponíveis sinalizados.
 
 Aplicar adições e mudanças de quantidade imediatamente. Permitir desfazer remoções. Explicar os impactos e pedir confirmação para substituir processador ou placa-mãe, importar sobre uma montagem existente ou limpar tudo. Se o preço mudar antes da saída para a loja, exigir nova escolha.
 
