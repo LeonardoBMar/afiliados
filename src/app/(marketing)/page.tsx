@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { HomeCuration } from "@/features/home/curation";
 import { HomeHero } from "@/features/home/hero";
 import { MountingModes } from "@/features/home/mounting-modes";
 import { Header } from "@/features/navigation/header";
@@ -86,6 +87,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <ShowcaseSection searchParams={searchParams} />
         </Suspense>
         <RadarSection />
+        <HomeCuration />
       </main>
     </>
   );
