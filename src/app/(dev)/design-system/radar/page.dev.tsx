@@ -35,7 +35,7 @@ async function Preview({ searchParams }: PreviewProps) {
     return (
       <>
         <RadarDemoLink destination="home" />
-        <RadarSection view="all" />
+        <RadarSection view="all" scenario={scenario.data} />
       </>
     );
   }

@@ -13,8 +13,6 @@ import type { RadarScenario } from "./preview-scenarios";
 import { RadarRetry } from "./radar-retry";
 import type { RadarRequest } from "./schemas";
 
-const demonstrationSearchHref = "/design-system/radar?ofertas=1";
-
 export function RadarSection({
   scenario = "full-radar",
   view = "highlights",

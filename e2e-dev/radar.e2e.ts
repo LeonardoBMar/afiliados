@@ -176,3 +176,20 @@ test("Voltar ao Radar mantém os filtros confirmados da vitrine", async ({
     page.getByText(/Teto personalizado de R\$\s4.419,99/),
   ).toBeVisible();
 });
+
+test("a busca do Radar mantém o catálogo expirado na ida e na volta", async ({
+  page,
+}) => {
+  await page.goto("/design-system/radar?cenario=expired");
+  await page.getByRole("link", { name: "Ver todas" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Busca de ofertas" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Nenhuma oferta válida disponível no momento."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Voltar ao Radar" }).click();
+  await expect(
+    page.getByText("Nenhuma oferta válida disponível no momento."),
+  ).toBeVisible();
+});
