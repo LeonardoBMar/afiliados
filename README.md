@@ -81,4 +81,4 @@ Inicie `npm run dev`. Use `$qa-review` no Codex ou `/qa-review` no Claude Code e
 
 O [OpenCode Browse](https://github.com/anomalyco/browse) é instalado por usuário. Em uma máquina nova, siga a instalação oficial, conecte a extensão no Chrome e execute `browse install -a codex claude gemini`. Confira `browse status` e recarregue os clientes. A configuração do MCP fica fora do Git. O agente `qa_reviewer` e a skill local são versionados neste projeto, separados do lockfile de skills externas.
 
-Playwright Test entra na primeira jornada funcional.
+Para testar o catálogo, encerre outras instâncias de `next dev` deste mesmo worktree e execute `npm run test:e2e:dev`. O Playwright inicia o servidor em `127.0.0.1:3414` e verifica as demonstrações de desenvolvimento, incluindo a navegação por teclado e o histórico em `/design-system#cabecalho-desktop`. O CI executa as duas suítes separadamente e verifica que o catálogo não está disponível em produção.

@@ -1,10 +1,19 @@
 import Link from "next/link";
 
-export function Brand({ href = "/" }: { href?: "/" | "#inicio" }) {
+type BrandProps = {
+  href?: "/" | `#${string}`;
+  current?: "page" | "location";
+  compact?: boolean;
+};
+
+export function Brand({ href = "/", current, compact }: BrandProps) {
+  const BrandLink = href === "/" ? Link : "a";
+
   return (
-    <Link
+    <BrandLink
       href={href}
-      className="inline-flex flex-wrap items-center justify-center gap-2 rounded-control text-center tracking-tight wrap-anywhere hover:text-info"
+      aria-current={current}
+      className="inline-flex flex-wrap items-center justify-center gap-2 rounded-control text-center tracking-tight wrap-anywhere hover:text-info aria-[current=location]:text-info aria-[current=location]:underline"
       translate="no"
     >
       <svg
@@ -23,7 +32,9 @@ export function Brand({ href = "/" }: { href?: "/" | "#inicio" }) {
           strokeWidth="2.5"
         />
       </svg>
-      KuroTech BR
-    </Link>
+      <span className={compact ? "max-[18rem]:sr-only" : undefined}>
+        KuroTech BR
+      </span>
+    </BrandLink>
   );
 }

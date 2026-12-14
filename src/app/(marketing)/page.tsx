@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Brand } from "@/features/appearance/brand";
-import { ThemeSwitch } from "@/features/appearance/theme-switch";
+import { Header } from "@/features/navigation/header";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -8,11 +7,13 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <main className="m-auto flex flex-col items-center gap-gutter-lg p-gutter-md">
-      <h1 className="text-headline-lg-mobile md:text-headline-lg">
-        <Brand />
-      </h1>
-      <ThemeSwitch />
-    </main>
+    <>
+      <Header />
+      <main className="mx-auto my-auto px-gutter-md py-section text-center">
+        <h1 className="mx-auto max-w-3xl text-display-lg-mobile md:text-display-lg">
+          Escolha as peças do seu primeiro PC gamer
+        </h1>
+      </main>
+    </>
   );
 }
