@@ -107,13 +107,19 @@ export function ShowcaseControls({
       className="mx-auto grid w-full max-w-6xl gap-gutter-lg text-left"
     >
       <div className="grid gap-gutter-md">
-        <h2
-          id="vitrine-titulo"
-          tabIndex={-1}
-          className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
-        >
-          Qual jogo você quer rodar?
-        </h2>
+        <div className="space-y-gutter-xs">
+          <h2
+            id="vitrine-titulo"
+            tabIndex={-1}
+            className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
+          >
+            Qual jogo você quer rodar?
+          </h2>
+          <p className="text-body-md text-on-surface-variant">
+            Escolha um jogo para explorar as torres em 1080p. Imagens
+            ilustrativas.
+          </p>
+        </div>
         <div
           role="group"
           aria-labelledby="vitrine-titulo"
@@ -131,9 +137,11 @@ export function ShowcaseControls({
                 onClick={() => applyFilters({ game })}
               >
                 <GameScenery game={game} />
-                <span className="flex min-h-11 items-center justify-between gap-gutter-sm px-gutter-md group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+                <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
                   {games[game]}
-                  {selected && <Check size={18} aria-hidden="true" />}
+                  <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+                    {selected && <Check size={16} aria-hidden="true" />}
+                  </span>
                 </span>
               </button>
             );

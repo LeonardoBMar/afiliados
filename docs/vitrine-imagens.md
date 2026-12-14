@@ -11,3 +11,7 @@ A direção de arte usa uma torre inteira vista de frente e de lado, em perspect
 | `desempenho.webp`  | Gabinete ATX em alumínio escuro e vidro panorâmico, refrigeração axial visível e iluminação branca azulada discreta. |
 
 A prévia de compartilhamento da Home em `public/imagens/compartilhamento-home.jpg` usa a ilustração `equilibrada.webp`, o símbolo K de `src/app/icon.svg`, a fonte Inter e as cores do tema Obsidian. A imagem de 1200 × 630 px ilustra a proposta da Home sem associar a torre a uma oferta comercial.
+
+## Cenários dos jogos
+
+Os panoramas em `public/imagens/vitrine/cs2.webp` e `valorant.webp` foram criados para o KuroTech BR com ImageGen e otimizados localmente em WebP a 1200 × 675 px. A praça ao entardecer e o jardim futurista são ilustrações originais, sem logotipos, personagens ou capturas dos jogos. Os nomes dos jogos identificam os filtros. O uso futuro de material oficial depende de autorização.
