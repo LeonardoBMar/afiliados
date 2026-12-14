@@ -10,5 +10,6 @@ export function formatBrlFromCents(cents: number): string {
     );
   }
 
-  return brlFormatter.format(cents / 100);
+  // Intl interpreta a string decimal sem arredondar os centavos em ponto flutuante.
+  return brlFormatter.format(`${cents}e-2` as Intl.StringNumericLiteral);
 }
