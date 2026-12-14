@@ -143,3 +143,46 @@ test("a metodologia explica revisão, FPS e preços a partir do rodapé", async 
     page.getByRole("heading", { level: 1, name: /primeiro PC gamer/i }),
   ).toBeVisible();
 });
+
+test("Sobre identifica o projeto e informa sobre canais no celular", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  const light = page.getByRole("button", { name: "Alabaster, tema claro" });
+  await light.click();
+
+  await footer.getByRole("link", { name: "Lojas monitoradas" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(footer.getByRole("link", { name: "Sobre nós" })).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL("/sobre");
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "KuroTech BR" }),
+  ).not.toHaveAttribute("aria-current", "page");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { name: "Sobre o KuroTech BR", level: 1 }),
+  ).toBeVisible();
+  await expect(main.getByText(/primeiro PC gamer/i)).toBeVisible();
+  const contact = main.getByRole("link", { name: "Contato" });
+  await contact.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/sobre#contato");
+  await expect(main.getByRole("heading", { name: "Contato" })).toBeFocused();
+  await expect(
+    main.getByText(/ainda não há um canal institucional de contato ativo/i),
+  ).toBeVisible();
+  await expect(footer.getByRole("link", { name: "Contato" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+
+  await main.getByRole("link", { name: "Voltar à Home" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+});

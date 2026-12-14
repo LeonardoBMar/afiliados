@@ -96,9 +96,11 @@ export function FullFooter({
             <Heading className="text-label-md font-semibold">
               Institucional
             </Heading>
-            <p className="max-w-52 text-on-surface-variant">
-              Projeto editorial brasileiro dedicado a hardware e periféricos.
-            </p>
+            <ul className="space-y-gutter-xs">
+              <li>
+                <FooterLink href="/sobre">Sobre nós</FooterLink>
+              </li>
+            </ul>
           </div>
         </div>
         <div className="space-y-gutter-sm border-l-2 border-outline pl-gutter-md">
