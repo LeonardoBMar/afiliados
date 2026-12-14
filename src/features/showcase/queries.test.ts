@@ -9,7 +9,7 @@ const profile = { game: "cs2", priority: "fluidez", resolution: "1080p" };
 const clock = () => new Date(referenceTime);
 
 it("sem teto, explica a única configuração disponível e o total no PIX", async () => {
-  const query = createShowcaseQuery(async () => createCatalog(), clock);
+  const query = createShowcaseQuery(async () => createCatalog("single"), clock);
   expect(await query(profile)).toMatchObject({
     status: "available",
     cards: [
@@ -17,14 +17,14 @@ it("sem teto, explica a única configuração disponível e o total no PIX", asy
         id: "torre-a",
         label: "Configuração disponível",
         totalCents: 442000,
-        profile: { ...profile, rationale: expect.stringContaining("cs2") },
+        profile: { ...profile, rationale: expect.stringContaining("CS2") },
       },
     ],
   });
 });
 
 it("inclui R$ 4.420 exatos e informa a diferença de um centavo abaixo", async () => {
-  const query = createShowcaseQuery(async () => createCatalog(), clock);
+  const query = createShowcaseQuery(async () => createCatalog("single"), clock);
   expect(await query({ ...profile, budgetCents: 442000 })).toMatchObject({
     status: "available",
     cards: [{ totalCents: 442000 }],
@@ -43,9 +43,11 @@ it.each(["unavailable", "expired", "empty"] as const)(
       async () => createShowcaseCatalog(scenario),
       clock,
     );
-    expect(await query({ ...profile, budgetCents: 1 })).toEqual({
-      status: scenario === "empty" ? "empty" : "unavailable",
-    });
+    expect(await query({ ...profile, budgetCents: 1 })).toEqual(
+      scenario === "empty"
+        ? { status: "empty" }
+        : { status: "unavailable", reason: "no-complete-offers" },
+    );
   },
 );
 
@@ -67,7 +69,7 @@ it("ordena os três destaques distintos e identifica medição e fonte", async (
           benchmark: {
             fps: 180,
             preset: "baixo",
-            source: "https://medicao.example/cs2/fluidez",
+            source: "https://medicao.example/torre-c/cs2/fluidez",
           },
         },
       },
@@ -164,12 +166,15 @@ it.each([
 
 it("preserva o teto obrigatório do Guiado", async () => {
   await expect(
-    createRecommendationQuery(async () => createCatalog(), clock)(profile),
+    createRecommendationQuery(
+      async () => createCatalog("single"),
+      clock,
+    )(profile),
   ).rejects.toBeInstanceOf(z.ZodError);
 });
 
 it("rejeita catálogo com evidência sem fonte", async () => {
-  const catalog = createCatalog();
+  const catalog = createCatalog("single");
   const evidence = catalog.configurations[0]?.profiles[0];
   if (!evidence) throw new Error("Perfil ausente");
   evidence.source = "";
@@ -189,4 +194,75 @@ it("reavalia os destaques dentro do teto e conserva Equilibrada se ela também v
       { id: "torre-b", label: "Equilibrada" },
     ],
   });
+});
+
+it("distingue catálogo vazio, ausência de avaliação e falta de oferta completa", async () => {
+  const catalog = createCatalog("single");
+  const tower = catalog.configurations[0];
+  if (!tower) throw new Error("Torre ausente na fixture");
+  const filters = { ...profile, budgetCents: 450000 };
+  const recommend = createRecommendationQuery(async () => catalog, clock);
+  const showcase = createShowcaseQuery(async () => catalog, clock);
+
+  const profiles = tower.profiles;
+  tower.profiles = [];
+  const withoutEvidence = {
+    status: "unavailable",
+    reason: "no-profile-evidence",
+  };
+  expect(await recommend(filters)).toEqual(withoutEvidence);
+  expect(await showcase(filters)).toEqual(withoutEvidence);
+
+  tower.profiles = profiles;
+  catalog.offers = [];
+  const withoutOffers = { status: "unavailable", reason: "no-complete-offers" };
+  expect(await recommend(filters)).toEqual(withoutOffers);
+  expect(await showcase(filters)).toEqual(withoutOffers);
+
+  catalog.configurations = [];
+  expect(await recommend(filters)).toEqual({
+    status: "unavailable",
+    reason: "empty-catalog",
+  });
+  expect(await showcase(filters)).toEqual({ status: "empty" });
+});
+
+it("publica uma justificativa e uma fonte editorial específicas para cada torre e perfil", async () => {
+  const load = createShowcaseQuery(async () => createCatalog(), clock);
+  const rationales = new Set<string>();
+  const sources = new Set<string>();
+  const contexts = {
+    cs2: { fluidez: "disputas de mira", qualidade: "modelos e superfícies" },
+    valorant: {
+      fluidez: "trocas rápidas de alvo",
+      qualidade: "efeitos das habilidades",
+    },
+  } as const;
+
+  for (const [game, name] of [
+    ["cs2", "CS2"],
+    ["valorant", "Valorant"],
+  ] as const) {
+    for (const priority of ["fluidez", "qualidade"] as const) {
+      const result = await load({ ...profile, game, priority });
+      expect(result.status).toBe("available");
+      if (result.status !== "available") continue;
+      expect(result.cards.map(({ id }) => id)).toEqual([
+        "torre-a",
+        "torre-b",
+        "torre-c",
+      ]);
+      for (const { profile: evidence } of result.cards) {
+        rationales.add(evidence.rationale);
+        sources.add(evidence.source);
+      }
+      for (const { profile: evidence } of result.cards) {
+        expect.soft(evidence.rationale).toContain(name);
+        expect.soft(evidence.rationale).toContain(contexts[game][priority]);
+      }
+    }
+  }
+
+  expect(rationales.size).toBe(12);
+  expect(sources.size).toBe(12);
 });

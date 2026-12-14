@@ -3,6 +3,7 @@ import {
   profileSchema,
   centsSchema,
   overBudgetSchema,
+  unavailableSchema,
   modelSchema,
   configurationSchema,
   evidenceSchema,
@@ -34,7 +35,7 @@ const cardSchema = configurationSchema
   });
 export const showcaseSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("empty") }),
-  z.strictObject({ status: z.literal("unavailable") }),
+  unavailableSchema,
   overBudgetSchema,
   z.strictObject({
     status: z.literal("available"),

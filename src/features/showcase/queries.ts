@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  availableTowers,
+  evaluateTowers,
   overBudget,
   type AvailableTower,
 } from "../catalog/availability";
@@ -63,15 +63,18 @@ export function createShowcaseQuery(
   return async (input: unknown) => {
     const filters = showcaseFiltersSchema.parse(input);
     const catalog = catalogSchema.parse(await load());
-    const towers = availableTowers(
+    const availability = evaluateTowers(
       catalog,
       filters,
       z.date().parse(clock()).getTime(),
     );
-    if (!towers.length)
-      return showcaseSchema.parse({
-        status: catalog.configurations.length ? "unavailable" : "empty",
-      });
+    if (availability.status === "unavailable")
+      return showcaseSchema.parse(
+        availability.reason === "empty-catalog"
+          ? { status: "empty" }
+          : availability,
+      );
+    const { towers } = availability;
     const { budgetCents } = filters;
     const eligible = towers.filter(
       (tower) => budgetCents === undefined || tower.totalCents <= budgetCents,

@@ -11,6 +11,14 @@ export const overBudgetSchema = z.strictObject({
   minimumCents: centsSchema,
   missingCents: centsSchema,
 });
+export const unavailableSchema = z.strictObject({
+  status: z.literal("unavailable"),
+  reason: z.enum([
+    "empty-catalog",
+    "no-profile-evidence",
+    "no-complete-offers",
+  ]),
+});
 export const gameSchema = z.enum(["cs2", "valorant"]);
 export const prioritySchema = z.enum(["fluidez", "qualidade"]);
 export const profileSchema = z.strictObject({
@@ -42,21 +50,42 @@ const role = z.enum([
   "graphics",
   "cooling",
 ]);
+function unique(values: string[]) {
+  return new Set(values).size === values.length;
+}
 export const modelSchema = z.strictObject({
   id: text,
   name: text,
   role,
-  included: z.array(z.enum(["graphics", "cooling"])).default([]),
+  included: z
+    .array(z.enum(["graphics", "cooling"]))
+    .refine(unique, "Função incluída duplicada")
+    .default([]),
 });
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
+const measurementSchema = z.strictObject({
+  fps: z.number().positive(),
+  preset: text,
+  source: url,
+});
+const catalogMeasurementSchema = measurementSchema.extend({
+  metric: z
+    .enum(["average-fps", "1-percent-low", "minimum-fps", "maximum-fps"])
+    .optional(),
+});
+const averageFpsSchema = measurementSchema.extend({
+  metric: z.literal("average-fps"),
+});
+
 export const evidenceSchema = profileSchema.extend({
   rank: positive,
   rationale: text,
   source: url,
   // A medição herda jogo, resolução e versão da torre desta associação.
-  benchmark: z
-    .strictObject({ fps: z.number().positive(), preset: text, source: url })
-    .optional(),
+  benchmark: averageFpsSchema.optional(),
+});
+const catalogEvidenceSchema = evidenceSchema.extend({
+  benchmark: catalogMeasurementSchema.optional(),
 });
 export const configurationSchema = z.strictObject({
   id: text,
@@ -64,7 +93,7 @@ export const configurationSchema = z.strictObject({
   name: text,
   status: z.enum(["draft", "published", "archived"]),
   items: z.array(itemSchema),
-  profiles: z.array(evidenceSchema),
+  profiles: z.array(catalogEvidenceSchema),
 });
 export const offerSchema = itemSchema.extend({
   id: text,
@@ -81,9 +110,6 @@ export const offerSchema = itemSchema.extend({
 export type Offer = z.infer<typeof offerSchema>;
 export type Configuration = z.infer<typeof configurationSchema>;
 
-function unique(values: string[]) {
-  return new Set(values).size === values.length;
-}
 export const catalogSchema = z
   .strictObject({
     stores: z.array(z.strictObject({ id: text, name: text })),
@@ -127,8 +153,8 @@ export const catalogSchema = z
         !role.options.every((r) => roles.includes(r))
       )
         invalid(path, "Torre incompleta ou com modelos duplicados");
-      if (!tower.profiles.length || !unique(tower.profiles.map(profileKey)))
-        invalid(path, "Perfil ausente ou duplicado");
+      if (!unique(tower.profiles.map(profileKey)))
+        invalid(path, "Perfil duplicado");
     });
   });
 export type Catalog = z.infer<typeof catalogSchema>;

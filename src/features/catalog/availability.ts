@@ -24,23 +24,32 @@ export function isOfferValid(offer: Offer, now: number) {
   );
 }
 
-export function availableTowers(
+export function evaluateTowers(
   catalog: Catalog,
   request: Profile,
   now: number,
 ) {
+  if (!catalog.configurations.length)
+    return { status: "unavailable", reason: "empty-catalog" } as const;
+
+  const requestedKey = profileKey(request);
+  const reviewed = catalog.configurations.flatMap((tower) => {
+    if (tower.status !== "published") return [];
+    const profile = tower.profiles.find(
+      (candidate) => profileKey(candidate) === requestedKey,
+    );
+    return profile ? [{ tower, profile }] : [];
+  });
+  if (!reviewed.length)
+    return { status: "unavailable", reason: "no-profile-evidence" } as const;
+
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   const models = new Map(catalog.models.map((model) => [model.id, model]));
   const valid = catalog.offers
     .filter((offer) => isOfferValid(offer, now))
     .sort(compareOffers);
 
-  const requestedKey = profileKey(request);
-  const candidates = catalog.configurations.flatMap((tower) => {
-    const profile = tower.profiles.find(
-      (candidate) => profileKey(candidate) === requestedKey,
-    );
-    if (tower.status !== "published" || !profile) return [];
+  const candidates = reviewed.flatMap(({ tower, profile }) => {
     const items = [];
     let totalCents = 0;
     for (const item of tower.items) {
@@ -69,20 +78,33 @@ export function availableTowers(
         id: tower.id,
         revision: tower.revision,
         name: tower.name,
-        profile,
+        profile: {
+          ...profile,
+          benchmark:
+            profile.benchmark?.metric === "average-fps"
+              ? { ...profile.benchmark, metric: "average-fps" as const }
+              : undefined,
+        },
         items,
         totalCents,
       },
     ];
   });
-  return candidates.sort(
+  if (!candidates.length)
+    return { status: "unavailable", reason: "no-complete-offers" } as const;
+
+  candidates.sort(
     (a, b) =>
       a.profile.rank - b.profile.rank ||
       a.totalCents - b.totalCents ||
       compareId(a.id, b.id),
   );
+  return { status: "available", towers: candidates } as const;
 }
-export type AvailableTower = ReturnType<typeof availableTowers>[number];
+export type AvailableTower = Extract<
+  ReturnType<typeof evaluateTowers>,
+  { status: "available" }
+>["towers"][number];
 
 export function overBudget(candidates: AvailableTower[], budgetCents: number) {
   const minimumCents = candidates.reduce(

@@ -2,23 +2,51 @@ import {
   catalogSchema,
   gameSchema,
   prioritySchema,
+  type Catalog,
+  type Configuration,
+  type Offer,
 } from "../features/catalog/schemas";
 
 export const referenceTime = "2026-12-13T15:00:00Z";
+export const catalogClock = () => new Date(referenceTime);
 export const expiredAtBoundary = new Date(
   Date.parse(referenceTime) - 24 * 60 * 60 * 1000,
 ).toISOString();
 
-export function createCatalog() {
-  const parts = [
-    ["cpu", "Processador A", 1, 102000],
-    ["motherboard", "Placa-mãe B", 1, 82000],
-    ["memory", "Memória C", 2, 56000],
-    ["storage", "SSD D", 1, 65000],
-    ["powerSupply", "Fonte E", 1, 76000],
-    ["case", "Gabinete F", 1, 61000],
-  ] as const;
-  const offers = parts.map(([modelId, , quantity, pixCents]) => ({
+const parts = [
+  ["cpu", "Processador A · 4 núcleos", 1, 102000],
+  ["motherboard", "Placa-mãe B", 1, 82000],
+  ["memory", "Módulo DDR4 · 8 GB", 2, 56000],
+  ["storage", "SSD NVMe · 1 TB", 1, 65000],
+  ["powerSupply", "Fonte E", 1, 76000],
+  ["case", "Gabinete F", 1, 61000],
+] as const;
+
+const dedicated = {
+  b: {
+    cpuCores: 6,
+    videoMemoryGb: 6,
+    cpuPrice: 50000,
+    videoPrice: 72000,
+    fps: 140,
+  },
+  c: {
+    cpuCores: 8,
+    videoMemoryGb: 8,
+    cpuPrice: 58000,
+    videoPrice: 94000,
+    fps: 180,
+  },
+};
+
+const variants = {
+  full: { a: 2, b: 1, c: 3 },
+  single: { a: 1, b: undefined, c: undefined },
+  two: { a: 1, b: 2, c: undefined },
+} as const;
+
+function offer(modelId: string, quantity: number, pixCents: number): Offer {
+  return {
     id: "oferta-" + modelId,
     modelId,
     quantity,
@@ -30,49 +58,146 @@ export function createCatalog() {
     inStock: true,
     conditional: false,
     checkedAt: "2026-12-13T14:00:00Z",
+  };
+}
+
+const gameProfiles = {
+  cs2: {
+    fluidez:
+      "No CS2 em 1080p, a prioridade é manter movimentos suaves nas disputas de mira.",
+    qualidade:
+      "No CS2 em 1080p, a prioridade é preservar detalhes de modelos e superfícies dos mapas.",
+  },
+  valorant: {
+    fluidez:
+      "No Valorant em 1080p, a prioridade é manter movimentos suaves nas trocas rápidas de alvo.",
+    qualidade:
+      "No Valorant em 1080p, a prioridade é preservar os efeitos das habilidades e detalhes do cenário.",
+  },
+} as const;
+const rationales = {
+  a: {
+    fluidez:
+      "O vídeo integrado mantém o custo da torre mais baixo. Usar o ajuste baixo favorece movimentos suaves nas partidas.",
+    qualidade:
+      "O vídeo integrado é a opção de entrada para detalhes em 1080p, com margem menor para ativar efeitos e manter a fluidez.",
+  },
+  b: {
+    fluidez:
+      "A placa de vídeo dedicada de 6 GB oferece margem para jogar no ajuste baixo, com uma composição que prioriza fluidez e custo.",
+    qualidade:
+      "A placa de vídeo dedicada de 6 GB permite priorizar detalhes e efeitos no ajuste alto dentro da proposta de custo da torre.",
+  },
+  c: {
+    fluidez:
+      "O processador de oito núcleos e o vídeo dedicado de 8 GB compõem a opção voltada para partidas rápidas no ajuste baixo.",
+    qualidade:
+      "A placa de vídeo dedicada de 8 GB dá margem para priorizar texturas, sombras e efeitos no ajuste alto.",
+  },
+} as const;
+
+function profiles(
+  rank: number,
+  fps: number,
+  tower: keyof typeof rationales,
+): Configuration["profiles"] {
+  return gameSchema.options.flatMap((game) =>
+    prioritySchema.options.map((priority) => ({
+      game,
+      priority,
+      resolution: "1080p",
+      rank,
+      rationale: `${gameProfiles[game][priority]} ${rationales[tower][priority]}`,
+      source: `https://referencia.example/torre-${tower}/${game}/${priority}`,
+      benchmark: {
+        metric: "average-fps",
+        fps,
+        preset: priority === "fluidez" ? "baixo" : "alto",
+        source: `https://medicao.example/torre-${tower}/${game}/${priority}`,
+      },
+    })),
+  );
+}
+
+export function createCatalog(
+  variant: keyof typeof variants | "empty" | "failure" = "full",
+): Catalog {
+  if (variant === "failure")
+    throw new Error("Falha simulada na leitura do catálogo");
+  if (variant === "empty")
+    return { stores: [], models: [], offers: [], configurations: [] };
+
+  const ranks = variants[variant];
+  const offers = parts.map(([modelId, , quantity, pixCents]) =>
+    offer(modelId, quantity, pixCents),
+  );
+  offers.push({
+    ...offer("cpu", 1, 113000),
+    id: "alternativa",
+    storeId: "loja-b",
+    affiliate: true,
+    url: "https://loja-b.example/cpu",
+  });
+  const models = parts.map(([role, name]) => ({
+    id: role,
+    role,
+    name,
+    included: role === "cpu" ? ["graphics", "cooling"] : [],
   }));
-  const cpu = offers.find((o) => o.modelId === "cpu");
-  if (!cpu) throw new Error("Processador ausente na simulação");
+  const base: Configuration = {
+    id: "torre-a",
+    revision: 1,
+    status: "published",
+    name: "Torre A (simulação)",
+    items: parts.map(([modelId, , quantity]) => ({ modelId, quantity })),
+    profiles: profiles(ranks.a, 100, "a"),
+  };
+  const configurations = [base];
+  const additionalModels = [];
+  for (const id of ["b", "c"] as const) {
+    const rank = ranks[id];
+    if (rank === undefined) continue;
+    const { cpuCores, videoMemoryGb, cpuPrice, videoPrice, fps } =
+      dedicated[id];
+    const cpu = "cpu-" + id;
+    const graphics = "video-" + id;
+    const name = id.toUpperCase();
+    additionalModels.push(
+      {
+        id: cpu,
+        name: `Processador ${name} · ${cpuCores} núcleos`,
+        role: "cpu",
+        included: ["cooling"],
+      },
+      {
+        id: graphics,
+        name: `Placa de vídeo ${name} · ${videoMemoryGb} GB`,
+        role: "graphics",
+        included: [],
+      },
+    );
+    offers.push(offer(cpu, 1, cpuPrice), offer(graphics, 1, videoPrice));
+    configurations.push({
+      ...base,
+      id: "torre-" + id,
+      name: `Torre ${name} (simulação)`,
+      items: [
+        ...base.items.map((item) =>
+          item.modelId === "cpu" ? { ...item, modelId: cpu } : item,
+        ),
+        { modelId: graphics, quantity: 1 },
+      ],
+      profiles: profiles(rank, fps, id),
+    });
+  }
+
   return catalogSchema.parse({
     stores: [
       { id: "loja-a", name: "Loja A (simulação)" },
       { id: "loja-b", name: "Loja B (simulação)" },
     ],
-    models: parts.map(([role, name]) => ({
-      id: role,
-      role,
-      name,
-      included: role === "cpu" ? ["graphics", "cooling"] : [],
-    })),
-    configurations: [
-      {
-        id: "torre-a",
-        revision: 1,
-        status: "published",
-        name: "Torre A (simulação)",
-        items: parts.map(([modelId, , quantity]) => ({ modelId, quantity })),
-        profiles: gameSchema.options.flatMap((game) =>
-          prioritySchema.options.map((priority) => ({
-            game,
-            priority,
-            resolution: "1080p",
-            rank: 1,
-            rationale: `Exemplo fictício de adequação a ${game} para ${priority} em 1080p.`,
-            source: `https://referencia.example/${game}/${priority}`,
-          })),
-        ),
-      },
-    ],
-    offers: [
-      ...offers,
-      {
-        ...cpu,
-        id: "alternativa",
-        storeId: "loja-b",
-        affiliate: true,
-        url: "https://loja-b.example/cpu",
-        pixCents: 113000,
-      },
-    ],
+    models: [...models, ...additionalModels],
+    configurations,
+    offers,
   });
 }
