@@ -69,7 +69,9 @@ export function ButtonExample() {
     <Card>
       <CardHeader>
         <h3 className="text-title-lg">Botões</h3>
-        <code className="text-mono-xs text-on-surface-variant">Button</code>
+        <code className="text-mono-xs text-on-surface-variant" translate="no">
+          Button
+        </code>
       </CardHeader>
       <CardBody className="flex flex-col justify-center gap-3">
         <Button size="lg" onClick={() => setCount((value) => value + 1)}>
@@ -124,15 +126,18 @@ export function InputExample() {
     <Card>
       <CardHeader>
         <h3 className="text-title-lg">Campos de texto</h3>
-        <code className="text-mono-xs text-on-surface-variant">Input</code>
+        <code className="text-mono-xs text-on-surface-variant" translate="no">
+          Input
+        </code>
       </CardHeader>
-      <CardBody className="grid content-center gap-5">
+      <CardBody className="grid content-center gap-5 sm:grid-cols-2">
         <Input
           id="setup"
           name="setup"
           label="Nome do setup"
           placeholder="Ex. Estúdio 01…"
           autoComplete="off"
+          className="sm:col-span-2"
         />
         <Input
           id="quantity"
@@ -150,6 +155,13 @@ export function InputExample() {
           }
           hint={invalid ? undefined : "Informe a quantidade de peças."}
         />
+        <Input
+          id="part-availability"
+          name="part-availability"
+          label="Disponibilidade"
+          defaultValue="Sem estoque"
+          disabled
+        />
       </CardBody>
     </Card>
   );
@@ -163,7 +175,7 @@ export function SaveExample() {
       size="sm"
       tone={saved ? "neutral" : "primary"}
       aria-pressed={saved}
-      onClick={() => setSaved(!saved)}
+      onClick={() => setSaved((value) => !value)}
     >
       <svg
         aria-hidden="true"

@@ -11,10 +11,14 @@ import {
 } from "./examples";
 import { ColorScale, TypeScale, Measures } from "./scales";
 
-export const metadata: Metadata = {
-  title: "Sistema de design",
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Metadata {
+  if (!isDevelopment) return {};
+
+  return {
+    title: "Sistema de design",
+    robots: { index: false, follow: false },
+  };
+}
 
 const sections = [
   ["componentes", "Componentes"],
@@ -53,7 +57,7 @@ function Navigation() {
             <rect x="3" y="3" width="18" height="18" rx="4" />
             <path d="M8 8v8m0-4 5-4m-2.5 2.5 5 5.5" />
           </svg>
-          kuro.tech
+          KuroTech BR
         </a>
         <div className="hidden gap-1 md:flex">
           {sections.map(([id, name]) => (
@@ -82,7 +86,9 @@ function CardExample() {
     <Card>
       <CardHeader>
         <h3 className="text-title-lg">Cartão de produto</h3>
-        <code className="text-mono-xs text-on-surface-variant">Card</code>
+        <code className="text-mono-xs text-on-surface-variant" translate="no">
+          Card
+        </code>
       </CardHeader>
       <CardBody className="flex flex-col gap-3">
         <div className="flex flex-1 items-center justify-center rounded-md bg-surface-container p-3">
@@ -92,7 +98,10 @@ function CardExample() {
           <p className="text-title-md" translate="no">
             GeForce RTX 4060
           </p>
-          <span className="font-mono text-mono-xs text-on-surface-variant">
+          <span
+            className="font-mono text-mono-xs text-on-surface-variant"
+            translate="no"
+          >
             8&nbsp;GB GDDR6
           </span>
         </div>
@@ -122,7 +131,7 @@ export default function DesignSystemPage() {
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-success"
               />
-              KuroTech BR
+              <span translate="no">KuroTech BR</span>
             </p>
             <h1 className="text-display-lg-mobile md:text-display-lg">
               Sistema de design

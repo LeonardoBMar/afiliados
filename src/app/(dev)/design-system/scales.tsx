@@ -8,6 +8,7 @@ const colors = [
   ["on-surface", "bg-on-surface"],
   ["on-surface-variant", "bg-on-surface-variant"],
   ["primary", "bg-primary"],
+  ["primary-hover", "bg-primary-hover"],
   ["on-primary", "bg-on-primary"],
   ["secondary", "bg-secondary"],
   ["on-secondary", "bg-on-secondary"],
@@ -66,7 +67,7 @@ const typography = [
   ["text-title-md", "Placa de vídeo"],
   ["text-body-lg", "Escolha as peças."],
   ["text-body-md", "Compare preços."],
-  ["text-body-sm", "Frete incluso"],
+  ["text-body-sm", "Sem frete"],
   ["text-label-lg", "Ver na loja"],
   ["text-label-md", "Disponível"],
   ["text-label-sm", "Novo"],
@@ -161,7 +162,7 @@ export function Measures() {
                 />
                 <code translate="no">{token}</code>
                 <span className="text-on-surface-variant">
-                  {radius ? `${radius} px` : "Pílula"}
+                  {radius ? <>{radius}&nbsp;px</> : "Pílula"}
                 </span>
               </li>
             ))}
@@ -175,7 +176,7 @@ export function Measures() {
                 key={token}
                 className="flex items-center justify-between gap-2"
               >
-                <code className="w-20" translate="no">
+                <code className="w-28" translate="no">
                   {token.slice(2)}
                 </code>
                 <div className="w-16">
