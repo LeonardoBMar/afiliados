@@ -1,3 +1,4 @@
+import { CompactFooter, FullFooter } from "@/features/footer/footer";
 import { catalogSections } from "./sections";
 import { Layers } from "./artwork";
 import { ButtonExample, InputExample, CardExample } from "./card-examples";
@@ -45,6 +46,45 @@ export function Catalog() {
           <ColorScale />
           <TypeScale />
           <Measures />
+          <CatalogSection {...catalogSections.footers}>
+            <section
+              aria-labelledby="rodape-completo"
+              className="space-y-gutter-sm"
+            >
+              <h3 id="rodape-completo" className="text-title-md">
+                Rodapé completo
+              </h3>
+              <FullFooter heading="h4" />
+            </section>
+            <section
+              aria-labelledby="rodape-compacto"
+              className="space-y-gutter-sm"
+            >
+              <h3 id="rodape-compacto" className="text-title-md">
+                Rodapé compacto
+              </h3>
+              <p className="text-on-surface-variant">
+                Modo Guiado e Modo Bancada
+              </p>
+              <CompactFooter
+                privacyHref="#privacidade-do-exemplo"
+                transparencyHref="#transparencia-comercial"
+              />
+            </section>
+            <div>
+              <h3
+                id="privacidade-do-exemplo"
+                tabIndex={-1}
+                className="w-fit rounded-sm text-title-md"
+              >
+                Privacidade
+              </h3>
+              <p className="text-on-surface-variant">
+                A preferência de tema deste catálogo fica salva em um cookie no
+                navegador.
+              </p>
+            </div>
+          </CatalogSection>
         </div>
       </main>
       <footer className="mt-section flex justify-end border-t border-outline-variant pt-6">
