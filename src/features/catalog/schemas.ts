@@ -4,6 +4,11 @@ const text = z.string().trim().min(1);
 const positive = z.int().positive();
 const url = z.url({ protocol: /^https?$/ });
 export const centsSchema = positive;
+export const overBudgetSchema = z.strictObject({
+  status: z.literal("over-budget"),
+  minimumCents: centsSchema,
+  missingCents: centsSchema,
+});
 export const gameSchema = z.enum(["cs2", "valorant"]);
 export const prioritySchema = z.enum(["fluidez", "qualidade"]);
 export const profileSchema = z.strictObject({
@@ -125,3 +130,4 @@ export const catalogSchema = z
     });
   });
 export type Catalog = z.infer<typeof catalogSchema>;
+export type Profile = z.infer<typeof profileSchema>;

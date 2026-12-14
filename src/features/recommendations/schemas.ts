@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   centsSchema,
+  overBudgetSchema,
   configurationSchema,
   evidenceSchema,
   modelSchema,
@@ -19,11 +20,7 @@ const publicOfferSchema = offerSchema
 
 export const recommendationSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("unavailable") }),
-  z.strictObject({
-    status: z.literal("over-budget"),
-    minimumCents: centsSchema,
-    missingCents: centsSchema,
-  }),
+  overBudgetSchema,
   z.strictObject({
     status: z.literal("recommended"),
     configuration: configurationSchema
