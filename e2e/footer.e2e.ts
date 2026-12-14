@@ -19,6 +19,9 @@ test("o rodapé da Home explica como a plataforma recebe comissões", async ({
     ),
   ).toBeVisible();
   await expect(footer.getByText(`© ${year} KuroTech BR`)).toBeVisible();
+  await expect(
+    footer.getByText("A compra é concluída no site da loja."),
+  ).toBeVisible();
   await expect(footer.getByText("Preços em R$ · PIX à vista")).toBeVisible();
   await expect(footer.getByText("Preços conferidos manualmente")).toBeVisible();
   await expect(footer.getByText(/lojas sincronizadas/i)).toHaveCount(0);

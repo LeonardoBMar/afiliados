@@ -51,7 +51,7 @@ export function FullFooter({
       <div className="mx-auto w-full max-w-7xl space-y-gutter-xl px-gutter-md py-12 sm:px-page-margin">
         <div className="grid grid-cols-1 gap-gutter-xl sm:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-gutter-md lg:col-span-5">
-            <div className="text-title-lg">
+            <div className="text-title-md">
               <Brand />
             </div>
             <p className="max-w-xs text-on-surface-variant">
@@ -94,6 +94,9 @@ export function FullFooter({
             O KuroTech BR pode receber comissão por compras realizadas através
             de links de afiliados. A comissão não influencia a ordem das ofertas
             nem nossas recomendações.
+          </p>
+          <p className="text-on-surface-variant">
+            A compra é concluída no site da loja.
           </p>
         </div>
         <div className="flex flex-wrap justify-between gap-x-gutter-xl gap-y-gutter-sm border-t border-outline-variant pt-gutter-lg font-mono text-label-md text-on-surface-variant">
