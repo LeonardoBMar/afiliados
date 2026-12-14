@@ -27,19 +27,18 @@ export function Button({
   className = "",
   ...props
 }: ButtonProps) {
-  const inactive =
-    props.disabled ||
-    props["aria-disabled"] === true ||
-    props["aria-disabled"] === "true";
-  const appearance = inactive
+  // aria-disabled mantém o foco. :disabled também cobre fieldsets desabilitados.
+  const ariaDisabled =
+    props["aria-disabled"] === true || props["aria-disabled"] === "true";
+  const appearance = ariaDisabled
     ? "cursor-not-allowed border border-outline bg-disabled text-on-disabled"
-    : `${toneClasses[tone]} motion-safe:active:scale-95`;
+    : `${toneClasses[tone]} motion-safe:enabled:active:scale-95`;
 
   return (
     <button
       {...props}
       type={type}
-      className={`inline-flex items-center justify-center rounded-control motion-safe:transition-transform motion-safe:duration-state-change motion-safe:ease-ui ${appearance} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-control disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled motion-safe:transition-transform motion-safe:duration-state-change motion-safe:ease-ui ${appearance} ${sizeClasses[size]} ${className}`}
     />
   );
 }
