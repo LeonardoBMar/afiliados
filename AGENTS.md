@@ -26,7 +26,7 @@ Codex, Claude e Gemini seguem este arquivo. Mantenha aqui as decisões compartil
 - TypeScript com `strict` e `noUncheckedIndexedAccess`. Nunca use `any`. Receba dados desconhecidos como `unknown` e valide-os com Zod.
 - Tailwind CSS puro, tokens semânticos para os dois temas, HTML semântico e componentes próprios acessíveis. Não instale nem sugira shadcn/ui ou Radix por padrão.
 - Antes de criar ou alterar UI, leia [DESIGN.md](DESIGN.md) e reutilize `src/components/ui/`. Atualize o catálogo de desenvolvimento em `/design-system` ao mudar uma primitiva. Verifique os dois temas, teclado e telas estreitas.
-- Valide o ambiente com `@t3-oss/env-nextjs` e Zod em `src/lib/env/schema.ts`. Atualize `.env.example` sem valores sensíveis. Na aplicação, importe `@/lib/env/server` apenas no servidor. Só dados públicos declarados podem ter prefixo `NEXT_PUBLIC_`. Nunca envie segredos em props, respostas, logs ou metadados.
+- Valide o ambiente com `@t3-oss/env-nextjs` e Zod em `src/lib/env/schema.ts`. Atualize `.env.example` sem valores sensíveis. Na aplicação, importe `@/lib/env/server` apenas no servidor e centralize credenciais em módulos exclusivos do servidor (`src/lib/env/server.ts` e `src/server/`). O ESLint bloqueia acessos diretos e alternativos ao ambiente (`process.env`, `node:process`, `globalThis.process`, `require`/`import` dinâmico e bypass de `schema.ts`), e primitivas de `src/components/ui/` não podem importar ambiente ou DAL. Só dados públicos declarados podem ter prefixo `NEXT_PUBLIC_`. Nunca envie segredos em props, respostas, logs ou metadados. **Limites da proteção automatizada:** regras estáticas e o build canário reduzem vazamentos acidentais, mas não impedem um Server Component de interpolar um segredo diretamente no HTML, serializar propriedades extras para um Client Component ou burlar o lint com chaves ofuscadas; mantenha DTOs explícitos, revisão de código e testes.
 
 ### Organização e renderização
 
@@ -46,7 +46,7 @@ Codex, Claude e Gemini seguem este arquivo. Mantenha aqui as decisões compartil
 Decisões fixas, ainda sem dependências instaladas.
 
 - Use PostgreSQL do Supabase, Supabase Auth via `@supabase/ssr` e Storage quando necessário. Drizzle ORM é a camada oficial de schema, migrations e queries tipadas.
-- Toda leitura e escrita passa pela DAL em `src/features/<feature>/dal.ts` ou `src/server/`. Valide a sessão no servidor, confira papéis (RBAC) e a propriedade do recurso em cada operação protegida. Restrinja a consulta ao escopo autorizado e retorne apenas os campos necessários.
+- Toda leitura e escrita passa pela DAL em `src/features/<feature>/dal.ts` ou `src/server/`, sempre com `import "server-only"`. Valide a sessão no servidor, confira papéis (RBAC) e a propriedade do recurso em cada operação protegida. Restrinja a consulta ao escopo autorizado e retorne DTOs com tipos explícitos contendo apenas os campos necessários — nunca devolva registros crus do ORM nem credenciais.
 - Verifique autenticação e autorização também em Server Components protegidos, Route Handlers e Server Actions. Valide entradas de formulários, ações e handlers com Zod, inclusive parâmetros e payloads, antes de acessar o banco. Nunca confie em permissões ou identificadores de usuário enviados pelo cliente.
 - Use `src/proxy.ts` no lugar de `middleware.ts` apenas para roteamento. Mantenha RLS como defesa adicional. Uma conexão direta do Drizzle pode usar um papel que [ignora as políticas do PostgreSQL](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) ou não trazer a identidade da sessão do Supabase. Nunca dependa só do proxy ou da RLS.
 
@@ -58,7 +58,7 @@ Os runners entram com as features. Use `/implement` com `tdd` em ciclos de teste
 - **Integração com Vitest** cobre DAL, queries Drizzle e Server Actions. Exercite contratos e o banco real de teste, incluindo acesso negado e isolamento entre usuários. Evite mocks excessivos do ORM.
 - **Componentes com Vitest e Testing Library** cobrem interações reais de Client Components, como formulários, validação, erros e carregamento. Preserve a liberdade de mudar detalhes internos.
 - **E2E com Playwright** cobre autenticação, rotas com Server Components assíncronos, Server Actions e mutações críticas.
-- Antes de fechar qualquer ticket, exija `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run format:check` e a suíte de testes passando. Rode `npm run design:lint` para alterações no design system. Valide mudanças de configuração e renderização com `npm run build`.
+- Antes de fechar qualquer ticket, exija `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run format:check`, `npm run security:check` e a suíte de testes passando. Rode `npm run design:lint` para alterações no design system e `npm run security:build-check` ao alterar variáveis de ambiente ou configuração do Next.js. Valide mudanças de configuração e renderização com `npm run build`.
 - Scripts executados fora do Next.js usam módulos independentes do framework. Preserve `server-only` nas fronteiras do Next.js e teste as regras de domínio sem importar esses módulos.
 
 ## Agent skills
