@@ -60,6 +60,9 @@ function checkSchemaContract() {
     "https://user:pass@kurotech.com.br",
     "ftp://kurotech.com.br",
     "nao-e-url",
+    "https://example.com\u0000",
+    "https://foo:",
+    "https://foo:/",
   ]) {
     assert.throws(
       () => validateEnv({ NODE_ENV: "production", SITE_URL: invalidUrl }),
