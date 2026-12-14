@@ -136,6 +136,11 @@ const eslintConfig = defineConfig([
         },
         {
           selector:
+            'MemberExpression[property.name="process"] > :matches(TSAsExpression, TSTypeAssertion, TSNonNullExpression) Identifier[name=/^(globalThis|global|window|self)$/]',
+          message: envAccessMessage,
+        },
+        {
+          selector:
             'MemberExpression[computed=true][property.type="Literal"][property.value="process"]',
           message: envAccessMessage,
         },
