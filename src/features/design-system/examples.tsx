@@ -1,96 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CardBody, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-
-type ThemeId = "dark" | "light";
-
-const themeOptions: Record<
-  ThemeId,
-  {
-    name: string;
-    ariaLabel: string;
-    icon: ReactNode;
-  }
-> = {
-  dark: {
-    name: "Obsidian",
-    ariaLabel: "Obsidian, tema escuro",
-    icon: <path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z" />,
-  },
-  light: {
-    name: "Alabaster",
-    ariaLabel: "Alabaster, tema claro",
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-      </>
-    ),
-  },
-};
-
-const themeIds: readonly ThemeId[] = ["dark", "light"];
-
-export function ThemeSwitch() {
-  const [activeTheme, setActiveTheme] = useState<ThemeId>("dark");
-
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("light", activeTheme === "light");
-    const meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]',
-    );
-    const previous = meta?.content;
-    if (meta)
-      meta.content = getComputedStyle(root)
-        .getPropertyValue("--surface")
-        .trim();
-    return () => {
-      root.classList.remove("light");
-      if (meta && previous !== undefined) meta.content = previous;
-    };
-  }, [activeTheme]);
-
-  return (
-    <div
-      role="group"
-      aria-label="Tema do catálogo"
-      className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-1"
-    >
-      {themeIds.map((themeId) => {
-        const option = themeOptions[themeId];
-        return (
-          <button
-            key={themeId}
-            type="button"
-            aria-label={option.ariaLabel}
-            aria-pressed={activeTheme === themeId}
-            onClick={() => setActiveTheme(themeId)}
-            className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface aria-pressed:bg-surface-container-high aria-pressed:text-on-surface aria-pressed:inset-ring-2 aria-pressed:inset-ring-info lg:px-3"
-          >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {option.icon}
-            </svg>
-            <span className="hidden lg:inline">{option.name}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export function ButtonControls() {
   const [count, setCount] = useState(0);

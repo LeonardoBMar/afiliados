@@ -30,3 +30,13 @@
     text-wrap: balance;
   }
 }
+
+/* A seleção visual acompanha a raiz mesmo antes da hidratação dos botões. */
+@custom-variant theme-selected {
+  &:is(
+    :root.light [data-theme="light"],
+    :root:not(.light) [data-theme="dark"]
+  ) {
+    @slot;
+  }
+}

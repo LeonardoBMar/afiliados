@@ -1,4 +1,5 @@
-import { ThemeSwitch } from "./examples";
+import { Brand } from "@/features/appearance/brand";
+import { ThemeSwitch } from "@/features/appearance/theme-switch";
 
 import { catalogSections } from "./sections";
 
@@ -15,25 +16,9 @@ export function Navigation() {
         aria-label="Catálogo"
         className="flex items-center justify-between gap-2 rounded-full border border-outline-variant bg-surface-container/95 py-2 pr-2 pl-5 inset-shadow-specular backdrop-blur-xl"
       >
-        <a
-          href="#inicio"
-          className="inline-flex items-center gap-2 text-title-md tracking-tight hover:text-info"
-          translate="no"
-        >
-          <svg
-            aria-hidden="true"
-            className="size-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-          >
-            <rect x="3" y="3" width="18" height="18" rx="4" />
-            <path d="M8 8v8m0-4 5-4m-2.5 2.5 5 5.5" />
-          </svg>
-          KuroTech BR
-        </a>
+        <div className="flex text-title-md">
+          <Brand href="#inicio" />
+        </div>
         <div className="hidden gap-1 md:flex">
           {Object.values(catalogSections).map(({ id, title }) => (
             <a

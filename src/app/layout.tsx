@@ -1,6 +1,7 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { env } from "@/lib/env/server";
+import { InitialTheme } from "@/features/appearance/initial-theme";
 import "@/styles/globals.css";
 
 const inter = Inter({
@@ -20,14 +21,16 @@ export const metadata: Metadata = {
   description: "Escolha as peças para montar seu primeiro PC gamer.",
 };
 
-export const viewport: Viewport = { themeColor: "#09090B" };
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       className={`${inter.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        <InitialTheme />
+      </head>
       <body className="flex min-h-full flex-col bg-surface font-sans text-body-md text-on-surface">
         {children}
       </body>

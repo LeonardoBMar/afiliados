@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { contrastRatio, lint } from "@google/design.md/linter";
 import postcss from "postcss";
 import ts from "typescript";
+import { surface } from "../src/features/appearance/theme.mts";
 import { cssLengthToReferencePixels } from "../src/lib/css-length.mts";
 
 const EXTRA_ALLOWED_THEME_PROPS = new Set(["--inset-shadow-specular"]);
@@ -524,7 +525,7 @@ function catalogMapKeys(source, name, prefix) {
   throw new Error(`Mapa ausente no catálogo: ${name}`);
 }
 
-function checkCatalogAndBranding({ designMarkdown, layoutSource }) {
+function checkCatalogAndBranding({ designMarkdown }) {
   const { colors, typography, rounded, spacing } =
     lint(designMarkdown).designSystem;
   const scales = readFileSync("src/features/design-system/scales.tsx", "utf8");
@@ -550,9 +551,14 @@ function checkCatalogAndBranding({ designMarkdown, layoutSource }) {
   const darkSurface = colors.get("dark.surface").hex.toLowerCase();
   const lightSurface = colors.get("light.surface").hex.toLowerCase();
   assert.equal(
-    /themeColor:\s*"(#[\da-f]+)"/i.exec(layoutSource)?.[1].toLowerCase(),
+    surface.dark.toLowerCase(),
     darkSurface,
-    "themeColor deve usar a cor de fundo Obsidian",
+    "Cor do navegador em Obsidian",
+  );
+  assert.equal(
+    surface.light.toLowerCase(),
+    lightSurface,
+    "Cor do navegador em Alabaster",
   );
   const icon = readFileSync("src/app/icon.svg", "utf8");
   const iconColors = new Set(

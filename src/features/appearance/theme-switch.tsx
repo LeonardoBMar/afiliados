@@ -1,0 +1,69 @@
+"use client";
+
+import { Moon, Sun } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { surface, themeCookie } from "./theme.mts";
+
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+function currentTheme(): Theme {
+  return document.documentElement.classList.contains("light")
+    ? "light"
+    : "dark";
+}
+
+const themes = [
+  { id: "dark", name: "Obsidian", label: "Obsidian, tema escuro", Icon: Moon },
+  { id: "light", name: "Alabaster", label: "Alabaster, tema claro", Icon: Sun },
+] as const;
+type Theme = (typeof themes)[number]["id"];
+
+function choose(theme: Theme) {
+  document.documentElement.classList.toggle("light", theme === "light");
+  const meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  if (meta) meta.content = surface[theme];
+  try {
+    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  } catch {
+    // Com cookies bloqueados, mantenha a escolha na página atual.
+  }
+}
+
+export function ThemeSwitch() {
+  const activeTheme = useSyncExternalStore(
+    subscribe,
+    currentTheme,
+    () => "dark",
+  );
+
+  return (
+    <div
+      role="group"
+      aria-label="Tema"
+      className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-1"
+    >
+      {themes.map(({ id, name, label, Icon }) => (
+        <button
+          key={id}
+          data-theme={id}
+          type="button"
+          aria-label={label}
+          aria-pressed={activeTheme === id}
+          onClick={() => choose(id)}
+          className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui lg:px-3 theme-selected:bg-surface-container-high theme-selected:text-on-surface theme-selected:inset-ring-2 theme-selected:inset-ring-info"
+        >
+          <Icon aria-hidden="true" size={16} />
+          <span className="hidden lg:inline" translate="no">
+            {name}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
