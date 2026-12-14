@@ -1,0 +1,74 @@
+import { expect, test } from "@playwright/test";
+
+test("o catálogo demonstra os destinos do menu e os atalhos de busca e Minha Build em 320 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/design-system#cabecalho-desktop");
+
+  const navigation = page.getByRole("navigation", {
+    name: "Navegação principal",
+  });
+  const search = navigation.getByRole("link", { name: "Buscar peças" });
+  const build = navigation.getByRole("link", { name: "Minha Build" });
+  await expect(search).toHaveAttribute("href", "#demo-busca");
+  await expect(build).toHaveAttribute("href", "#demo-minha-build");
+  await expect(navigation.getByRole("group", { name: "Tema" })).toBeHidden();
+
+  await navigation.getByRole("button", { name: "Abrir menu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(drawer.getByRole("link")).toHaveCount(7);
+
+  const theme = drawer.getByRole("button", { name: "Alabaster, tema claro" });
+  await theme.click();
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+
+  const guided = drawer.getByRole("link", { name: "Modo Guiado" });
+  await guided.focus();
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL("/design-system#demo-modo-guiado");
+  await expect(
+    page.getByRole("heading", { name: "Modo Guiado" }),
+  ).toBeFocused();
+
+  await navigation.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(guided).toHaveAttribute("aria-current", "location");
+  await expect(guided).toHaveCSS("text-decoration-line", "underline");
+  await page.keyboard.press("Escape");
+  await search.click();
+  await expect(
+    page.getByRole("heading", { name: "Buscar peças" }),
+  ).toBeFocused();
+  await build.click();
+  await expect(
+    page.getByRole("heading", { name: "Minha Build" }),
+  ).toBeFocused();
+  await page.goBack();
+  await expect(search).toHaveAttribute("aria-current", "location");
+
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const tabletTheme = navigation.getByRole("button", {
+    name: "Alabaster, tema claro",
+  });
+  await expect(tabletTheme).toHaveAttribute("aria-pressed", "true");
+  await expect(search).toBeVisible();
+  await expect(build.getByText("Minha Build")).toBeVisible();
+
+  await navigation.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(drawer).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(drawer).toBeHidden();
+  await expect(
+    navigation.getByRole("link", { name: /KuroTech/ }),
+  ).toBeFocused();
+});

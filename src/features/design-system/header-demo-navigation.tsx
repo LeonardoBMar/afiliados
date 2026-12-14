@@ -10,21 +10,24 @@ import {
 } from "react";
 import { Brand } from "@/features/appearance/brand";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
-import { HeaderCapsule } from "./header-capsule";
+import { HeaderCapsule } from "@/features/navigation/header-capsule";
+import { NavigationDrawer } from "@/features/navigation/navigation-drawer";
 
 import {
   buildDestination,
   destinations,
-  desktopHeaderSection,
+  headerExampleSection,
   mountingDestinations,
   searchDestination,
   sectionDestinations,
-} from "./desktop-destinations";
+} from "./header-destinations";
 
-const start = desktopHeaderSection.id;
+const start = headerExampleSection.id;
 
 const navigationControlClasses =
   "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-label-lg whitespace-nowrap text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-expanded:bg-surface-container-high aria-expanded:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui";
+
+const shortcutClasses = `${navigationControlClasses} border border-outline-variant bg-surface-container-low max-md:w-10 max-md:px-0`;
 
 function subscribeToHash(onChange: () => void) {
   const sections = new Set<string>([
@@ -44,7 +47,7 @@ function subscribeToHash(onChange: () => void) {
   return () => window.removeEventListener("hashchange", syncLocation);
 }
 
-export function DesktopNavigation() {
+export function HeaderDemoNavigation() {
   const [open, setOpen] = useState(false);
   const disclosure = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -74,13 +77,14 @@ export function DesktopNavigation() {
 
   return (
     <HeaderCapsule>
-      <div className="flex text-title-md">
+      <div className="flex min-w-0 text-title-md">
         <Brand
           href={`#${start}`}
+          compact
           current={active === start ? "location" : undefined}
         />
       </div>
-      <div className="flex items-center gap-1">
+      <div className="hidden items-center gap-1 lg:flex">
         <div
           ref={disclosure}
           className="relative"
@@ -137,27 +141,41 @@ export function DesktopNavigation() {
           </a>
         ))}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 md:gap-2">
         <a
           href={`#${searchDestination.id}`}
           aria-label={searchDestination.name}
           aria-current={
             active === searchDestination.id ? "location" : undefined
           }
-          className={`${navigationControlClasses} border border-outline-variant bg-surface-container-low`}
+          className={shortcutClasses}
         >
           <Search aria-hidden="true" size={16} />
-          <span className="hidden xl:inline">{searchDestination.name}</span>
+          <span className="hidden md:max-lg:inline xl:inline">
+            {searchDestination.name}
+          </span>
         </a>
-        <ThemeSwitch />
+        <div className="hidden md:flex">
+          <ThemeSwitch />
+        </div>
         <a
           href={`#${buildDestination.id}`}
+          aria-label={buildDestination.name}
           aria-current={active === buildDestination.id ? "location" : undefined}
-          className={`${navigationControlClasses} border border-outline-variant bg-surface-container-low`}
+          className={shortcutClasses}
         >
           <Cpu aria-hidden="true" size={16} />
-          {buildDestination.name}
+          <span className="hidden md:inline">{buildDestination.name}</span>
         </a>
+        <NavigationDrawer
+          links={[{ id: start, name: "Início" }, ...destinations].map(
+            ({ id, name }) => ({
+              href: `#${id}`,
+              name,
+              current: active === id ? "location" : undefined,
+            }),
+          )}
+        />
       </div>
     </HeaderCapsule>
   );

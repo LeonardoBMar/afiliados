@@ -1,7 +1,7 @@
-import { desktopHeaderSection } from "@/features/navigation/desktop-destinations";
+import { headerExampleSection } from "./header-destinations";
 
 export const catalogSections = {
-  header: desktopHeaderSection,
+  header: headerExampleSection,
   components: { id: "componentes", title: "Componentes" },
   colors: { id: "cores", title: "Cores semânticas" },
   typography: { id: "tipografia", title: "Tipografia" },
