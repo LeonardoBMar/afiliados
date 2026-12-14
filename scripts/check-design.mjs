@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contrastRatio, lint } from "@google/design.md/linter";
 import postcss from "postcss";
+import ts from "typescript";
 
 const EXTRA_ALLOWED_THEME_PROPS = new Set(["--inset-shadow-specular"]);
 
@@ -61,18 +62,89 @@ function checkFontBindings(inlineTheme, layoutSource) {
     `--font-mono não pode referenciar Inter: ${fontMono}`,
   );
 
-  if (layoutSource !== undefined) {
-    assert.match(
-      layoutSource,
-      /Inter\(\s*\{[\s\S]*?variable:\s*["']--font-inter["']/,
-      "src/app/layout.tsx deve associar Inter à variável --font-inter.",
+  const layout = ts.createSourceFile(
+    "layout.tsx",
+    layoutSource,
+    ts.ScriptTarget.Latest,
+  );
+  const fonts = new Map();
+  const applied = new Set();
+
+  function inspect(node) {
+    if (
+      ts.isVariableDeclaration(node) &&
+      node.initializer &&
+      ts.isCallExpression(node.initializer)
+    ) {
+      const call = node.initializer;
+      const options = call.arguments[0];
+      if (options && ts.isObjectLiteralExpression(options)) {
+        const variable = options.properties.find(
+          (prop) =>
+            ts.isPropertyAssignment(prop) &&
+            prop.name.getText(layout) === "variable",
+        );
+        if (variable && ts.isStringLiteral(variable.initializer)) {
+          fonts.set(call.expression.getText(layout), {
+            binding: node.name.getText(layout),
+            variable: variable.initializer.text,
+          });
+        }
+      }
+    }
+    if (
+      ts.isJsxOpeningElement(node) &&
+      node.tagName.getText(layout) === "html"
+    ) {
+      const classes = node.attributes.properties.find(
+        (prop) =>
+          ts.isJsxAttribute(prop) && prop.name.getText(layout) === "className",
+      );
+      function collectClass(child) {
+        if (
+          ts.isPropertyAccessExpression(child) &&
+          child.name.text === "variable"
+        ) {
+          applied.add(child.expression.getText(layout));
+        }
+        ts.forEachChild(child, collectClass);
+      }
+      if (classes?.initializer) collectClass(classes.initializer);
+    }
+    ts.forEachChild(node, inspect);
+  }
+  inspect(layout);
+  for (const [name, expected] of [
+    ["Inter", "--font-inter"],
+    ["JetBrains_Mono", "--font-jetbrains-mono"],
+  ]) {
+    const font = fonts.get(name);
+    assert.equal(
+      font?.variable,
+      expected,
+      `Revise a variável de ${name} no layout.`,
     );
-    assert.match(
-      layoutSource,
-      /JetBrains_Mono\(\s*\{[\s\S]*?variable:\s*["']--font-jetbrains-mono["']/,
-      "src/app/layout.tsx deve associar JetBrains_Mono à variável --font-jetbrains-mono.",
+    assert.ok(
+      applied.has(font.binding),
+      `Aplique ${name} no className de <html>.`,
     );
   }
+}
+
+function checkThemeParity(colors) {
+  const roles = (theme) =>
+    new Set(
+      [...colors.keys()]
+        .filter((key) => key.startsWith(theme + "."))
+        .map((key) => key.slice(theme.length + 1)),
+    );
+  const darkRoles = roles("dark");
+  assert.deepEqual(
+    darkRoles,
+    roles("light"),
+    "Obsidian e Alabaster precisam dos mesmos papéis de cor.",
+  );
+  return darkRoles;
 }
 
 export function verifyDesignSystem({
@@ -152,9 +224,7 @@ export function verifyDesignSystem({
     `---\nname: KuroTech\ncolors:\n${rawColors.join("\n")}\n---`,
   ).designSystem.colors;
   const documented = report.designSystem.colors;
-  const documentedColorNames = new Set(
-    Array.from(documented.keys(), (key) => key.slice(key.indexOf(".") + 1)),
-  );
+  const documentedColorNames = checkThemeParity(documented);
 
   const checked = new Set();
   for (const mode of ["dark", "light"]) {
@@ -342,76 +412,74 @@ export function verifyDesignSystem({
   );
 }
 
-function runRegressionSelfChecks(baseline) {
-  const mutations = [
-    {
-      name: "alterar tamanho de fonte documentado",
-      mutate: (input) => ({
-        ...input,
-        designMarkdown: input.designMarkdown.replace(
-          "fontSize: 56px",
-          "fontSize: 52px",
-        ),
-      }),
-    },
-    {
-      name: "trocar JetBrains Mono por Inter no CSS",
-      mutate: (input) => ({
-        ...input,
-        tokensCss: input.tokensCss.replace(
-          "--font-mono: var(--font-jetbrains-mono)",
-          "--font-mono: var(--font-inter)",
-        ),
-      }),
-    },
-    {
-      name: "remover :root do tema Obsidian",
-      mutate: (input) => ({
-        ...input,
-        tokensCss: input.tokensCss.replace(/:root,\r?\n\.dark \{/, ".dark {"),
-      }),
-    },
-    {
-      name: "adicionar escala tipográfica fora do contrato",
-      mutate: (input) => ({
-        ...input,
-        tokensCss: input.tokensCss.replace(
-          "--text-*: initial;",
-          "--text-*: initial;\n  --text-fora-do-contrato: 2rem;",
-        ),
-      }),
-    },
-    {
-      name: "reativar a paleta padrão do Tailwind",
-      mutate: (input) => ({
-        ...input,
-        tokensCss: input.tokensCss.replace("--color-*: initial;", ""),
-      }),
-    },
-    {
-      name: "adicionar namespace não autorizado em @theme",
-      mutate: (input) => ({
-        ...input,
-        tokensCss: input.tokensCss.replace(
-          "--ease-ui:",
-          "--shadow-extra: 0 2px 4px black;\n  --ease-ui:",
-        ),
-      }),
-    },
-  ];
-
-  for (const testCase of mutations) {
-    const mutated = testCase.mutate(baseline);
-    assert.notDeepEqual(
-      mutated,
-      baseline,
-      `Mutação de regressão não aplicada: ${testCase.name}`,
+export function runRegressionSelfChecks(baseline) {
+  function rejectCssMutation(change, expected) {
+    const css = postcss.parse(baseline.tokensCss);
+    change(css);
+    const tokensCss = css.toString();
+    assert.notEqual(
+      tokensCss,
+      baseline.tokensCss,
+      "A mutação precisa alterar o CSS.",
     );
     assert.throws(
-      () => verifyDesignSystem({ ...mutated, silent: true }),
-      `Verificador visual deveria falhar para: ${testCase.name}`,
+      () => verifyDesignSystem({ ...baseline, tokensCss, silent: true }),
+      expected,
     );
   }
+
+  rejectCssMutation((css) => {
+    css.walkDecls(/^--text-[a-z]+-[a-z]+$/, (decl) => {
+      decl.value = decl.value === "1px" ? "2px" : "1px";
+      return false;
+    });
+  }, /Dimensão divergente/);
+  rejectCssMutation((css) => {
+    css.walkDecls("--font-mono", (decl) => {
+      decl.value = "var(--font-inter)";
+    });
+  }, /--font-mono/);
+  rejectCssMutation((css) => {
+    css.walkRules((rule) => {
+      if (rule.selectors.includes(".dark")) rule.selector = ".dark";
+    });
+  }, /Obsidian/);
+  rejectCssMutation((css) => {
+    css.walkDecls("--color-*", (decl) => {
+      decl.remove();
+    });
+  }, /paleta padrão/);
+  for (const prop of ["--text-fora-do-contrato", "--shadow-extra"]) {
+    rejectCssMutation((css) => {
+      css.walkAtRules("theme", (rule) => {
+        if (!rule.params) rule.append({ prop, value: "1rem" });
+      });
+    }, /bidirecionalmente/);
+  }
+
+  const missingFont = baseline.layoutSource.replace(
+    /\$\{\s*\w+\.variable\s*\}/,
+    "",
+  );
+  assert.throws(
+    () =>
+      checkFontBindings(
+        collectThemeBlocks(postcss.parse(baseline.tokensCss)).inlineTheme,
+        missingFont,
+      ),
+    /className/,
+  );
+  assert.throws(
+    () =>
+      checkThemeParity(
+        new Map([
+          ["dark.surface", true],
+          ["light.surface", true],
+          ["dark.extra", true],
+        ]),
+      ),
+    /mesmos papéis/,
+  );
 }
 
 if (
