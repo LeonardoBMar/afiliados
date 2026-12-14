@@ -144,9 +144,32 @@ describe("Modo Guiado", () => {
       );
     }
     expect(await first()).toBe("alternativa");
+    for (const offer of catalog.offers) offer.affiliate = !offer.affiliate;
+    expect(await first()).toBe("alternativa");
     alternative.checkedAt = "2026-12-13T13:59:59Z";
     expect(await first()).toBe("oferta-cpu");
   });
+  it.each([
+    [450000, "torre-a", 442000],
+    [500000, "torre-b", 462000],
+  ] as const)(
+    "mantém a preferência com teto de %i centavos apesar da ordem e da comissão",
+    async (budgetCents, id, totalCents) => {
+      const catalog = createCatalog();
+      catalog.configurations.reverse();
+      catalog.offers.reverse();
+      const recommend = query(catalog);
+
+      for (const affiliate of [true, false]) {
+        for (const offer of catalog.offers)
+          offer.affiliate = offer.modelId === "cpu-b" ? affiliate : !affiliate;
+        expect(await recommend({ ...input, budgetCents })).toMatchObject({
+          status: "recommended",
+          configuration: { id, totalCents },
+        });
+      }
+    },
+  );
   it("desempata pelo ID no teto de R$ 4.500,50 e rejeita ambas um centavo abaixo", async () => {
     const catalog = createCatalog("single");
     const first = required(catalog.configurations[0]);
