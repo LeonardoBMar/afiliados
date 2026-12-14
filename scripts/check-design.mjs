@@ -223,6 +223,7 @@ export function verifyDesignSystem({
       ["info", "surface", 4.5],
       ["info", "surface-container-low", 3],
       ["error-text", "surface-container-low", 4.5],
+      ["on-disabled", "disabled", 4.5],
     ];
     for (const [foreground, background, minimum] of pairs) {
       const ratio = contrastRatio(

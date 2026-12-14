@@ -1,7 +1,8 @@
 import type { ComponentProps } from "react";
 
 const toneClasses = {
-  primary: "bg-primary text-on-primary enabled:hover:bg-primary-hover",
+  primary:
+    "border border-transparent bg-primary text-on-primary enabled:hover:bg-primary-hover",
   neutral:
     "border border-outline-control bg-secondary text-on-secondary enabled:hover:border-on-surface enabled:hover:bg-surface-container-high",
   danger:
@@ -30,7 +31,7 @@ export function Button({
     <button
       {...props}
       type={type}
-      className={`inline-flex items-center justify-center rounded-control disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-transform motion-safe:duration-state-change motion-safe:ease-ui motion-safe:enabled:active:scale-95 ${toneClasses[tone]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-control disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled motion-safe:transition-transform motion-safe:duration-state-change motion-safe:ease-ui motion-safe:enabled:active:scale-95 ${toneClasses[tone]} ${sizeClasses[size]} ${className}`}
     />
   );
 }

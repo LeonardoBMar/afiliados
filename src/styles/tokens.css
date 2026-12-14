@@ -59,6 +59,8 @@
   --error: var(--raw-red-500);
   --on-error: var(--raw-neutral-950);
   --error-text: var(--raw-red-400);
+  --disabled: var(--raw-neutral-910);
+  --on-disabled: var(--raw-neutral-400);
 }
 
 /* Alabaster */
@@ -89,6 +91,8 @@
   --error: var(--raw-red-600);
   --on-error: var(--raw-neutral-0);
   --error-text: var(--raw-red-700);
+  --disabled: var(--raw-neutral-200);
+  --on-disabled: var(--raw-neutral-600);
 }
 
 @theme inline {
@@ -118,6 +122,8 @@
   --color-error: var(--error);
   --color-on-error: var(--on-error);
   --color-error-text: var(--error-text);
+  --color-disabled: var(--disabled);
+  --color-on-disabled: var(--on-disabled);
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }

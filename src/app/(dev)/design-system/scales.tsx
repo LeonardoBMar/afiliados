@@ -26,6 +26,8 @@ const colors = [
   ["error", "bg-error"],
   ["on-error", "bg-on-error"],
   ["error-text", "bg-error-text"],
+  ["disabled", "bg-disabled"],
+  ["on-disabled", "bg-on-disabled"],
 ] as const;
 
 export function ColorScale() {

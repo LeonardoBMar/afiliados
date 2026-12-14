@@ -29,6 +29,8 @@ colors:
     on-error: "#09090B"
     outline-control: "#71717A"
     error-text: "#F87171"
+    disabled: "#16161A"
+    on-disabled: "#A1A1AA"
   light:
     surface: "#FAFAFA"
     on-surface: "#09090B"
@@ -55,6 +57,8 @@ colors:
     on-error: "#FFFFFF"
     outline-control: "#71717A"
     error-text: "#B91C1C"
+    disabled: "#E4E4E7"
+    on-disabled: "#52525B"
 typography:
   display-lg:
     fontFamily: "Inter"
@@ -211,6 +215,10 @@ components:
     backgroundColor: "{colors.dark.error}"
     textColor: "{colors.dark.on-error}"
     rounded: "{rounded.control}"
+  control-disabled-dark:
+    backgroundColor: "{colors.dark.disabled}"
+    textColor: "{colors.dark.on-disabled}"
+    rounded: "{rounded.control}"
   input-error-dark:
     backgroundColor: "{colors.dark.surface}"
     textColor: "{colors.dark.error-text}"
@@ -261,6 +269,10 @@ components:
     backgroundColor: "{colors.light.error}"
     textColor: "{colors.light.on-error}"
     rounded: "{rounded.control}"
+  control-disabled-light:
+    backgroundColor: "{colors.light.disabled}"
+    textColor: "{colors.light.on-disabled}"
+    rounded: "{rounded.control}"
   input-error-light:
     backgroundColor: "{colors.light.surface}"
     textColor: "{colors.light.error-text}"
@@ -298,7 +310,7 @@ Obsidian é o padrão em `:root` e `.dark`. A classe `.light` ativa Alabaster. O
 - Use `surface-container-low` nos cards, `surface-container` nos blocos internos e `surface-container-high` para destaque. Metadados usam `on-surface-variant`.
 - Reserve `primary` para a ação principal e `secondary` para alternativas. Pareie o fundo com o respectivo `on-*`. Para texto de erro sobre fundo neutro, use `error-text`.
 - Verde comunica sucesso, azul indica informação e foco, âmbar exige atenção e vermelho identifica erro. Acompanhe estados com texto ou ícone de significado acessível.
-- Para legibilidade, `on-warning` no tema claro e `on-error` no tema escuro usam tinta escura. As bordas de campos usam `outline-control`. Mantenha contraste mínimo de 4,5 para 1 em texto normal e 3 para 1 em limites funcionais e foco.
+- Para legibilidade, `on-warning` no tema claro e `on-error` no tema escuro usam tinta escura. As bordas de campos usam `outline-control`. Estados desabilitados usam `disabled`, `on-disabled` e borda `outline`, sem reduzir opacidade. Mantenha contraste mínimo de 4,5 para 1 em texto normal e 3 para 1 em limites funcionais e foco.
 
 ## Typography
 

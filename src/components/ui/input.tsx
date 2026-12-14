@@ -41,7 +41,7 @@ export function Input({
         type={type}
         aria-describedby={describedBy || undefined}
         aria-invalid={Boolean(error)}
-        className="min-h-11 w-full min-w-0 rounded-control border border-outline-control bg-surface px-3 py-2 text-body-lg text-on-surface placeholder:text-on-surface-variant enabled:hover:border-on-surface disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-error-text md:text-body-md"
+        className="min-h-11 w-full min-w-0 rounded-control border border-outline-control bg-surface px-3 py-2 text-body-lg text-on-surface placeholder:text-on-surface-variant enabled:hover:border-on-surface disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled aria-invalid:border-error-text md:text-body-md"
       />
       {hint && (
         <p className="text-body-sm text-on-surface-variant" id={`${id}-hint`}>
