@@ -29,6 +29,17 @@ it("conta uma saída por tentativa, mesmo com recargas e cliques repetidos", () 
     summarizeProfile({ ...profile, game: "valorant" }, attempts),
   ).toMatchObject({ total: 0, coverage: null, exitRate: null });
 });
+it("separa prioridades do mesmo jogo e impede a troca de perfil da tentativa", () => {
+  const first = { ...profile, id: "a", result: "recommended", exited: true };
+  const other = { ...first, id: "b", priority: "qualidade", exited: false };
+  expect(summarizeProfile(profile, [first, other])).toMatchObject({
+    total: 1,
+    exits: 1,
+  });
+  expect(() =>
+    summarizeProfile(profile, [first, { ...other, id: first.id }]),
+  ).toThrow("divergentes");
+});
 it("rejeita saída sem recomendação e resultados contraditórios", () => {
   const record = { ...profile, id: "a", result: "unavailable", exited: true };
   expect(attemptSchema.safeParse(record).success).toBe(false);

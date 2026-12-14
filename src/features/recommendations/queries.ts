@@ -3,6 +3,7 @@ import { recommendationSchema } from "./schemas";
 import {
   catalogSchema,
   guidedRequestSchema,
+  profileKey,
   type Catalog,
   type GuidedRequest,
   type Offer,
@@ -37,9 +38,10 @@ function quote(catalog: Catalog, request: GuidedRequest, now: number) {
     })
     .sort(compareOffers);
 
+  const requestedKey = profileKey(request);
   const candidates = catalog.configurations.flatMap((tower) => {
     const profile = tower.profiles.find(
-      (p) => p.game === request.game && p.priority === request.priority,
+      (candidate) => profileKey(candidate) === requestedKey,
     );
     if (tower.status !== "published" || !profile) return [];
     const items = [];

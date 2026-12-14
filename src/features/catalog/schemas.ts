@@ -11,6 +11,15 @@ export const profileSchema = z.strictObject({
   priority: prioritySchema,
   resolution: z.literal("1080p"),
 });
+
+export function profileKey({
+  game,
+  priority,
+  resolution,
+}: z.infer<typeof profileSchema>) {
+  return JSON.stringify([game, priority, resolution]);
+}
+
 export const guidedRequestSchema = profileSchema.extend({
   budgetCents: centsSchema,
 });
@@ -111,10 +120,7 @@ export const catalogSchema = z
         !role.options.every((r) => roles.includes(r))
       )
         invalid(path, "Torre incompleta ou com modelos duplicados");
-      if (
-        !tower.profiles.length ||
-        !unique(tower.profiles.map((p) => p.game + "-" + p.priority))
-      )
+      if (!tower.profiles.length || !unique(tower.profiles.map(profileKey)))
         invalid(path, "Perfil ausente ou duplicado");
     });
   });

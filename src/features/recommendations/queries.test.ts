@@ -56,6 +56,11 @@ describe("Modo Guiado", () => {
         });
         expect(result.status).toBe("recommended");
         if (result.status !== "recommended") return;
+        expect(result.configuration.profile).toMatchObject({
+          game,
+          priority,
+          resolution: input.resolution,
+        });
         expect(result.configuration.totalCents).toBe(442000);
         expect(result.configuration.items).toHaveLength(6);
         expect(result.configuration.items[0]?.model.included).toEqual([
@@ -135,6 +140,27 @@ describe("Modo Guiado", () => {
     alternative.checkedAt = "2026-12-13T13:59:59Z";
     expect(await first()).toBe("oferta-cpu");
   });
+  it("desempata pelo ID no teto de R$ 4.500,50 e rejeita ambas um centavo abaixo", async () => {
+    const catalog = createCatalog();
+    const first = required(catalog.configurations[0]);
+    first.revision = 2;
+    catalog.configurations.unshift({ ...first, id: "torre-b", revision: 1 });
+    const memory = required(
+      catalog.offers.find((offer) => offer.modelId === "memory"),
+    );
+    memory.pixCents = 64050;
+
+    const recommend = query(catalog);
+    expect(await recommend({ ...input, budgetCents: 450050 })).toMatchObject({
+      status: "recommended",
+      configuration: { id: "torre-a", totalCents: 450050 },
+    });
+    expect(await recommend({ ...input, budgetCents: 450049 })).toEqual({
+      status: "over-budget",
+      minimumCents: 450050,
+      missingCents: 1,
+    });
+  });
   it("respeita preferência, teto, preço e ID permanente da torre", async () => {
     const catalog = createCatalog();
     const tower = required(catalog.configurations[0]);
@@ -156,6 +182,55 @@ describe("Modo Guiado", () => {
     rank.rank = 2;
     expect(await winner()).toBe("torre-b");
     expect(await winner(442000)).toBe("torre-a");
+  });
+  it("mantém a versão publicada durante a revisão e não promove o rascunho após a retirada", async () => {
+    const catalog = createCatalog();
+    const published = required(catalog.configurations[0]);
+    const draft = structuredClone(published);
+    draft.status = "draft";
+    draft.revision = published.revision + 1;
+    const memory = required(
+      draft.items.find((item) => item.modelId === "memory"),
+    );
+    memory.quantity = 4;
+    const offer = required(
+      catalog.offers.find((item) => item.modelId === "memory"),
+    );
+    catalog.offers.push({
+      ...offer,
+      id: "kit-rascunho",
+      quantity: 4,
+      pixCents: 55000,
+    });
+    catalog.configurations.unshift(draft);
+
+    const recommend = query(catalog);
+    expect(await recommend(input)).toMatchObject({
+      status: "recommended",
+      configuration: {
+        id: published.id,
+        revision: published.revision,
+        totalCents: 442000,
+      },
+    });
+    published.status = "archived";
+    expect(await recommend(input)).toEqual({ status: "unavailable" });
+    draft.status = "published";
+    expect(await recommend(input)).toMatchObject({
+      status: "recommended",
+      configuration: {
+        id: published.id,
+        revision: draft.revision,
+        totalCents: 441000,
+      },
+    });
+  });
+  it("rejeita o mesmo perfil publicado duas vezes com preferências diferentes", () => {
+    const catalog = createCatalog();
+    const tower = required(catalog.configurations[0]);
+    const profile = required(tower.profiles[0]);
+    tower.profiles.push({ ...profile, rank: profile.rank + 1 });
+    expect(catalogSchema.safeParse(catalog).success).toBe(false);
   });
   it("rejeita dados sem integridade ou evidência", () => {
     const catalog = createCatalog();
