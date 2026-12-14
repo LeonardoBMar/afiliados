@@ -15,6 +15,11 @@ export function readShowcaseFilters(params: URLSearchParams): ShowcaseFilters {
   };
 }
 
+function setBudget(params: URLSearchParams, budgetCents: number | undefined) {
+  if (budgetCents !== undefined)
+    params.set("orcamento", formatDecimalBudget(budgetCents));
+}
+
 export function writeShowcaseFilters(
   filters: ShowcaseFilters,
   current = new URLSearchParams(),
@@ -28,8 +33,7 @@ export function writeShowcaseFilters(
     params.set("jogo", filters.game);
   if (filters.priority !== defaultShowcaseFilters.priority)
     params.set("prioridade", filters.priority);
-  if (filters.budgetCents !== undefined)
-    params.set("orcamento", formatDecimalBudget(filters.budgetCents));
+  setBudget(params, filters.budgetCents);
   return params;
 }
 
@@ -38,7 +42,6 @@ export function guidedReviewHref(filters: ShowcaseFilters) {
     jogo: filters.game,
     prioridade: filters.priority,
   });
-  if (filters.budgetCents !== undefined)
-    params.set("orcamento", formatDecimalBudget(filters.budgetCents));
+  setBudget(params, filters.budgetCents);
   return `/modo-guiado?${params}`;
 }

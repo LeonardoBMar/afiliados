@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const positiveSafeCentsSchema = z.int().positive();
+export const centsSchema = z.int().positive();
 
 export function readDecimalBudget(value: string | undefined) {
   if (value === undefined || !/^\d+(?:\.\d{1,2})?$/.test(value))
@@ -8,7 +8,7 @@ export function readDecimalBudget(value: string | undefined) {
 
   const [whole, fraction = ""] = value.split(".");
   const cents = Number(whole + fraction.padEnd(2, "0"));
-  return positiveSafeCentsSchema.safeParse(cents).data;
+  return centsSchema.safeParse(cents).data;
 }
 
 export function readBrlBudget(input: string) {
