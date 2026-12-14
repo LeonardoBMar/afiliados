@@ -1,8 +1,10 @@
 import { expect, test as base, type Locator } from "@playwright/test";
 
 const test = base.extend<{ vitrine: Locator }>({
-  vitrine: async ({ page }, use) => {
-    await use(page.getByRole("region", { name: "Qual jogo você quer rodar?" }));
+  vitrine: async ({ page }, provide) => {
+    await provide(
+      page.getByRole("region", { name: "Qual jogo você quer rodar?" }),
+    );
   },
 });
 
