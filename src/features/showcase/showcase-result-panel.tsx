@@ -35,8 +35,7 @@ export function ShowcaseResultPanel({
     const abort = new AbortController();
     const params = new URLSearchParams(selectionKey);
     if (scenario !== null) params.set("vitrineCenario", scenario);
-    if (attempt > 0 && scenario === "failure")
-      params.set("tentarNovamente", "1");
+    if (attempt > 0) params.set("tentarNovamente", "1");
 
     async function load() {
       try {
