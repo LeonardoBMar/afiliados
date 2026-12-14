@@ -1,0 +1,129 @@
+import { expect, test } from "@playwright/test";
+
+const sectionName = "Como funciona o KuroTech BR";
+
+test("a Home explica as três etapas da curadoria mesmo sem JavaScript", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+
+  try {
+    await page.goto("/");
+    const curation = page
+      .getByRole("main")
+      .getByRole("region", { name: sectionName });
+
+    await expect(
+      curation.getByRole("heading", { name: sectionName, level: 2 }),
+    ).toBeVisible();
+    await expect(curation.getByRole("heading", { level: 3 })).toHaveText([
+      "Configurações revisadas",
+      "Preços conferidos",
+      "Compra nas lojas",
+    ]);
+
+    for (const description of [
+      "Avaliamos as peças em conjunto para cada perfil de jogo.",
+      "Confira quando cada oferta foi verificada e compare os valores no PIX.",
+      "Você escolhe a oferta e finaliza a compra diretamente na loja.",
+    ]) {
+      await expect(
+        curation.getByText(description, { exact: true }),
+      ).toBeVisible();
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("os links da curadoria abrem a seção correspondente da metodologia pelo teclado", async ({
+  page,
+}) => {
+  const destinations = [
+    ["Configurações revisadas", "Como escolhemos", "como-escolhemos"],
+    ["Preços conferidos", "Como comparamos preços", "precos"],
+    ["Compra nas lojas", "Compra nas lojas", "compras-nas-lojas"],
+  ] as const;
+
+  for (const [
+    index,
+    [linkName, headingName, target],
+  ] of destinations.entries()) {
+    await page.goto("/");
+    const curation = page.getByRole("region", { name: sectionName });
+    const links = curation.getByRole("link");
+    await expect(links).toHaveCount(destinations.length);
+    await links.first().focus();
+    await page.keyboard.press("Shift+Tab");
+    for (let step = 0; step <= index; step++) {
+      await page.keyboard.press("Tab");
+    }
+
+    const link = curation.getByRole("link", { name: linkName, exact: true });
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+
+    const heading = page.getByRole("heading", { name: headingName, level: 2 });
+    const header = page.getByRole("banner");
+    await expect(page).toHaveURL(`/como-funciona#${target}`);
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    const headerBox = await header.boundingBox();
+    expect(headerBox).not.toBeNull();
+    if (!headerBox) throw new Error("Cabeçalho fora da página");
+    expect((await heading.boundingBox())?.y).toBeGreaterThanOrEqual(
+      headerBox.y + headerBox.height,
+    );
+
+    await page.goBack();
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport();
+  }
+});
+
+test("os blocos de curadoria mantêm ícones e texto legíveis nos dois temas sem rolagem lateral", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const curation = page.getByRole("region", { name: sectionName });
+  const links = curation.getByRole("link");
+
+  for (const theme of ["Obsidian, tema escuro", "Alabaster, tema claro"]) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const toggle = page.getByRole("button", { name: theme });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    const layouts = [
+      [1440, 1],
+      [768, 2],
+      [320, 3],
+    ] as const;
+
+    for (const [width, rows] of layouts) {
+      await page.setViewportSize({ width, height: 900 });
+      const positions = await Promise.all(
+        (await links.all()).map(async (link) => {
+          await expect(link.locator('svg[aria-hidden="true"]')).toBeVisible();
+          return link.evaluate((element) => ({
+            top: element.getBoundingClientRect().top,
+            fits: element.scrollWidth === element.clientWidth,
+          }));
+        }),
+      );
+
+      expect(new Set(positions.map(({ top }) => top)).size, `${width} px`).toBe(
+        rows,
+      );
+      expect(
+        positions.every(({ fits }) => fits),
+        `${width} px`,
+      ).toBe(true);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    }
+  }
+});

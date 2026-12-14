@@ -88,6 +88,24 @@ const sections = [
       </>
     ),
   },
+  {
+    id: "compras-nas-lojas",
+    title: "Compra nas lojas",
+    content: (
+      <>
+        <p>
+          Você finaliza o pedido no site da loja. Antes de pagar, confirme o
+          modelo, o preço, o estoque e o frete. A loja cuida do pagamento, da
+          entrega e do atendimento da compra.
+        </p>
+        <p>
+          <EditorialLink href="/transparencia#afiliados">
+            Como funcionam os links de afiliado
+          </EditorialLink>
+        </p>
+      </>
+    ),
+  },
 ] satisfies readonly EditorialSection[];
 
 export function Methodology() {
