@@ -36,10 +36,11 @@ function choose(theme: Theme) {
 }
 
 export function ThemeSwitch() {
-  const activeTheme = useSyncExternalStore(
+  // A página estática ainda desconhece a preferência aplicada pelo navegador.
+  const activeTheme = useSyncExternalStore<Theme | undefined>(
     subscribe,
     currentTheme,
-    () => "dark",
+    () => undefined,
   );
 
   return (
@@ -54,7 +55,10 @@ export function ThemeSwitch() {
           data-theme={id}
           type="button"
           aria-label={label}
-          aria-pressed={activeTheme === id}
+          disabled={activeTheme === undefined}
+          aria-pressed={
+            activeTheme === undefined ? undefined : activeTheme === id
+          }
           onClick={() => choose(id)}
           className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full px-2 text-label-md text-on-surface-variant hover:text-on-surface motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui lg:px-3 theme-selected:bg-surface-container-high theme-selected:text-on-surface theme-selected:inset-ring-2 theme-selected:inset-ring-info"
         >

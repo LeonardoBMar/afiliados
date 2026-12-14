@@ -34,6 +34,7 @@ test("Alabaster persiste antes da pintura e após a hidratação, só para quem 
   });
   await page.goto("/");
   const color = page.locator('meta[name="theme-color"]');
+  const dark = page.getByRole("button", { name: /Obsidian/ });
   const light = page.getByRole("button", { name: /Alabaster/ });
   await light.click();
   await expect(color).toHaveAttribute("content", "#FAFAFA");
@@ -81,11 +82,18 @@ test("Alabaster persiste antes da pintura e após a hidratação, só para quem 
     });
     expect(initial).toEqual({ scheme: "light", color: "#FAFAFA" });
     await expect(color).toHaveAttribute("content", "#FAFAFA");
+    for (const button of [dark, light]) {
+      await expect(button).not.toHaveAttribute("aria-pressed");
+      await expect(button).toBeDisabled();
+    }
   } finally {
     hydrate();
   }
   await page.waitForLoadState();
   await page.unroute("**/*.js*");
+  await expect(dark).toBeEnabled();
+  await expect(light).toBeEnabled();
+  await expect(dark).toHaveAttribute("aria-pressed", "false");
   await expect(light).toHaveAttribute("aria-pressed", "true");
   await expect(color).toHaveAttribute("content", "#FAFAFA");
   const visitor = await browser.newPage();
@@ -99,7 +107,7 @@ test("Alabaster persiste antes da pintura e após a hidratação, só para quem 
   } finally {
     await visitor.close();
   }
-  await page.getByRole("button", { name: /Obsidian/ }).click();
+  await dark.click();
   await expect(color).toHaveAttribute("content", "#09090B");
   await page.reload();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
