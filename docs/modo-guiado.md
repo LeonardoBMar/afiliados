@@ -551,7 +551,10 @@ Trabalhar em até duas frentes simultâneas, cada uma com ticket, agente respons
 3. Após a revisão do agente principal, executar o QA independente quando houver interface ou jornada. Corrigir e retestar os achados. Registrar no PR as evidências, limitações e vínculo ao ticket.
 4. Executar `/code-review` contra a base do PR. Resolver bloqueios, repetir verificações afetadas e conferir o CI no último commit antes de um merge autorizado.
 
-Os critérios por entrega abaixo complementam os requisitos comuns. As verificações de uma integração ainda indisponível ficam identificadas na entrega que conecta as partes.
+Os critérios por entrega abaixo complementam os requisitos comuns. Para que a ordem de execução possa variar sem novos bloqueios, distinguir o teste do contrato e o teste da tela integrada.
+
+- MG12 usa o resultado da reconferência para comprovar o bloqueio da saída e a diferença de orçamento. Se MG10 ainda estiver pendente, verificar o estado devolvido pela consulta. MG14 verifica a apresentação desse estado no fluxo completo, pois já depende de MG10 por meio de MG13.
+- MG13 restaura uma seleção fornecida por dados de teste mesmo se MG11 ainda estiver pendente. Em MG14, escolher a oferta pela interface de MG11, restaurar, reconferir em MG12 e validar a contagem da saída na mesma tentativa.
 
 ### MG01 Transferir respostas e valores da Home
 
@@ -631,7 +634,7 @@ Os critérios por entrega abaixo complementam os requisitos comuns. As verifica�
 
 ### MG14 Medir tentativas e saídas simuladas
 
-- Em E15, deduplicar envios e contar uma única tentativa com saída mesmo após encaminhamentos para várias lojas. Falha e interrupção de saída não contam. Preservar a classificação comercial inicial após mudança de preço.
+- Em E15, restaurar a seleção feita pela interface e contar uma única tentativa com saída mesmo após encaminhamentos para várias lojas. Se o menor total do perfil passar de R$ 4.420,00 para R$ 4.530,00 com teto de R$ 4.500,00, conferir o aviso de R$ 30,00 de diferença e a preservação do resultado inicial. Falha e interrupção de saída não contam como encaminhamento.
 - Reproduzir os exemplos do MVP com 10 e 100 tentativas, duas consultas concorrentes, nova busca após indisponibilidade e denominadores vazios. Comparar abandono em processamento, recuperação após erro e fechamento após erro sem recuperação às 24 horas. Conferir contagens, taxas, períodos de Brasília e separação por perfil.
 - Verificar isolamento entre sessões, registros mínimos, prazos de 24 horas, 30 dias e 24 meses com relógio controlado e motivos agregados de interrupção. Excluir dados simulados da operação real.
 
