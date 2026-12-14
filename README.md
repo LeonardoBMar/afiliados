@@ -43,6 +43,10 @@ Leia [DESIGN.md](DESIGN.md) antes de editar a interface. Os [tokens CSS](src/sty
 | `npm run security:build-check` | Executa build canário com segredos fictícios e confirma ausência de vazamento nos artefatos. |
 | `npm run build`                | Executa os lints de código, design e segurança e gera o build de produção com Turbopack.     |
 
+### Dependências conhecidas (ESLint 10)
+
+O projeto mantém `eslint@^10.17.0` porque a linha 9 encerrou o [suporte oficial do ESLint](https://eslint.org/version-support/) em 6 de agosto de 2026. Os plugins transitivos `eslint-plugin-import@2.32.0`, `eslint-plugin-jsx-a11y@6.10.2` e `eslint-plugin-react@7.37.5` (via `eslint-config-next@16.5.1`) ainda declaram peer dependency até `^9`, o que gera avisos em `npm ci` e faz `npm ci --strict-peer-deps` e `npm ls eslint` reportarem conflito, embora `npm run lint` funcione normalmente. Preserve essa visibilidade — não use `--legacy-peer-deps` nem `overrides` forçados — e revise as versões assim que os plugins e o `eslint-config-next` publicarem releases compatíveis com ESLint 10.
+
 ## Agentes
 
 Codex e Gemini CLI usam `.agents/skills/`. O comando `npm run skills:install` usa o [lockfile](skills-lock.json) e recria os links locais do Claude Code. Versione as skills e o lockfile juntos. Os links ficam fora do Git.
