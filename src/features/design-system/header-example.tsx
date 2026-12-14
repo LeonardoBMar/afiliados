@@ -1,19 +1,9 @@
 import { DesktopNavigation } from "@/features/navigation/desktop-navigation";
 import {
-  buildDestination,
   desktopHeaderSection,
-  mountingDestinations,
-  searchDestination,
-  sectionDestinations,
+  destinations,
 } from "@/features/navigation/desktop-destinations";
 import { CatalogSection } from "./catalog-section";
-
-const destinations = [
-  ...mountingDestinations,
-  ...sectionDestinations,
-  searchDestination,
-  buildDestination,
-];
 
 export function HeaderExample() {
   return (

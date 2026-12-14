@@ -1,17 +1,26 @@
-import { expect, test } from "@playwright/test";
-
-test("Montar PC abre por clique, Enter e Espaço e devolve o foco ao fechar com Escape", async ({
-  page,
-}) => {
-  await page.goto("/design-system");
-
+import { expect, test, type Page } from "@playwright/test";
+function headerControls(page: Page) {
   const navigation = page.getByRole("navigation", {
     name: "Navegação principal",
   });
   const brand = navigation.getByRole("link", { name: "KuroTech BR" });
   const build = navigation.getByRole("button", { name: "Montar PC" });
   const guided = navigation.getByRole("link", { name: "Modo Guiado" });
+  return { navigation, brand, build, guided };
+}
 
+test("Montar PC abre por clique, Enter e Espaço e devolve o foco ao fechar com Escape", async ({
+  page,
+}) => {
+  await page.goto("/design-system");
+
+  const { navigation, brand, build, guided } = headerControls(page);
+
+  await expect(
+    page
+      .getByRole("navigation", { name: "Catálogo" })
+      .getByRole("link", { name: "Cabeçalho desktop" }),
+  ).toHaveAttribute("href", "#cabecalho-desktop");
   await build.hover();
   await expect(build).toHaveAttribute("aria-expanded", "false");
   await expect(guided).toBeHidden();
@@ -22,6 +31,10 @@ test("Montar PC abre por clique, Enter e Espaço e devolve o foco ao fechar com 
   await expect(build).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
   await expect(build).toHaveAttribute("aria-expanded", "true");
+  await expect(navigation.getByRole("list")).toHaveCSS(
+    "transition-duration",
+    "0.22s",
+  );
   await page.keyboard.press("Tab");
   await expect(guided).toBeFocused();
 
@@ -45,12 +58,7 @@ test("a seção ativa acompanha a escolha de um modo e o histórico do navegador
 }) => {
   await page.goto("/design-system#cabecalho-desktop");
 
-  const navigation = page.getByRole("navigation", {
-    name: "Navegação principal",
-  });
-  const brand = navigation.getByRole("link", { name: "KuroTech BR" });
-  const build = navigation.getByRole("button", { name: "Montar PC" });
-  const guided = navigation.getByRole("link", { name: "Modo Guiado" });
+  const { navigation, brand, build, guided } = headerControls(page);
 
   await expect(brand).toHaveAttribute("aria-current", "location");
   await build.focus();
@@ -76,6 +84,28 @@ test("a seção ativa acompanha a escolha de um modo e o histórico do navegador
 
   await page.goForward();
   await expect(build).toHaveAttribute("aria-current", "location");
+  await expect(
+    page.getByRole("heading", { name: "Modo Guiado" }),
+  ).toBeFocused();
+  await build.click();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(
+    navigation.getByRole("link", { name: "Modo Bancada" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Modo Bancada" }),
+  ).toBeFocused();
+  await expect(build).toHaveAttribute("aria-expanded", "false");
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Modo Guiado" }),
+  ).toBeFocused();
+  await page.goForward();
+  await expect(
+    page.getByRole("heading", { name: "Modo Bancada" }),
+  ).toBeFocused();
   await page.reload();
   await expect(build).toHaveAttribute("aria-current", "location");
 });
@@ -112,6 +142,14 @@ test("o catálogo oferece todos os destinos simulados em uma área de 1024 px", 
   }
 
   const brand = navigation.getByRole("link", { name: "KuroTech BR" });
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Buscar peças", exact: true }),
+  ).toBeFocused();
+  await page.goForward();
+  await expect(
+    page.getByRole("heading", { name: "Minha Build", exact: true }),
+  ).toBeFocused();
   await brand.click();
   await expect(page).toHaveURL("/design-system#cabecalho-desktop");
   await expect(brand).toHaveAttribute("aria-current", "location");

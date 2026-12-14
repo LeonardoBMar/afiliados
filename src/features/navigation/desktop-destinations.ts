@@ -21,3 +21,10 @@ export const buildDestination = {
   id: "demo-minha-build",
   name: "Minha Build",
 } as const;
+
+export const destinations = [
+  ...mountingDestinations,
+  ...sectionDestinations,
+  searchDestination,
+  buildDestination,
+];

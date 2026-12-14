@@ -14,6 +14,7 @@ import { HeaderCapsule } from "./header-capsule";
 
 import {
   buildDestination,
+  destinations,
   desktopHeaderSection,
   mountingDestinations,
   searchDestination,
@@ -26,8 +27,15 @@ const navigationControlClasses =
   "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-label-lg whitespace-nowrap text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-expanded:bg-surface-container-high aria-expanded:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui";
 
 function subscribeToHash(onChange: () => void) {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
+  function syncLocation() {
+    onChange();
+    // Leitores de tela devem acompanhar também Voltar e Avançar.
+    const id = window.location.hash.slice(1);
+    if (destinations.some((destination) => destination.id === id))
+      document.getElementById(id)?.focus({ preventScroll: true });
+  }
+  window.addEventListener("hashchange", syncLocation);
+  return () => window.removeEventListener("hashchange", syncLocation);
 }
 
 export function DesktopNavigation() {
@@ -96,7 +104,7 @@ export function DesktopNavigation() {
           <ul
             id={menuId}
             hidden={!open}
-            className="absolute top-full left-0 mt-2 w-max min-w-full rounded-lg border border-outline bg-surface-container p-2 inset-shadow-specular"
+            className="absolute top-full left-0 mt-2 w-max min-w-full rounded-lg border border-outline bg-surface-container p-2 inset-shadow-specular motion-safe:transition-opacity motion-safe:duration-surface-enter motion-safe:ease-ui motion-safe:starting:opacity-0"
           >
             {mountingDestinations.map(({ id, name }) => (
               <li key={id}>
