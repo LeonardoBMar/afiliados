@@ -11,6 +11,8 @@
 
 A jornada é anônima. Contas de visitantes, salvamento, compartilhamento de configurações e troca manual de componentes ficam fora do MVP.
 
+O teto aceita centavos, como R$ 4.500,50. Compare os valores em centavos inteiros desde a entrada até o cálculo do total e da diferença.
+
 ### Condição de abertura do piloto
 
 O piloto começa com **CS2 e Valorant**, ambos em **1080p**. Para cada jogo, a pessoa escolhe entre **fluidez** e **qualidade de imagem**.
@@ -42,6 +44,8 @@ Uma oferta precisa de link ativo, estoque, modelo e quantidade exatos e preço �
 
 Ordenamos as ofertas válidas de cada item pelo menor preço para a quantidade necessária, incluindo ofertas sem comissão. A comissão não influencia a posição da loja nem da torre. Somamos o menor valor válido de cada item a comprar. Se faltar qualquer item, a torre sai do cálculo.
 
+Em empate de preço, mostramos primeiro a oferta conferida mais recentemente. Se a data e a hora também empatarem, usamos o identificador persistente da oferta em ordem crescente.
+
 Exibir junto ao valor **“Total das peças no PIX, sem frete, montagem ou sistema operacional”**. Monitor e demais periféricos ficam fora do orçamento, assim como a compra de um PC já montado.
 
 ### 3. Aplicar o teto e explicar o resultado
@@ -51,6 +55,8 @@ Exibir junto ao valor **“Total das peças no PIX, sem frete, montagem ou siste
 | Uma ou mais torres disponíveis custam até o teto, inclusive | Uma recomendação. Entre as que cabem, seguir a ordem de preferência editorial justificada para o perfil. Em caso de empate, escolher o menor total. |
 | Há torres disponíveis, todas acima do teto                  | **Orçamento insuficiente.** Exibir o menor total disponível e quanto falta como referência, sem recomendar uma compra acima do teto.                |
 | Nenhuma torre adequada está disponível por inteiro          | **Indisponibilidade.** Explicar a ausência de uma opção completa. Omitir total parcial e diferença de orçamento.                                    |
+
+Se a preferência editorial e o total no PIX empatarem, usamos o identificador persistente da configuração em ordem crescente. Uma nova revisão da mesma configuração não muda esse desempate.
 
 ### 4. Conferir antes da saída para a loja
 
@@ -105,3 +111,5 @@ Os valores abaixo são simulações para verificar as regras.
 | Em dez tentativas, seis recebem recomendação, três excedem o teto e uma fica sem oferta. Duas das seis geram saídas, com cliques repetidos e recargas. | A cobertura é 60% e a taxa de saída é 33,3%. O painel conta duas tentativas com saída e distingue as duas causas de ausência.                                                           |
 
 Consulte o [glossário](../GLOSSARY.md) para o significado dos termos usados nas telas, especificações e testes.
+
+Para testar os desempates, use duas ofertas de mesmo preço e de lojas com vínculos de afiliado diferentes. A oferta conferida por último vem primeiro. Com horário igual, prevalece o menor identificador persistente. Em um empate entre duas torres com o mesmo total de R$ 4.500,50 e a mesma preferência editorial, o teto de R$ 4.500,50 inclui ambas e vence o menor identificador de configuração. Um teto de R$ 4.500,49 deixa as duas acima do orçamento.
