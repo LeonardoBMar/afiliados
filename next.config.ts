@@ -31,6 +31,17 @@ export default function config(phase: string): NextConfig {
 
   return {
     ...nextConfig,
+    headers() {
+      if (phase === PHASE_DEVELOPMENT_SERVER) return [];
+
+      return ["jogo", "prioridade", "orcamento", "vitrineCenario"].map(
+        (key) => ({
+          source: "/",
+          has: [{ type: "query", key }],
+          headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+        }),
+      );
+    },
     pageExtensions:
       phase === PHASE_DEVELOPMENT_SERVER
         ? ["dev.tsx", "tsx", "ts", "jsx", "js"]
