@@ -8,7 +8,7 @@ import { cssLengthToReferencePixels } from "@/lib/css-length.mts";
 export function createMeasureLookup() {
   const values = new Map<string, number>();
   if (!designTokensFile)
-    throw new Error("Arquivo de tokens do cat�logo n�o configurado.");
+    throw new Error("Arquivo de tokens do catálogo não configurado.");
   const css = readFileSync(designTokensFile, "utf8");
   postcss.parse(css).walkAtRules("theme", (rule) => {
     if (rule.params.trim()) return;
@@ -21,7 +21,7 @@ export function createMeasureLookup() {
   return (name: string) => {
     const value = values.get(name);
     if (value === undefined) {
-      throw new Error(`Medida ausente no cat�logo: ${name}`);
+      throw new Error(`Medida ausente no catálogo: ${name}`);
     }
     return value;
   };

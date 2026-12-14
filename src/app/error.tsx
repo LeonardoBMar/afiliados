@@ -1,8 +1,23 @@
 "use client";
 
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
-export default function ErrorBoundary({ retry }: { retry: () => void }) {
+export default function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
+  useEffect(() => {
+    if (error instanceof Error && "digest" in error) {
+      console.error("Falha de renderização", error.digest);
+    } else if (error instanceof Error) {
+      console.error("Falha de renderização", error.name);
+    }
+  }, [error]);
+
   return (
     <main className="m-auto space-y-4 p-gutter-lg text-center">
       <div role="alert" className="space-y-4">
