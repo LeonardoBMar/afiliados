@@ -53,19 +53,20 @@ test("os links da curadoria abrem a seção correspondente da metodologia pelo t
     ["Compra nas lojas", "Compra nas lojas", "compras-nas-lojas"],
   ] as const;
 
-  for (const [
-    index,
-    [linkName, headingName, target],
-  ] of destinations.entries()) {
-    await page.goto("/");
-    const curation = page.getByRole("region", { name: sectionName });
-    const links = curation.getByRole("link");
-    await expect(links).toHaveCount(destinations.length);
-    await links.first().focus();
-    await page.keyboard.press("Shift+Tab");
-    for (let step = 0; step <= index; step++) {
-      await page.keyboard.press("Tab");
-    }
+  await page.goto("/");
+  const curation = page.getByRole("region", { name: sectionName });
+  await expect(curation.getByRole("link")).toHaveCount(destinations.length);
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  const shortcut = nav.getByRole("link", {
+    name: "Como funciona",
+    exact: true,
+  });
+  await shortcut.click();
+  await expect(shortcut).toHaveAttribute("aria-current", "location");
+  await expect(curation.getByRole("heading", { level: 2 })).toBeFocused();
+
+  for (const [linkName, headingName, target] of destinations) {
+    await page.keyboard.press("Tab");
 
     const link = curation.getByRole("link", { name: linkName });
     await expect(link).toBeFocused();
@@ -85,6 +86,7 @@ test("os links da curadoria abrem a seção correspondente da metodologia pelo t
     );
 
     await page.goBack();
+    await expect(shortcut).toHaveAttribute("aria-current", "location");
     await expect(link).toBeFocused();
     await expect(link).toBeInViewport();
   }
