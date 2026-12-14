@@ -6,14 +6,68 @@ import { Header } from "@/features/navigation/header";
 import { RadarSection } from "@/features/radar/radar-section";
 import { ShowcaseSection } from "@/features/showcase/showcase-section";
 import { ShowcaseSkeleton } from "@/features/showcase/showcase-skeleton";
+import { env, isDevelopment } from "@/lib/env/server";
+
+const siteName = "KuroTech BR";
+const homeUrl = new URL("/", env.SITE_URL);
+const title = `Monte seu PC Gamer e Compare Preços | ${siteName}`;
+const description =
+  "Escolha as peças do seu primeiro PC gamer, encontre configurações para CS2 e Valorant em 1080p e compare preços em lojas brasileiras.";
+const organizationId = new URL("#organizacao", homeUrl).href;
+
+const siteIdentity = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: siteName,
+      url: homeUrl.href,
+      inLanguage: "pt-BR",
+      publisher: { "@id": organizationId },
+    },
+    {
+      "@type": "Organization",
+      "@id": organizationId,
+      name: siteName,
+      url: homeUrl.href,
+    },
+  ],
+};
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  title: { absolute: title },
+  description,
+  alternates: { canonical: homeUrl },
+  robots: isDevelopment ? { index: false, follow: false } : undefined,
+  openGraph: {
+    type: "website",
+    siteName,
+    locale: "pt_BR",
+    url: homeUrl,
+    title,
+    description,
+    images: [
+      {
+        url: new URL("/imagens/compartilhamento-home.jpg", homeUrl),
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "KuroTech BR com uma torre gamer sob iluminação de estúdio",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(siteIdentity).replace(/</g, "\\u003c"),
+        }}
+      />
       <a
         href="#conteudo"
         className="sr-only rounded-control bg-primary text-on-primary focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-30 focus-visible:p-4"

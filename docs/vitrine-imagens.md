@@ -9,3 +9,5 @@ A direção de arte usa uma torre inteira vista de frente e de lado, em perspect
 | `essencial.webp`   | Gabinete compacto micro-ATX em aço preto, frente perfurada e refrigeração a ar sem iluminação.                       |
 | `equilibrada.webp` | Gabinete médio em grafite, vidro fumê ao lado, frente perfurada e ventiladores com luz branca fria.                  |
 | `desempenho.webp`  | Gabinete ATX em alumínio escuro e vidro panorâmico, refrigeração axial visível e iluminação branca azulada discreta. |
+
+A prévia de compartilhamento da Home em `public/imagens/compartilhamento-home.jpg` usa a ilustração `equilibrada.webp`, o símbolo K de `src/app/icon.svg`, a fonte Inter e as cores do tema Obsidian. A imagem de 1200 × 630 px ilustra a proposta da Home sem associar a torre a uma oferta comercial.
