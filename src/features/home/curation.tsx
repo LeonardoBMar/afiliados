@@ -39,34 +39,27 @@ export function HomeCuration() {
         Como funciona o KuroTech BR
       </h2>
       <ul className="grid gap-gutter-lg md:grid-cols-2 lg:grid-cols-3">
-        {topics.map(({ fragment, title, description, Icon }) => {
-          const titleId = `curadoria-${fragment}`;
-
-          return (
-            <li key={fragment} className="min-w-0">
-              <CurationLink fragment={fragment}>
-                <Card className="h-full">
-                  <CardHeader className="gap-gutter-md">
-                    <span className="grid size-10 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
-                      <Icon aria-hidden="true" size={20} />
-                    </span>
-                    <h3
-                      id={titleId}
-                      className="text-headline-md underline decoration-outline-control underline-offset-4 group-hover:text-info motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
-                    >
-                      {title}
-                    </h3>
-                  </CardHeader>
-                  <CardBody>
-                    <p className="text-body-md text-pretty text-on-surface-variant">
-                      {description}
-                    </p>
-                  </CardBody>
-                </Card>
-              </CurationLink>
-            </li>
-          );
-        })}
+        {topics.map(({ fragment, title, description, Icon }) => (
+          <li key={fragment} className="min-w-0">
+            <CurationLink fragment={fragment}>
+              <Card className="h-full">
+                <CardHeader className="gap-gutter-md">
+                  <span className="grid size-10 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
+                    <Icon aria-hidden="true" size={20} />
+                  </span>
+                  <h3 className="text-headline-md underline decoration-outline-control underline-offset-4 group-hover:text-info motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui">
+                    {title}
+                  </h3>
+                </CardHeader>
+                <CardBody>
+                  <p className="text-body-md text-pretty text-on-surface-variant">
+                    {description}
+                  </p>
+                </CardBody>
+              </Card>
+            </CurationLink>
+          </li>
+        ))}
       </ul>
     </section>
   );

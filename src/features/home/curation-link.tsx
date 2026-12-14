@@ -30,7 +30,6 @@ export function CurationLink({
     <a
       ref={link}
       href={`/como-funciona#${fragment}`}
-      aria-labelledby={`curadoria-${fragment}`}
       className="group block h-full rounded-lg"
       onClick={(event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
