@@ -87,6 +87,19 @@ export function ShowcaseControls({
       window.history.pushState(null, "", url);
   }
 
+  function focusResults() {
+    const heading = resultHeading.current;
+    if (!heading) return;
+
+    const { top, bottom } = heading.getBoundingClientRect();
+    const safeTop = Number.parseFloat(
+      getComputedStyle(heading).scrollMarginTop,
+    );
+    if (top < safeTop || bottom > window.innerHeight)
+      heading.scrollIntoView({ block: "start" });
+    heading.focus({ preventScroll: true });
+  }
+
   return (
     <section
       id="vitrine"
@@ -220,7 +233,7 @@ export function ShowcaseControls({
           initialResult={useInitial ? initialResult : undefined}
           scenario={scenario}
           simulation={simulation}
-          onRetry={() => resultHeading.current?.focus({ preventScroll: true })}
+          onRetry={focusResults}
           onChangeBudget={() => setEditingBudget(true)}
           onViewGames={() => otherGame.current?.focus()}
         />

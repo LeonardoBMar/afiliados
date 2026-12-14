@@ -140,6 +140,36 @@ test("distingue orçamento insuficiente e oferece voltar aos filtros", async ({
   ).toBeVisible();
 });
 
+test("mantém o foco da recuperação visível abaixo do cabeçalho em tela baixa", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 335, height: 340 });
+  await page.goto("/?vitrineCenario=failure&jogo=valorant&orcamento=4420");
+  const retry = page.getByRole("button", { name: "Tentar novamente" });
+  await retry.evaluate((button) => button.scrollIntoView({ block: "center" }));
+  await retry.focus();
+  await retry.press("Enter");
+  await expect(page.getByRole("article")).toHaveCount(1);
+
+  const heading = page.getByRole("heading", {
+    name: "Configurações para Valorant em 1080p",
+  });
+  const header = page.getByRole("banner");
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () => {
+      const [headingBox, headerBox] = await Promise.all([
+        heading.boundingBox(),
+        header.boundingBox(),
+      ]);
+      return headingBox && headerBox
+        ? headingBox.y - (headerBox.y + headerBox.height)
+        : null;
+    })
+    .toBeGreaterThanOrEqual(0);
+});
+
 for (const [scenario, title] of [
   ["empty", "Vitrine em preparação"],
   ["unavailable", "Configurações indisponíveis"],
