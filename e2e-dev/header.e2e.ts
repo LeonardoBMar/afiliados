@@ -51,6 +51,14 @@ test("Montar PC abre por clique, Enter e Espaço e devolve o foco ao fechar com 
   await expect(guided).toBeVisible();
   await build.click();
   await expect(guided).toBeHidden();
+
+  await build.click();
+  await guided.click();
+  await page.goBack();
+  await expect(page).toHaveURL("/design-system");
+  await expect(
+    page.getByRole("region", { name: "Cabeçalho desktop" }),
+  ).toBeFocused();
 });
 
 test("a seção ativa acompanha a escolha de um modo e o histórico do navegador", async ({

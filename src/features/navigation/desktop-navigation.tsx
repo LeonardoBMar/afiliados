@@ -27,15 +27,18 @@ const navigationControlClasses =
   "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-label-lg whitespace-nowrap text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-expanded:bg-surface-container-high aria-expanded:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui";
 
 function subscribeToHash(onChange: () => void) {
-  function syncLocation() {
+  const sections = new Set<string>([
+    start,
+    ...destinations.map(({ id }) => id),
+  ]);
+  function syncLocation(event: HashChangeEvent) {
     onChange();
     // Leitores de tela devem acompanhar também Voltar e Avançar.
     const id = window.location.hash.slice(1);
-    if (
-      id === start ||
-      destinations.some((destination) => destination.id === id)
-    )
-      document.getElementById(id)?.focus({ preventScroll: true });
+    if (!id && !sections.has(new URL(event.oldURL).hash.slice(1))) return;
+    const target = id || start;
+    if (sections.has(target))
+      document.getElementById(target)?.focus({ preventScroll: true });
   }
   window.addEventListener("hashchange", syncLocation);
   return () => window.removeEventListener("hashchange", syncLocation);
