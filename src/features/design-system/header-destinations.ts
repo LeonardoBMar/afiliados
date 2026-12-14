@@ -1,6 +1,6 @@
-export const desktopHeaderSection = {
+export const headerExampleSection = {
   id: "cabecalho-desktop",
-  title: "Cabeçalho desktop",
+  title: "Cabeçalho",
 } as const;
 
 export const mountingDestinations = [
