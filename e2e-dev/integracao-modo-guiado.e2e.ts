@@ -16,6 +16,14 @@ function budgetField(page: Page) {
   return page.getByRole("textbox", { name: "Teto do orçamento em reais" });
 }
 
+async function expectValorantAnswers(page: Page) {
+  await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
+  await expect(
+    page.getByRole("radio", { name: "Qualidade de imagem" }),
+  ).toBeChecked();
+  await expect(budgetField(page)).toHaveValue("4.500,50");
+}
+
 async function expectCleanForm(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Sua configuração começa aqui" }),
@@ -54,13 +62,25 @@ test("E01 monta pela Home, confirma e reabre uma consulta limpa", async ({
     footer.getByRole("heading", { name: "Plataforma" }),
   ).toBeVisible();
 
-  const prefetched = await page.evaluate(async () => {
-    const response = await fetch("/modo-guiado", {
-      headers: { RSC: "1", "Next-Router-Prefetch": "1" },
-    });
-    return response.ok;
+  // O prefetch automático de next/link fica desativado em desenvolvimento.
+  // Exercitar o pré-carregamento nativo pelo destino público do próprio link.
+  const prefetch = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/modo-guiado" &&
+      response.request().headers()["sec-purpose"]?.includes("prefetch") ===
+        true,
+    { timeout: 7000 },
+  );
+  await start.evaluate((link: HTMLAnchorElement) => {
+    const hint = document.createElement("link");
+    hint.rel = "prefetch";
+    hint.href = link.href;
+    document.head.append(hint);
   });
-  expect(prefetched).toBe(true);
+  const response = await prefetch;
+  expect(response.ok()).toBe(true);
+  await response.finished();
+  expect(submissions).toEqual([]);
 
   await start.click();
   await expect(page).toHaveURL("/modo-guiado");
@@ -147,11 +167,7 @@ test("E02 revisa Valorant em qualidade com centavos e recomenda a torre da vitri
   await expect(page).toHaveURL(
     "/modo-guiado?jogo=valorant&prioridade=qualidade&orcamento=4500.5",
   );
-  await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
-  await expect(
-    page.getByRole("radio", { name: "Qualidade de imagem" }),
-  ).toBeChecked();
-  await expect(budgetField(page)).toHaveValue("4.500,50");
+  await expectValorantAnswers(page);
   await expect(
     page.getByRole("heading", { name: "Sua configuração começa aqui" }),
   ).toBeVisible();
@@ -163,11 +179,7 @@ test("E02 revisa Valorant em qualidade com centavos e recomenda a torre da vitri
   await expect(result.getByText("Revisão 1", { exact: true })).toBeVisible();
   await expect(result).toContainText("Valorant · Qualidade de imagem · 1080p");
   await result.getByRole("button", { name: "Editar respostas" }).click();
-  await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
-  await expect(
-    page.getByRole("radio", { name: "Qualidade de imagem" }),
-  ).toBeChecked();
-  await expect(budgetField(page)).toHaveValue("4.500,50");
+  await expectValorantAnswers(page);
 });
 
 for (const budget of [
