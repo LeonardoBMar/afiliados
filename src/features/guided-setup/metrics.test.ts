@@ -337,3 +337,43 @@ describe("períodos e retenção", () => {
     });
   });
 });
+
+it("programa limpeza de sessões inativas e libera o último agregado sem nova consulta", () => {
+  const now = new Date(initialTime);
+  const simulation = createGuidedMetrics({ now: () => now });
+  simulation.record({
+    type: "started",
+    attemptId: attemptId(1),
+    game: "cs2",
+    priority: "fluidez",
+  });
+  simulation.record({
+    type: "presented",
+    attemptId: attemptId(1),
+    result: "recommended",
+  });
+  expect(simulation.cleanup()).toEqual({ individual: 1, days: 0 });
+  now.setTime(now.getTime() + 30 * dayMs);
+  expect(simulation.cleanup()).toEqual({ individual: 0, days: 1 });
+  now.setTime(Date.parse("2028-06-15T03:00:00Z"));
+  expect(simulation.cleanup()).toEqual({ individual: 0, days: 0 });
+});
+
+it("atribui um envio offline ao dia original em Brasília e não renova sua janela", () => {
+  const confirmed = "2026-06-15T02:59:59.000Z";
+  const now = new Date("2026-06-15T03:00:01.000Z");
+  const metrics = createGuidedMetrics({ now: () => now });
+  const id = attemptId(1);
+  metrics.record({
+    type: "started",
+    attemptId: id,
+    game: "cs2",
+    priority: "fluidez",
+    confirmedAt: confirmed,
+  });
+  metrics.record({ type: "presented", attemptId: id, result: "error" });
+  expect(metrics.summarize("week").total.attempts).toBe(1);
+  expect(metrics.summarize("today").total.attempts).toBe(0);
+  now.setTime(Date.parse(confirmed) + dayMs);
+  expect(metrics.summarize("all").total.technicalFailures).toBe(1);
+});

@@ -28,7 +28,12 @@ export const guidedExitDiagnosticSchema = z.enum([
 const profileShape = { game: gameSchema, priority: prioritySchema };
 const attemptId = guidedSubmissionSchema.shape.attemptId;
 export const guidedMetricsEventSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("started"), attemptId, ...profileShape }),
+  z.strictObject({
+    type: z.literal("started"),
+    attemptId,
+    confirmedAt: z.iso.datetime().optional(),
+    ...profileShape,
+  }),
   z.strictObject({
     type: z.literal("presented"),
     attemptId,
@@ -78,7 +83,7 @@ type Profile = Pick<
   Extract<GuidedMetricsEvent, { type: "started" }>,
   "game" | "priority"
 >;
-type ProfileKey = `${Profile["game"]}:${Profile["priority"]}`;
+export type ProfileKey = `${Profile["game"]}:${Profile["priority"]}`;
 
 type Presentation = Extract<
   GuidedMetricsEvent,
@@ -188,7 +193,7 @@ function expirationDay(day: number) {
   );
 }
 
-function profileKey({ game, priority }: Profile): ProfileKey {
+export function profileKey({ game, priority }: Profile): ProfileKey {
   return `${game}:${priority}`;
 }
 
@@ -212,7 +217,7 @@ export function createGuidedMetrics({ now }: { now: () => Date }) {
   let nextCompaction = Infinity;
   let nextAggregateExpiration = Infinity;
 
-  // Compacta na próxima leitura ou escrita, sem manter temporizadores por sessão.
+  // Leituras, escritas e a limpeza de sessões ociosas usam a mesma regra.
   function maintain(timestamp: number, today: number) {
     if (today >= nextAggregateExpiration) {
       nextAggregateExpiration = Infinity;
@@ -261,18 +266,22 @@ export function createGuidedMetrics({ now }: { now: () => Date }) {
     const attempt = attempts.get(event.attemptId);
     if (event.type === "started") {
       if (attempt) return false;
+      const startedAt = event.confirmedAt
+        ? Math.min(timestamp, Date.parse(event.confirmedAt))
+        : timestamp;
+      if (timestamp - startedAt >= guidedRecoveryMs) return false;
       attempts.set(event.attemptId, {
         game: event.game,
         priority: event.priority,
-        startedAt: timestamp,
-        day: today,
+        startedAt,
+        day: brasiliaDay(startedAt),
         status: "processing",
         hasExited: false,
         exitDiagnostics: {},
       });
       nextCompaction = Math.min(
         nextCompaction,
-        timestamp + individualRetentionMs,
+        startedAt + individualRetentionMs,
       );
       return true;
     }
@@ -337,5 +346,10 @@ export function createGuidedMetrics({ now }: { now: () => Date }) {
     return { period, total: withRates(total), profiles };
   }
 
-  return { record, summarize };
+  function cleanup() {
+    const timestamp = now().getTime();
+    maintain(timestamp, brasiliaDay(timestamp));
+    return { individual: attempts.size, days: aggregates.size };
+  }
+  return { record, summarize, cleanup, nextCompactionAt: () => nextCompaction };
 }
