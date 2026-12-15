@@ -78,6 +78,15 @@ Vitest está instalado. Adicione Playwright Test na primeira jornada funcional. 
 - Faça commits pequenos e atômicos em Conventional Commits. Use tipo em inglês, escopo opcional e descrição em português, como `fix(ofertas): respeitar a validade de 24 horas`. Use `feat`, `fix`, `test`, `refactor`, `docs`, `ci` ou `chore` conforme a intenção.
 - Vincule o PR ao ticket e apresente evidências das verificações. Antes do merge, execute `/code-review` contra a base do PR, resolva bloqueadores e confira o CI do último commit. Registre qualquer validação pendente com o motivo.
 
+### Limpeza pós-merge
+
+Após cada merge, conclua a limpeza da entrega e informe qualquer pendência.
+
+1. Confirme o merge do PR e o CI da `main`. Execute `git fetch origin --prune`. No checkout principal limpo, execute `git switch main` e, somente se a troca funcionar, `git merge --ff-only origin/main`. Se algum passo falhar, preserve os worktrees e as branches até resolver a pendência.
+2. Confira `git worktree list`, o estado da branch e os PRs abertos. Preserve a `main`, branches compartilhadas, trabalho em andamento e commits ausentes de `origin/main`. Se houver dúvida sobre a integração, mantenha a branch e o worktree para revisão.
+3. Antes de remover o worktree da entrega, verifique alterações locais, arquivos não rastreados e ignorados. Preserve arquivos únicos e evidências de QA necessárias. Encerre apenas os processos da entrega. Fora do diretório, use `git worktree remove <caminho>` sem forçar.
+4. Na `main`, remova a branch local integrada com `git branch -d <branch>`. O GitHub está configurado para excluir automaticamente a branch de origem. Confirme a exclusão no remoto, investigue exceções antes de agir e execute `git fetch origin --prune`. Confira o resultado com `git status -sb`, `git branch -a` e `git worktree list`.
+
 ## Agent skills
 
 Use as versões de `.agents/skills/` registradas em `skills-lock.json`. Restaure os links com `npm run skills:install`. Se o agente não expuser um comando, leia o `SKILL.md` da pasta correspondente quando o usuário o solicitar.
