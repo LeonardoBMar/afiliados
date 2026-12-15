@@ -21,6 +21,7 @@ test.describe("HTML do Guiado sem JavaScript", () => {
     const html = await response?.text();
     expect(html).toContain("<form");
     expect(html).toContain("<legend");
+    await expect(main.getByText("Carregando preferências…")).toBeHidden();
     expect(html).toContain("Teto do orçamento em reais");
     expect(await main.locator("noscript").textContent()).toContain(
       "Ative o JavaScript",
@@ -141,4 +142,33 @@ test("mantém título e hierarquia ao consultar a torre e abrir as ofertas", asy
     "href",
     /\/modo-guiado$/,
   );
+});
+
+test("o HTML indica espera quando o navegador aceita JavaScript e ainda não executou os scripts", async ({
+  page,
+}) => {
+  // Isolar o primeiro HTML, inclusive dos scripts inline que revelam o Suspense.
+  await page.route(
+    "**/modo-guiado",
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: {
+          ...response.headers(),
+          "content-security-policy": "script-src 'none'",
+        },
+      });
+    },
+    { times: 1 },
+  );
+  await page.goto("/modo-guiado");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Carregando preferências…" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("textbox", { name: "Teto do orçamento em reais" }),
+  ).toBeVisible();
+  await expect(page.getByText("Carregando preferências…")).toBeHidden();
 });

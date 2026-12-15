@@ -83,6 +83,12 @@ export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
               >
                 Como funciona a recomendação
               </a>
+              <p
+                role="status"
+                className="hidden [@media(scripting:enabled)]:block"
+              >
+                Carregando preferências…
+              </p>
               <noscript>
                 Ative o JavaScript para preencher o formulário e consultar as
                 configurações.
