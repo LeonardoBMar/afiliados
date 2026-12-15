@@ -153,6 +153,10 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await expect(page.getByRole("main")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
+    page.getByRole("radio", { name: "CS2 — Counter-Strike 2" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
     page.getByRole("textbox", { name: "Teto do orçamento em reais" }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
