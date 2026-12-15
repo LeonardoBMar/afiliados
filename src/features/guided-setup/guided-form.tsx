@@ -22,6 +22,7 @@ import {
 } from "@/features/catalog/schemas";
 import { GameScenery } from "@/features/showcase/game-scenery";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { BudgetEditor, type BudgetEditorHandle } from "./budget-editor";
 import { GuidedResult } from "./guided-result";
 import type {
@@ -29,9 +30,10 @@ import type {
   GuidedConsultationResult,
   GuidedDemoScenario,
 } from "./schemas";
-import { requestGuidedConsultation } from "./consultation-client";
+import { sameGuidedAnswers } from "./guided-session";
 import { GuidedWaiting } from "./guided-waiting";
 import { useGuidedConsultation } from "./use-guided-consultation";
+import { useGuidedPosition } from "./use-guided-position";
 
 const games = {
   cs2: { label: "CS2", accessibleName: "CS2 — Counter-Strike 2" },
@@ -79,15 +81,6 @@ const fields = {
   priority: "prioridade",
 } as const;
 
-function sameAnswers(confirmed: GuidedRequest | null, answers: GuidedAnswers) {
-  return (
-    confirmed !== null &&
-    confirmed.game === answers.game &&
-    confirmed.budgetCents === answers.budgetCents &&
-    confirmed.priority === answers.priority
-  );
-}
-
 const subscribeToHydration = () => () => {};
 
 export function GuidedForm({
@@ -118,6 +111,20 @@ export function GuidedForm({
   const [budgetCents, setBudgetCents] = useState(initialAnswers?.budgetCents);
   const [priority, setPriority] = useState(initialAnswers?.priority);
   const [invalidField, setInvalidField] = useState<keyof typeof fields>();
+  const [answerVersion, setAnswerVersion] = useState(0);
+  const [gameVisited, setGameVisited] = useState(false);
+  const [priorityVisited, setPriorityVisited] = useState(false);
+
+  function showAnswers(answers: GuidedAnswers) {
+    setGame(answers.game);
+    setBudgetCents(answers.budgetCents);
+    setPriority(answers.priority);
+    setInvalidField(undefined);
+    setGameVisited(false);
+    setPriorityVisited(false);
+    setAnswerVersion((version) => version + 1);
+  }
+
   const {
     confirmed,
     expired,
@@ -128,34 +135,39 @@ export function GuidedForm({
     applyReconfirmation,
     recover,
     preserveEditingFocus,
-  } = useGuidedConsultation(
-    demo
-      ? (submission, signal) =>
-          requestGuidedConsultation(
-            demo.scope,
-            demo.scenario,
-            submission,
-            signal,
-          )
-      : consultAction,
-  );
+    saveSelection,
+    clear,
+    canUndo,
+    undoClear,
+    savePosition,
+  } = useGuidedConsultation({ demo, consultAction, onNavigate: showAnswers });
+  const panel = useRef<HTMLDivElement>(null);
+  useGuidedPosition(panel, outcome?.restore, savePosition);
   const form = useRef<HTMLFormElement>(null);
   const submitButton = useRef<HTMLButtonElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (expired) submitButton.current?.focus();
   }, [expired]);
   const budgetEditor = useRef<BudgetEditorHandle>(null);
 
-  const [gameVisited, setGameVisited] = useState(false);
-  const [priorityVisited, setPriorityVisited] = useState(false);
   const showGameError = (gameVisited || invalidField === "game") && !game;
   const showPriorityError =
     (priorityVisited || invalidField === "priority") && !priority;
-  const stillConfirmed = sameAnswers(confirmed, {
+  const stillConfirmed = sameGuidedAnswers(confirmed, {
     game,
     budgetCents,
     priority,
   });
+  const editing = confirmed !== null && !stillConfirmed;
+
+  function focusGame() {
+    const control = form.current?.querySelector<HTMLInputElement>(
+      'input[name="jogo"][tabindex="0"]',
+    );
+    control?.focus({ preventScroll: true });
+    control?.closest("label")?.scrollIntoView?.({ block: "nearest" });
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -259,8 +271,9 @@ export function GuidedForm({
           </CardHeader>
           <CardBody>
             <BudgetEditor
+              key={answerVersion}
               ref={budgetEditor}
-              defaultCents={initialAnswers?.budgetCents}
+              defaultCents={budgetCents}
               onBudgetChange={(cents) => {
                 preserveEditingFocus();
                 if (invalidField === "budgetCents") setInvalidField(undefined);
@@ -358,6 +371,48 @@ export function GuidedForm({
           >
             {submitLabel}
           </Button>
+          <div className="flex flex-wrap gap-x-gutter-sm">
+            {editing && (
+              <Button
+                type="button"
+                tone="neutral"
+                onClick={() => {
+                  showAnswers(confirmed);
+                  submitButton.current?.focus();
+                }}
+              >
+                Descartar alterações
+              </Button>
+            )}
+            {canUndo ? (
+              <Button
+                ref={undoButton}
+                type="button"
+                tone="neutral"
+                onClick={() => {
+                  flushSync(undoClear);
+                  submitButton.current?.focus();
+                }}
+              >
+                Desfazer
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                tone="neutral"
+                onClick={() => {
+                  flushSync(() => {
+                    clear();
+                    showAnswers({});
+                  });
+                  if (undoButton.current) undoButton.current.focus();
+                  else focusGame();
+                }}
+              >
+                Limpar respostas
+              </Button>
+            )}
+          </div>
           <p role="status" className="sr-only">
             {wait === "initial" &&
               "Procurando uma configuração para suas escolhas."}
@@ -374,25 +429,29 @@ export function GuidedForm({
 
   const result = outcome ? (
     <GuidedResult
-      key={outcome.attemptId}
+      key={outcome.runId}
       result={outcome.result}
+      restoring={Boolean(outcome.restore)}
+      restoredSelection={outcome.restore?.selection}
+      onSaveSelection={(selection) => saveSelection(outcome.runId, selection)}
       exitStopped={
         outcome.lastExit?.status === "blocked" &&
         outcome.result.status !== "recommended"
       }
       exitContext={
-        demo && {
-          ...demo,
+        outcome.demo && {
+          ...outcome.demo,
           submission: {
             attemptId: outcome.attemptId,
             request: outcome.request,
           },
-          apply: applyReconfirmation,
+          apply: (attemptId, result, exit) =>
+            applyReconfirmation(attemptId, result, exit, outcome.runId),
         }
       }
       offersDisabled={
         Boolean(wait) ||
-        !sameAnswers(outcome.request, { game, budgetCents, priority })
+        !sameGuidedAnswers(outcome.request, { game, budgetCents, priority })
       }
       budgetCents={outcome.request.budgetCents}
       shouldFocus={!wait && outcome.shouldFocus}
@@ -402,13 +461,7 @@ export function GuidedForm({
       onEditBudget={(suggestedCents) =>
         budgetEditor.current?.edit(suggestedCents)
       }
-      onEdit={() => {
-        const control = form.current?.querySelector<HTMLInputElement>(
-          'input[name="jogo"]:checked',
-        );
-        control?.focus({ preventScroll: true });
-        control?.closest("label")?.scrollIntoView?.({ block: "nearest" });
-      }}
+      onEdit={focusGame}
     />
   ) : (
     children
@@ -418,11 +471,23 @@ export function GuidedForm({
   return (
     <>
       {preferences}
-      <div className="grid min-w-0 self-stretch lg:col-span-7">
+      <div ref={panel} className="grid min-w-0 self-stretch lg:col-span-7">
         <div
           inert={Boolean(wait) && Boolean(outcome)}
           className={`col-start-1 row-start-1 ${(wait && outcome) || showSkeleton ? "invisible" : ""}`}
         >
+          {editing && outcome?.result.status === "recommended" && (
+            <p
+              role="status"
+              className="mb-gutter-sm rounded-md border border-outline-variant bg-surface-container-low p-gutter-md text-body-sm text-on-surface-variant"
+            >
+              Esta recomendação é para {games[outcome.request.game].label}, com
+              prioridade para{" "}
+              {priorities[outcome.request.priority].label.toLowerCase()} e teto
+              de {formatBrlFromCents(outcome.request.budgetCents)}. Confirme ou
+              descarte suas alterações para usar as ofertas.
+            </p>
+          )}
           {result}
         </div>
         {showSkeleton && (

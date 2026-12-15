@@ -17,6 +17,8 @@ import { GuidedForm } from "./guided-form";
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "/");
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -100,7 +102,10 @@ test("uma falha posterior preserva a saída efetiva da mesma tentativa", async (
     await createMockQuery("available")(request),
   );
   const { result: hook } = renderHook(() =>
-    useGuidedConsultation(async () => result),
+    useGuidedConsultation({
+      consultAction: async () => result,
+      onNavigate: () => {},
+    }),
   );
   act(() => hook.current.confirm(request));
   await waitFor(() => expect(hook.current.outcome).toBeDefined());

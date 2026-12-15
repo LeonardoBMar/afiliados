@@ -1,9 +1,26 @@
 "use client";
 
 import type { ExitOutcome } from "./use-guided-exit";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { profileKey, type GuidedRequest } from "@/features/catalog/schemas";
-import { connectionFailure } from "./consultation-client";
+import {
+  connectionFailure,
+  requestGuidedConsultation,
+} from "./consultation-client";
+import type { GuidedAnswers } from "../recommendations/url-answers";
+import {
+  expireGuidedSession,
+  forgetGuidedSession,
+  pruneGuidedSessions,
+  readGuidedEntry,
+  sameGuidedAnswers,
+  saveGuidedSession,
+  writeGuidedEntry,
+  type GuidedDemoContext,
+  type GuidedPosition,
+  type GuidedSavedSelection,
+  type GuidedSession,
+} from "./guided-session";
 import {
   matchesBudget,
   guidedConsultationResultSchema,
@@ -16,13 +33,17 @@ import {
 const deadlineMs = 10_000;
 type WaitStage = "initial" | "skeleton" | "slow";
 type Attempt = {
-  submission: GuidedSubmission;
-  startedAt: number;
+  session: GuidedSession;
+  runId: number;
+  restoring: boolean;
   stop?: () => void;
   status: "pending" | GuidedConsultationResult["status"];
   shouldFocus: boolean;
 };
 type Outcome = {
+  demo?: GuidedDemoContext;
+  restore?: Pick<GuidedSession, "selection" | "position">;
+  runId: number;
   lastExit?: ExitOutcome;
   hasOpened?: boolean;
   attemptId: string;
@@ -65,7 +86,15 @@ async function readResult(
   return result;
 }
 
-export function useGuidedConsultation(read: GuidedConsultationAction) {
+export function useGuidedConsultation({
+  demo,
+  consultAction,
+  onNavigate,
+}: {
+  demo?: GuidedDemoContext;
+  consultAction?: GuidedConsultationAction;
+  onNavigate: (answers: GuidedAnswers) => void;
+}) {
   const [confirmation, setConfirmation] = useState<{
     request: GuidedRequest;
     stop: () => void;
@@ -74,17 +103,104 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
   const [expired, setExpired] = useState(false);
   const [wait, setWait] = useState<WaitStage>();
   const active = useRef<Attempt>(null);
+  const history = useRef(new Map<string, GuidedSession>());
+  const runCount = useRef(0);
+  const undo = useRef<GuidedSession>(undefined);
+  const [canUndo, setCanUndo] = useState(false);
+
+  const restoreEntry = useEffectEvent((initial: boolean, fromPush = false) => {
+    const entry = readGuidedEntry(history.current, Date.now());
+    if (initial && !entry.session && !entry.expired) return;
+    if (
+      fromPush &&
+      entry.session &&
+      entry.session.entryKey === active.current?.session.entryKey
+    )
+      return;
+    if (
+      entry.session &&
+      active.current?.restoring &&
+      active.current.status === "pending" &&
+      active.current.session.submission.attemptId ===
+        entry.session.submission.attemptId
+    )
+      return;
+    reset();
+    onNavigate(entry.answers);
+    if (entry.session) run(entry.session, true);
+    else if (entry.expired) setExpired(true);
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    const pathname = window.location.pathname;
+    queueMicrotask(() => {
+      if (mounted && !active.current) restoreEntry(true);
+    });
+    const navigate = () => {
+      if (window.location.pathname === pathname) restoreEntry(false);
+    };
+    const showPage = (event: PageTransitionEvent) => {
+      if (event.persisted) navigate();
+    };
+    const navigation: unknown = Reflect.get(window, "navigation");
+    const pushed = (event: Event) => {
+      if (Reflect.get(event, "navigationType") !== "push") return;
+      queueMicrotask(() => {
+        if (mounted && window.location.pathname === pathname)
+          restoreEntry(false, true);
+      });
+    };
+    if (navigation instanceof EventTarget)
+      navigation.addEventListener("currententrychange", pushed);
+    window.addEventListener("popstate", navigate);
+    window.addEventListener("pageshow", showPage);
+    return () => {
+      mounted = false;
+      if (navigation instanceof EventTarget)
+        navigation.removeEventListener("currententrychange", pushed);
+      window.removeEventListener("popstate", navigate);
+      window.removeEventListener("pageshow", showPage);
+    };
+  }, []);
 
   // A limpeza da montagem inicial não deve cancelar um envio feito durante a hidratação.
   useEffect(() => confirmation?.stop, [confirmation]);
 
-  function run(submission: GuidedSubmission, startedAt = Date.now()) {
+  function reset() {
+    active.current?.stop?.();
+    active.current = null;
+    undo.current = undefined;
+    setCanUndo(false);
+    setConfirmation(null);
+    setOutcome(undefined);
+    setWait(undefined);
+    setExpired(false);
+  }
+
+  function run(session: GuidedSession, restoring = false) {
+    const { submission } = session;
+    const { demo: attemptDemo } = session;
+    const read = attemptDemo
+      ? (input: GuidedSubmission, signal: AbortSignal) =>
+          requestGuidedConsultation(
+            attemptDemo.scope,
+            attemptDemo.scenario,
+            input,
+            signal,
+            restoring,
+          )
+      : consultAction;
+    if (!read) return;
+    const runId = ++runCount.current;
+    saveGuidedSession(history.current, session);
     active.current?.stop?.();
     const current: Attempt = {
-      submission,
-      startedAt,
+      session,
+      runId,
+      restoring,
       status: "pending",
-      shouldFocus: true,
+      shouldFocus: !restoring,
     };
     active.current = current;
     const initialFocus = document.activeElement;
@@ -117,6 +233,11 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       const focus = document.activeElement;
       setWait(undefined);
       setOutcome({
+        demo: attemptDemo,
+        restore: restoring
+          ? { selection: session.selection, position: session.position }
+          : undefined,
+        runId,
         attemptId: submission.attemptId,
         request: submission.request,
         result,
@@ -126,7 +247,7 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       });
     }
 
-    async function consult() {
+    async function consult(read: GuidedConsultationAction) {
       let result = await readResult(read, submission, controller.signal);
       if (controller.signal.aborted) return;
       if (
@@ -139,10 +260,27 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       finish(performance.now() >= deadline ? timeout : result);
     }
 
-    void consult();
+    void consult(read);
+  }
+
+  function newAttempt(request: GuidedRequest) {
+    const startedAt = Date.now();
+    const submission = { attemptId: crypto.randomUUID(), request };
+    pruneGuidedSessions(history.current, startedAt);
+    const session: GuidedSession = {
+      entryKey:
+        writeGuidedEntry("pushState", submission) ?? submission.attemptId,
+      submission,
+      demo: active.current?.session.demo ?? demo,
+      startedAt,
+    };
+    undo.current = undefined;
+    setCanUndo(false);
+    run(session);
   }
 
   return {
+    canUndo,
     confirmed: confirmation?.request ?? null,
     expired,
     outcome,
@@ -151,59 +289,103 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       if (active.current) active.current.shouldFocus = false;
     },
     confirm(request: GuidedRequest) {
-      const previous = active.current?.submission.request;
-      if (
-        previous &&
-        profileKey(previous) === profileKey(request) &&
-        previous.budgetCents === request.budgetCents
-      )
-        return;
-      run({ attemptId: crypto.randomUUID(), request });
+      const previous = active.current?.session.submission.request ?? null;
+      if (!sameGuidedAnswers(previous, request)) newAttempt(request);
     },
     applyReconfirmation(
       attemptId: string,
       result: GuidedConsultationResult,
       lastExit: ExitOutcome,
+      runId?: number,
     ) {
       const current = active.current;
       if (
-        current?.submission.attemptId !== attemptId ||
+        current?.session.submission.attemptId !== attemptId ||
+        (runId !== undefined && current.runId !== runId) ||
         current.status !== "recommended"
       )
         return;
       current.status = result.status;
-      setOutcome((previous) => ({
-        hasOpened: previous?.hasOpened === true || lastExit.status === "opened",
-        attemptId,
-        request: current.submission.request,
-        result,
-        shouldFocus: result.status !== "recommended",
-        lastExit,
-      }));
+      setOutcome(
+        (previous) =>
+          previous && {
+            ...previous,
+            hasOpened:
+              previous?.hasOpened === true || lastExit.status === "opened",
+            attemptId,
+            request: current.session.submission.request,
+            result,
+            shouldFocus: result.status !== "recommended",
+            lastExit,
+          },
+      );
     },
     reconsult() {
       const current = active.current;
       if (
         current?.status !== "over-budget" &&
-        current?.status !== "unavailable"
+        current?.status !== "unavailable" &&
+        current?.status !== "recommended"
       )
         return;
-      run({
-        attemptId: crypto.randomUUID(),
-        request: current.submission.request,
-      });
+      newAttempt(current.session.submission.request);
     },
     recover() {
       const current = active.current;
       if (current?.status !== "error") return;
-      if (Date.now() - current.startedAt >= guidedRecoveryMs) {
-        active.current = null;
-        setConfirmation(null);
-        setOutcome(undefined);
+      if (Date.now() - current.session.startedAt >= guidedRecoveryMs) {
+        expireGuidedSession(history.current, current.session);
+        reset();
         setExpired(true);
         return;
       }
-      run(current.submission, current.startedAt);
+      run(current.session, current.restoring);
+    },
+    clear() {
+      const current = active.current;
+      reset();
+      if (current) {
+        forgetGuidedSession(history.current, current.session);
+        if (current.status === "recommended" || current.session.selection) {
+          undo.current = current.session;
+          setCanUndo(true);
+        }
+      }
+      writeGuidedEntry("replaceState");
+    },
+    undoClear() {
+      const session = undo.current;
+      if (!session) return;
+      undo.current = undefined;
+      setCanUndo(false);
+      onNavigate(session.submission.request);
+      const entryKey =
+        writeGuidedEntry("replaceState", session.submission) ??
+        session.entryKey;
+      if (Date.now() - session.startedAt >= guidedRecoveryMs) {
+        expireGuidedSession(history.current, { ...session, entryKey });
+        setExpired(true);
+        return;
+      }
+      run({ ...session, entryKey }, true);
+    },
+    saveSelection(runId: number, selection: GuidedSavedSelection) {
+      const current = active.current;
+      if (current?.runId !== runId) return;
+      current.session = { ...current.session, selection };
+      saveGuidedSession(history.current, current.session);
+    },
+    savePosition(position: GuidedPosition) {
+      const current = active.current;
+      if (!current || current.status === "pending") return;
+      current.session = {
+        ...current.session,
+        position: {
+          ...position,
+          focus: position.focus ?? current.session.position?.focus,
+        },
+      };
+      saveGuidedSession(history.current, current.session);
     },
   };
 }
