@@ -80,6 +80,7 @@ export function recordMetric(scope: string, event: GuidedMetricsEvent) {
   if (event.type === "blocked")
     event = { ...event, deliveryId: crypto.randomUUID() };
   queue.push({ scope, event, queuedAt: Date.now() });
+  persist(scope);
   void flush();
 }
 export async function readMetrics(

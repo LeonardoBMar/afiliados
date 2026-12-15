@@ -213,35 +213,39 @@ test("a tentativa iniciada sem conexão é registrada uma vez ao recuperar", asy
   await expectCount(metrics, "Recomendações", "1");
 });
 
-test("recupera o diagnóstico após perder a confirmação de entrega, sem duplicá-lo", async ({
-  page,
-}) => {
-  await submit(page);
-  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
-  await page.route("**/api/modo-guiado/reconferencia", (r) => r.abort());
-  await page.route("**/api/modo-guiado/metricas", async (route) => {
-    if (route.request().postData()?.includes('"blocked"')) {
-      await route.fetch();
-      return route.abort();
-    }
-    return route.continue();
-  });
-  await page
-    .getByRole("article", { name: /SSD NVMe/ })
-    .getByRole("button", { name: /Ir para Loja A/ })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Saída interrompida" }),
-  ).toBeVisible();
-  const metrics = await openMetrics(page);
-  await expect(page.getByText(/Resumo indisponível/)).toBeVisible();
-  await page.unroute("**/api/modo-guiado/metricas");
-  await page.unroute("**/api/modo-guiado/reconferencia");
-  await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
-  ).toBeVisible();
-  await openMetrics(page);
-  await expectCount(metrics, "Falha de reconferência", "1");
-  await expectCount(metrics, "Saídas únicas", "0");
-});
+for (const delivered of [false, true]) {
+  test(
+    "recupera o diagnóstico uma vez após falha " +
+      (delivered ? "na confirmação de entrega" : "antes da entrega"),
+    async ({ page }) => {
+      await submit(page);
+      await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+      await page.route("**/api/modo-guiado/reconferencia", (r) => r.abort());
+      await page.route("**/api/modo-guiado/metricas", async (route) => {
+        if (route.request().postData()?.includes('"blocked"')) {
+          if (delivered) await route.fetch();
+          return route.abort();
+        }
+        return route.continue();
+      });
+      await page
+        .getByRole("article", { name: /SSD NVMe/ })
+        .getByRole("button", { name: /Ir para Loja A/ })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Saída interrompida" }),
+      ).toBeVisible();
+      const metrics = await openMetrics(page);
+      await expect(page.getByText(/Resumo indisponível/)).toBeVisible();
+      await page.unroute("**/api/modo-guiado/metricas");
+      await page.unroute("**/api/modo-guiado/reconferencia");
+      await page.reload();
+      await expect(
+        page.getByRole("heading", { name: "Configuração recomendada" }),
+      ).toBeVisible();
+      await openMetrics(page);
+      await expectCount(metrics, "Falha de reconferência", "1");
+      await expectCount(metrics, "Saídas únicas", "0");
+    },
+  );
+}
