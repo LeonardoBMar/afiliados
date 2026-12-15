@@ -79,7 +79,7 @@ export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
               </ol>
               <a
                 href="/como-funciona"
-                className="w-fit underline underline-offset-4"
+                className="w-fit underline underline-offset-4 [@media(scripting:enabled)]:hidden"
               >
                 Como funciona a recomendação
               </a>

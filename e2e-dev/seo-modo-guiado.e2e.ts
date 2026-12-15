@@ -166,6 +166,7 @@ test("o HTML indica espera quando o navegador aceita JavaScript e ainda não exe
   await expect(
     page.getByRole("status").filter({ hasText: "Carregando preferências…" }),
   ).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
   await page.reload();
   await expect(
     page.getByRole("textbox", { name: "Teto do orçamento em reais" }),
