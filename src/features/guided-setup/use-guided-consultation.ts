@@ -1,5 +1,6 @@
 "use client";
 
+import { recordMetric } from "./metrics-client";
 import type { ExitOutcome } from "./use-guided-exit";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { profileKey, type GuidedRequest } from "@/features/catalog/schemas";
@@ -100,6 +101,7 @@ export function useGuidedConsultation({
     stop: () => void;
   } | null>(null);
   const [outcome, setOutcome] = useState<Outcome>();
+  const [metricsScope, setMetricsScope] = useState(demo?.scope);
   const [expired, setExpired] = useState(false);
   const [wait, setWait] = useState<WaitStage>();
   const active = useRef<Attempt>(null);
@@ -192,6 +194,7 @@ export function useGuidedConsultation({
           )
       : consultAction;
     if (!read) return;
+    if (attemptDemo) setMetricsScope(attemptDemo.scope);
     const runId = ++runCount.current;
     saveGuidedSession(history.current, session, Date.now());
     active.current?.stop?.();
@@ -220,15 +223,35 @@ export function useGuidedConsultation({
       setTimeout(() => finish(timeout), deadlineMs),
     ];
     current.stop = () => {
+      if (
+        attemptDemo &&
+        current.status === "pending" &&
+        !controller.signal.aborted
+      )
+        recordMetric(attemptDemo.scope, {
+          type: "interrupted",
+          attemptId: submission.attemptId,
+        });
+      window.removeEventListener("pagehide", stopOnHide);
       timers.forEach((timer) => clearTimeout(timer));
       controller.abort();
     };
 
+    function stopOnHide() {
+      current.stop?.();
+    }
+    window.addEventListener("pagehide", stopOnHide);
     setConfirmation({ request: submission.request, stop: current.stop });
 
     function finish(result: GuidedConsultationResult) {
       if (controller.signal.aborted) return;
       current.status = result.status;
+      if (attemptDemo)
+        recordMetric(attemptDemo.scope, {
+          type: "presented",
+          attemptId: submission.attemptId,
+          result: result.status,
+        });
       current.stop?.();
       const focus = document.activeElement;
       setWait(undefined);
@@ -271,15 +294,25 @@ export function useGuidedConsultation({
       entryKey:
         writeGuidedEntry("pushState", submission) ?? submission.attemptId,
       submission,
-      demo: active.current?.session.demo ?? demo,
+      demo:
+        active.current?.session.demo ??
+        (demo && metricsScope ? { ...demo, scope: metricsScope } : demo),
       startedAt,
     };
     undo.current = undefined;
     setCanUndo(false);
+    if (session.demo)
+      recordMetric(session.demo.scope, {
+        type: "started",
+        attemptId: submission.attemptId,
+        game: request.game,
+        priority: request.priority,
+      });
     run(session);
   }
 
   return {
+    metricsScope,
     canUndo,
     confirmed: confirmation?.request ?? null,
     expired,

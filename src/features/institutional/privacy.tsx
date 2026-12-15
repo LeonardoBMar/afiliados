@@ -1,3 +1,4 @@
+import { isDevelopment } from "@/lib/env/server";
 import { themeCookie, themeCookieDays } from "@/features/appearance/theme.mts";
 import {
   EditorialLink,
@@ -36,6 +37,18 @@ const sections = [
           atual não oferece histórico de buscas, armazenamento de montagens ou
           rastreamento publicitário no KuroTech BR.
         </p>
+        {isDevelopment && (
+          <p>
+            Na demonstração do Modo Guiado, você pode recuperar uma consulta na
+            mesma aba por até 24 horas. Para medir a cobertura e as saídas
+            simuladas, o servidor de desenvolvimento registra uma referência
+            temporária, jogo, prioridade, horário, resultado, ocorrência de
+            saída e motivos de interrupção. Os registros individuais ficam em
+            memória por até 30 dias e os totais diários por perfil por até 24
+            meses. Essas métricas não incluem seu IP nem identificam visitantes
+            de forma permanente.
+          </p>
+        )}
         <p>
           Para carregar as páginas, seu navegador faz requisições à
           infraestrutura de hospedagem. Essa infraestrutura pode registrar dados
