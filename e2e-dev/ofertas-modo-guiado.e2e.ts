@@ -88,7 +88,7 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   expect(report.violations).toEqual([]);
   await offers.getByRole("button", { name: "Voltar ao menor total" }).click();
   await expect(tied).toBeChecked();
-  await expect(page).toHaveURL(path);
+  await expect(page).toHaveURL(guided);
 });
 
 test.describe("Comparação por toque", () => {

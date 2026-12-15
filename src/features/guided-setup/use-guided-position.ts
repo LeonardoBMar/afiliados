@@ -40,6 +40,13 @@ function restorePosition(
   if (position) {
     if (position.x !== window.scrollX || position.y !== window.scrollY)
       window.scrollTo(position.x, position.y);
+    // Mudanças de largura podem deslocar o controle para fora da posição salva.
+    if (origin) {
+      const { top, bottom } = origin.getBoundingClientRect();
+      const header = document.querySelector("header")?.getBoundingClientRect();
+      if (top < (header?.bottom ?? 0) || bottom > window.innerHeight)
+        origin.scrollIntoView?.({ block: "center" });
+    }
   } else {
     heading?.closest("section")?.scrollIntoView?.({ block: "start" });
   }

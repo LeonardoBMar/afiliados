@@ -9,6 +9,14 @@ Consultas do [Modo Guiado](../modo-guiado.md#espera-e-recuperação-de-erros) po
 - Interromper a espera no navegador não garante o cancelamento do processamento no servidor. A interface deve ignorar respostas atrasadas, inclusive erros, sem alterar o painel atual ou mover o foco.
 - O arquivo `route.dev.ts` é reconhecido apenas no servidor de desenvolvimento. O build público deve responder 404 à consulta. A persistência entre visitas e as métricas têm entregas próprias.
 
+## Histórico da aba
+
+Cada envio confirmado cria uma entrada com jogo, prioridade e orçamento na URL. A chave da entrada da Navigation API identifica a consulta mesmo quando o App Router substitui o estado. Sem essa API, usamos o identificador opaco em `history.state`. Se o navegador perder a chave, só preenchemos o formulário, como ao abrir o link em outra aba.
+
+Guardamos a tentativa, referências das ofertas escolhidas, confirmação e posição em `sessionStorage` sob o prefixo `kurotech:guided:v1:`. Se o armazenamento falhar, a memória da página ainda serve à navegação. A validade de 24 horas conta desde o envio e a restauração não a renova. O tema e Minha Build ficam fora desse ciclo.
+
+O servidor conserva o primeiro desfecho da tentativa e a tela consulta as condições atuais. Uma recomendação restaurada passa pela reconferência do [ADR 0005](0005-reconferir-as-ofertas-selecionadas.md) antes de liberar ações. A recuperação não abre uma loja nem confirma mudanças pendentes.
+
 ## Verificação em desenvolvimento
 
 Em `/modo-guiado`, selecione um jogo, uma prioridade e um teto e confirme a consulta. O parâmetro `guiadoCenario` permite exercitar a recuperação com os seguintes valores.
