@@ -79,7 +79,7 @@ export function GuidedParts({
             return (
               <li
                 key={item.id}
-                className="grid min-w-0 grid-cols-[auto_1fr] items-start gap-x-gutter-sm gap-y-gutter-xs py-gutter-sm @lg:grid-cols-[auto_1fr_auto]"
+                className="flex min-w-0 flex-wrap items-start gap-x-gutter-sm gap-y-gutter-xs py-gutter-sm @lg:flex-nowrap"
               >
                 <div
                   aria-hidden="true"
@@ -88,7 +88,7 @@ export function GuidedParts({
                   <Icon size={22} />
                 </div>
 
-                <div className="min-w-0 wrap-anywhere">
+                <div className="min-w-0 flex-1 wrap-anywhere">
                   <p className="text-label-sm text-on-surface-variant">
                     {label}
                   </p>
@@ -100,7 +100,7 @@ export function GuidedParts({
                     ))}
                   </div>
                 </div>
-                <p className="col-span-full min-w-0 text-right font-mono text-mono-md wrap-anywhere tabular-nums @lg:col-span-1 @lg:self-center">
+                <p className="max-w-full shrink-0 basis-full text-right font-mono text-mono-md wrap-anywhere tabular-nums @lg:basis-auto @lg:self-center">
                   {formatBrlFromCents(item.subtotalCents)}
                 </p>
               </li>
