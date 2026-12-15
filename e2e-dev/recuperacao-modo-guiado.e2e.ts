@@ -241,3 +241,30 @@ test("mantém o formulário disponível sem conexão e permite tentar novamente 
     page.getByRole("heading", { name: "Configuração recomendada" }),
   ).toBeFocused();
 });
+
+test("aguarda a hidratação sem enviar as preferências por navegação nativa", async ({
+  page,
+}) => {
+  const ready = Promise.withResolvers<void>();
+  await page.route("**/_next/**/*.js*", async (route) => {
+    await ready.promise;
+    await route.continue();
+  });
+  const path = guided + "5000&guiadoCenario=recuperacao-manual";
+  await page.goto(path, { waitUntil: "commit" });
+  const submit = page.getByRole("button", { name: "Encontrar meu PC" });
+  try {
+    await expect(submit).toBeDisabled();
+    await page.getByRole("textbox").press("Enter");
+    await expect(page).toHaveURL(path);
+  } finally {
+    ready.resolve();
+  }
+  await expect(submit).toBeEnabled();
+  await submit.press("Enter");
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeFocused();
+  await expect(page).toHaveURL(path);
+});

@@ -6,6 +6,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -87,6 +88,8 @@ function sameAnswers(confirmed: GuidedRequest | null, answers: GuidedAnswers) {
   );
 }
 
+const subscribeToHydration = () => () => {};
+
 export function GuidedForm({
   initialAnswers,
   consultAction,
@@ -102,6 +105,12 @@ export function GuidedForm({
       consultAction?: never;
     }
 )) {
+  // Antes de hidratar, o envio nativo substituiria a URL por um GET sem consulta.
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
   const gameErrorId = useId();
   const priorityErrorId = useId();
   const priorityDescriptionId = useId();
@@ -341,6 +350,7 @@ export function GuidedForm({
           )}
           <Button
             ref={submitButton}
+            disabled={!hydrated}
             type="submit"
             size="lg"
             aria-disabled={stillConfirmed || undefined}
