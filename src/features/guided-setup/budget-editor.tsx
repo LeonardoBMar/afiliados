@@ -94,7 +94,7 @@ export function BudgetEditor({
       <p
         id={errorId}
         data-error={message ? true : undefined}
-        className="min-h-[2lh] text-body-sm text-on-surface-variant data-error:text-error-text @min-[24rem]:min-h-[1lh]"
+        className="min-h-9 text-body-sm text-on-surface-variant data-error:text-error-text @sm:min-h-4.5"
       >
         {message ?? "Considere só o valor das peças da torre."}
       </p>
