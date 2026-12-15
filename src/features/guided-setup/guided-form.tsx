@@ -125,6 +125,7 @@ export function GuidedForm({
     wait,
     confirm,
     reconsult,
+    applyReconfirmation,
     recover,
     preserveEditingFocus,
   } = useGuidedConsultation(
@@ -375,7 +376,22 @@ export function GuidedForm({
     <GuidedResult
       key={outcome.attemptId}
       result={outcome.result}
+      exitStopped={
+        outcome.lastExit?.status === "blocked" &&
+        outcome.result.status !== "recommended"
+      }
+      exitContext={
+        demo && {
+          ...demo,
+          submission: {
+            attemptId: outcome.attemptId,
+            request: outcome.request,
+          },
+          apply: applyReconfirmation,
+        }
+      }
       offersDisabled={
+        Boolean(wait) ||
         !sameAnswers(outcome.request, { game, budgetCents, priority })
       }
       budgetCents={outcome.request.budgetCents}

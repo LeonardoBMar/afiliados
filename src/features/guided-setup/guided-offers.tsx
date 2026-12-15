@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useGuidedExit, type ExitContext } from "./use-guided-exit";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatPartQuantity } from "./guided-parts";
@@ -66,6 +67,16 @@ function OfferDetails({
   );
 }
 
+function focusAndReveal(element: HTMLHeadingElement | null) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView?.({ block: "start" });
+}
+
+function restoreExitFocus(button: HTMLButtonElement | null) {
+  button?.focus({ preventScroll: true });
+  button?.scrollIntoView?.({ block: "nearest" });
+}
+
 function PartOffers({
   part,
   selection,
@@ -73,12 +84,14 @@ function PartOffers({
   noticeId,
   onChoose,
   review,
+  leave,
 }: {
   part: Part;
   selection: Offer;
   disabled: boolean;
   noticeId: string;
   onChoose: (offer: Offer) => void;
+  leave?: { restore: boolean; blocked: boolean; run: () => void };
   review: { total: number; onReview: () => void } | undefined;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -157,6 +170,20 @@ function PartOffers({
                 {selected && (
                   <p className="text-label-md text-success">Oferta escolhida</p>
                 )}
+                {selected && leave && (
+                  <Button
+                    tone="neutral"
+                    className="w-fit scroll-mt-28 scroll-mb-16"
+                    ref={leave.restore ? restoreExitFocus : undefined}
+                    disabled={disabled || leave.blocked}
+                    aria-describedby={
+                      offer.affiliate ? `${detailsId} ${noticeId}` : undefined
+                    }
+                    onClick={leave.run}
+                  >
+                    Ir para {offer.store} · nova aba
+                  </Button>
+                )}
               </div>
             );
           })}
@@ -174,10 +201,12 @@ function PartOffers({
 export function GuidedOffers({
   configuration,
   budgetCents,
-  disabled,
+  disabled: editing,
+  exitContext,
 }: {
   configuration: Configuration;
   budgetCents: number;
+  exitContext?: ExitContext;
   disabled: boolean;
 }) {
   const [visible, setVisible] = useState(false);
@@ -186,20 +215,31 @@ export function GuidedOffers({
   const [invalidTotal, setInvalidTotal] = useState(false);
   const sectionId = useId();
   const headingId = useId();
+  const changeId = useId();
+  const detailsId = useId();
   const noticeId = useId();
   const totalsId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const totalsHeading = useRef<HTMLHeadingElement>(null);
   const selectedTotal = totalOfChoices(configuration.items, choices);
   const difference = budgetCents - selectedTotal;
-
-  function focusAndReveal(element: HTMLHeadingElement | null) {
-    element?.focus({ preventScroll: true });
-    element?.scrollIntoView?.({ block: "start" });
-  }
+  const { leave, notice, checking, clearNotice } = useGuidedExit(
+    exitContext,
+    configuration,
+    choices,
+    editing,
+    (next) => {
+      setChoices(next);
+      setConfirmation(undefined);
+      setInvalidTotal(false);
+    },
+  );
+  const disabled = editing || checking;
+  const needsReview = notice?.kind === "review";
+  const frozen = disabled || notice?.kind === "failed";
 
   function choose(part: Part, offer: Offer) {
-    if (disabled) return;
+    if (frozen) return;
     const next = chooseOffer(
       configuration.items,
       choices,
@@ -209,20 +249,23 @@ export function GuidedOffers({
     );
     setInvalidTotal(!next);
     if (!next) return;
+    if (notice?.kind === "opened" || notice?.kind === "verified") clearNotice();
     setChoices(next.choices);
     setConfirmation(next.confirmation);
   }
 
   function confirm() {
-    if (disabled) return;
+    if (frozen) return;
+    clearNotice();
     flushSync(() => setConfirmation("confirmed"));
     focusAndReveal(totalsHeading.current);
   }
 
   function reset() {
-    if (disabled) return;
+    if (frozen) return;
     flushSync(() => {
       setInvalidTotal(false);
+      if (!needsReview) clearNotice();
       setChoices(cheapestChoices(configuration.items, choices));
       setConfirmation(undefined);
     });
@@ -260,12 +303,74 @@ export function GuidedOffers({
               links. Isso não influencia nossa recomendação nem a ordem das
               ofertas.
             </p>
-            {disabled && (
+            {editing && (
               <p className="text-body-sm">
                 As ofertas correspondem às respostas confirmadas acima. Atualize
                 a recomendação para escolher lojas para as novas respostas.
               </p>
             )}
+            {checking && (
+              <p role="status">Conferindo as ofertas da torre inteira…</p>
+            )}
+            {!checking &&
+              (notice?.kind === "opened" || notice?.kind === "verified") && (
+                <p role="status">
+                  {notice.kind === "opened"
+                    ? `Saída simulada para ${notice.store} em nova aba.`
+                    : "Condições conferidas. Acione a oferta para sair em nova aba."}
+                </p>
+              )}
+            {!checking &&
+              notice &&
+              (notice.kind === "failed" || notice.kind === "review") && (
+                <div
+                  key={notice.kind}
+                  className="grid gap-gutter-sm rounded-md border border-outline p-gutter-sm"
+                >
+                  <div
+                    role="region"
+                    aria-labelledby={changeId}
+                    className="grid gap-gutter-xs"
+                  >
+                    <h3
+                      id={changeId}
+                      aria-describedby={detailsId}
+                      ref={focusAndReveal}
+                      tabIndex={-1}
+                      className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
+                    >
+                      {needsReview ? notice.title : "Saída interrompida"}
+                    </h3>
+                    <div id={detailsId} className="grid gap-gutter-xs">
+                      {needsReview ? (
+                        <>
+                          {notice.details.map((detail) => (
+                            <p key={detail}>{detail}</p>
+                          ))}
+                          <p>
+                            Confira as peças e as lojas. Confirme sua escolha
+                            para liberar uma nova conferência.
+                          </p>
+                        </>
+                      ) : (
+                        <p>
+                          {notice.popupBlocked
+                            ? "Permita a abertura de uma nova aba e confira novamente."
+                            : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências. Confira novamente antes de sair."}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {notice.kind === "failed" && (
+                    <Button
+                      onClick={() => leave(notice.target, true)}
+                      disabled={disabled}
+                    >
+                      Conferir novamente
+                    </Button>
+                  )}
+                </div>
+              )}
             <div className="grid gap-gutter-sm rounded-md border border-outline-variant p-gutter-sm sm:p-gutter-md">
               <h3
                 id={totalsId}
@@ -324,14 +429,19 @@ export function GuidedOffers({
                   O total dessa escolha é alto demais. Selecione outra oferta.
                 </p>
               )}
+              {needsReview && (
+                <Button onClick={confirm} disabled={frozen}>
+                  Confirmar novas condições
+                </Button>
+              )}
               {selectedTotal > configuration.totalCents && (
                 <div className="flex flex-wrap gap-gutter-sm">
-                  {confirmation === "pending" && (
-                    <Button onClick={confirm} disabled={disabled}>
+                  {!needsReview && confirmation === "pending" && (
+                    <Button onClick={confirm} disabled={frozen}>
                       Confirmar escolha
                     </Button>
                   )}
-                  <Button tone="neutral" onClick={reset} disabled={disabled}>
+                  <Button tone="neutral" onClick={reset} disabled={frozen}>
                     Voltar ao menor total
                   </Button>
                 </div>
@@ -344,7 +454,23 @@ export function GuidedOffers({
                   part={part}
                   selection={selectedOffer(part, choices)}
                   noticeId={noticeId}
-                  disabled={disabled}
+                  disabled={frozen}
+                  leave={
+                    exitContext
+                      ? {
+                          restore:
+                            !checking &&
+                            (notice?.kind === "opened" ||
+                              notice?.kind === "verified") &&
+                            notice.target === part.id,
+                          blocked:
+                            needsReview ||
+                            confirmation === "pending" ||
+                            !configuration.revisionToken,
+                          run: () => leave(part.id),
+                        }
+                      : undefined
+                  }
                   onChoose={(offer) => choose(part, offer)}
                   review={
                     confirmation === "pending" && choices.has(part.id)

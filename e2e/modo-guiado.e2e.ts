@@ -11,6 +11,13 @@ test("exclui a demonstração, seus links e sua entrada no sitemap público", as
   });
   expect(consultation.status()).toBe(404);
 
+  expect((await request.get("/modo-guiado/saida")).status()).toBe(404);
+  expect(
+    (
+      await request.post("/api/modo-guiado/reconferencia", { data: {} })
+    ).status(),
+  ).toBe(404);
+
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
   const paths = Array.from(

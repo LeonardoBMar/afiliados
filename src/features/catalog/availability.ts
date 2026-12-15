@@ -19,11 +19,15 @@ export function compareOffers(a: Offer, b: Offer) {
   );
 }
 
+export function isOfferExpired(offer: Offer, now: number) {
+  return now - Date.parse(offer.checkedAt) >= validityMs;
+}
+
 export function isOfferValid(offer: Offer, now: number) {
   const age = now - Date.parse(offer.checkedAt);
   return (
     age >= 0 &&
-    age < validityMs &&
+    !isOfferExpired(offer, now) &&
     offer.active &&
     offer.inStock &&
     !offer.conditional

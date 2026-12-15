@@ -1,21 +1,18 @@
 import { z } from "zod";
 import { recommendationSchema } from "./schemas";
-import {
-  catalogSchema,
-  guidedRequestSchema,
-  type Catalog,
-  type GuidedRequest,
-} from "../catalog/schemas";
+import { catalogSchema, guidedRequestSchema } from "../catalog/schemas";
 import { evaluateTowers, overBudget } from "../catalog/availability";
 
-function quote(catalog: Catalog, request: GuidedRequest, now: number) {
-  const availability = evaluateTowers(catalog, request, now);
+export function recommendFromAvailability(
+  availability: ReturnType<typeof evaluateTowers>,
+  budgetCents: number,
+) {
   if (availability.status === "unavailable") return availability;
   const { towers } = availability;
   const selected = towers.find(
-    (candidate) => candidate.totalCents <= request.budgetCents,
+    (candidate) => candidate.totalCents <= budgetCents,
   );
-  if (!selected) return overBudget(towers, request.budgetCents);
+  if (!selected) return overBudget(towers, budgetCents);
   return { status: "recommended", configuration: selected } as const;
 }
 
@@ -27,8 +24,13 @@ export function createRecommendationQuery(
   return async (input: unknown) => {
     const request = guidedRequestSchema.parse(input);
     const catalog = catalogSchema.parse(await load());
+    const availability = evaluateTowers(
+      catalog,
+      request,
+      z.date().parse(clock()).getTime(),
+    );
     return recommendationSchema.parse(
-      quote(catalog, request, z.date().parse(clock()).getTime()),
+      recommendFromAvailability(availability, request.budgetCents),
     );
   };
 }

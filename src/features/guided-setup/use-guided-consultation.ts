@@ -1,5 +1,6 @@
 "use client";
 
+import type { ExitOutcome } from "./use-guided-exit";
 import { useEffect, useRef, useState } from "react";
 import { profileKey, type GuidedRequest } from "@/features/catalog/schemas";
 import { connectionFailure } from "./consultation-client";
@@ -22,6 +23,8 @@ type Attempt = {
   shouldFocus: boolean;
 };
 type Outcome = {
+  lastExit?: ExitOutcome;
+  hasOpened?: boolean;
   attemptId: string;
   request: GuidedRequest;
   result: GuidedConsultationResult;
@@ -156,6 +159,27 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       )
         return;
       run({ attemptId: crypto.randomUUID(), request });
+    },
+    applyReconfirmation(
+      attemptId: string,
+      result: GuidedConsultationResult,
+      lastExit: ExitOutcome,
+    ) {
+      const current = active.current;
+      if (
+        current?.submission.attemptId !== attemptId ||
+        current.status !== "recommended"
+      )
+        return;
+      current.status = result.status;
+      setOutcome((previous) => ({
+        hasOpened: previous?.hasOpened === true || lastExit.status === "opened",
+        attemptId,
+        request: current.submission.request,
+        result,
+        shouldFocus: result.status !== "recommended",
+        lastExit,
+      }));
     },
     reconsult() {
       const current = active.current;

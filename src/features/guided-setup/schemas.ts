@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { guidedReconfirmationScenarios } from "./reconfirmation-scenarios";
 import { publicOfferSchema } from "../recommendations/schemas";
 import { recommendationPreviewScenarioSchema } from "../recommendations/preview-scenarios";
 import {
@@ -33,6 +34,7 @@ export type GuidedSubmission = z.infer<typeof guidedSubmissionSchema>;
 
 export const guidedDemoScenarioSchema = z.enum([
   ...recommendationPreviewScenarioSchema.options,
+  ...guidedReconfirmationScenarios,
   "demora",
   "timeout",
   "servico-indisponivel",
@@ -46,6 +48,7 @@ export const guidedDemoReadSchema = z.strictObject({
   scenario: guidedDemoScenarioSchema,
   submission: guidedSubmissionSchema,
 });
+export type GuidedDemoRead = z.infer<typeof guidedDemoReadSchema>;
 
 const guidedOfferSchema = z.strictObject(publicOfferSchema.shape);
 const guidedPartSchema = z
@@ -104,24 +107,27 @@ const guidedEvidenceSchema = evidenceSchema
     benchmark: guidedMeasurementSchema.optional(),
   });
 
+export const guidedRecommendedSchema = z.strictObject({
+  status: z.literal("recommended"),
+  configuration: z
+    .strictObject({
+      ...configurationSchema.pick({ name: true, revision: true }).shape,
+      items: z.array(guidedPartSchema).min(1),
+      revisionToken: z.uuidv4().optional(),
+      totalCents: centsSchema,
+      evidence: guidedEvidenceSchema,
+    })
+    .refine(({ items, totalCents }) => {
+      const sum = items.reduce(
+        (subtotal, item) => subtotal + item.subtotalCents,
+        0,
+      );
+      return Number.isSafeInteger(sum) && sum === totalCents;
+    }, "O total deve corresponder à soma das peças em centavos."),
+});
+
 export const guidedConsultationResultSchema = z.discriminatedUnion("status", [
-  z.strictObject({
-    status: z.literal("recommended"),
-    configuration: z
-      .strictObject({
-        ...configurationSchema.pick({ name: true, revision: true }).shape,
-        items: z.array(guidedPartSchema).min(1),
-        totalCents: centsSchema,
-        evidence: guidedEvidenceSchema,
-      })
-      .refine(({ items, totalCents }) => {
-        const sum = items.reduce(
-          (subtotal, item) => subtotal + item.subtotalCents,
-          0,
-        );
-        return Number.isSafeInteger(sum) && sum === totalCents;
-      }, "O total deve corresponder à soma das peças em centavos."),
-  }),
+  guidedRecommendedSchema,
   overBudgetSchema,
   unavailableSchema.partial({ reason: true }),
   z.strictObject({
