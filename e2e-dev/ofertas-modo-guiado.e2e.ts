@@ -65,6 +65,14 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   await expect(tied).toBeChecked();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
+  await expect(
+    offers
+      .getByRole("article", { name: /Placa-mãe/ })
+      .getByRole("button", { name: /Ir para/ }),
+  ).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(cpu.getByRole("button", { name: /Ir para/ })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   await expect(cpu.getByRole("radio", { name: /Loja A/ })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(affiliate).toBeFocused();
