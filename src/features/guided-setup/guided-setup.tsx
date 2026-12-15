@@ -1,24 +1,21 @@
+import {
+  type PageSearchParams,
+  toUrlSearchParams,
+} from "@/lib/page-search-params";
 import { FlaskConical } from "lucide-react";
 import { Suspense } from "react";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
 import { GuidedForm } from "./guided-form";
 import { InitialRecommendation } from "./initial-recommendation";
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+type SearchParams = Promise<PageSearchParams>;
 
 async function GuidedFormFromUrl({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const params = new URLSearchParams();
-  for (const [name, value] of Object.entries(await searchParams)) {
-    if (Array.isArray(value)) {
-      for (const entry of value) params.append(name, entry);
-    } else if (value !== undefined) {
-      params.set(name, value);
-    }
-  }
+  const params = toUrlSearchParams(await searchParams);
   const answers = readGuidedAnswers(params);
   return <GuidedForm key={JSON.stringify(answers)} initialAnswers={answers} />;
 }
