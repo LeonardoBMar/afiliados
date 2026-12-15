@@ -404,9 +404,9 @@ test.each([
     expect(within(rows[2]!).getByText("2 unidades")).toBeTruthy();
     expect(within(rows[2]!).getByText("R$ 560,00")).toBeTruthy();
     expect(within(result).getByText("Total das peças no PIX")).toBeTruthy();
-    expect(
-      within(result).getByText("R$ 4.420,00", { selector: "dd" }),
-    ).toBeTruthy();
+    expect(within(result).getByRole("definition").textContent).toMatch(
+      /R\$\s*4\.420,00/,
+    );
     expect(within(result).getByText(budgetSummary)).toBeTruthy();
     expect(
       within(result).getByText(
@@ -511,9 +511,7 @@ test.each([
     expect(result.queryByText(/maior FPS|melhor desempenho/i)).toBeNull();
 
     const criteria = result.getByText("Ver critérios e fontes");
-    expect(criteria.closest("details")?.open).toBe(false);
     await user.click(criteria);
-    expect(criteria.closest("details")?.open).toBe(true);
     expect(result.getByText("Fonte da avaliação simulada")).toBeTruthy();
     if (budgetCents === 500000)
       expect(result.getByText("Fonte da medição simulada")).toBeTruthy();
@@ -525,9 +523,11 @@ test.each([
     const part = within(processor!);
     expect(part.getByText(/threads/)).toBeTruthy();
     const explanation = part.getByText("Para que serve?");
-    expect(explanation.closest("details")?.open).toBe(false);
     await user.click(explanation);
-    expect(explanation.closest("details")?.open).toBe(true);
     expect(part.getByText(/Executa as instruções do jogo/)).toBeTruthy();
+    expect(part.getByText(/Retira calor das peças/)).toBeTruthy();
+    if (budgetCents === 442000)
+      expect(part.getByText(/Gera os quadros/)).toBeTruthy();
+    else expect(part.queryByText(/Gera os quadros/)).toBeNull();
   },
 );

@@ -33,7 +33,7 @@ const categories = {
 >;
 
 const functions = {
-  cpu: "Executa as instruções do jogo e coordena tarefas como física e comandos. Em alguns modelos também gera a imagem.",
+  cpu: "Executa as instruções do jogo e coordena tarefas como física e comandos.",
   graphics:
     "Gera os quadros que aparecem na tela, incluindo texturas, sombras e efeitos.",
   motherboard:
@@ -119,7 +119,7 @@ export function GuidedParts({
                       <span key={role}>{inclusions[role]}</span>
                     ))}
                   </div>
-                  <details>
+                  <details className="mt-2">
                     <summary
                       aria-describedby={model}
                       className="min-h-11 w-fit cursor-pointer rounded-control py-3 text-label-md text-info hover:underline"
@@ -128,6 +128,11 @@ export function GuidedParts({
                     </summary>
                     <div className="mt-2 grid gap-gutter-xs pb-gutter-xs text-body-sm text-on-surface-variant">
                       <p>{functions[item.role]}</p>
+                      {item.included.map((role) => (
+                        <p key={role}>
+                          <strong>{inclusions[role]}.</strong> {functions[role]}
+                        </p>
+                      ))}
                       {item.specifications?.detail && (
                         <p>{item.specifications.detail}</p>
                       )}

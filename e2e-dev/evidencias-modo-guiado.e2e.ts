@@ -19,6 +19,7 @@ test("consulta a medição individual e a função da peça pelo teclado", async
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(sources).toBeFocused();
+  await expect(result.getByText("Fonte da medição simulada")).toBeHidden();
   await page.keyboard.press("Enter");
   await expect(result.getByText("Fonte da medição simulada")).toBeVisible();
   await expect(result.getByText(/Média simulada dos quadros/)).toBeVisible();
@@ -35,6 +36,7 @@ test("consulta a medição individual e a função da peça pelo teclado", async
   await expect(cpu.getByText("Para que serve?", { exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(cpu.getByText(/instruções/i)).toBeVisible();
+  await expect(cpu.getByText(/Retira calor/i)).toBeVisible();
 });
 
 test.describe("consulta no celular", () => {
@@ -74,8 +76,13 @@ test.describe("consulta no celular", () => {
     for (const [index, explanation] of functions.entries()) {
       const part = parts.nth(index);
       const control = part.getByText("Para que serve?", { exact: true });
+      await expect(part.getByText(explanation)).toBeHidden();
       await control.tap();
       await expect(part.getByText(explanation)).toBeVisible();
+      if (index === 0) {
+        await expect(part.getByText(/Gera os quadros/i)).toBeVisible();
+        await expect(part.getByText(/Retira calor/i)).toBeVisible();
+      }
       await control.tap();
       await expect(part.getByText(explanation)).toBeHidden();
     }
