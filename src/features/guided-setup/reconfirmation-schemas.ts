@@ -1,0 +1,88 @@
+import { z } from "zod";
+import {
+  centsSchema,
+  overBudgetSchema,
+  unavailableSchema,
+} from "../catalog/schemas";
+import { guidedRecommendedSchema, guidedDemoReadSchema } from "./schemas";
+
+export const guidedDemoExitDestination = "/modo-guiado/saida";
+
+export const guidedReconfirmationSelectionSchema = z.strictObject({
+  targetPartId: z.string().min(1),
+  confirmedTotalCents: centsSchema,
+  choices: z
+    .array(
+      z.strictObject({
+        partId: z.string().min(1),
+        offerId: z.string().min(1),
+      }),
+    )
+    .min(1),
+});
+
+export const guidedReconfirmationInputSchema = guidedDemoReadSchema.extend({
+  ...guidedReconfirmationSelectionSchema.shape,
+  revisionToken: z.uuidv4(),
+});
+export type GuidedReconfirmationInput = z.infer<
+  typeof guidedReconfirmationInputSchema
+>;
+
+const guidedReconfirmationChangeSchema = z.strictObject({
+  partId: z.string().min(1),
+  reason: z.enum([
+    "price",
+    "store",
+    "affiliate",
+    "destination",
+    "expired",
+    "offer",
+  ]),
+});
+export type GuidedReconfirmationChange = z.infer<
+  typeof guidedReconfirmationChangeSchema
+>;
+
+const recommendedWithToken = guidedRecommendedSchema.extend({
+  configuration: guidedRecommendedSchema.shape.configuration.safeExtend({
+    revisionToken: z.uuidv4(),
+  }),
+});
+
+export const guidedReconfirmationResultSchema = z.union([
+  z.strictObject({
+    status: z.literal("approved"),
+    destination: z.literal(guidedDemoExitDestination),
+    affiliate: z.boolean(),
+    result: recommendedWithToken,
+  }),
+  z.strictObject({
+    status: z.literal("blocked"),
+    reason: z.literal("conditions-changed"),
+    changes: z.array(guidedReconfirmationChangeSchema).min(1),
+    result: recommendedWithToken,
+  }),
+  z.strictObject({
+    status: z.literal("blocked"),
+    reason: z.literal("tower-replaced"),
+    result: recommendedWithToken,
+  }),
+  z.strictObject({
+    status: z.literal("blocked"),
+    reason: z.literal("over-budget"),
+    result: overBudgetSchema,
+  }),
+  z.strictObject({
+    status: z.literal("blocked"),
+    reason: z.literal("unavailable"),
+    result: unavailableSchema,
+  }),
+  z.strictObject({
+    status: z.literal("error"),
+    reason: z.enum(["rejected", "service-unavailable", "invalid-response"]),
+  }),
+]);
+export type GuidedReconfirmationResult = z.infer<
+  typeof guidedReconfirmationResultSchema
+>;

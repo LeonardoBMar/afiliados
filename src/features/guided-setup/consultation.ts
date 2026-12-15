@@ -20,21 +20,27 @@ export class GuidedReadError extends Error {
   }
 }
 
+type GuidedQuote = Recommendation & { revisionToken?: string };
+
 type PendingRead = {
   controller: AbortController;
-  promise: Promise<Recommendation>;
+  promise: Promise<GuidedQuote>;
   listeners: number;
 };
 
 type Attempt = {
   answers: GuidedRequest;
   pending?: PendingRead;
-  result?: Recommendation;
+  result?: GuidedQuote;
   reads: number;
   expiresAt: number;
 };
 
-type ReadContext = { signal: AbortSignal; readNumber: number };
+type ReadContext = {
+  signal: AbortSignal;
+  readNumber: number;
+  attemptId: string;
+};
 
 async function waitForRead(
   attempt: Attempt,
@@ -61,11 +67,12 @@ async function waitForRead(
 export function createGuidedConsultation(
   query: (request: GuidedRequest, context: ReadContext) => Promise<unknown>,
   clock: () => Date,
+  parse: (output: unknown) => GuidedQuote = recommendationSchema.parse,
 ) {
   // A demonstração mantém confirmações locais com limites de tempo e capacidade.
   const attempts = new Map<string, Attempt>();
 
-  function startRead(attempt: Attempt): PendingRead {
+  function startRead(attempt: Attempt, attemptId: string): PendingRead {
     const controller = new AbortController();
     const readNumber = ++attempt.reads;
     const read: PendingRead = {
@@ -77,11 +84,12 @@ export function createGuidedConsultation(
           return query(attempt.answers, {
             signal: controller.signal,
             readNumber,
+            attemptId,
           });
         })
         .then((output) => {
           controller.signal.throwIfAborted();
-          const recommendation = recommendationSchema.parse(output);
+          const recommendation = parse(output);
           if (
             recommendation.status === "recommended" &&
             (profileKey(recommendation.configuration.profile) !==
@@ -142,6 +150,10 @@ export function createGuidedConsultation(
       attempts.set(attemptId, attempt);
     }
 
-    return waitForRead(attempt, attempt.pending ?? startRead(attempt), signal);
+    return waitForRead(
+      attempt,
+      attempt.pending ?? startRead(attempt, attemptId),
+      signal,
+    );
   };
 }

@@ -19,7 +19,10 @@ function publicReference(reference: { source: string; simulated?: boolean }) {
     : { simulated: false as const, url: reference.source };
 }
 
-export function toGuidedConsultationResult(recommendation: Recommendation) {
+export function toGuidedConsultationResult(
+  recommendation: Recommendation,
+  revisionToken?: string,
+) {
   if (recommendation.status !== "recommended")
     return guidedConsultationResultSchema.parse(recommendation);
 
@@ -60,6 +63,7 @@ export function toGuidedConsultationResult(recommendation: Recommendation) {
     configuration: {
       name,
       revision,
+      revisionToken,
       items: parts,
       totalCents,
       evidence: {

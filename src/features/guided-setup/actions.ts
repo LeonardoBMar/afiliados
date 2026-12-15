@@ -1,9 +1,14 @@
 import "server-only";
 
+import { z } from "zod";
 import { setTimeout as delay } from "node:timers/promises";
 import { isDevelopment } from "@/lib/env/server";
-import { previewRecommendation } from "@/features/recommendations/preview.server";
-import { recommendationPreviewScenarioSchema } from "@/features/recommendations/preview-scenarios";
+import { recommendationSchema } from "../recommendations/schemas";
+import { evaluateTowers } from "../catalog/availability";
+import { catalogSchema } from "../catalog/schemas";
+import { recommendFromAvailability } from "../recommendations/queries";
+import { presentedTower } from "./reconfirmation";
+import { rememberGuidedQuote } from "./reconfirmation.server";
 import { createGuidedConsultation, GuidedReadError } from "./consultation";
 import { toGuidedConsultationResult } from "./consultation-result";
 import {
@@ -20,13 +25,14 @@ type Session = {
 };
 const sessions = new Map<string, Session>();
 
-function scenarioQuery(scenario: GuidedDemoScenario) {
-  const scenarioForCatalog = recommendationPreviewScenarioSchema
-    .catch("available")
-    .parse(scenario);
+const guidedQuoteSchema = z.strictObject({
+  recommendation: recommendationSchema,
+  revisionToken: z.uuidv4().optional(),
+});
 
+function scenarioQuery(scope: string, scenario: GuidedDemoScenario) {
   return createGuidedConsultation(
-    async (request, { readNumber, signal }) => {
+    async (request, { readNumber, signal, attemptId }) => {
       if (
         scenario === "servico-indisponivel" ||
         (scenario === "falha-transitoria" && readNumber === 1) ||
@@ -47,9 +53,35 @@ function scenarioQuery(scenario: GuidedDemoScenario) {
           );
         }
       }
-      return previewRecommendation(request, scenarioForCatalog);
+      const { createGuidedDemoCatalog, guidedDemoClock } =
+        await import("../../mocks/guided-reconfirmation");
+      const catalog = catalogSchema.parse(
+        createGuidedDemoCatalog(scenario, "initial"),
+      );
+      const availability = evaluateTowers(
+        catalog,
+        request,
+        guidedDemoClock(scenario, "initial").getTime(),
+      );
+      const recommendation = recommendFromAvailability(
+        availability,
+        request.budgetCents,
+      );
+      signal.throwIfAborted();
+      if (recommendation.status !== "recommended") return { recommendation };
+      return {
+        recommendation,
+        revisionToken: rememberGuidedQuote(
+          { scope, scenario, submission: { request, attemptId } },
+          presentedTower(recommendation.configuration, catalog),
+        ),
+      };
     },
     () => new Date(),
+    (output) => {
+      const { recommendation, revisionToken } = guidedQuoteSchema.parse(output);
+      return { ...recommendation, revisionToken };
+    },
   );
 }
 
@@ -78,7 +110,7 @@ export async function consultGuidedSetup(
       sessions.delete(idle[0]);
     }
     session = {
-      consult: scenarioQuery(scenario),
+      consult: scenarioQuery(scope, scenario),
       pending: 0,
       lastReadAt: now,
     };
@@ -88,9 +120,11 @@ export async function consultGuidedSetup(
   session.pending++;
   session.lastReadAt = now;
   try {
-    return toGuidedConsultationResult(
-      await session.consult(submission, signal),
+    const { revisionToken, ...recommendation } = await session.consult(
+      submission,
+      signal,
     );
+    return toGuidedConsultationResult(recommendation, revisionToken);
   } catch (error: unknown) {
     return {
       status: "error",
