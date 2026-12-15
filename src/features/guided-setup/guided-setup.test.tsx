@@ -204,3 +204,24 @@ test("foca a prioridade ausente sem confirmar e bloqueia duplo clique após corr
     ],
   ]);
 });
+
+test("orienta ao sair de cada grupo vazio sem marcar uma escolha", async () => {
+  const user = userEvent.setup();
+  render(<GuidedForm />);
+  for (const [name, message] of [
+    ["CS2 — Counter-Strike 2", "Escolha o jogo principal."],
+    ["Fluidez", "Escolha sua prioridade em 1080p."],
+  ] as const) {
+    const option = screen.getByRole<HTMLInputElement>("radio", { name });
+    expect(screen.queryByText(message)).toBeNull();
+    option.focus();
+    await user.tab();
+    const error = screen.getByText(message);
+    expect(option.getAttribute("aria-describedby")?.split(" ")).toContain(
+      error.id,
+    );
+    expect(option.checked).toBe(false);
+    await user.click(option);
+    expect(screen.queryByText(message)).toBeNull();
+  }
+});

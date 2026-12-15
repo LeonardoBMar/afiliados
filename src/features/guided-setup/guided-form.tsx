@@ -79,8 +79,11 @@ export function GuidedForm({
   const [invalidField, setInvalidField] = useState<keyof typeof fields>();
   const [confirmed, setConfirmed] = useState<GuidedRequest | null>(null);
 
-  const showGameError = invalidField === "game" && !game;
-  const showPriorityError = invalidField === "priority" && !priority;
+  const [gameVisited, setGameVisited] = useState(false);
+  const [priorityVisited, setPriorityVisited] = useState(false);
+  const showGameError = (gameVisited || invalidField === "game") && !game;
+  const showPriorityError =
+    (priorityVisited || invalidField === "priority") && !priority;
   const stillConfirmed = sameAnswers(confirmed, {
     game,
     budgetCents,
@@ -142,7 +145,7 @@ export function GuidedForm({
                   name="jogo"
                   checked={game === option}
                   onChange={() => setGame(option)}
-
+                  onBlur={() => setGameVisited(true)}
                   aria-describedby={showGameError ? gameErrorId : undefined}
                   value={option}
                   aria-label={games[option].accessibleName}
@@ -164,7 +167,10 @@ export function GuidedForm({
             ))}
           </div>
           {showGameError && (
-            <p id={gameErrorId} className="mt-2 text-body-sm text-error-text">
+            <p
+              id={gameErrorId}
+              className="mt-2 -mb-6 text-body-sm text-error-text"
+            >
               Escolha o jogo principal.
             </p>
           )}
@@ -203,7 +209,7 @@ export function GuidedForm({
                     value={option}
                     checked={priority === option}
                     onChange={() => setPriority(option)}
-
+                    onBlur={() => setPriorityVisited(true)}
                     aria-describedby={
                       showPriorityError
                         ? `${priorityErrorId} ${descriptionId}`
@@ -224,14 +230,7 @@ export function GuidedForm({
               );
             })}
           </div>
-          {showPriorityError && (
-            <p
-              id={priorityErrorId}
-              className="mt-2 text-body-sm text-error-text"
-            >
-              Escolha sua prioridade em 1080p.
-            </p>
-          )}
+
           <div className="mt-3 grid grid-cols-2 gap-3 text-body-sm text-on-surface-variant">
             {prioritySchema.options.map((option) => (
               <p key={option} id={`${priorityDescriptionId}-${option}`}>
@@ -249,6 +248,14 @@ export function GuidedForm({
               detalhes do cenário.
             </p>
           </details>
+          {showPriorityError && (
+            <p
+              id={priorityErrorId}
+              className="mt-2 -mb-6 text-body-sm text-error-text"
+            >
+              Escolha sua prioridade em 1080p.
+            </p>
+          )}
         </fieldset>
 
         <div className="grid gap-gutter-sm">
