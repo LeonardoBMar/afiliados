@@ -8,7 +8,10 @@ import {
 } from "./schemas";
 
 // A chave privada de cada abertura é capturada pela Server Action, fora do payload do formulário.
-const sessions = new Map<string, ReturnType<typeof createGuidedConsultation>>();
+const sessions = new Map<
+  string,
+  { consult: ReturnType<typeof createGuidedConsultation>; pending: number }
+>();
 const maxSessions = 128;
 
 export async function consultGuidedSetup(
@@ -16,21 +19,33 @@ export async function consultGuidedSetup(
   submission: GuidedSubmission,
 ) {
   if (!isDevelopment) return { status: "error" } as const;
-  try {
-    let consult = sessions.get(scope);
-    if (!consult) {
-      if (sessions.size >= maxSessions) {
-        const oldest = sessions.keys().next();
-        if (!oldest.done) sessions.delete(oldest.value);
-      }
-      consult = createGuidedConsultation(
+  let session = sessions.get(scope);
+  if (!session) {
+    if (sessions.size >= maxSessions) {
+      const idle = Array.from(sessions).find(
+        ([, entry]) => entry.pending === 0,
+      );
+      if (!idle) return { status: "error" } as const;
+      sessions.delete(idle[0]);
+    }
+    session = {
+      consult: createGuidedConsultation(
         previewRecommendation,
         () => new Date(),
-      );
-      sessions.set(scope, consult);
-    }
-    return guidedConsultationResultSchema.parse(await consult(submission));
+      ),
+      pending: 0,
+    };
+    sessions.set(scope, session);
+  }
+
+  session.pending++;
+  try {
+    return guidedConsultationResultSchema.parse(
+      await session.consult(submission),
+    );
   } catch {
     return { status: "error" } as const;
+  } finally {
+    session.pending--;
   }
 }

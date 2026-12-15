@@ -123,3 +123,23 @@ it("isola o mesmo identificador em duas aberturas e limita os dados enviados", a
     configuration: { name: "Torre B (simulação)", revision: 1 },
   });
 });
+
+it("preserva consultas em curso ao atingir o limite de aberturas e libera vagas após conclusão", async () => {
+  runtime.isDevelopment = true;
+  const submission = { attemptId: randomUUID(), request };
+  const inFlight = Array.from({ length: 128 }, (_, i) =>
+    consultGuidedSetup("aba-" + i, submission),
+  );
+  const full = consultGuidedSetup("aba-extra", submission);
+  const conflict = consultGuidedSetup("aba-0", {
+    ...submission,
+    request: { ...request, budgetCents: 500000 },
+  });
+  const results = await Promise.all(inFlight);
+  expect(results.every((result) => result.status === "recommended")).toBe(true);
+  await expect(full).resolves.toEqual({ status: "error" });
+  await expect(conflict).resolves.toEqual({ status: "error" });
+  await expect(
+    consultGuidedSetup("aba-extra", submission),
+  ).resolves.toMatchObject({ status: "recommended" });
+});
