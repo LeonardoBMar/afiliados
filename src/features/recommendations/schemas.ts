@@ -9,7 +9,7 @@ import {
   offerSchema,
 } from "../catalog/schemas";
 
-const publicOfferSchema = offerSchema
+export const publicOfferSchema = offerSchema
   .pick({
     id: true,
     storeId: true,

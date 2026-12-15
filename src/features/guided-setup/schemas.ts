@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { publicOfferSchema } from "../recommendations/schemas";
 import { recommendationPreviewScenarioSchema } from "../recommendations/preview-scenarios";
 import {
   centsSchema,
@@ -46,18 +47,27 @@ export const guidedDemoReadSchema = z.strictObject({
   submission: guidedSubmissionSchema,
 });
 
-const guidedPartSchema = z.strictObject({
-  ...modelSchema.pick({
-    id: true,
-    name: true,
-    role: true,
-    included: true,
-    unitsPerKit: true,
-    specifications: true,
-  }).shape,
-  quantity: offerSchema.shape.quantity,
-  subtotalCents: centsSchema,
-});
+const guidedOfferSchema = z.strictObject(publicOfferSchema.shape);
+const guidedPartSchema = z
+  .strictObject({
+    ...modelSchema.pick({
+      id: true,
+      name: true,
+      role: true,
+      included: true,
+      unitsPerKit: true,
+      specifications: true,
+    }).shape,
+    quantity: offerSchema.shape.quantity,
+    subtotalCents: centsSchema,
+    offers: z.tuple([guidedOfferSchema], guidedOfferSchema),
+  })
+  .refine(
+    ({ offers: [first, ...alternatives], subtotalCents }) =>
+      first.pixCents === subtotalCents &&
+      alternatives.every(({ pixCents }) => pixCents >= subtotalCents),
+    "O subtotal deve corresponder ao menor preço da peça.",
+  );
 
 const referenceSchema = z.discriminatedUnion("simulated", [
   z.strictObject({ simulated: z.literal(true) }),
