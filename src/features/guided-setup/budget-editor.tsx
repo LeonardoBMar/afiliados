@@ -170,7 +170,7 @@ function BudgetSlider({
       </div>
       <div
         aria-hidden="true"
-        className="relative flex justify-between font-mono text-mono-xs text-on-surface-variant tabular-nums"
+        className="relative mt-2 flex justify-between font-mono text-mono-xs text-on-surface-variant tabular-nums"
       >
         <span>R$ 2.500</span>
         <span
