@@ -54,7 +54,7 @@ export function BudgetEditor() {
           onBlur={() => {
             if (cents !== undefined) applyBudget(cents);
           }}
-          className={`min-h-12 w-full min-w-0 rounded-control border border-outline-control bg-surface py-2 pr-3 font-mono text-headline-md text-on-surface tabular-nums placeholder:text-body-md placeholder:text-on-surface-variant hover:border-on-surface md:text-mono-lg ${hasCurrencyPrefix ? "pl-3" : "pl-11"}`}
+          className={`min-h-12 w-full min-w-0 rounded-control border border-outline-control bg-surface py-2 pr-3 text-right font-mono text-headline-md text-on-surface tabular-nums placeholder:text-body-md placeholder:text-on-surface-variant hover:border-on-surface md:text-mono-lg ${hasCurrencyPrefix ? "pl-3" : "pl-11"}`}
         />
       </label>
       <BudgetSlider cents={cents} onAdjust={applyBudget} />
@@ -64,6 +64,7 @@ export function BudgetEditor() {
             key={shortcut.cents}
             tone={cents === shortcut.cents ? "primary" : "neutral"}
             size="sm"
+            className="aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-4"
             aria-pressed={cents === shortcut.cents}
             onClick={() => applyBudget(shortcut.cents)}
           >
@@ -90,6 +91,10 @@ function BudgetSlider({
     shownCents === undefined
       ? minimum
       : minimum + Math.round((shownCents - minimum) / step) * step;
+
+  function adjustFromRange(event: { currentTarget: HTMLInputElement }) {
+    onAdjust(event.currentTarget.valueAsNumber * 100);
+  }
 
   function adjustWithKeyboard(event: KeyboardEvent<HTMLInputElement>) {
     const offset = ((shownCents ?? minimum) - minimum) / step;
@@ -155,14 +160,11 @@ function BudgetSlider({
           max={maximum / 100}
           step={step / 100}
           value={nativeCents / 100}
-          onChange={(event) =>
-            onAdjust(event.currentTarget.valueAsNumber * 100)
-          }
-          onClick={(event) => onAdjust(event.currentTarget.valueAsNumber * 100)}
+          onChange={adjustFromRange}
+          onClick={adjustFromRange}
           onPointerUp={(event) => {
             // Um toque no passo atual pode não emitir change nem click.
-            if (event.pointerType === "touch")
-              onAdjust(event.currentTarget.valueAsNumber * 100);
+            if (event.pointerType === "touch") adjustFromRange(event);
           }}
           onKeyDown={adjustWithKeyboard}
           className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0 [&::-moz-range-thumb]:size-5 [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none"
