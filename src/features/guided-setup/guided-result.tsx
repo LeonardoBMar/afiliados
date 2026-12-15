@@ -46,6 +46,7 @@ export function GuidedResult({
   profile,
   budgetCents,
   shouldFocus,
+  offersDisabled,
   onEdit,
   onEditBudget,
   onReconsult,
@@ -55,6 +56,7 @@ export function GuidedResult({
   profile: string;
   budgetCents: number;
   shouldFocus: boolean;
+  offersDisabled: boolean;
   onEdit: () => void;
   onReconsult: () => void;
   onRecover: () => void;
@@ -194,7 +196,11 @@ export function GuidedResult({
               configuration={result.configuration}
               budgetCents={budgetCents}
             />
-            <GuidedOffers configuration={result.configuration} />
+            <GuidedOffers
+              configuration={result.configuration}
+              budgetCents={budgetCents}
+              disabled={offersDisabled}
+            />
           </>
         )}
       </Card>

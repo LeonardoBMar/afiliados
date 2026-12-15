@@ -22,6 +22,7 @@ type Attempt = {
   shouldFocus: boolean;
 };
 type Outcome = {
+  attemptId: string;
   request: GuidedRequest;
   result: GuidedConsultationResult;
   shouldFocus: boolean;
@@ -113,6 +114,7 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       const focus = document.activeElement;
       setWait(undefined);
       setOutcome({
+        attemptId: submission.attemptId,
         request: submission.request,
         result,
         shouldFocus:
