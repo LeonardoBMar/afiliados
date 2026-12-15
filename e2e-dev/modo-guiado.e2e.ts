@@ -152,6 +152,16 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("textbox", { name: "Teto do orçamento em reais" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("slider")).toBeFocused();
+  for (const name of ["R$ 3 mil", "R$ 4 mil", "R$ 5 mil"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name })).toBeFocused();
+  }
+  await page.keyboard.press("Tab");
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "KuroTech BR" })).toBeFocused();
   await page.keyboard.press("Tab");
