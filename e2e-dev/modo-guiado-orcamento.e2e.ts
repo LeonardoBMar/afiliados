@@ -19,13 +19,20 @@ test("E04 preserva centavos no foco e ajusta o teto no passo seguinte em cada di
   await expect(field).toHaveValue("");
   await expect(slider).toHaveAttribute("aria-valuetext", "Sem ajuste");
 
+  await page
+    .getByRole("radio", { name: "CS2 — Counter-Strike 2" })
+    .press("Space");
   await field.fill("4419,99");
   await page.keyboard.press("Tab");
   await expect(slider).toBeFocused();
   await expect(field).toHaveValue("4.419,99");
   await expect(slider).toHaveAttribute("aria-valuetext", /^R\$\s4\.419,99$/);
 
+  const valorant = page.getByRole("radio", { name: "Valorant" });
+  await valorant.press("Space");
+  await expect(field).toHaveValue("4.419,99");
   await slider.press("ArrowRight");
+  await expect(valorant).toBeChecked();
   await expect(field).toHaveValue("4.500,00");
   await expect(slider).toHaveAttribute("aria-valuetext", /^R\$\s4\.500,00$/);
   await field.fill("4.419,99");
