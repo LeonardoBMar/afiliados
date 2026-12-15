@@ -1,0 +1,190 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+async function compare(page: Page, scenario: string) {
+  await page.goto(
+    "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500&guiadoCenario=" +
+      scenario,
+  );
+  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+  const offers = page.getByRole("region", { name: "Ofertas das peças" });
+  return {
+    offers,
+    exit: offers
+      .getByRole("article", { name: /SSD NVMe/ })
+      .getByRole("button", { name: /Ir para Loja A.*nova aba/ }),
+  };
+}
+
+test("E10 confere a memória ao sair pelo SSD e exige nova escolha", async ({
+  page,
+  context,
+}) => {
+  const { offers, exit } = await compare(page, "price-increases-on-exit");
+  await exit.press("Enter");
+  const warning = page.getByRole("heading", { name: "As condições mudaram" });
+  await expect(warning).toBeFocused();
+  await expect(offers.getByRole("alert")).toContainText("Módulo DDR4");
+  await expect(offers.getByRole("alert")).toContainText(/560,00.*570,00/);
+  const report = await new AxeBuilder({ page })
+    .include(`[id="${await offers.getAttribute("id")}"]`)
+    .analyze();
+  expect(report.violations).toEqual([]);
+  await expect(exit).toBeDisabled();
+  expect(context.pages()).toHaveLength(1);
+  await page.getByRole("button", { name: "Confirmar novas condições" }).click();
+  const popup = page.waitForEvent("popup");
+  await exit.click();
+  const destination = await popup;
+  await expect(destination).toHaveURL("/modo-guiado/saida");
+  await expect(
+    destination.getByRole("heading", { name: "Saída simulada" }),
+  ).toBeVisible();
+  expect(
+    await destination.evaluate(() => [document.referrer, window.opener]),
+  ).toEqual(["", null]);
+  await destination.close();
+  await page.bringToFront();
+  await expect(exit).toBeFocused();
+});
+
+for (const [scenario, reason] of [
+  ["price-decreases-on-exit", "preço mudou"],
+  ["same-price-new-store", "loja mudou"],
+  ["affiliate-status-changes", "vínculo de afiliado mudou"],
+  ["destination-changes-on-exit", "destino mudou"],
+] as const) {
+  test("E10 interrompe a saída por " + scenario, async ({ page, context }) => {
+    const { offers, exit } = await compare(page, scenario);
+    await exit.click();
+    await expect(offers.getByRole("alert")).toContainText(reason);
+    await expect(exit).toBeDisabled();
+    expect(context.pages()).toHaveLength(1);
+  });
+}
+
+test("E11 retira a torre e permite revisar outra configuração completa", async ({
+  page,
+  context,
+}) => {
+  const { exit, offers } = await compare(page, "configuration-withdrawn");
+  await exit.click();
+  await expect(
+    offers.getByRole("heading", { name: "A configuração mudou" }),
+  ).toBeFocused();
+  await expect(page.getByText(/Torre B/).first()).toBeVisible();
+  await expect(
+    offers.getByRole("button", { name: /Ir para/ }).first(),
+  ).toBeDisabled();
+  expect(context.pages()).toHaveLength(1);
+});
+
+for (const [scenario, title] of [
+  ["all-configurations-withdrawn", "Configuração indisponível"],
+  ["offer-expires-on-exit", "Orçamento insuficiente"],
+] as const) {
+  test("E11 interrompe e apresenta " + title, async ({ page, context }) => {
+    const { exit } = await compare(page, scenario);
+    await exit.click();
+    await expect(page.getByRole("heading", { name: title })).toBeFocused();
+    await expect(page.getByText(/Saída interrompida/)).toBeVisible();
+    if (scenario === "offer-expires-on-exit") {
+      await expect(
+        page.getByRole("definition").filter({ hasText: /4\.530,00/ }),
+      ).toBeVisible();
+      await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
+    }
+    await expect(exit).toHaveCount(0);
+    expect(context.pages()).toHaveLength(1);
+  });
+}
+
+test("uma falha suspende as saídas e permite repetir a mesma conferência", async ({
+  page,
+  context,
+}) => {
+  const { exit, offers } = await compare(page, "available");
+  await page.route(
+    "**/api/modo-guiado/reconferencia",
+    (route) => route.abort(),
+    { times: 1 },
+  );
+  await exit.click();
+  await expect(
+    offers.getByRole("heading", { name: "Saída interrompida" }),
+  ).toBeFocused();
+  await expect(exit).toBeDisabled();
+  expect(context.pages()).toHaveLength(1);
+  const opened = page.waitForEvent("popup");
+  await offers.getByRole("button", { name: "Conferir novamente" }).click();
+  await expect(await opened).toHaveURL("/modo-guiado/saida");
+});
+
+for (const scenario of [
+  "offer-before-expiry-on-exit",
+  "offer-renewed-on-exit",
+  "cheaper-unselected-offer",
+]) {
+  test("preserva a seleção válida em " + scenario, async ({ page }) => {
+    const { exit, offers } = await compare(page, scenario);
+    const popup = page.waitForEvent("popup");
+    await exit.click();
+    await expect(await popup).toHaveURL("/modo-guiado/saida");
+    const memory = offers.getByRole("article", { name: /Módulo DDR4/ });
+    await expect(memory).toContainText("Loja A");
+    if (scenario === "offer-renewed-on-exit")
+      await expect(memory).toContainText("11:30");
+    if (scenario === "cheaper-unselected-offer") {
+      await expect(offers).toContainText(/4\.400,00.*4\.420,00/);
+      await expect(memory).toContainText("560,00");
+    }
+  });
+}
+
+test("aceita a loja afiliada somente depois de confirmar o excesso", async ({
+  page,
+}) => {
+  const { offers } = await compare(page, "available");
+  const cpu = offers.getByRole("article", { name: /Processador A/ });
+  await cpu.getByText("Ver mais 1 oferta").click();
+  await cpu.getByRole("radio", { name: /Loja B/ }).check();
+  const leave = cpu.getByRole("button", { name: /Ir para Loja B.*nova aba/ });
+  await expect(leave).toBeDisabled();
+  await expect(leave).toHaveAccessibleDescription(
+    /Link de afiliado Podemos receber comissão/,
+  );
+  await offers.getByRole("button", { name: "Confirmar escolha" }).click();
+  const popup = page.waitForEvent("popup");
+  await leave.click();
+  await expect(await popup).toHaveURL("/modo-guiado/saida");
+  await expect(offers).toContainText("4.530,00");
+});
+
+test("editar respostas cancela uma saída em andamento", async ({
+  page,
+  context,
+}) => {
+  const { exit, offers } = await compare(page, "available");
+  let release!: () => void;
+  const paused = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/modo-guiado/reconferencia", async (route) => {
+    const response = await route.fetch();
+    await paused;
+    await route.fulfill({ response });
+  });
+  await exit.click();
+  await expect(offers.getByText(/Conferindo as ofertas/)).toBeVisible();
+  try {
+    await page
+      .getByRole("radio", { name: "Qualidade de imagem" })
+      .press("Space");
+  } finally {
+    release();
+  }
+  await expect(offers.getByText(/Conferindo as ofertas/)).toHaveCount(0);
+  await expect(exit).toBeDisabled();
+  expect(context.pages()).toHaveLength(1);
+});
