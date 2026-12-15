@@ -11,7 +11,12 @@ import type {
 import { toGuidedConsultationResult } from "./consultation-result";
 import type { GuidedRequest } from "../catalog/schemas";
 import { GuidedForm as SetupForm } from "./guided-form";
-import type { ComponentProps } from "react";
+import {
+  StrictMode,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+} from "react";
 
 async function consultFixture(request: GuidedRequest, scenario?: Scenario) {
   return toGuidedConsultationResult(await createMockQuery(scenario)(request));
@@ -824,3 +829,31 @@ test.each([
     );
   },
 );
+
+test("conclui o envio imediato durante a montagem em modo estrito", async () => {
+  function ImmediateConfirmation() {
+    const sent = useRef(false);
+    useLayoutEffect(() => {
+      if (sent.current) return;
+      sent.current = true;
+      screen.getByRole("button", { name: "Encontrar meu PC" }).click();
+    }, []);
+    return (
+      <GuidedForm
+        initialAnswers={{
+          game: "cs2",
+          priority: "fluidez",
+          budgetCents: 500000,
+        }}
+      />
+    );
+  }
+  render(
+    <StrictMode>
+      <ImmediateConfirmation />
+    </StrictMode>,
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeTruthy();
+});

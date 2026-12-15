@@ -62,13 +62,17 @@ async function readResult(
 }
 
 export function useGuidedConsultation(read: GuidedConsultationAction) {
-  const [confirmed, setConfirmed] = useState<GuidedRequest | null>(null);
+  const [confirmation, setConfirmation] = useState<{
+    request: GuidedRequest;
+    stop: () => void;
+  } | null>(null);
   const [outcome, setOutcome] = useState<Outcome>();
   const [expired, setExpired] = useState(false);
   const [wait, setWait] = useState<WaitStage>();
   const active = useRef<Attempt>(null);
 
-  useEffect(() => () => active.current?.stop?.(), []);
+  // A limpeza da montagem inicial não deve cancelar um envio feito durante a hidratação.
+  useEffect(() => confirmation?.stop, [confirmation]);
 
   function run(submission: GuidedSubmission, startedAt = Date.now()) {
     active.current?.stop?.();
@@ -88,7 +92,6 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
     };
 
     setExpired(false);
-    setConfirmed(submission.request);
     setWait("initial");
 
     const timers = [
@@ -100,6 +103,8 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       timers.forEach((timer) => clearTimeout(timer));
       controller.abort();
     };
+
+    setConfirmation({ request: submission.request, stop: current.stop });
 
     function finish(result: GuidedConsultationResult) {
       if (controller.signal.aborted) return;
@@ -133,7 +138,7 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
   }
 
   return {
-    confirmed,
+    confirmed: confirmation?.request ?? null,
     expired,
     outcome,
     wait,
@@ -167,7 +172,7 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       if (current?.status !== "error") return;
       if (Date.now() - current.startedAt >= guidedRecoveryMs) {
         active.current = null;
-        setConfirmed(null);
+        setConfirmation(null);
         setOutcome(undefined);
         setExpired(true);
         return;
