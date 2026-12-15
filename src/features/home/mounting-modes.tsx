@@ -57,8 +57,6 @@ export function MountingModes({
       <div className="grid gap-gutter-lg sm:grid-cols-2">
         {modes.map(
           ({ id: mode, name, description, action, audience, Icon }) => {
-            const titleId = `${id}-${mode}`;
-            const actionId = `${titleId}-action`;
             const href =
               demonstration?.[mode] ??
               (guidedAvailable && mode === "guided"
@@ -79,19 +77,14 @@ export function MountingModes({
                         {audience}
                       </span>
                     </div>
-                    <ModeTitle id={titleId} className="text-headline-md">
-                      {name}
-                    </ModeTitle>
+                    <ModeTitle className="text-headline-md">{name}</ModeTitle>
                   </div>
                   <p className="mt-gutter-sm text-body-md text-pretty text-on-surface-variant">
                     {description}
                   </p>
                 </CardBody>
                 {href && (
-                  <p
-                    id={actionId}
-                    className="flex items-center gap-gutter-sm text-label-lg underline underline-offset-4"
-                  >
+                  <p className="flex items-center gap-gutter-sm text-label-lg underline underline-offset-4">
                     {action}
                     <ArrowRight aria-hidden="true" size={16} />
                   </p>
@@ -105,7 +98,6 @@ export function MountingModes({
             return (
               <ModeLink
                 key={mode}
-                aria-labelledby={`${titleId} ${actionId}`}
                 href={href}
                 className="block rounded-lg hover:ring-1 hover:ring-outline-control motion-safe:transition-shadow motion-safe:duration-state-change motion-safe:ease-ui"
               >

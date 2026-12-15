@@ -43,7 +43,7 @@ test("E01 monta pela Home, confirma e reabre uma consulta limpa", async ({
     main.getByRole("link", { name: "Explorar por jogo" }),
   ).toHaveAttribute("href", "#vitrine-titulo");
   await expect(
-    main.getByRole("link", { name: /Modo Guiado Começar agora/ }),
+    main.getByRole("link", { name: /Modo Guiado.*Começar agora/ }),
   ).toHaveAttribute("href", "/modo-guiado");
   await expect(
     navigation.getByRole("link", { name: "Modo Guiado" }),
