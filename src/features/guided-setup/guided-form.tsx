@@ -1,7 +1,14 @@
 "use client";
 
 import { Check, Gauge, Image as ImageIcon } from "lucide-react";
-import { useId, useState, type FormEvent } from "react";
+import {
+  startTransition,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -15,6 +22,13 @@ import {
 import { GameScenery } from "@/features/showcase/game-scenery";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import { BudgetEditor } from "./budget-editor";
+import { GuidedResult } from "./guided-result";
+import {
+  guidedConsultationResultSchema,
+  type GuidedConsultationAction,
+  type GuidedConsultationResult,
+  type GuidedSubmission,
+} from "./schemas";
 
 const games = {
   cs2: { label: "CS2", accessibleName: "CS2 — Counter-Strike 2" },
@@ -48,6 +62,14 @@ const priorities = {
   }
 >;
 
+const confirmationLabels = {
+  pending: "Procurando configuração…",
+  recommended: "Configuração atualizada",
+  "over-budget": "Consulta concluída",
+  unavailable: "Consulta concluída",
+  error: "Tentar novamente",
+} satisfies Record<"pending" | GuidedConsultationResult["status"], string>;
+
 const fields = {
   game: "jogo",
   budgetCents: "orcamento",
@@ -65,11 +87,13 @@ function sameAnswers(confirmed: GuidedRequest | null, answers: GuidedAnswers) {
 
 export function GuidedForm({
   initialAnswers,
-  onConfirm,
+  consultAction,
+  children,
 }: {
   initialAnswers?: GuidedAnswers;
-  onConfirm?: (request: GuidedRequest) => void;
-} = {}) {
+  consultAction: GuidedConsultationAction;
+  children?: ReactNode;
+}) {
   const gameErrorId = useId();
   const priorityErrorId = useId();
   const priorityDescriptionId = useId();
@@ -78,6 +102,17 @@ export function GuidedForm({
   const [priority, setPriority] = useState(initialAnswers?.priority);
   const [invalidField, setInvalidField] = useState<keyof typeof fields>();
   const [confirmed, setConfirmed] = useState<GuidedRequest | null>(null);
+  const [outcome, setOutcome] = useState<{
+    result: GuidedConsultationResult;
+    focusHeading: boolean;
+  }>();
+  const result = outcome?.result;
+  const attempt = useRef<{
+    submission: GuidedSubmission;
+    focusHeading: boolean;
+    status: "pending" | GuidedConsultationResult["status"];
+  }>(null);
+  const form = useRef<HTMLFormElement>(null);
 
   const [gameVisited, setGameVisited] = useState(false);
   const [priorityVisited, setPriorityVisited] = useState(false);
@@ -89,6 +124,10 @@ export function GuidedForm({
     budgetCents,
     priority,
   });
+
+  function preserveEditingFocus() {
+    if (attempt.current) attempt.current.focusHeading = false;
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,17 +154,56 @@ export function GuidedForm({
       return;
     }
 
-    if (sameAnswers(confirmed, parsed.data)) return;
+    const previous = attempt.current;
+    const same =
+      previous && sameAnswers(previous.submission.request, parsed.data);
+    if (same && previous.status !== "error") return;
+
+    const submission =
+      same && previous.status === "error"
+        ? previous.submission
+        : { attemptId: crypto.randomUUID(), request: parsed.data };
+    const current: NonNullable<typeof attempt.current> = {
+      submission,
+      status: "pending",
+      focusHeading: true,
+    };
+    attempt.current = current;
 
     setInvalidField(undefined);
     setConfirmed(parsed.data);
-    onConfirm?.(parsed.data);
+    setOutcome(undefined);
+    startTransition(async () => {
+      let response: GuidedConsultationResult;
+      try {
+        response = guidedConsultationResultSchema.parse(
+          await consultAction(submission),
+        );
+      } catch {
+        response = { status: "error" };
+      }
+      if (attempt.current !== current) return;
+      current.status = response.status;
+      setOutcome({ result: response, focusHeading: current.focusHeading });
+    });
   }
 
-  return (
+  const pending = confirmed !== null && result === undefined;
+  const submitLabel = stillConfirmed
+    ? confirmationLabels[result?.status ?? "pending"]
+    : confirmed
+      ? "Atualizar recomendação"
+      : "Encontrar meu PC";
+
+  const preferences = (
     <section aria-label="Suas preferências" className="min-w-0 lg:col-span-5">
       <form
+        ref={form}
         onSubmit={handleSubmit}
+        onFocus={(event) => {
+          if (event.relatedTarget) preserveEditingFocus();
+        }}
+        onChange={preserveEditingFocus}
         className="grid min-w-0 gap-gutter-xl"
         noValidate
       >
@@ -176,7 +254,6 @@ export function GuidedForm({
             </p>
           )}
         </fieldset>
-
         <Card className="gap-gutter-md max-sm:p-gutter-md">
           <CardHeader>
             <h2 className="text-title-md">2. Qual é seu orçamento máximo?</h2>
@@ -185,6 +262,7 @@ export function GuidedForm({
             <BudgetEditor
               defaultCents={initialAnswers?.budgetCents}
               onBudgetChange={(cents) => {
+                preserveEditingFocus();
                 if (invalidField === "budgetCents") setInvalidField(undefined);
                 setBudgetCents(cents);
               }}
@@ -192,7 +270,6 @@ export function GuidedForm({
             />
           </CardBody>
         </Card>
-
         <fieldset className="min-w-0">
           <legend className="mb-3">
             <h2 className="text-title-md">3. O que você prefere em 1080p?</h2>
@@ -239,7 +316,6 @@ export function GuidedForm({
               );
             })}
           </div>
-
           <div className="mt-3 grid grid-cols-2 gap-3 text-body-sm text-on-surface-variant">
             {prioritySchema.options.map((option) => (
               <p key={option} id={`${priorityDescriptionId}-${option}`}>
@@ -266,18 +342,46 @@ export function GuidedForm({
             </p>
           )}
         </fieldset>
-
         <div className="grid gap-gutter-sm">
-          <Button type="submit" size="lg">
-            {confirmed && !stillConfirmed
-              ? "Atualizar recomendação"
-              : "Encontrar meu PC"}
+          <Button
+            type="submit"
+            size="lg"
+            aria-disabled={
+              (stillConfirmed && result?.status !== "error") || undefined
+            }
+          >
+            {submitLabel}
           </Button>
-          <p role="status" className="text-body-sm text-success empty:sr-only">
+          <p role="status" className="sr-only">
+            {pending && "Procurando uma configuração para suas escolhas."}
+          </p>
+          <p className="text-body-sm text-success empty:sr-only">
             {stillConfirmed && "Respostas confirmadas."}
           </p>
         </div>
       </form>
     </section>
+  );
+
+  return (
+    <>
+      {preferences}
+      {outcome && confirmed ? (
+        <GuidedResult
+          result={outcome.result}
+          shouldFocus={outcome.focusHeading}
+          profile={`${games[confirmed.game].label} · ${priorities[confirmed.priority].label} · ${confirmed.resolution}`}
+          onEdit={() => {
+            const control = form.current?.querySelector<HTMLInputElement>(
+              'input[name="jogo"]:checked',
+            );
+            control?.focus({ preventScroll: true });
+            control?.closest("label")?.scrollIntoView?.({ block: "nearest" });
+          }}
+        />
+      ) : (
+        children
+      )}
+    </>
   );
 }

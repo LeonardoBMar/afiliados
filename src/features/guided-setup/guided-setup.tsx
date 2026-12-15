@@ -5,6 +5,7 @@ import {
 import { FlaskConical } from "lucide-react";
 import { Suspense } from "react";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
+import { consultGuidedSetup } from "./actions";
 import { GuidedForm } from "./guided-form";
 import { InitialRecommendation } from "./initial-recommendation";
 
@@ -17,7 +18,15 @@ async function GuidedFormFromUrl({
 }) {
   const params = toUrlSearchParams(await searchParams);
   const answers = readGuidedAnswers(params);
-  return <GuidedForm key={JSON.stringify(answers)} initialAnswers={answers} />;
+  return (
+    <GuidedForm
+      key={JSON.stringify(answers)}
+      initialAnswers={answers}
+      consultAction={consultGuidedSetup}
+    >
+      <InitialRecommendation />
+    </GuidedForm>
+  );
 }
 
 export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
@@ -45,9 +54,6 @@ export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
           Indique seu jogo, o teto para as peças da torre e o que você prioriza
           em 1080p.
         </p>
-        <p className="text-body-sm text-on-surface-variant">
-          A recomendação será liberada em uma próxima etapa.
-        </p>
       </div>
 
       <div className="grid items-start gap-10 lg:grid-cols-12">
@@ -63,7 +69,6 @@ export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
         >
           <GuidedFormFromUrl searchParams={searchParams} />
         </Suspense>
-        <InitialRecommendation />
       </div>
     </main>
   );
