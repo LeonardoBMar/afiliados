@@ -165,6 +165,10 @@ export function GuidedForm({
       same && previous.status === "error"
         ? previous.submission
         : { attemptId: crypto.randomUUID(), request: parsed.data };
+    runConsultation(submission);
+  }
+
+  function runConsultation(submission: GuidedSubmission) {
     const current: NonNullable<typeof attempt.current> = {
       submission,
       status: "pending",
@@ -173,7 +177,7 @@ export function GuidedForm({
     attempt.current = current;
 
     setInvalidField(undefined);
-    setConfirmed(parsed.data);
+    setConfirmed(submission.request);
     setOutcome(undefined);
     startTransition(async () => {
       let response: GuidedConsultationResult;
@@ -387,6 +391,18 @@ export function GuidedForm({
           result={outcome.result}
           budgetCents={confirmed.budgetCents}
           shouldFocus={outcome.focusHeading}
+          onReconsult={() => {
+            const previous = attempt.current;
+            if (
+              previous?.status !== "over-budget" &&
+              previous?.status !== "unavailable"
+            )
+              return;
+            runConsultation({
+              attemptId: crypto.randomUUID(),
+              request: previous.submission.request,
+            });
+          }}
           profile={`${games[confirmed.game].label} · ${priorities[confirmed.priority].label} · ${confirmed.resolution}`}
           onEditBudget={(suggestedCents) =>
             budgetEditor.current?.edit(suggestedCents)

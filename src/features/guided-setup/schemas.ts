@@ -8,6 +8,7 @@ import {
   modelSchema,
   offerSchema,
   overBudgetSchema,
+  unavailableSchema,
 } from "../catalog/schemas";
 
 export const guidedSubmissionSchema = z.strictObject({
@@ -83,7 +84,7 @@ export const guidedConsultationResultSchema = z.discriminatedUnion("status", [
       }, "O total deve corresponder à soma das peças em centavos."),
   }),
   overBudgetSchema,
-  z.strictObject({ status: z.literal("unavailable") }),
+  unavailableSchema.partial({ reason: true }),
   z.strictObject({ status: z.literal("error") }),
 ]);
 export type GuidedConsultationResult = z.infer<

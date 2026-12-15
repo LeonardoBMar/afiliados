@@ -11,6 +11,7 @@ export const scenarios = [
   "empty",
   "expired",
   "out-of-stock",
+  "torre-a-sem-estoque",
   "price-change",
   "withdrawn",
   "failure",
@@ -39,6 +40,8 @@ export function createMockQuery(scenario: Scenario = "available") {
     }
     for (const offer of catalog.offers) {
       if (scenario === "expired") offer.checkedAt = expiredAtBoundary;
+      if (scenario === "torre-a-sem-estoque" && offer.modelId === "cpu")
+        offer.inStock = false;
       if (scenario === "out-of-stock" && offer.modelId === "memory")
         offer.inStock = false;
       if (scenario === "price-change" && offer.id === "oferta-cpu")

@@ -14,6 +14,14 @@ const titles = {
   error: "Não conseguimos consultar as configurações",
 } satisfies Record<GuidedConsultationResult["status"], string>;
 
+const unavailableMessages = {
+  "empty-catalog": "Estamos preparando as configurações.",
+  "no-profile-evidence":
+    "Ainda não há configuração publicada para este perfil.",
+  "no-complete-offers":
+    "Cada torre revisada para este perfil tem pelo menos uma peça sem oferta válida.",
+};
+
 function focusHeading(heading: HTMLHeadingElement | null) {
   heading?.focus({ preventScroll: true });
   heading?.closest("section")?.scrollIntoView?.({ block: "start" });
@@ -26,12 +34,14 @@ export function GuidedResult({
   shouldFocus,
   onEdit,
   onEditBudget,
+  onReconsult,
 }: {
   result: GuidedConsultationResult;
   profile: string;
   budgetCents: number;
   shouldFocus: boolean;
   onEdit: () => void;
+  onReconsult: () => void;
   onEditBudget: (suggestedCents?: number) => void;
 }) {
   const titleId = useId();
@@ -114,13 +124,25 @@ export function GuidedResult({
                 >
                   Usar {formatBrlFromCents(result.minimumCents)} como teto
                 </Button>
+                <Button tone="neutral" onClick={onReconsult}>
+                  Consultar novamente
+                </Button>
               </div>
             </>
           )}
           {result.status === "unavailable" && (
-            <p className="text-on-surface-variant">
-              Nenhuma torre completa está disponível para o perfil confirmado.
-            </p>
+            <>
+              <p className="text-on-surface-variant">
+                {result.reason
+                  ? unavailableMessages[result.reason]
+                  : "Nenhuma torre completa está disponível para o perfil confirmado."}
+              </p>
+              <div className="mt-gutter-sm">
+                <Button tone="neutral" onClick={onReconsult}>
+                  Consultar novamente
+                </Button>
+              </div>
+            </>
           )}
         </CardBody>
         {result.status === "recommended" && (

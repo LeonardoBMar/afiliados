@@ -578,3 +578,65 @@ test("só preenche o menor total completo a pedido e exige nova confirmação", 
     consultAction.mock.calls[0]?.[0].attemptId,
   );
 });
+test.each([
+  ["empty", "Estamos preparando as configurações."],
+  ["withdrawn", "Ainda não há configuração publicada para este perfil."],
+  [
+    "expired",
+    "Cada torre revisada para este perfil tem pelo menos uma peça sem oferta válida.",
+  ],
+] as const)(
+  "explica a indisponibilidade no cenário %s e permite uma nova tentativa",
+  async (scenario, message) => {
+    const user = userEvent.setup();
+    const consultAction = vi.fn<GuidedConsultationAction>(({ request }) =>
+      consultFixture(request, scenario),
+    );
+    render(
+      <GuidedForm
+        initialAnswers={{
+          game: "cs2",
+          priority: "fluidez",
+          budgetCents: 500000,
+        }}
+        consultAction={consultAction}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+    const panel = within(
+      await screen.findByRole("region", { name: "Configuração indisponível" }),
+    );
+    expect(panel.getByText(message)).toBeTruthy();
+    expect(panel.queryByText(/R\$|Aumentar|Alterar orçamento/)).toBeNull();
+    await user.click(
+      panel.getByRole("button", { name: "Consultar novamente" }),
+    );
+    expect(consultAction.mock.calls[1]?.[0].request).toEqual(
+      consultAction.mock.calls[0]?.[0].request,
+    );
+    expect(consultAction.mock.calls[1]?.[0].attemptId).not.toBe(
+      consultAction.mock.calls[0]?.[0].attemptId,
+    );
+  },
+);
+
+test("a falta de estoque na Torre A deixa R$ 120,00 acima do teto para a menor torre completa", async () => {
+  const user = userEvent.setup();
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 450000 }}
+      consultAction={({ request }) =>
+        consultFixture(request, "torre-a-sem-estoque")
+      }
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  const panel = within(
+    await screen.findByRole("region", { name: "Orçamento insuficiente" }),
+  );
+  expect(panel.getByText("Falta R$ 120,00")).toBeTruthy();
+  expect(
+    panel.getByRole("button", { name: /Usar R\$\s*4\.620,00 como teto/ }),
+  ).toBeTruthy();
+  expect(panel.queryByText(/4\.420,00/)).toBeNull();
+});
