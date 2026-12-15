@@ -3,6 +3,7 @@ import {
   compareId,
   evaluateTowers,
   isOfferExpired,
+  isOfferValid,
   type AvailableTower,
 } from "../catalog/availability";
 import {
@@ -31,13 +32,13 @@ export function presentedTower(tower: AvailableTower, catalog: Catalog) {
       .sort((a, b) => compareId(a.modelId, b.modelId)),
   );
   const offersByPart = new Map(
-    tower.items.map(({ model, offers }) => [
+    tower.items.map(({ model, quantity, offers }) => [
       model.id,
       new Map(
         offers.map((offer) => {
           const url = urls.get(offer.id);
           if (!url) throw new Error("Destino da oferta ausente.");
-          return [offer.id, { ...offer, url }] as const;
+          return [offer.id, { ...offer, quantity, url }] as const;
         }),
       ),
     ]),
@@ -47,32 +48,39 @@ export function presentedTower(tower: AvailableTower, catalog: Catalog) {
 
 type PresentedTower = ReturnType<typeof presentedTower>;
 type PresentedOffer = AvailableTower["items"][number]["offers"][number] & {
+  quantity: number;
   url: string;
 };
 
 function changesForOffer(
   before: PresentedOffer,
-  current: PresentedOffer | undefined,
   partId: string,
   catalog: Catalog,
   now: number,
 ): GuidedReconfirmationChange[] {
-  if (!current) {
-    const stillListed = catalog.offers.find(({ id }) => id === before.id);
-    const expired = stillListed && isOfferExpired(stillListed, now);
-    if (expired) return [{ partId, reason: "expired" }];
-    return [
-      {
-        partId,
-        reason: stillListed?.inStock === false ? "out-of-stock" : "offer",
-      },
-    ];
-  }
+  const current = catalog.offers.find(({ id }) => id === before.id);
+  if (
+    !current ||
+    current.modelId !== partId ||
+    current.quantity !== before.quantity
+  )
+    return [{ partId, reason: "offer" }];
+
+  const unavailable: GuidedReconfirmationChange[] = [];
+  if (isOfferExpired(current, now))
+    unavailable.push({ partId, reason: "expired" });
+  if (!current.inStock) unavailable.push({ partId, reason: "out-of-stock" });
+  if (unavailable.length) return unavailable;
+  if (!isOfferValid(current, now)) return [{ partId, reason: "offer" }];
 
   const changes: GuidedReconfirmationChange[] = [];
   if (before.pixCents !== current.pixCents)
     changes.push({ partId, reason: "price" });
-  if (before.storeId !== current.storeId || before.store !== current.store)
+  if (
+    before.storeId !== current.storeId ||
+    before.store !==
+      catalog.stores.find(({ id }) => id === current.storeId)?.name
+  )
     changes.push({ partId, reason: "store" });
   if (before.affiliate !== current.affiliate)
     changes.push({ partId, reason: "affiliate" });
@@ -130,12 +138,26 @@ export function createGuidedReconfirmationQuery(
     const recommendation = candidate
       ? { status: "recommended" as const, configuration: candidate }
       : recommendFromAvailability(availability, request.budgetCents);
-    if (recommendation.status !== "recommended")
+    const changes = selected.flatMap(({ partId, offer }) =>
+      changesForOffer(offer, partId, catalog, now),
+    );
+    if (recommendation.status !== "recommended") {
+      const removed = catalog.configurations.some(
+        ({ id, revision, status }) =>
+          id === previous.id &&
+          revision === previous.revision &&
+          status === "archived",
+      );
+      const diagnostics = removed
+        ? [...changes, { reason: "tower-replaced" as const }]
+        : changes;
       return {
         status: "blocked",
         reason: recommendation.status,
         recommendation,
+        ...(diagnostics.length > 0 && { changes: diagnostics }),
       } as const;
+    }
 
     const snapshot = presentedTower(recommendation.configuration, catalog);
     if (!candidate || snapshot.composition !== previous.composition)
@@ -144,17 +166,9 @@ export function createGuidedReconfirmationQuery(
         reason: "tower-replaced",
         recommendation,
         snapshot,
+        ...(changes.length > 0 && { changes }),
       } as const;
 
-    const changes = selected.flatMap(({ partId, offer }) =>
-      changesForOffer(
-        offer,
-        snapshot.offersByPart.get(partId)?.get(offer.id),
-        partId,
-        catalog,
-        now,
-      ),
-    );
     if (changes.length)
       return {
         status: "blocked",

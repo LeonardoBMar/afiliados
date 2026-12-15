@@ -4,9 +4,11 @@ import { POST as consult } from "@/app/(dev)/api/modo-guiado/consulta/route.dev"
 import { POST as reconfirm } from "@/app/(dev)/api/modo-guiado/reconferencia/route.dev";
 import {
   guidedConsultationResultSchema,
+  type GuidedDemoRead,
   type GuidedDemoScenario,
 } from "./schemas";
 import { guidedReconfirmationResultSchema } from "./reconfirmation-schemas";
+import { checkedResponse, recheckOutcome } from "./offer-recheck";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
@@ -19,7 +21,7 @@ function post(body: unknown) {
 }
 
 async function prepare(scenario: GuidedDemoScenario, targetPartId = "storage") {
-  const initial = {
+  const initial: GuidedDemoRead = {
     scope: crypto.randomUUID(),
     scenario,
     submission: {
@@ -124,17 +126,21 @@ it.each([
 it("bloqueia no limite de 24 horas e informa os R$ 30 que faltam para o menor total completo", async () => {
   const input = await prepare("offer-expires-on-exit");
   const response = await reconfirm(post(input));
-  expect(guidedReconfirmationResultSchema.parse(await response.json())).toEqual(
-    {
-      status: "blocked",
-      reason: "over-budget",
-      result: {
-        status: "over-budget",
-        minimumCents: 453000,
-        missingCents: 3000,
-      },
+  const result = checkedResponse(await response.json(), input.submission);
+  expect(recheckOutcome(result)).toEqual({
+    status: "blocked",
+    reasons: ["over-budget", "expired"],
+  });
+  expect(result).toEqual({
+    status: "blocked",
+    reason: "over-budget",
+    changes: [{ partId: "cpu", reason: "expired" }],
+    result: {
+      status: "over-budget",
+      minimumCents: 453000,
+      missingCents: 3000,
     },
-  );
+  });
 });
 
 it("propõe uma torre completa quando a versão original é retirada", async () => {
@@ -179,13 +185,17 @@ it("propõe uma torre completa quando a versão original é retirada", async () 
 it("bloqueia a saída sem preço parcial quando não resta nenhuma versão", async () => {
   const input = await prepare("all-configurations-withdrawn");
   const response = await reconfirm(post(input));
-  expect(guidedReconfirmationResultSchema.parse(await response.json())).toEqual(
-    {
-      status: "blocked",
-      reason: "unavailable",
-      result: { status: "unavailable", reason: "no-profile-evidence" },
-    },
-  );
+  const result = checkedResponse(await response.json(), input.submission);
+  expect(recheckOutcome(result)).toEqual({
+    status: "blocked",
+    reasons: ["unavailable", "tower-replaced"],
+  });
+  expect(result).toEqual({
+    status: "blocked",
+    reason: "unavailable",
+    changes: [{ reason: "tower-replaced" }],
+    result: { status: "unavailable", reason: "no-profile-evidence" },
+  });
 });
 
 it("bloqueia a saída em caso de falha técnica", async () => {

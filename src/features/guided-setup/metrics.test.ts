@@ -1,0 +1,400 @@
+import { describe, expect, it } from "vitest";
+import {
+  createGuidedMetrics,
+  guidedMetricsSummarySchema,
+  type GuidedMetricsEvent,
+} from "./metrics";
+
+const initialTime = "2026-06-15T15:00:00.000Z";
+const dayMs = 24 * 60 * 60 * 1000;
+
+function attemptId(index: number) {
+  return "00000000-0000-4000-8000-" + String(index).padStart(12, "0");
+}
+
+function simulation() {
+  let now = new Date(initialTime);
+  const metrics = createGuidedMetrics({ now: () => now });
+  const start = (
+    index: number,
+    profile: Partial<
+      Pick<
+        Extract<GuidedMetricsEvent, { type: "started" }>,
+        "game" | "priority"
+      >
+    > = {},
+  ) =>
+    metrics.record({
+      type: "started",
+      attemptId: attemptId(index),
+      game: "cs2",
+      priority: "fluidez",
+      ...profile,
+    });
+  const present = (
+    index: number,
+    result: Extract<GuidedMetricsEvent, { type: "presented" }>["result"],
+  ) =>
+    metrics.record({ type: "presented", attemptId: attemptId(index), result });
+  const exit = (index: number) =>
+    metrics.record({ type: "exited", attemptId: attemptId(index) });
+  const elapse = (duration: number) => {
+    now = new Date(now.getTime() + duration);
+  };
+  return { metrics, start, present, exit, elapse };
+}
+
+describe("métricas do Modo Guiado", () => {
+  it("reproduz dez tentativas com as duas ausências comerciais e duas saídas únicas", () => {
+    const { metrics, start, present, exit } = simulation();
+    for (let index = 0; index < 10; index++) {
+      start(index);
+      present(
+        index,
+        index < 6 ? "recommended" : index < 9 ? "over-budget" : "unavailable",
+      );
+    }
+
+    start(0);
+    present(0, "recommended");
+    exit(0);
+    exit(0);
+    exit(1);
+
+    expect(metrics.summarize("today").total).toMatchObject({
+      attempts: 10,
+      recommendations: 6,
+      overBudget: 3,
+      unavailable: 1,
+      commercialResults: 10,
+      exits: 2,
+      coverageRate: 0.6,
+      exitRate: 1 / 3,
+      technicalFailureRate: 0,
+    });
+  });
+});
+
+describe("classificação e diagnósticos", () => {
+  it("reproduz as taxas para 100 tentativas com cinco falhas definitivas", () => {
+    const { metrics, start, present, exit, elapse } = simulation();
+    for (let index = 0; index < 100; index++) {
+      start(index);
+      const result =
+        index < 60
+          ? "recommended"
+          : index < 85
+            ? "over-budget"
+            : index < 95
+              ? "unavailable"
+              : "error";
+      present(index, result);
+      if (index < 18) exit(index);
+    }
+    elapse(dayMs);
+    const { total } = metrics.summarize("all");
+    expect(total).toMatchObject({
+      attempts: 100,
+      recommendations: 60,
+      overBudget: 25,
+      unavailable: 10,
+      commercialResults: 95,
+      recoverableErrors: 0,
+      technicalFailures: 5,
+      exits: 18,
+      exitRate: 0.3,
+      technicalFailureRate: 0.05,
+    });
+    expect(total.coverageRate).toBeCloseTo(0.632, 3);
+  });
+
+  it("ignora a resposta tardia de CS2 e atribui a recomendação a Valorant", () => {
+    const { metrics, start, present } = simulation();
+    const interrupt = () =>
+      metrics.record({ type: "interrupted", attemptId: attemptId(0) });
+    start(0);
+    start(1, { game: "valorant", priority: "qualidade" });
+    interrupt();
+    present(1, "recommended");
+    expect(present(0, "recommended")).toBe(false);
+    expect(metrics.summarize("today")).toMatchObject({
+      total: {
+        attempts: 2,
+        interrupted: 1,
+        recommendations: 1,
+        commercialResults: 1,
+        coverageRate: 1,
+        technicalFailures: 0,
+      },
+      profiles: [
+        {
+          game: "cs2",
+          priority: "fluidez",
+          attempts: 1,
+          interrupted: 1,
+          coverageRate: null,
+        },
+        { game: "cs2", priority: "qualidade", attempts: 0 },
+        { game: "valorant", priority: "fluidez", attempts: 0 },
+        {
+          game: "valorant",
+          priority: "qualidade",
+          attempts: 1,
+          recommendations: 1,
+          coverageRate: 1,
+        },
+      ],
+    });
+  });
+
+  it("preserva erro informado no fechamento e recupera até um milissegundo antes das 24 horas", () => {
+    const { metrics, start, present, elapse } = simulation();
+    start(0);
+    start(1);
+    present(0, "error");
+    present(1, "error");
+    metrics.record({ type: "interrupted", attemptId: attemptId(1) });
+    elapse(dayMs - 1);
+
+    expect(metrics.summarize("all").total).toMatchObject({
+      attempts: 2,
+      recoverableErrors: 2,
+      technicalFailures: 0,
+      technicalFailureRate: null,
+    });
+    expect(present(0, "recommended")).toBe(true);
+    elapse(1);
+    expect(present(1, "recommended")).toBe(false);
+    expect(metrics.summarize("all").total).toMatchObject({
+      attempts: 2,
+      recommendations: 1,
+      recoverableErrors: 0,
+      technicalFailures: 1,
+      technicalFailureRate: 0.5,
+    });
+  });
+
+  it("conta uma nova consulta explícita e preserva o primeiro resultado de cada tentativa", () => {
+    const { metrics, start, present } = simulation();
+    start(0);
+    present(0, "unavailable");
+    expect(present(0, "recommended")).toBe(false);
+    start(1);
+    present(1, "recommended");
+    expect(present(1, "over-budget")).toBe(false);
+    expect(metrics.summarize("all").total).toMatchObject({
+      attempts: 2,
+      unavailable: 1,
+      overBudget: 0,
+      recommendations: 1,
+    });
+  });
+
+  it("registra motivos da interrupção sem classificá-los como saídas ou falhas técnicas", () => {
+    const { metrics, start, present, exit } = simulation();
+    const block = (
+      reason: Extract<GuidedMetricsEvent, { type: "blocked" }>["reason"],
+    ) => metrics.record({ type: "blocked", attemptId: attemptId(0), reason });
+    start(0);
+    expect(block("expired")).toBe(false);
+    present(0, "recommended");
+    block("expired");
+    block("over-budget");
+    block("reconfirmation");
+    block("popup");
+    expect(metrics.summarize("all").total).toMatchObject({
+      exits: 0,
+      recommendations: 1,
+      technicalFailures: 0,
+      exitDiagnostics: {
+        expired: 1,
+        "over-budget": 1,
+        reconfirmation: 1,
+        popup: 1,
+      },
+    });
+    exit(0);
+    block("price");
+    exit(0);
+    expect(metrics.summarize("all").total).toMatchObject({
+      exits: 1,
+      exitRate: 1,
+      exitDiagnostics: { price: 1, expired: 1 },
+    });
+  });
+});
+
+describe("períodos e retenção", () => {
+  it("agrupa pelo dia da confirmação em Brasília e inclui hoje nos últimos 7 e 30 dias", () => {
+    const { metrics, start, present, elapse } = simulation();
+    start(0);
+    elapse(12 * 60 * 60 * 1000 - 1);
+    start(1);
+    elapse(1);
+    start(2);
+    present(1, "recommended");
+
+    expect(metrics.summarize("today").total).toMatchObject({
+      attempts: 1,
+      recommendations: 0,
+    });
+    expect(metrics.summarize("week").total).toMatchObject({
+      attempts: 3,
+      recommendations: 1,
+    });
+    elapse(6 * dayMs);
+    expect(metrics.summarize("week").total.attempts).toBe(1);
+    expect(metrics.summarize("month").total.attempts).toBe(3);
+    elapse(23 * dayMs);
+    expect(metrics.summarize("month").total.attempts).toBe(1);
+    expect(metrics.summarize("all").total.attempts).toBe(3);
+  });
+
+  it("apaga o registro individual aos 30 dias e só mantém a contagem histórica", () => {
+    const { metrics, start, present, exit, elapse } = simulation();
+    start(0);
+    present(0, "recommended");
+    exit(0);
+    metrics.record({
+      type: "blocked",
+      attemptId: attemptId(0),
+      reason: "expired",
+    });
+    elapse(30 * dayMs - 1);
+    expect(start(0)).toBe(false);
+    elapse(1);
+    expect(start(0)).toBe(true);
+    expect(metrics.summarize("today").total).toMatchObject({
+      attempts: 1,
+      processing: 1,
+    });
+    expect(metrics.summarize("all").total).toMatchObject({
+      attempts: 2,
+      recommendations: 1,
+      exits: 1,
+      exitDiagnostics: { expired: 1 },
+    });
+  });
+
+  it("remove o agregado no dia em Brasília em que completa 24 meses", () => {
+    let now = new Date("2024-02-29T03:00:00.000Z");
+    const metrics = createGuidedMetrics({ now: () => now });
+    metrics.record({
+      type: "started",
+      attemptId: attemptId(0),
+      game: "cs2",
+      priority: "fluidez",
+    });
+    metrics.record({
+      type: "presented",
+      attemptId: attemptId(0),
+      result: "error",
+    });
+    now = new Date("2026-02-28T02:59:59.999Z");
+    expect(metrics.summarize("all").total).toMatchObject({
+      attempts: 1,
+      technicalFailures: 1,
+    });
+    now = new Date("2026-02-28T03:00:00.000Z");
+    expect(metrics.summarize("all").total).toMatchObject({
+      attempts: 0,
+      coverageRate: null,
+      exitRate: null,
+      technicalFailureRate: null,
+    });
+  });
+
+  it("mantém isolamento entre sessões e rejeita registros extras ou inválidos", () => {
+    const first = simulation();
+    const second = simulation();
+    expect(
+      first.metrics.record({
+        type: "started",
+        attemptId: attemptId(0),
+        game: "cs2",
+        priority: "fluidez",
+        budgetCents: 450000,
+      }),
+    ).toBe(false);
+    expect(
+      first.metrics.record({
+        type: "started",
+        attemptId: "permanent-user-id",
+        game: "cs2",
+        priority: "fluidez",
+      }),
+    ).toBe(false);
+    first.start(0);
+    first.present(0, "recommended");
+    expect(second.present(0, "recommended")).toBe(false);
+    const summary = second.metrics.summarize("all");
+    expect(guidedMetricsSummarySchema.safeParse(summary).success).toBe(true);
+    expect(summary.total).toMatchObject({
+      attempts: 0,
+      coverageRate: null,
+      exitRate: null,
+      technicalFailureRate: null,
+    });
+  });
+});
+
+it("programa limpeza de sessões inativas e libera o último agregado sem nova consulta", () => {
+  const now = new Date(initialTime);
+  const simulation = createGuidedMetrics({ now: () => now });
+  simulation.record({
+    type: "started",
+    attemptId: attemptId(1),
+    game: "cs2",
+    priority: "fluidez",
+  });
+  simulation.record({
+    type: "presented",
+    attemptId: attemptId(1),
+    result: "recommended",
+  });
+  expect(simulation.cleanup()).toEqual({ individual: 1, days: 0 });
+  now.setTime(now.getTime() + 30 * dayMs);
+  expect(simulation.cleanup()).toEqual({ individual: 0, days: 1 });
+  now.setTime(Date.parse("2028-06-15T03:00:00Z"));
+  expect(simulation.cleanup()).toEqual({ individual: 0, days: 0 });
+});
+
+it("atribui um envio offline ao dia original em Brasília e não renova sua janela", () => {
+  const confirmed = "2026-06-15T02:59:59.000Z";
+  const now = new Date("2026-06-15T03:00:01.000Z");
+  const metrics = createGuidedMetrics({ now: () => now });
+  const id = attemptId(1);
+  metrics.record({
+    type: "started",
+    attemptId: id,
+    game: "cs2",
+    priority: "fluidez",
+    confirmedAt: confirmed,
+  });
+  metrics.record({ type: "presented", attemptId: id, result: "error" });
+  expect(metrics.summarize("week").total.attempts).toBe(1);
+  expect(metrics.summarize("today").total.attempts).toBe(0);
+  now.setTime(Date.parse(confirmed) + dayMs);
+  expect(metrics.summarize("all").total.technicalFailures).toBe(1);
+});
+
+it("a repetição de entrega da mesma interrupção não duplica o diagnóstico", () => {
+  const { start, present, metrics } = simulation();
+  start(1);
+  present(1, "recommended");
+  const blocked = {
+    type: "blocked",
+    attemptId: attemptId(1),
+    reason: "reconfirmation",
+    deliveryId: attemptId(5),
+  };
+  metrics.record(blocked);
+  metrics.record(blocked);
+  expect(metrics.summarize("today").total.exitDiagnostics.reconfirmation).toBe(
+    1,
+  );
+  metrics.record({ ...blocked, deliveryId: attemptId(6) });
+  expect(metrics.summarize("today").total.exitDiagnostics.reconfirmation).toBe(
+    2,
+  );
+});

@@ -1,3 +1,4 @@
+import { recordMetric } from "./metrics-client";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
@@ -218,9 +219,23 @@ export function useGuidedExit(
         }
         updateChoices(next);
       }
-      context.apply(submission.attemptId, result, outcome);
+      const { attemptId } = submission;
+      if (outcome.status === "opened")
+        recordMetric(scope, { type: "exited", attemptId });
+      if (outcome.status === "blocked" || outcome.status === "failed") {
+        const reasons =
+          outcome.status === "blocked" ? outcome.reasons : [outcome.reason];
+        for (const reason of new Set(reasons))
+          recordMetric(scope, { type: "blocked", attemptId, reason });
+      }
+      context.apply(attemptId, result, outcome);
     } catch {
       if (!controller.signal.aborted) {
+        recordMetric(scope, {
+          type: "blocked",
+          attemptId: submission.attemptId,
+          reason: "reconfirmation",
+        });
         context.apply(
           submission.attemptId,
           { status: "recommended", configuration },

@@ -1,4 +1,5 @@
 "use client";
+import { GuidedMetrics } from "./guided-metrics";
 
 import { Check, Gauge, Image as ImageIcon } from "lucide-react";
 import {
@@ -126,6 +127,7 @@ export function GuidedForm({
   }
 
   const {
+    metricsScope,
     confirmed,
     expired,
     outcome,
@@ -498,6 +500,7 @@ export function GuidedForm({
           </div>
         )}
       </div>
+      {metricsScope && <GuidedMetrics scope={metricsScope} />}
     </>
   );
 }
