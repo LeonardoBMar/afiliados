@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { GuidedEvidence } from "./guided-evidence";
+import type { ExitContext } from "./use-guided-exit";
 import { GuidedOffers } from "./guided-offers";
 import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
@@ -47,6 +48,8 @@ export function GuidedResult({
   budgetCents,
   shouldFocus,
   offersDisabled,
+  exitContext,
+  exitStopped,
   onEdit,
   onEditBudget,
   onReconsult,
@@ -57,6 +60,8 @@ export function GuidedResult({
   budgetCents: number;
   shouldFocus: boolean;
   offersDisabled: boolean;
+  exitContext?: ExitContext;
+  exitStopped?: boolean;
   onEdit: () => void;
   onReconsult: () => void;
   onRecover: () => void;
@@ -79,6 +84,7 @@ export function GuidedResult({
             </Button>
           </div>
           <h2
+            key={result.status}
             ref={shouldFocus ? focusHeading : undefined}
             id={titleId}
             aria-describedby={
@@ -89,6 +95,12 @@ export function GuidedResult({
           >
             {titles[result.status]}
           </h2>
+          {exitStopped && (
+            <p role="alert" className="text-body-sm">
+              Saída interrompida. A configuração anterior deixou de estar
+              disponível nas condições confirmadas.
+            </p>
+          )}
           {result.status === "error" && (
             <>
               <p role="alert" className="text-error-text">
@@ -200,6 +212,7 @@ export function GuidedResult({
               configuration={result.configuration}
               budgetCents={budgetCents}
               disabled={offersDisabled}
+              exitContext={exitContext}
             />
           </>
         )}
