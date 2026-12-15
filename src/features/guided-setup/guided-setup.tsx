@@ -1,13 +1,8 @@
-import {
-  Check,
-  FlaskConical,
-  Gauge,
-  Image as ImageIcon,
-  Wallet,
-} from "lucide-react";
+import { Check, FlaskConical, Gauge, Image as ImageIcon } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { gameSchema } from "@/features/catalog/schemas";
 import { GameScenery } from "@/features/showcase/game-scenery";
+import { BudgetEditor } from "./budget-editor";
 import { InitialRecommendation } from "./initial-recommendation";
 
 const games = {
@@ -97,10 +92,7 @@ export function GuidedSetup() {
               </p>
             </CardHeader>
             <CardBody>
-              <p className="flex items-center gap-gutter-sm rounded-control border border-outline-variant bg-surface px-3 py-2.5 text-label-md text-on-surface-variant">
-                <Wallet size={16} className="shrink-0" aria-hidden="true" />
-                Teto em aberto
-              </p>
+              <BudgetEditor />
             </CardBody>
           </Card>
 
