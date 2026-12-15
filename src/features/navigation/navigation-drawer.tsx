@@ -1,16 +1,10 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { navigationLinkFor, type NavigationLink } from "./navigation-link";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
-
-export type NavigationLink = {
-  href: string;
-  name: string;
-  current?: "page" | "location";
-};
 
 export function NavigationDrawer({
   links,
@@ -105,7 +99,7 @@ export function NavigationDrawer({
           <nav aria-label="Destinos do menu">
             <ul className="space-y-gutter-xs">
               {links.map(({ href, name, current }) => {
-                const MenuLink = href.startsWith("#") ? "a" : Link;
+                const MenuLink = navigationLinkFor(href);
                 return (
                   <li key={href}>
                     <MenuLink

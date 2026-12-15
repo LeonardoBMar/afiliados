@@ -1,7 +1,7 @@
 import { Brand } from "@/features/appearance/brand";
 import { HeaderCapsule } from "./header-capsule";
 import { HeaderControls } from "./header-controls";
-import type { NavigationLink } from "./navigation-drawer";
+import type { NavigationLink } from "./navigation-link";
 
 export function Header({
   home = true,

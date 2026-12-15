@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { navigationLinkFor, type NavigationLink } from "./navigation-link";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
-import { NavigationDrawer, type NavigationLink } from "./navigation-drawer";
+import { NavigationDrawer } from "./navigation-drawer";
 
 const shortcuts = [
   { href: "#vitrine-titulo", name: "Jogos" },
@@ -69,13 +69,13 @@ export function HeaderControls({
       {links.length > 0 && (
         <ul className="hidden gap-1 lg:flex">
           {links.map(({ href, name, current }) => {
-            const DesktopLink = href.startsWith("#") ? "a" : Link;
+            const DesktopLink = navigationLinkFor(href);
             return (
               <li key={href}>
                 <DesktopLink
                   href={href}
                   aria-current={current}
-                  className="inline-flex min-h-11 items-center rounded-full px-gutter-md text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline aria-[current=page]:bg-surface-container-high aria-[current=page]:text-on-surface aria-[current=page]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+                  className="inline-flex min-h-11 items-center rounded-full px-gutter-md text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
                 >
                   {name}
                 </DesktopLink>

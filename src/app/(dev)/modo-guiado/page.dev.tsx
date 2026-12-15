@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CompactFooter } from "@/features/footer/footer";
 import { GuidedSetup } from "@/features/guided-setup/guided-setup";
 import { Header } from "@/features/navigation/header";
-import type { NavigationLink } from "@/features/navigation/navigation-drawer";
+import type { NavigationLink } from "@/features/navigation/navigation-link";
 
 const destinations = [
   { href: "/modo-guiado", name: "Modo Guiado", current: "page" },

@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const { content, viewport } = await page.evaluate(() => ({
+    content: document.documentElement.scrollWidth,
+    viewport: innerWidth,
+  }));
+  expect(content).toBe(viewport);
+}
 
 test("abre o Modo Guiado como demonstração sem antecipar a recomendação", async ({
   page,
@@ -89,11 +97,7 @@ test("mostra o destino ativo na cápsula e organiza as áreas a partir de 1024 p
         questionsBounds.y + questionsBounds.height,
       );
     }
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth === innerWidth,
-      ),
-    ).toBe(true);
+    await expectNoHorizontalOverflow(page);
   }
 });
 
@@ -156,9 +160,5 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await expect(
     footer.getByRole("link", { name: "Transparência comercial" }),
   ).toBeFocused();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth === innerWidth,
-    ),
-  ).toBe(true);
+  await expectNoHorizontalOverflow(page);
 });
