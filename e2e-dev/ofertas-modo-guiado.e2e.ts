@@ -32,17 +32,25 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   await expect(
     cpu.getByText("Link de afiliado", { exact: true }),
   ).toBeVisible();
-  await expect(
-    cpu.getByRole("button", { name: /Escolher Loja B/ }),
-  ).toBeVisible();
+  const affiliate = cpu.getByRole("button", { name: /Escolher Loja B/ });
+  await expect(affiliate).toBeVisible();
+  await expect(affiliate).toHaveAccessibleDescription(
+    /Link de afiliado Podemos receber comissão/,
+  );
   await expect(
     offers.getByRole("article", { name: /Gabinete F/ }).getByText(/Ver mais/),
   ).toHaveCount(0);
   const memory = offers.getByRole("article", { name: /Módulo DDR4/ });
   await memory.getByText("Ver mais 3 ofertas").press("Enter");
-  await expect(memory).toContainText(
-    /Loja B.*11:30.*Loja C.*11:30.*Loja A.*11:00.*Loja D/s,
-  );
+  await expect(
+    memory.getByRole("button", { name: /Escolher Loja/ }),
+  ).toHaveText([/Loja B/, /Loja C/, /Loja A/, /Loja D/]);
+  await expect(memory.locator("time")).toHaveText([
+    /11:30/,
+    /11:30/,
+    /11:00/,
+    /11:00/,
+  ]);
   await expect(page).toHaveURL(path);
 });
 
@@ -59,9 +67,12 @@ test.describe("Comparação por toque", () => {
     const cpu = offers.getByRole("article", { name: /Processador A/ });
     await cpu.getByText("Ver mais 1 oferta").tap();
     await cpu.getByRole("button", { name: /Escolher Loja B/ }).tap();
-    const snapshot = await offers.ariaSnapshot();
-    expect(snapshot).toMatch(/Menor total disponível.*4\.420,00/s);
-    expect(snapshot).toMatch(/Total com suas escolhas.*4\.530,00/s);
+    const snapshot = (await offers.getByRole("status").ariaSnapshot()).replace(
+      /\s+/g,
+      " ",
+    );
+    expect(snapshot).toMatch(/Menor total disponível.*4\.420,00/);
+    expect(snapshot).toMatch(/Total com suas escolhas.*4\.530,00/);
     expect(snapshot).toMatch(/30,00 acima do seu teto/);
     const confirm = offers.getByRole("button", { name: "Confirmar escolha" });
     await confirm.tap();
