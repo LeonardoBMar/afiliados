@@ -10,6 +10,7 @@ import {
 import { createCatalog, referenceTime } from "../../mocks/catalog";
 import { createMockQuery } from "../../mocks/recommendations";
 import { createRecommendationQuery } from "./queries";
+import { createShowcaseQuery } from "../showcase/queries";
 
 const input = {
   game: "cs2",
@@ -416,4 +417,59 @@ it.each([
   Object.assign(memoryOffer(catalog), change);
 
   await expect(query(catalog)(input)).rejects.toBeInstanceOf(ZodError);
+});
+
+it.each([
+  ["sem configuração identificada", { configurationId: undefined }],
+  ["de outra torre", { configurationId: "torre-c" }],
+  ["de outra revisão", { revision: 2 }],
+  ["de outro jogo", { game: "valorant" }],
+  ["de outra prioridade", { priority: "qualidade" }],
+  ["de outra resolução", { resolution: "1440p" }],
+  ["de outro ajuste gráfico", { preset: "alto" }],
+  ["de outra versão do jogo", { gameVersion: "1.9" }],
+  ["sem a versão exigida para a avaliação", { gameVersion: undefined }],
+])(
+  "preserva a avaliação técnica e não publica a medição %s",
+  async (_, change) => {
+    const catalog = createCatalog("single");
+    const evidence = required(required(catalog.configurations[0]).profiles[0]);
+    Object.assign(evidence, { gameVersion: "2.0" });
+    Object.assign(required(evidence.benchmark), { gameVersion: "2.0" }, change);
+    const result = await query(catalog)(input);
+
+    expect(result).toMatchObject({
+      status: "recommended",
+      configuration: { profile: { rationale: evidence.rationale } },
+    });
+    if (result.status === "recommended")
+      expect(result.configuration.profile.benchmark).toBeUndefined();
+  },
+);
+
+it("publica uma medição individual mesmo quando a vitrine não pode comparar as candidatas", async () => {
+  const catalog = createCatalog();
+  delete required(required(catalog.configurations[0]).profiles[0]).benchmark;
+  const request = { ...input, budgetCents: 500000 };
+
+  const result = await query(catalog)(request);
+  expect(result).toMatchObject({
+    status: "recommended",
+    configuration: {
+      id: "torre-b",
+      profile: { benchmark: { fps: 140, metric: "average-fps" } },
+    },
+  });
+
+  const showcase = await createShowcaseQuery(
+    async () => catalog,
+    clock,
+  )(request);
+  if (showcase.status !== "available")
+    throw new Error("Vitrine de teste indisponível.");
+  expect(showcase.cards.map(({ id }) => id)).toEqual(["torre-a", "torre-b"]);
+  expect(showcase.cards.map(({ profile }) => profile.benchmark)).toEqual([
+    undefined,
+    undefined,
+  ]);
 });

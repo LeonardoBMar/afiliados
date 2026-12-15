@@ -16,11 +16,18 @@ function highlights(towers: AvailableTower[]) {
       ? tower
       : best,
   );
-  const preset = balanced.profile.benchmark?.preset;
-  // A associação ao perfil já fixa jogo e resolução. O ajuste deve coincidir em todas as torres elegíveis.
+  const benchmark = balanced.profile.benchmark;
   const comparable =
-    !!preset &&
-    towers.every((tower) => tower.profile.benchmark?.preset === preset);
+    benchmark !== undefined &&
+    towers.every(
+      ({ profile }) =>
+        profile.benchmark?.preset === benchmark.preset &&
+        profile.benchmark.gameVersion === benchmark.gameVersion &&
+        profile.benchmark.upscaling === benchmark.upscaling &&
+        profile.benchmark.frameGeneration === benchmark.frameGeneration &&
+        Boolean(profile.benchmark.simulated) === Boolean(benchmark.simulated) &&
+        profile.benchmark.methodology === benchmark.methodology,
+    );
   const cards = [card(balanced, "Equilibrada", comparable)];
   if (cheapest.id !== balanced.id)
     cards.unshift(card(cheapest, "Essencial", comparable));
