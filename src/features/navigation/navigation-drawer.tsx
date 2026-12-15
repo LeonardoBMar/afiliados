@@ -6,13 +6,17 @@ import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
 
-type DrawerLink = {
+export type NavigationLink = {
   href: string;
   name: string;
   current?: "page" | "location";
 };
 
-export function NavigationDrawer({ links }: { links: readonly DrawerLink[] }) {
+export function NavigationDrawer({
+  links,
+}: {
+  links: readonly NavigationLink[];
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pointerOnBackdrop = useRef(false);
   const dialogId = useId();

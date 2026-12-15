@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
-import { NavigationDrawer } from "./navigation-drawer";
+import { NavigationDrawer, type NavigationLink } from "./navigation-drawer";
 
 const shortcuts = [
   { href: "#vitrine-titulo", name: "Jogos" },
@@ -44,33 +45,43 @@ function subscribeToHash(notify: () => void) {
   return () => window.removeEventListener("hashchange", syncSection);
 }
 
-export function HeaderControls({ home }: { home: boolean }) {
+export function HeaderControls({
+  home,
+  destinations = [],
+}: {
+  home: boolean;
+  destinations?: readonly NavigationLink[];
+}) {
   const active = useSyncExternalStore(
     subscribeToHash,
     currentSection,
     () => "",
   );
-  const links = home
+  const links: readonly NavigationLink[] = home
     ? shortcuts.map((link) => ({
         ...link,
-        current: link.href === active ? ("location" as const) : undefined,
+        current: link.href === active ? "location" : undefined,
       }))
-    : [];
+    : destinations;
+
   return (
     <>
-      {home && (
+      {links.length > 0 && (
         <ul className="hidden gap-1 lg:flex">
-          {links.map(({ href, name, current }) => (
-            <li key={href}>
-              <a
-                href={href}
-                aria-current={current}
-                className="inline-flex min-h-11 items-center rounded-full px-gutter-md text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
-              >
-                {name}
-              </a>
-            </li>
-          ))}
+          {links.map(({ href, name, current }) => {
+            const DesktopLink = href.startsWith("#") ? "a" : Link;
+            return (
+              <li key={href}>
+                <DesktopLink
+                  href={href}
+                  aria-current={current}
+                  className="inline-flex min-h-11 items-center rounded-full px-gutter-md text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline aria-[current=page]:bg-surface-container-high aria-[current=page]:text-on-surface aria-[current=page]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+                >
+                  {name}
+                </DesktopLink>
+              </li>
+            );
+          })}
         </ul>
       )}
       <div className="flex items-center gap-2">

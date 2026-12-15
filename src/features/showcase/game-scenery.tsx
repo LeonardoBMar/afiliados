@@ -1,3 +1,5 @@
+"use client";
+
 import { Gamepad2 } from "lucide-react";
 import { useState } from "react";
 import Image from "next/image";
@@ -7,7 +9,13 @@ import valorant from "./covers/valorant.jpg";
 
 const covers = { cs2, valorant };
 
-export function GameScenery({ game }: { game: Profile["game"] }) {
+export function GameScenery({
+  game,
+  sizes = "(min-width: 1280px) 594px, (min-width: 640px) calc(50vw - 46px), calc(100vw - 34px)",
+}: {
+  game: Profile["game"];
+  sizes?: string;
+}) {
   const [failed, setFailed] = useState(false);
   return (
     <span
@@ -23,7 +31,7 @@ export function GameScenery({ game }: { game: Profile["game"] }) {
           alt=""
           fill
           loading={game === "cs2" ? "eager" : "lazy"}
-          sizes="(min-width: 1280px) 594px, (min-width: 640px) calc(50vw - 46px), calc(100vw - 34px)"
+          sizes={sizes}
           className="object-cover opacity-80 group-hover:opacity-100 group-aria-pressed:opacity-100 motion-safe:transition-opacity motion-safe:duration-state-change motion-safe:ease-ui"
         />
       )}
