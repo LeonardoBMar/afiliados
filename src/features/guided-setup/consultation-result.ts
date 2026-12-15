@@ -12,13 +12,27 @@ const roleOrder = [
   "cooling",
 ] as const;
 
+function publicReference({
+  source,
+  simulated,
+}: {
+  source: string;
+  simulated?: boolean;
+}) {
+  const hostname = new URL(source).hostname.toLowerCase().replace(/\.$/, "");
+  return simulated || hostname.endsWith(".example")
+    ? { simulated: true as const }
+    : { simulated: false as const, url: source };
+}
+
 export function toGuidedConsultationResult(recommendation: Recommendation) {
   if (recommendation.status !== "recommended")
     return guidedConsultationResultSchema.parse({
       status: recommendation.status,
     });
 
-  const { name, revision, items, totalCents } = recommendation.configuration;
+  const { name, revision, items, totalCents, profile } =
+    recommendation.configuration;
   const parts = items
     .map(({ model, quantity, offers: [cheapest] }) => {
       if (!cheapest)
@@ -31,6 +45,7 @@ export function toGuidedConsultationResult(recommendation: Recommendation) {
         ...(model.unitsPerKit === undefined
           ? {}
           : { unitsPerKit: model.unitsPerKit }),
+        ...(model.specifications && { specifications: model.specifications }),
         quantity,
         subtotalCents: cheapest.pixCents,
       };
@@ -39,6 +54,33 @@ export function toGuidedConsultationResult(recommendation: Recommendation) {
 
   return guidedConsultationResultSchema.parse({
     status: "recommended",
-    configuration: { name, revision, items: parts, totalCents },
+    configuration: {
+      name,
+      revision,
+      items: parts,
+      totalCents,
+      evidence: {
+        game: profile.game,
+        priority: profile.priority,
+        resolution: profile.resolution,
+        rationale: profile.rationale,
+        preset: profile.preset,
+        gameVersion: profile.gameVersion,
+        date: profile.date,
+        methodology: profile.methodology,
+        reference: publicReference(profile),
+        benchmark: profile.benchmark && {
+          fps: profile.benchmark.fps,
+          metric: profile.benchmark.metric,
+          preset: profile.benchmark.preset,
+          date: profile.benchmark.date,
+          methodology: profile.benchmark.methodology,
+          gameVersion: profile.benchmark.gameVersion,
+          upscaling: profile.benchmark.upscaling,
+          frameGeneration: profile.benchmark.frameGeneration,
+          reference: publicReference(profile.benchmark),
+        },
+      },
+    },
   });
 }

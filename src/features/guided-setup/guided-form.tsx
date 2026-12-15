@@ -17,6 +17,7 @@ import {
   gameSchema,
   guidedRequestSchema,
   prioritySchema,
+  profileKey,
   type GuidedRequest,
 } from "@/features/catalog/schemas";
 import { GameScenery } from "@/features/showcase/game-scenery";
@@ -181,7 +182,9 @@ export function GuidedForm({
         );
         if (
           response.status === "recommended" &&
-          response.configuration.totalCents > submission.request.budgetCents
+          (response.configuration.totalCents > submission.request.budgetCents ||
+            profileKey(response.configuration.evidence) !==
+              profileKey(submission.request))
         )
           response = { status: "error" };
       } catch {

@@ -22,7 +22,8 @@ async function GuidedFormFromUrl({
   const answers = readGuidedAnswers(params);
   const scenarios = params.getAll("guiadoCenario");
   const scenario =
-    scenarios.length === 1 && scenarios[0] === "composicao-detalhada"
+    scenarios.length === 1 &&
+    (scenarios[0] === "composicao-detalhada" || scenarios[0] === "evidencias")
       ? scenarios[0]
       : "available";
   await connection();

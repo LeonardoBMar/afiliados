@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { GuidedEvidence } from "./guided-evidence";
 import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
 
@@ -87,10 +88,17 @@ export function GuidedResult({
           )}
         </CardBody>
         {result.status === "recommended" && (
-          <GuidedParts
-            configuration={result.configuration}
-            budgetCents={budgetCents}
-          />
+          <>
+            <GuidedEvidence
+              configuration={result.configuration}
+              budgetCents={budgetCents}
+              profile={profile}
+            />
+            <GuidedParts
+              configuration={result.configuration}
+              budgetCents={budgetCents}
+            />
+          </>
         )}
       </Card>
     </section>

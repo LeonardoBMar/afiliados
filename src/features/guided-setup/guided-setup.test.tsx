@@ -404,7 +404,9 @@ test.each([
     expect(within(rows[2]!).getByText("2 unidades")).toBeTruthy();
     expect(within(rows[2]!).getByText("R$ 560,00")).toBeTruthy();
     expect(within(result).getByText("Total das peças no PIX")).toBeTruthy();
-    expect(within(result).getByText("R$ 4.420,00")).toBeTruthy();
+    expect(
+      within(result).getByText("R$ 4.420,00", { selector: "dd" }),
+    ).toBeTruthy();
     expect(within(result).getByText(budgetSummary)).toBeTruthy();
     expect(
       within(result).getByText(
@@ -471,3 +473,61 @@ test("trata uma recomendação que excede o teto confirmado como erro de consult
   ).toBeTruthy();
   expect(screen.queryByText("Total das peças no PIX")).toBeNull();
 });
+
+test.each([
+  [500000, "140 FPS médios"],
+  [
+    442000,
+    "Ainda não temos uma medição comparável de FPS para esta configuração.",
+  ],
+])(
+  "explica os critérios e a medição com teto de %i centavos",
+  async (budgetCents, performance) => {
+    const user = userEvent.setup();
+    render(
+      <GuidedForm
+        initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents }}
+        consultAction={async ({ request }) =>
+          consultFixture(request, "evidencias")
+        }
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+    const result = within(
+      await screen.findByRole("region", {
+        name: "Configuração recomendada",
+      }),
+    );
+
+    expect(
+      result.getByRole("heading", { name: "Por que esta torre?" }),
+    ).toBeTruthy();
+    expect(
+      result.getByText(
+        /No CS2 em 1080p, a prioridade é manter movimentos suaves/,
+      ),
+    ).toBeTruthy();
+    expect(result.getByText(performance)).toBeTruthy();
+    expect(result.queryByText(/maior FPS|melhor desempenho/i)).toBeNull();
+
+    const criteria = result.getByText("Ver critérios e fontes");
+    expect(criteria.closest("details")?.open).toBe(false);
+    await user.click(criteria);
+    expect(criteria.closest("details")?.open).toBe(true);
+    expect(result.getByText("Fonte da avaliação simulada")).toBeTruthy();
+    if (budgetCents === 500000)
+      expect(result.getByText("Fonte da medição simulada")).toBeTruthy();
+    else expect(result.queryByText("Fonte da medição simulada")).toBeNull();
+    expect(result.queryAllByRole("link")).toHaveLength(0);
+
+    const [processor] = result.getAllByRole("listitem");
+    expect(processor).toBeTruthy();
+    const part = within(processor!);
+    expect(part.getByText(/threads/)).toBeTruthy();
+    const explanation = part.getByText("Para que serve?");
+    expect(explanation.closest("details")?.open).toBe(false);
+    await user.click(explanation);
+    expect(explanation.closest("details")?.open).toBe(true);
+    expect(part.getByText(/Executa as instruções do jogo/)).toBeTruthy();
+  },
+);

@@ -5,7 +5,7 @@ import { guidedConsultationResultSchema } from "./schemas";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 
-it("devolve apenas a composição comprável, os menores subtotais e o total", async () => {
+it("devolve a composição, os valores no PIX e as referências editoriais públicas", async () => {
   const result = await consultGuidedSetup("escopo-privado", {
     attemptId: "62999f18-7f45-4fb3-bd86-ea6bf19fa551",
     request: {
@@ -16,12 +16,16 @@ it("devolve apenas a composição comprável, os menores subtotais e o total", a
     },
   });
 
-  expect(result).toEqual({
+  expect(result).toMatchObject({
     status: "recommended",
     configuration: {
       name: "Torre A (simulação)",
       revision: 1,
       totalCents: 442000,
+      evidence: {
+        reference: { simulated: true },
+        benchmark: { metric: "average-fps", reference: { simulated: true } },
+      },
       items: [
         {
           name: "Processador A · 4 núcleos",
@@ -74,6 +78,8 @@ it("devolve apenas a composição comprável, os menores subtotais e o total", a
       ],
     },
   });
+  expect(JSON.stringify(result)).not.toContain("https://");
+  expect(JSON.stringify(result)).not.toContain("offers");
 });
 
 it("rejeita subtotais divergentes ou fora do intervalo seguro", async () => {
@@ -134,7 +140,7 @@ it("mantém a ordem das categorias, os modelos distintos e a quantidade exata do
     "case",
     "cooling",
   ]);
-  expect(items.filter((item) => item.role === "memory")).toStrictEqual([
+  expect(items.filter((item) => item.role === "memory")).toMatchObject([
     {
       id: "memory",
       name: "Módulo DDR4 · 8 GB",
