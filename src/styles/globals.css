@@ -2,11 +2,19 @@
 @import "./tokens.css";
 
 @layer base {
-  body:has(main[data-home]) {
+  body:has(main[data-guided-setup]) {
+    --page-glow-strength: 4%;
+  }
+
+  body:has(:is(main[data-home], main[data-guided-setup])) {
     background-image:
       radial-gradient(
         ellipse 65% 50% at 50% 0%,
-        color-mix(in oklch, var(--info) 8%, transparent),
+        color-mix(
+          in oklch,
+          var(--info) var(--page-glow-strength, 8%),
+          transparent
+        ),
         transparent 70%
       ),
       radial-gradient(
@@ -19,7 +27,7 @@
     background-repeat: no-repeat, repeat;
   }
 
-  body:has(main[data-home])
+  body:has(:is(main[data-home], main[data-guided-setup]))
     :is(main, footer)
     :is(a, button, input):not(dialog *) {
     scroll-margin-top: 6rem;
@@ -69,6 +77,13 @@
   :where(h1, h2, h3, h4) {
     text-wrap: balance;
   }
+}
+
+@utility guided-blueprint {
+  background-image:
+    linear-gradient(to right, var(--outline-variant) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--outline-variant) 1px, transparent 1px);
+  background-size: var(--spacing-gutter-lg) var(--spacing-gutter-lg);
 }
 
 /* A seleção visual acompanha a raiz mesmo antes da hidratação dos botões. */
