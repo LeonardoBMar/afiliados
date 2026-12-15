@@ -8,12 +8,17 @@ import {
   type OfferChoices,
 } from "./offer-selection";
 import {
-  guidedReconfirmationResultSchema,
   type GuidedReconfirmationResult,
-  type GuidedReconfirmationInput,
   type GuidedReconfirmationChange,
 } from "./reconfirmation-schemas";
-import { matchesBudget } from "./schemas";
+import {
+  type Notice,
+  type Configuration,
+  reasons,
+  selectedConditions,
+  checkedResponse,
+  recheck,
+} from "./offer-recheck";
 import type { GuidedConsultationResult, GuidedDemoRead } from "./schemas";
 
 export type ExitOutcome =
@@ -35,35 +40,6 @@ export type ExitContext = GuidedDemoRead & {
     exit: ExitOutcome,
   ) => void;
 };
-type Configuration = Extract<
-  GuidedConsultationResult,
-  { status: "recommended" }
->["configuration"];
-type Notice =
-  | { kind: "failed"; target: string; popupBlocked: boolean }
-  | { kind: "review"; title: string; details: string[] }
-  | { kind: "opened" | "verified"; target: string; store: string };
-const reasons: Record<GuidedReconfirmationChange["reason"], string> = {
-  price: "o preço mudou",
-  store: "a loja mudou",
-  affiliate: "o vínculo de afiliado mudou",
-  destination: "o destino mudou",
-  expired: "a oferta venceu",
-  "out-of-stock": "a oferta ficou sem estoque",
-  offer: "a oferta foi substituída",
-};
-
-async function recheck(input: GuidedReconfirmationInput, signal: AbortSignal) {
-  const response = await fetch("/api/modo-guiado/reconferencia", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-    signal,
-  });
-  if (!response.ok) throw new Error("Falha na reconferência.");
-  return guidedReconfirmationResultSchema.parse(await response.json());
-}
-
 function openDemo(
   approval: Extract<GuidedReconfirmationResult, { status: "approved" }>,
 ) {
@@ -161,8 +137,9 @@ export function useGuidedExit(
   choices: OfferChoices,
   disabled: boolean,
   updateChoices: (next: OfferChoices) => void,
+  initialReview?: Extract<Notice, { kind: "review" }>,
 ) {
-  const [notice, setNotice] = useState<Notice>();
+  const [notice, setNotice] = useState<Notice | undefined>(initialReview);
   const [checking, setChecking] = useState(false);
   const active = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
@@ -189,24 +166,19 @@ export function useGuidedExit(
     setChecking(true);
     const { submission, scope, scenario } = context;
     try {
-      const response = await recheck(
+      const raw = await recheck(
         {
           scope,
           scenario,
           submission,
           revisionToken,
           targetPartId: target,
-          confirmedTotalCents: totalOfChoices(items, choices),
-          choices: items.map((part) => ({
-            partId: part.id,
-            offerId: selectedOffer(part, choices).id,
-          })),
+          ...selectedConditions(configuration, choices),
         },
         AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
       );
       if (controller.signal.aborted) return;
-      if (response.status === "error")
-        throw new Error("Falha na reconferência.");
+      const response = checkedResponse(raw, submission);
       const { result } = response;
       let outcome: ExitOutcome =
         response.status === "approved"
@@ -218,20 +190,7 @@ export function useGuidedExit(
                   ? response.changes.map((change) => change.reason)
                   : [response.reason],
             };
-      const { budgetCents, game, priority } = submission.request;
-      if (
-        result.status === "over-budget" &&
-        !matchesBudget(result, budgetCents)
-      )
-        throw new Error("Diferença inválida.");
       if (result.status === "recommended") {
-        const { evidence, totalCents } = result.configuration;
-        if (
-          totalCents > budgetCents ||
-          evidence.game !== game ||
-          evidence.priority !== priority
-        )
-          throw new Error("Perfil ou teto divergente.");
         const next =
           response.status === "blocked" && response.reason === "tower-replaced"
             ? new Map<string, GuidedOffer>()

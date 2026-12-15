@@ -1,4 +1,6 @@
-import { useId, useRef, useState } from "react";
+import type { GuidedSavedSelection } from "./guided-session";
+import { saveOffers, type RestoredOffers } from "./restore-offers";
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useGuidedExit, type ExitContext } from "./use-guided-exit";
 import { Button } from "@/components/ui/button";
@@ -79,6 +81,8 @@ function restoreExitFocus(button: HTMLButtonElement | null) {
 
 function PartOffers({
   part,
+  expanded,
+  onExpand,
   selection,
   disabled,
   noticeId,
@@ -87,6 +91,8 @@ function PartOffers({
   leave,
 }: {
   part: Part;
+  expanded: boolean;
+  onExpand: () => void;
   selection: Offer;
   disabled: boolean;
   noticeId: string;
@@ -94,7 +100,6 @@ function PartOffers({
   leave?: { restore: boolean; blocked: boolean; run: () => void };
   review: { total: number; onReview: () => void } | undefined;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const titleId = useId();
   const choicesId = useId();
   const alternatives = part.offers.length - 1;
@@ -119,7 +124,8 @@ function PartOffers({
           aria-expanded={expanded}
           tone="neutral"
           className="w-fit"
-          onClick={() => setExpanded(!expanded)}
+          data-guided-focus={"comparar-" + part.id}
+          onClick={onExpand}
         >
           {expanded
             ? "Ocultar outras ofertas"
@@ -149,6 +155,7 @@ function PartOffers({
                     <input
                       type="radio"
                       name={choicesId}
+                      data-guided-focus={"loja-" + part.id + "-" + offer.id}
                       value={offer.id}
                       checked={selected}
                       disabled={disabled}
@@ -179,6 +186,7 @@ function PartOffers({
                     aria-describedby={
                       offer.affiliate ? `${detailsId} ${noticeId}` : undefined
                     }
+                    data-guided-focus={"saida-" + part.id}
                     onClick={leave.run}
                   >
                     Ir para {offer.store} · nova aba
@@ -203,15 +211,24 @@ export function GuidedOffers({
   budgetCents,
   disabled: editing,
   exitContext,
+  restored,
+  onSaveSelection,
 }: {
   configuration: Configuration;
   budgetCents: number;
   exitContext?: ExitContext;
+  restored?: RestoredOffers;
+  onSaveSelection?: (selection: GuidedSavedSelection) => void;
   disabled: boolean;
 }) {
-  const [visible, setVisible] = useState(false);
-  const [choices, setChoices] = useState<OfferChoices>(() => new Map());
-  const [confirmation, setConfirmation] = useState<OfferConfirmation>();
+  const [visible, setVisible] = useState(restored?.visible ?? false);
+  const [expanded, setExpanded] = useState(restored?.expanded ?? []);
+  const [choices, setChoices] = useState<OfferChoices>(
+    () => restored?.choices ?? new Map(),
+  );
+  const [confirmation, setConfirmation] = useState<OfferConfirmation>(
+    restored?.confirmation,
+  );
   const [invalidTotal, setInvalidTotal] = useState(false);
   const sectionId = useId();
   const headingId = useId();
@@ -233,11 +250,30 @@ export function GuidedOffers({
       setConfirmation(undefined);
       setInvalidTotal(false);
     },
+    restored?.review,
   );
   const disabled = editing || checking;
   const needsReview = notice?.kind === "review";
   const frozen = disabled || notice?.kind === "failed";
 
+  useLayoutEffect(() => {
+    if (!onSaveSelection) return;
+    const snapshot = saveOffers(configuration, choices, {
+      visible,
+      expanded,
+      confirmation,
+      needsReview,
+    });
+    if (snapshot) onSaveSelection(snapshot);
+  }, [
+    configuration,
+    choices,
+    visible,
+    expanded,
+    confirmation,
+    needsReview,
+    onSaveSelection,
+  ]);
   function choose(part: Part, offer: Offer) {
     if (frozen) return;
     const next = chooseOffer(
@@ -277,6 +313,7 @@ export function GuidedOffers({
       <div>
         <Button
           tone="neutral"
+          data-guided-focus="ofertas"
           aria-controls={sectionId}
           aria-expanded={visible}
           onClick={() => {
@@ -333,6 +370,7 @@ export function GuidedOffers({
                     className="grid gap-gutter-xs"
                   >
                     <h3
+                      data-guided-change
                       id={changeId}
                       aria-describedby={detailsId}
                       ref={focusAndReveal}
@@ -452,6 +490,14 @@ export function GuidedOffers({
                 <PartOffers
                   key={part.id}
                   part={part}
+                  expanded={expanded.includes(part.id)}
+                  onExpand={() =>
+                    setExpanded((list) =>
+                      list.includes(part.id)
+                        ? list.filter((id) => id !== part.id)
+                        : [...list, part.id],
+                    )
+                  }
                   selection={selectedOffer(part, choices)}
                   noticeId={noticeId}
                   disabled={frozen}
