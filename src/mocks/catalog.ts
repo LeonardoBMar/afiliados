@@ -201,3 +201,49 @@ export function createCatalog(
     offers,
   });
 }
+
+export function createDetailedCompositionCatalog(): Catalog {
+  const catalog = createCatalog("two");
+  const additionalItems = [
+    { modelId: "memory-kit", quantity: 1 },
+    { modelId: "cooling", quantity: 1 },
+  ];
+
+  return catalogSchema.parse({
+    ...catalog,
+    configurations: catalog.configurations
+      .filter(({ id }) => id === "torre-b")
+      .map((tower) => ({
+        ...tower,
+        items: [...tower.items, ...additionalItems],
+      })),
+    models: [
+      ...catalog.models.map((model) =>
+        model.id === "cpu-b"
+          ? {
+              ...model,
+              name: "Processador Série Edição Especial de Alto Desempenho · Revisão de Catálogo 2026 para Bancadas Compactas",
+              included: [],
+            }
+          : model,
+      ),
+      {
+        id: "memory-kit",
+        name: "Kit DDR4 · 16 GB",
+        role: "memory",
+        unitsPerKit: 2,
+      },
+      { id: "cooling", name: "Cooler Torre G · 120 mm", role: "cooling" },
+    ],
+    offers: [
+      ...catalog.offers.map((entry) => {
+        if (entry.modelId === "cpu-b")
+          return { ...entry, pixCents: 1234567890012 };
+        if (entry.modelId === "video-b") return { ...entry, pixCents: 123456 };
+        return entry;
+      }),
+      offer("memory-kit", 1, 12345),
+      offer("cooling", 1, 9001),
+    ],
+  });
+}

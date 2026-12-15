@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
 
 const titles = {
@@ -19,11 +20,13 @@ function focusHeading(heading: HTMLHeadingElement | null) {
 export function GuidedResult({
   result,
   profile,
+  budgetCents,
   shouldFocus,
   onEdit,
 }: {
   result: GuidedConsultationResult;
   profile: string;
+  budgetCents: number;
   shouldFocus: boolean;
   onEdit: () => void;
 }) {
@@ -83,6 +86,12 @@ export function GuidedResult({
             </p>
           )}
         </CardBody>
+        {result.status === "recommended" && (
+          <GuidedParts
+            configuration={result.configuration}
+            budgetCents={budgetCents}
+          />
+        )}
       </Card>
     </section>
   );

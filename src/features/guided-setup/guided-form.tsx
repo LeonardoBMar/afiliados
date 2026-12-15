@@ -179,6 +179,11 @@ export function GuidedForm({
         response = guidedConsultationResultSchema.parse(
           await consultAction(submission),
         );
+        if (
+          response.status === "recommended" &&
+          response.configuration.totalCents > submission.request.budgetCents
+        )
+          response = { status: "error" };
       } catch {
         response = { status: "error" };
       }
@@ -369,6 +374,7 @@ export function GuidedForm({
       {outcome && confirmed ? (
         <GuidedResult
           result={outcome.result}
+          budgetCents={confirmed.budgetCents}
           shouldFocus={outcome.focusHeading}
           profile={`${games[confirmed.game].label} · ${priorities[confirmed.priority].label} · ${confirmed.resolution}`}
           onEdit={() => {

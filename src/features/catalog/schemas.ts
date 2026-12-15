@@ -57,6 +57,7 @@ export const modelSchema = z.strictObject({
   id: text,
   name: text,
   role,
+  unitsPerKit: z.int().min(2).optional(),
   included: z
     .array(z.enum(["graphics", "cooling"]))
     .refine(unique, "Função incluída duplicada")

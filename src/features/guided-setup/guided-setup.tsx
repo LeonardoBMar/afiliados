@@ -20,11 +20,16 @@ async function GuidedFormFromUrl({
 }) {
   const params = toUrlSearchParams(await searchParams);
   const answers = readGuidedAnswers(params);
+  const scenarios = params.getAll("guiadoCenario");
+  const scenario =
+    scenarios.length === 1 && scenarios[0] === "composicao-detalhada"
+      ? scenarios[0]
+      : "available";
   await connection();
   const scope = crypto.randomUUID();
   async function consultAction(submission: GuidedSubmission) {
     "use server";
-    return consultGuidedSetup(scope, submission);
+    return consultGuidedSetup(scope, submission, scenario);
   }
   return (
     <GuidedForm
