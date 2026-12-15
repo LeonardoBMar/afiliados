@@ -58,6 +58,8 @@ export function GuidedParts({
   budgetCents: number;
 }) {
   const partsTitle = useId();
+  const total = formatBrlFromCents(configuration.totalCents);
+  const breakAt = total.indexOf(".") + 1;
   const difference = budgetCents - configuration.totalCents;
 
   return (
@@ -77,7 +79,7 @@ export function GuidedParts({
             return (
               <li
                 key={item.id}
-                className="flex min-w-0 items-start gap-gutter-sm py-gutter-sm"
+                className="grid min-w-0 grid-cols-[auto_1fr] items-start gap-x-gutter-sm gap-y-gutter-xs py-gutter-sm @lg:grid-cols-[auto_1fr_auto]"
               >
                 <div
                   aria-hidden="true"
@@ -85,39 +87,40 @@ export function GuidedParts({
                 >
                   <Icon size={22} />
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-gutter-xs @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-gutter-sm">
-                  <div className="min-w-0 wrap-anywhere">
-                    <p className="text-label-sm text-on-surface-variant">
-                      {label}
-                    </p>
-                    <p className="text-title-md">{item.name}</p>
-                    <div className="flex flex-wrap gap-x-gutter-sm text-body-sm text-on-surface-variant">
-                      {quantity && <span>{quantity}</span>}
-                      {item.included.map((role) => (
-                        <span key={role}>{inclusions[role]}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="max-w-full shrink-0 self-end text-right font-mono text-mono-md wrap-anywhere tabular-nums @lg:self-auto">
-                    {formatBrlFromCents(item.subtotalCents)}
+
+                <div className="min-w-0 wrap-anywhere">
+                  <p className="text-label-sm text-on-surface-variant">
+                    {label}
                   </p>
+                  <p className="text-title-md">{item.name}</p>
+                  <div className="flex flex-wrap gap-x-gutter-sm text-body-sm text-on-surface-variant">
+                    {quantity && <span>{quantity}</span>}
+                    {item.included.map((role) => (
+                      <span key={role}>{inclusions[role]}</span>
+                    ))}
+                  </div>
                 </div>
+                <p className="col-span-full min-w-0 text-right font-mono text-mono-md wrap-anywhere tabular-nums @lg:col-span-1 @lg:self-center">
+                  {formatBrlFromCents(item.subtotalCents)}
+                </p>
               </li>
             );
           })}
         </ul>
       </div>
-      <CardFooter className="@container">
+      <CardFooter>
         <div className="grid min-w-0 gap-gutter-xs wrap-anywhere">
-          <dl>
+          <dl className="text-right">
             <dt className="text-label-md text-on-surface-variant">
               Total das peças no PIX
             </dt>
-            <dd className="font-mono text-mono-md tabular-nums @sm:text-mono-lg">
-              {formatBrlFromCents(configuration.totalCents)}
+            <dd className="font-mono text-mono-lg tabular-nums">
+              {total.slice(0, breakAt)}
+              <wbr />
+              {total.slice(breakAt)}
             </dd>
           </dl>
-          <p className="text-body-sm text-success">
+          <p className="text-right font-mono text-mono-sm text-success tabular-nums">
             {difference === 0
               ? "Total igual ao seu teto"
               : `${formatBrlFromCents(difference)} abaixo do seu teto`}
