@@ -30,7 +30,7 @@ test("explica a torre no teto exato sem cobrar duas vezes pelas peças incluída
   await expect(
     result.getByText("Total das peças no PIX", { exact: true }),
   ).toBeVisible();
-  await expect(result.getByText(/R\$\s*4\.420,00/)).toBeVisible();
+  await expect(result.getByRole("definition")).toHaveText(/R\$\s*4\.420,00/);
   await expect(result.getByText("Total igual ao seu teto")).toBeVisible();
   await expect(result).toContainText(
     /frete, montagem, sistema operacional ou periféricos/,

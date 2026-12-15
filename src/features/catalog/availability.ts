@@ -1,4 +1,10 @@
-import { profileKey, type Catalog, type Offer, type Profile } from "./schemas";
+import {
+  profileKey,
+  type Catalog,
+  type Configuration,
+  type Offer,
+  type Profile,
+} from "./schemas";
 
 const validityMs = 24 * 60 * 60 * 1000;
 export function compareId(a: string, b: string) {
@@ -22,6 +28,35 @@ export function isOfferValid(offer: Offer, now: number) {
     offer.inStock &&
     !offer.conditional
   );
+}
+
+function comparableBenchmark(
+  tower: Configuration,
+  profile: Configuration["profiles"][number],
+) {
+  const { benchmark } = profile;
+  if (
+    benchmark?.metric !== "average-fps" ||
+    benchmark.configurationId !== tower.id ||
+    benchmark.revision !== tower.revision ||
+    benchmark.game !== profile.game ||
+    benchmark.priority !== profile.priority ||
+    benchmark.resolution !== profile.resolution ||
+    benchmark.preset !== profile.preset ||
+    (profile.gameVersion !== undefined &&
+      benchmark.gameVersion !== profile.gameVersion)
+  )
+    return undefined;
+
+  return {
+    ...benchmark,
+    configurationId: tower.id,
+    revision: tower.revision,
+    game: profile.game,
+    priority: profile.priority,
+    resolution: profile.resolution,
+    metric: benchmark.metric,
+  };
 }
 
 export function evaluateTowers(
@@ -80,10 +115,7 @@ export function evaluateTowers(
         name: tower.name,
         profile: {
           ...profile,
-          benchmark:
-            profile.benchmark?.metric === "average-fps"
-              ? { ...profile.benchmark, metric: "average-fps" as const }
-              : undefined,
+          benchmark: comparableBenchmark(tower, profile),
         },
         items,
         totalCents,

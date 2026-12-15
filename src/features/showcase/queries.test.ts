@@ -266,3 +266,53 @@ it("publica uma justificativa e uma fonte editorial específicas para cada torre
   expect(rationales.size).toBe(12);
   expect(sources.size).toBe(12);
 });
+
+it.each([
+  [{ gameVersion: "outra-versão" }, { gameVersion: "outra-versão" }],
+  [{}, { upscaling: "FSR Quality" }],
+  [{}, { frameGeneration: "FSR Frame Generation" }],
+  [{}, { methodology: "Média em replay de campeonato." }],
+])(
+  "omite comparações entre medições válidas com condições diferentes",
+  async (profileFields, benchmarkFields) => {
+    const catalog = createCatalog();
+    const evidence = catalog.configurations[0]?.profiles[0];
+    if (!evidence?.benchmark) throw new Error("Medição ausente");
+    Object.assign(evidence, profileFields);
+    Object.assign(evidence.benchmark, benchmarkFields);
+
+    const result = await createShowcaseQuery(
+      async () => catalog,
+      clock,
+    )({
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 500000,
+    });
+
+    if (result.status !== "available") throw new Error("Vitrine indisponível.");
+    expect(result.cards.map(({ id }) => id)).toEqual(["torre-a", "torre-b"]);
+    expect(result.cards.map(({ profile }) => profile.benchmark)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  },
+);
+
+it("não compara uma fonte real e uma fonte .example sem sinalizador de simulação", async () => {
+  const catalog = createCatalog();
+  for (const tower of catalog.configurations) {
+    const measurement = tower.profiles[0]?.benchmark;
+    if (!measurement) throw new Error("Medição ausente");
+    delete measurement.simulated;
+    if (tower.id === "torre-b")
+      measurement.source = "https://laboratorio.test/avaliacoes/cs2";
+  }
+  const result = await createShowcaseQuery(async () => catalog, clock)(profile);
+  if (result.status !== "available") throw new Error("Vitrine indisponível.");
+  expect(result.cards.map(({ profile }) => profile.benchmark)).toEqual([
+    undefined,
+    undefined,
+  ]);
+});

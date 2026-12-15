@@ -15,7 +15,7 @@ const maxSessions = 128;
 export async function consultGuidedSetup(
   scope: string,
   submission: GuidedSubmission,
-  scenario: "available" | "composicao-detalhada" = "available",
+  scenario: "available" | "composicao-detalhada" | "evidencias" = "available",
 ) {
   if (!isDevelopment) return { status: "error" } as const;
   let session = sessions.get(scope);

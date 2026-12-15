@@ -32,6 +32,20 @@ const categories = {
   { label: string; Icon: typeof Cpu }
 >;
 
+const functions = {
+  cpu: "Executa as instruções do jogo e coordena tarefas como física e comandos.",
+  graphics:
+    "Gera os quadros que aparecem na tela, incluindo texturas, sombras e efeitos.",
+  motherboard:
+    "Conecta as peças e define quais processadores, memórias e conexões a torre aceita.",
+  memory: "Mantém disponíveis os dados que o jogo e os programas estão usando.",
+  storage:
+    "Guarda o sistema, os jogos e os arquivos quando o computador está desligado.",
+  powerSupply: "Converte a energia da tomada e alimenta as peças da torre.",
+  case: "Abriga e protege as peças e direciona a circulação de ar.",
+  cooling: "Retira calor das peças para manter a temperatura de operação.",
+} satisfies Record<Composition["items"][number]["role"], string>;
+
 const inclusions = {
   graphics: "Vídeo integrado",
   cooling: "Cooler incluído",
@@ -73,9 +87,10 @@ export function GuidedParts({
           aria-labelledby={partsTitle}
           className="divide-y divide-outline-variant"
         >
-          {configuration.items.map((item) => {
+          {configuration.items.map((item, index) => {
             const { label, Icon } = categories[item.role];
             const quantity = formatQuantity(item);
+            const model = `${partsTitle}-modelo-${index}`;
             return (
               <li
                 key={item.id}
@@ -92,13 +107,37 @@ export function GuidedParts({
                   <p className="text-label-sm text-on-surface-variant">
                     {label}
                   </p>
-                  <p className="text-title-md">{item.name}</p>
+                  <p id={model} className="text-title-md">
+                    {item.name}
+                  </p>
                   <div className="flex flex-wrap gap-x-gutter-sm text-body-sm text-on-surface-variant">
+                    {item.specifications && (
+                      <span>{item.specifications.summary}</span>
+                    )}
                     {quantity && <span>{quantity}</span>}
                     {item.included.map((role) => (
                       <span key={role}>{inclusions[role]}</span>
                     ))}
                   </div>
+                  <details className="mt-2">
+                    <summary
+                      aria-describedby={model}
+                      className="min-h-11 w-fit cursor-pointer rounded-control py-3 text-label-md text-info hover:underline"
+                    >
+                      Para que serve?
+                    </summary>
+                    <div className="mt-2 grid gap-gutter-xs pb-gutter-xs text-body-sm text-on-surface-variant">
+                      <p>{functions[item.role]}</p>
+                      {item.included.map((role) => (
+                        <p key={role}>
+                          <strong>{inclusions[role]}.</strong> {functions[role]}
+                        </p>
+                      ))}
+                      {item.specifications?.detail && (
+                        <p>{item.specifications.detail}</p>
+                      )}
+                    </div>
+                  </details>
                 </div>
                 <p className="max-w-full shrink-0 basis-full text-right font-mono text-mono-md wrap-anywhere tabular-nums @lg:basis-auto @lg:self-center">
                   {formatBrlFromCents(item.subtotalCents)}

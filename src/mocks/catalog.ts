@@ -22,6 +22,15 @@ const parts = [
   ["case", "Gabinete F", 1, 61000],
 ] as const;
 
+const specifications = {
+  cpu: { summary: "8 threads", detail: "4 núcleos e vídeo integrado." },
+  motherboard: { summary: "Micro-ATX", detail: "Chipset B550 e soquete AM4." },
+  memory: { summary: "3.200 MT/s", detail: "DDR4 de 8 GB por módulo." },
+  storage: { summary: "Formato M.2", detail: "1 TB com interface PCIe NVMe." },
+  powerSupply: { summary: "550 W", detail: "Certificação 80 PLUS Bronze." },
+  case: { summary: "Mid tower", detail: "Aceita placas-mãe ATX e Micro-ATX." },
+};
+
 const dedicated = {
   b: {
     cpuCores: 6,
@@ -109,7 +118,23 @@ function profiles(
       rank,
       rationale: `${gameProfiles[game][priority]} ${rationales[tower][priority]}`,
       source: `https://referencia.example/torre-${tower}/${game}/${priority}`,
+      preset: priority === "fluidez" ? "baixo" : "alto",
+      gameVersion: "Demonstração 2026.12",
+      simulated: true,
+      date: "2026-12-13",
+      methodology:
+        "Avaliação editorial simulada da composição e do ajuste gráfico para o perfil.",
       benchmark: {
+        configurationId: "torre-" + tower,
+        revision: 1,
+        game,
+        priority,
+        resolution: "1080p",
+        gameVersion: "Demonstração 2026.12",
+        simulated: true,
+        date: "2026-12-12",
+        methodology:
+          "Média simulada dos quadros por segundo em um trecho de partida.",
         metric: "average-fps",
         fps,
         preset: priority === "fluidez" ? "baixo" : "alto",
@@ -142,6 +167,7 @@ export function createCatalog(
     id: role,
     role,
     name,
+    specifications: specifications[role],
     included: role === "cpu" ? ["graphics", "cooling"] : [],
   }));
   const base: Configuration = {
@@ -167,12 +193,20 @@ export function createCatalog(
         id: cpu,
         name: `Processador ${name} · ${cpuCores} núcleos`,
         role: "cpu",
+        specifications: {
+          summary: `${cpuCores * 2} threads`,
+          detail: `${cpuCores} núcleos com cooler de fábrica.`,
+        },
         included: ["cooling"],
       },
       {
         id: graphics,
         name: `Placa de vídeo ${name} · ${videoMemoryGb} GB`,
         role: "graphics",
+        specifications: {
+          summary: "Memória GDDR6",
+          detail: `${videoMemoryGb} GB de memória de vídeo dedicada.`,
+        },
         included: [],
       },
     );
@@ -216,6 +250,10 @@ export function createDetailedCompositionCatalog(): Catalog {
       .map((tower) => ({
         ...tower,
         items: [...tower.items, ...additionalItems],
+        profiles: tower.profiles.map((profile) => ({
+          ...profile,
+          benchmark: undefined,
+        })),
       })),
     models: [
       ...catalog.models.map((model) =>
@@ -223,6 +261,10 @@ export function createDetailedCompositionCatalog(): Catalog {
           ? {
               ...model,
               name: "Processador Série Edição Especial de Alto Desempenho · Revisão de Catálogo 2026 para Bancadas Compactas",
+              specifications: {
+                summary: "12 threads",
+                detail: "6 núcleos com refrigeração comprada à parte.",
+              },
               included: [],
             }
           : model,
@@ -232,8 +274,20 @@ export function createDetailedCompositionCatalog(): Catalog {
         name: "Kit DDR4 · 16 GB",
         role: "memory",
         unitsPerKit: 2,
+        specifications: {
+          summary: "3.200 MT/s",
+          detail: "DDR4 de 8 GB por módulo.",
+        },
       },
-      { id: "cooling", name: "Cooler Torre G · 120 mm", role: "cooling" },
+      {
+        id: "cooling",
+        name: "Cooler Torre G · 120 mm",
+        role: "cooling",
+        specifications: {
+          summary: "Refrigeração a ar",
+          detail: "Dissipador em torre com ventoinha de 120 mm.",
+        },
+      },
     ],
     offers: [
       ...catalog.offers.map((entry) => {

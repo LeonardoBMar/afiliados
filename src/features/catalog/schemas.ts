@@ -5,7 +5,7 @@ export { centsSchema };
 
 const text = z.string().trim().min(1);
 const positive = z.int().positive();
-const url = z.url({ protocol: /^https?$/ });
+export const referenceUrlSchema = z.url({ protocol: /^https?$/ });
 export const overBudgetSchema = z.strictObject({
   status: z.literal("over-budget"),
   minimumCents: centsSchema,
@@ -56,6 +56,12 @@ function unique(values: string[]) {
 export const modelSchema = z.strictObject({
   id: text,
   name: text,
+  specifications: z
+    .strictObject({
+      summary: text,
+      detail: text.optional(),
+    })
+    .optional(),
   role,
   unitsPerKit: z.int().min(2).optional(),
   included: z
@@ -64,25 +70,54 @@ export const modelSchema = z.strictObject({
     .default([]),
 });
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
-const measurementSchema = z.strictObject({
+const referenceSchema = z.strictObject({
+  source: referenceUrlSchema,
+  simulated: z.boolean().optional(),
+  date: z.iso.date().optional(),
+  methodology: text.optional(),
+});
+export function isSimulatedReference(
+  reference: Pick<z.infer<typeof referenceSchema>, "source" | "simulated">,
+) {
+  const host = new URL(reference.source).hostname
+    .toLowerCase()
+    .replace(/\.$/, "");
+  return (
+    reference.simulated === true ||
+    host === "example" ||
+    host.endsWith(".example")
+  );
+}
+
+const measurementSchema = referenceSchema.extend({
   fps: z.number().positive(),
   preset: text,
-  source: url,
+  gameVersion: text.optional(),
+  upscaling: text.optional(),
+  frameGeneration: text.optional(),
+});
+const measurementContextSchema = profileSchema.extend({
+  configurationId: text,
+  revision: positive,
 });
 const catalogMeasurementSchema = measurementSchema.extend({
+  ...measurementContextSchema.partial().shape,
+  resolution: text.optional(),
   metric: z
     .enum(["average-fps", "1-percent-low", "minimum-fps", "maximum-fps"])
     .optional(),
 });
 const averageFpsSchema = measurementSchema.extend({
+  ...measurementContextSchema.shape,
   metric: z.literal("average-fps"),
 });
 
 export const evidenceSchema = profileSchema.extend({
+  ...referenceSchema.shape,
   rank: positive,
   rationale: text,
-  source: url,
-  // A medição herda jogo, resolução e versão da torre desta associação.
+  preset: text.optional(),
+  gameVersion: text.optional(),
   benchmark: averageFpsSchema.optional(),
 });
 const catalogEvidenceSchema = evidenceSchema.extend({
@@ -99,7 +134,7 @@ export const configurationSchema = z.strictObject({
 export const offerSchema = itemSchema.extend({
   id: text,
   storeId: text,
-  url,
+  url: referenceUrlSchema,
   affiliate: z.boolean(),
   // Preço total da quantidade anunciada.
   pixCents: centsSchema,
