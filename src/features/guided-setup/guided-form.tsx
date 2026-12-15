@@ -373,7 +373,11 @@ export function GuidedForm({
 
   const result = outcome ? (
     <GuidedResult
+      key={outcome.attemptId}
       result={outcome.result}
+      offersDisabled={
+        !sameAnswers(outcome.request, { game, budgetCents, priority })
+      }
       budgetCents={outcome.request.budgetCents}
       shouldFocus={!wait && outcome.shouldFocus}
       onReconsult={reconsult}

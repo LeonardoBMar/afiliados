@@ -51,7 +51,7 @@ const inclusions = {
   cooling: "Cooler incluído",
 };
 
-function formatQuantity({
+export function formatPartQuantity({
   quantity,
   role,
   unitsPerKit,
@@ -89,7 +89,7 @@ export function GuidedParts({
         >
           {configuration.items.map((item, index) => {
             const { label, Icon } = categories[item.role];
-            const quantity = formatQuantity(item);
+            const quantity = formatPartQuantity(item);
             const model = `${partsTitle}-modelo-${index}`;
             return (
               <li

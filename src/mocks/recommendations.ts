@@ -2,6 +2,7 @@ import { createRecommendationQuery } from "../features/recommendations/queries";
 import {
   createCatalog,
   createDetailedCompositionCatalog,
+  createOfferComparisonCatalog,
   expiredAtBoundary,
   catalogClock,
 } from "./catalog";
@@ -14,6 +15,8 @@ export function createMockQuery(scenario: Scenario = "available") {
       return createCatalog(scenario);
     if (scenario === "composicao-detalhada")
       return createDetailedCompositionCatalog();
+    if (scenario === "comparacao-ofertas")
+      return createOfferComparisonCatalog();
     const catalog = createCatalog();
     if (scenario === "evidencias") {
       for (const tower of catalog.configurations) {

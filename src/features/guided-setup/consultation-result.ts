@@ -26,7 +26,8 @@ export function toGuidedConsultationResult(recommendation: Recommendation) {
   const { name, revision, items, totalCents, profile } =
     recommendation.configuration;
   const parts = items
-    .map(({ model, quantity, offers: [cheapest] }) => {
+    .map(({ model, quantity, offers }) => {
+      const [cheapest] = offers;
       if (!cheapest)
         throw new Error("Peça sem oferta para a quantidade exigida.");
       return {
@@ -40,6 +41,16 @@ export function toGuidedConsultationResult(recommendation: Recommendation) {
         ...(model.specifications && { specifications: model.specifications }),
         quantity,
         subtotalCents: cheapest.pixCents,
+        offers: offers.map(
+          ({ id, storeId, store, pixCents, affiliate, checkedAt }) => ({
+            id,
+            storeId,
+            store,
+            pixCents,
+            affiliate,
+            checkedAt,
+          }),
+        ),
       };
     })
     .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role));

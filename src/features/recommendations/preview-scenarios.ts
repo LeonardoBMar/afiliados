@@ -11,5 +11,6 @@ export const recommendationPreviewScenarioSchema = z.enum([
   "failure",
   "composicao-detalhada",
   "evidencias",
+  "comparacao-ofertas",
 ]);
 export type Scenario = z.infer<typeof recommendationPreviewScenarioSchema>;

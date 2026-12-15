@@ -79,7 +79,6 @@ it("devolve a composição, os valores no PIX e as referências editoriais públ
     },
   });
   expect(JSON.stringify(result)).not.toContain("https://");
-  expect(JSON.stringify(result)).not.toContain("offers");
 });
 
 it("rejeita subtotais divergentes ou fora do intervalo seguro", async () => {
@@ -160,4 +159,58 @@ it("mantém a ordem das categorias, os modelos distintos e a quantidade exata do
     },
   ]);
   expect(totalCents).toBe(1234568374814);
+});
+
+it("compara ofertas válidas da quantidade exata e desempata sem usar a comissão", async () => {
+  const result = await consultGuidedSetup(
+    "escopo-comparacao",
+    {
+      attemptId: "62999f18-7f45-4fb3-bd86-ea6bf19fa551",
+      request: {
+        game: "cs2",
+        priority: "fluidez",
+        resolution: "1080p",
+        budgetCents: 450000,
+      },
+    },
+    "comparacao-ofertas",
+  );
+
+  if (result.status !== "recommended")
+    throw new Error("Torre de teste ausente.");
+  const memory = result.configuration.items.find(
+    (item) => item.id === "memory",
+  );
+  expect(memory).toMatchObject({
+    quantity: 2,
+    subtotalCents: 56000,
+    offers: [
+      {
+        store: "Loja B (simulação)",
+        pixCents: 56000,
+        affiliate: true,
+        checkedAt: "2026-12-13T14:30:00Z",
+      },
+      {
+        store: "Loja C (simulação)",
+        pixCents: 56000,
+        affiliate: false,
+        checkedAt: "2026-12-13T14:30:00Z",
+      },
+      {
+        store: "Loja A (simulação)",
+        pixCents: 56000,
+        affiliate: false,
+        checkedAt: "2026-12-13T14:00:00Z",
+      },
+      {
+        store: "Loja D (simulação)",
+        pixCents: 58000,
+        affiliate: false,
+        checkedAt: "2026-12-13T14:00:00Z",
+      },
+    ],
+  });
+  expect(result.configuration.totalCents).toBe(442000);
+  expect(JSON.stringify(result)).not.toContain("https://");
 });

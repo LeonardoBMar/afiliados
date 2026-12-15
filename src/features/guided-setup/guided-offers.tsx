@@ -1,0 +1,365 @@
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Button } from "@/components/ui/button";
+import { formatBrlFromCents } from "@/lib/format-currency";
+import { formatPartQuantity } from "./guided-parts";
+import {
+  selectedOffer,
+  totalOfChoices,
+  chooseOffer,
+  cheapestChoices,
+  type GuidedPart as Part,
+  type GuidedOffer as Offer,
+  type OfferChoices,
+  type OfferConfirmation,
+} from "./offer-selection";
+import type { GuidedConsultationResult } from "./schemas";
+
+type Configuration = Extract<
+  GuidedConsultationResult,
+  { status: "recommended" }
+>["configuration"];
+
+const checkedAt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+function OfferDetails({
+  offer,
+  detailsId,
+}: {
+  offer: Offer;
+  detailsId: string;
+}) {
+  return (
+    <div className="grid gap-gutter-xs">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-gutter-sm">
+        <p className="text-title-md">{offer.store}</p>
+        <p
+          id={`${detailsId}-pix`}
+          className="text-right text-body-sm text-on-surface-variant"
+        >
+          <span className="font-mono text-mono-sm text-on-surface tabular-nums">
+            {formatBrlFromCents(offer.pixCents)}
+          </span>{" "}
+          no PIX
+        </p>
+      </div>
+      <p
+        id={`${detailsId}-hora`}
+        className="text-body-sm text-on-surface-variant"
+      >
+        Conferida{" "}
+        <time dateTime={offer.checkedAt}>
+          {checkedAt.format(new Date(offer.checkedAt))}
+        </time>{" "}
+        (Brasília)
+      </p>
+      {offer.affiliate && (
+        <p id={detailsId} className="text-label-md">
+          Link de afiliado
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PartOffers({
+  part,
+  selection,
+  disabled,
+  noticeId,
+  onChoose,
+  review,
+}: {
+  part: Part;
+  selection: Offer;
+  disabled: boolean;
+  noticeId: string;
+  onChoose: (offer: Offer) => void;
+  review: { total: number; onReview: () => void } | undefined;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const titleId = useId();
+  const choicesId = useId();
+  const alternatives = part.offers.length - 1;
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      className="grid gap-gutter-sm rounded-md border border-outline-variant bg-surface-container p-gutter-sm sm:p-gutter-md"
+    >
+      <div>
+        <h3 id={titleId} className="text-title-md">
+          {part.name}
+        </h3>
+        <p className="text-body-sm text-on-surface-variant">
+          {formatPartQuantity(part) ?? "1 unidade"}
+        </p>
+      </div>
+      {alternatives > 0 && (
+        <Button
+          aria-controls={choicesId}
+          aria-describedby={titleId}
+          aria-expanded={expanded}
+          tone="neutral"
+          className="w-fit"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded
+            ? "Ocultar outras ofertas"
+            : alternatives === 1
+              ? "Ver mais 1 oferta"
+              : `Ver mais ${alternatives} ofertas`}
+        </Button>
+      )}
+      <fieldset id={choicesId} className="min-w-0">
+        <legend className="sr-only">
+          Loja para {part.name}, {formatPartQuantity(part) ?? "1 unidade"}
+        </legend>
+        <div className="grid gap-gutter-sm">
+          {part.offers.map((offer, index) => {
+            const selected = offer.id === selection.id;
+            if (!expanded && !selected) return null;
+            const detailsId = `${choicesId}-${index}-oferta`;
+            const description = `${detailsId}-pix ${detailsId}-hora`;
+            return (
+              <div
+                key={offer.id}
+                className="grid gap-gutter-xs border-t border-outline-variant pt-gutter-sm"
+              >
+                <OfferDetails offer={offer} detailsId={detailsId} />
+                {expanded && (
+                  <label className="flex min-h-11 w-fit cursor-pointer scroll-mt-28 scroll-mb-16 items-center gap-gutter-xs rounded-control border border-transparent text-label-md has-disabled:cursor-not-allowed has-disabled:border-outline has-disabled:bg-disabled has-disabled:text-on-disabled">
+                    <input
+                      type="radio"
+                      name={choicesId}
+                      value={offer.id}
+                      checked={selected}
+                      disabled={disabled}
+                      aria-describedby={
+                        offer.affiliate
+                          ? `${description} ${detailsId} ${noticeId}`
+                          : description
+                      }
+                      className="size-5 shrink-0 scroll-mt-28 accent-on-surface"
+                      onChange={(event) => {
+                        const label = event.currentTarget.labels?.[0];
+                        flushSync(() => onChoose(offer));
+                        label?.scrollIntoView?.({ block: "nearest" });
+                      }}
+                    />
+                    Escolher {offer.store}
+                  </label>
+                )}
+                {selected && (
+                  <p className="text-label-md text-success">Oferta escolhida</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </fieldset>
+      {expanded && review && (
+        <Button disabled={disabled} tone="neutral" onClick={review.onReview}>
+          Revisar total de {formatBrlFromCents(review.total)}
+        </Button>
+      )}
+    </article>
+  );
+}
+
+export function GuidedOffers({
+  configuration,
+  budgetCents,
+  disabled,
+}: {
+  configuration: Configuration;
+  budgetCents: number;
+  disabled: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  const [choices, setChoices] = useState<OfferChoices>(() => new Map());
+  const [confirmation, setConfirmation] = useState<OfferConfirmation>();
+  const [invalidTotal, setInvalidTotal] = useState(false);
+  const sectionId = useId();
+  const headingId = useId();
+  const noticeId = useId();
+  const totalsId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const totalsHeading = useRef<HTMLHeadingElement>(null);
+  const selectedTotal = totalOfChoices(configuration.items, choices);
+  const difference = budgetCents - selectedTotal;
+
+  function focusAndReveal(element: HTMLHeadingElement | null) {
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView?.({ block: "start" });
+  }
+
+  function choose(part: Part, offer: Offer) {
+    if (disabled) return;
+    const next = chooseOffer(
+      configuration.items,
+      choices,
+      part,
+      offer,
+      confirmation,
+    );
+    setInvalidTotal(!next);
+    if (!next) return;
+    setChoices(next.choices);
+    setConfirmation(next.confirmation);
+  }
+
+  function confirm() {
+    if (disabled) return;
+    flushSync(() => setConfirmation("confirmed"));
+    focusAndReveal(totalsHeading.current);
+  }
+
+  function reset() {
+    if (disabled) return;
+    flushSync(() => {
+      setInvalidTotal(false);
+      setChoices(cheapestChoices(configuration.items, choices));
+      setConfirmation(undefined);
+    });
+    focusAndReveal(totalsHeading.current);
+  }
+
+  return (
+    <>
+      <div>
+        <Button
+          tone="neutral"
+          aria-controls={sectionId}
+          aria-expanded={visible}
+          onClick={() => {
+            flushSync(() => setVisible(true));
+            focusAndReveal(heading.current);
+          }}
+        >
+          Ver ofertas das peças
+        </Button>
+      </div>
+      <section id={sectionId} aria-labelledby={headingId} hidden={!visible}>
+        {visible && (
+          <div className="grid gap-gutter-md border-t border-outline-variant pt-gutter-md wrap-anywhere">
+            <h2
+              ref={heading}
+              id={headingId}
+              tabIndex={-1}
+              className="scroll-mt-28 rounded-control text-title-lg [@media(max-height:300px)]:scroll-mt-21"
+            >
+              Ofertas das peças
+            </h2>
+            <p id={noticeId} className="text-body-sm text-on-surface-variant">
+              Podemos receber comissão por compras realizadas através de alguns
+              links. Isso não influencia nossa recomendação nem a ordem das
+              ofertas.
+            </p>
+            {disabled && (
+              <p className="text-body-sm">
+                As ofertas correspondem às respostas confirmadas acima. Atualize
+                a recomendação para escolher lojas para as novas respostas.
+              </p>
+            )}
+            <div className="grid gap-gutter-sm rounded-md border border-outline-variant p-gutter-sm sm:p-gutter-md">
+              <h3
+                id={totalsId}
+                ref={totalsHeading}
+                tabIndex={-1}
+                className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
+              >
+                Totais da comparação
+              </h3>
+              <div
+                role="status"
+                aria-atomic="true"
+                aria-labelledby={totalsId}
+                className="grid gap-gutter-xs"
+              >
+                <dl className="grid gap-gutter-xs text-body-sm">
+                  <div className="flex flex-wrap justify-between gap-x-gutter-sm">
+                    <dt>Menor total disponível no PIX</dt>
+                    <dd className="ml-auto font-mono tabular-nums">
+                      {formatBrlFromCents(configuration.totalCents)}
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-x-gutter-sm font-semibold">
+                    <dt>Total com suas escolhas no PIX</dt>
+                    <dd className="ml-auto font-mono tabular-nums">
+                      {formatBrlFromCents(selectedTotal)}
+                    </dd>
+                  </div>
+                </dl>
+                <p
+                  className={
+                    difference < 0
+                      ? "text-body-sm text-error-text"
+                      : "text-body-sm text-success"
+                  }
+                >
+                  {difference === 0
+                    ? "Total igual ao seu teto"
+                    : `${formatBrlFromCents(Math.abs(difference))} ${difference < 0 ? "acima" : "abaixo"} do seu teto`}
+                </p>
+                {confirmation === "pending" && (
+                  <p className="text-body-sm">
+                    Confirme o novo total para manter suas escolhas.
+                  </p>
+                )}
+                {confirmation === "confirmed" && (
+                  <p className="text-body-sm">Escolha confirmada.</p>
+                )}
+              </div>
+              <p className="text-body-sm text-on-surface-variant">
+                O orçamento não inclui frete, montagem, sistema operacional ou
+                periféricos.
+              </p>
+              {invalidTotal && (
+                <p role="alert" className="text-body-sm text-error-text">
+                  O total dessa escolha é alto demais. Selecione outra oferta.
+                </p>
+              )}
+              {selectedTotal > configuration.totalCents && (
+                <div className="flex flex-wrap gap-gutter-sm">
+                  {confirmation === "pending" && (
+                    <Button onClick={confirm} disabled={disabled}>
+                      Confirmar escolha
+                    </Button>
+                  )}
+                  <Button tone="neutral" onClick={reset} disabled={disabled}>
+                    Voltar ao menor total
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="grid gap-gutter-sm">
+              {configuration.items.map((part) => (
+                <PartOffers
+                  key={part.id}
+                  part={part}
+                  selection={selectedOffer(part, choices)}
+                  noticeId={noticeId}
+                  disabled={disabled}
+                  onChoose={(offer) => choose(part, offer)}
+                  review={
+                    confirmation === "pending" && choices.has(part.id)
+                      ? {
+                          total: selectedTotal,
+                          onReview: () => focusAndReveal(totalsHeading.current),
+                        }
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

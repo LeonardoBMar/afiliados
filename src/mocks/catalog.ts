@@ -301,3 +301,50 @@ export function createDetailedCompositionCatalog(): Catalog {
     ],
   });
 }
+
+export function createOfferComparisonCatalog(): Catalog {
+  const catalog = createCatalog();
+  const recent = "2026-12-13T14:30:00Z";
+  return catalogSchema.parse({
+    ...catalog,
+    stores: [
+      ...catalog.stores,
+      { id: "loja-c", name: "Loja C (simulação)" },
+      { id: "loja-d", name: "Loja D (simulação)" },
+    ],
+    offers: [
+      ...catalog.offers,
+      {
+        ...offer("memory", 1, 28000),
+        id: "memoria-avulsa",
+      },
+      {
+        ...offer("memory", 2, 56000),
+        id: "memoria-c",
+        storeId: "loja-c",
+        url: "https://loja-c.example/memory",
+        checkedAt: recent,
+      },
+      {
+        ...offer("memory", 2, 56000),
+        id: "memoria-b",
+        storeId: "loja-b",
+        url: "https://loja-b.example/memory",
+        checkedAt: recent,
+        affiliate: true,
+      },
+      {
+        ...offer("memory", 2, 58000),
+        id: "memoria-d",
+        storeId: "loja-d",
+        url: "https://loja-d.example/memory",
+      },
+      {
+        ...offer("storage", 1, 66000),
+        id: "ssd-b",
+        storeId: "loja-b",
+        url: "https://loja-b.example/storage",
+      },
+    ],
+  });
+}
