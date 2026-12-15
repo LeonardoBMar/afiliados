@@ -298,7 +298,10 @@ test("cola o teto com o prefixo R$ e confirma os centavos exatos na Home", async
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Revisar no Modo Guiado" }),
-  ).toHaveCount(0);
+  ).toHaveAttribute(
+    "href",
+    "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500.5",
+  );
 
   await custom.press("Enter");
   await expect(input).toHaveValue("4500,50");
