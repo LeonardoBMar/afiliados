@@ -19,6 +19,7 @@ const siteIdentity = {
   "@graph": [
     {
       "@type": "WebSite",
+      "@id": new URL("#site", homeUrl).href,
       name: siteName,
       url: homeUrl.href,
       inLanguage: "pt-BR",
@@ -73,16 +74,19 @@ export default function Home({ searchParams }: PageProps<"/">) {
       >
         Ir para o conteúdo
       </a>
-      <Header />
+      <Header guidedAvailable={isDevelopment} />
       <main
         id="conteudo"
         data-home
         tabIndex={-1}
         className="mx-auto grid w-full max-w-7xl flex-1 scroll-mt-24 content-start gap-section px-gutter-md py-section sm:px-page-margin"
       >
-        <HomeHero />
-        <MountingModes />
-        <ShowcaseSection searchParams={searchParams} />
+        <HomeHero guidedAvailable={isDevelopment} />
+        <MountingModes guidedAvailable={isDevelopment} />
+        <ShowcaseSection
+          searchParams={searchParams}
+          guidedAvailable={isDevelopment}
+        />
         <RadarSection />
         <HomeCuration />
       </main>
