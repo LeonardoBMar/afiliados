@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
+import { createGuidedConsultation } from "../guided-setup/consultation";
 import { previewRecommendation } from "./preview.server";
+import { consultGuidedSetup } from "../guided-setup/actions";
 import { previewShowcase } from "../showcase/preview.server";
 
 vi.mock("server-only", () => ({}));
@@ -15,9 +18,12 @@ const request = {
   resolution: "1080p",
   priority: "qualidade",
   budgetCents: 450000,
-};
+} as const;
 
 it("impede o acesso a ofertas simuladas fora do desenvolvimento", async () => {
+  await expect(
+    consultGuidedSetup("production", { attemptId: randomUUID(), request }),
+  ).resolves.toEqual({ status: "error" });
   await expect(previewRecommendation(request)).rejects.toThrow(
     "apenas em desenvolvimento",
   );
@@ -39,19 +45,25 @@ it.each([
   ["cs2", "qualidade"],
   ["valorant", "fluidez"],
   ["valorant", "qualidade"],
-])(
+] as const)(
   "compartilha composição, evidência e preferência da vitrine para %s e %s",
   async (game, priority) => {
     runtime.isDevelopment = true;
     const input = { ...request, game, priority };
 
     for (const [budgetCents, id, totalCents, label] of [
-      [450000, "torre-a", 442000, "Configuração disponível"],
+      [442000, "torre-a", 442000, "Configuração disponível"],
       [500000, "torre-b", 462000, "Equilibrada"],
     ] as const) {
       const filters = { ...input, budgetCents };
       const showcase = await previewShowcase(filters);
-      const result = await previewRecommendation(filters);
+      const result = await createGuidedConsultation(
+        previewRecommendation,
+        () => new Date(),
+      )({
+        attemptId: randomUUID(),
+        request: filters,
+      });
       expect(result).toMatchObject({
         status: "recommended",
         configuration: { id, totalCents },
@@ -70,3 +82,64 @@ it.each([
     }
   },
 );
+
+it("mantém o centavo abaixo do teto inclusivo da menor torre na consulta do Guiado", async () => {
+  runtime.isDevelopment = true;
+  const filters = {
+    ...request,
+    game: "cs2",
+    priority: "fluidez",
+    budgetCents: 441999,
+  } as const;
+  const expected = {
+    status: "over-budget",
+    minimumCents: 442000,
+    missingCents: 1,
+  };
+
+  await expect(
+    createGuidedConsultation(
+      previewRecommendation,
+      () => new Date(),
+    )({ attemptId: randomUUID(), request: filters }),
+  ).resolves.toEqual(expected);
+  await expect(previewShowcase(filters)).resolves.toMatchObject(expected);
+});
+
+it("isola o mesmo identificador em duas aberturas e limita os dados enviados", async () => {
+  runtime.isDevelopment = true;
+  const attemptId = randomUUID();
+  const first = await consultGuidedSetup("a", { attemptId, request });
+  const second = await consultGuidedSetup("b", {
+    attemptId,
+    request: { ...request, budgetCents: 500000 },
+  });
+  expect(first).toEqual({
+    status: "recommended",
+    configuration: { name: "Torre A (simulação)", revision: 1 },
+  });
+  expect(second).toEqual({
+    status: "recommended",
+    configuration: { name: "Torre B (simulação)", revision: 1 },
+  });
+});
+
+it("preserva consultas em curso ao atingir o limite de aberturas e libera vagas após conclusão", async () => {
+  runtime.isDevelopment = true;
+  const submission = { attemptId: randomUUID(), request };
+  const inFlight = Array.from({ length: 128 }, (_, i) =>
+    consultGuidedSetup("aba-" + i, submission),
+  );
+  const full = consultGuidedSetup("aba-extra", submission);
+  const conflict = consultGuidedSetup("aba-0", {
+    ...submission,
+    request: { ...request, budgetCents: 500000 },
+  });
+  const results = await Promise.all(inFlight);
+  expect(results.every((result) => result.status === "recommended")).toBe(true);
+  await expect(full).resolves.toEqual({ status: "error" });
+  await expect(conflict).resolves.toEqual({ status: "error" });
+  await expect(
+    consultGuidedSetup("aba-extra", submission),
+  ).resolves.toMatchObject({ status: "recommended" });
+});

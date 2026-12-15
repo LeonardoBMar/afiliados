@@ -1,9 +1,26 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import { createMockQuery } from "../../mocks/recommendations";
+import type { GuidedConsultationAction } from "./schemas";
 import type { GuidedRequest } from "../catalog/schemas";
-import { GuidedForm } from "./guided-form";
+import { GuidedForm as SetupForm } from "./guided-form";
+import type { ComponentProps } from "react";
+
+function GuidedForm({
+  onConfirm,
+  consultAction = async ({ request }) => {
+    onConfirm?.(request);
+    return createMockQuery()(request);
+  },
+  ...props
+}: Omit<ComponentProps<typeof SetupForm>, "consultAction"> & {
+  consultAction?: GuidedConsultationAction;
+  onConfirm?: (request: GuidedRequest) => void;
+}) {
+  return <SetupForm {...props} consultAction={consultAction} />;
+}
 
 afterEach(cleanup);
 
@@ -239,4 +256,115 @@ test("permite redigitar os centavos depois de corrigir um envio inválido", asyn
   await user.keyboard("{Enter}");
   expect(field.getAttribute("aria-invalid")).toBe("true");
   expect(field.value).toBe("4500,");
+});
+
+test("consulta só após confirmação, anuncia a espera e foca a torre retornada", async () => {
+  const user = userEvent.setup();
+  const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
+  const consultAction = vi.fn<GuidedConsultationAction>(async ({ request }) => {
+    await wait;
+    return createMockQuery()(request);
+  });
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 500000 }}
+      consultAction={consultAction}
+    />,
+  );
+
+  expect(consultAction).not.toHaveBeenCalled();
+  await user.dblClick(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  expect(
+    screen.getByRole("button", { name: "Procurando configuração…" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByText("Procurando uma configuração para suas escolhas."),
+  ).toBeTruthy();
+  expect(consultAction).toHaveBeenCalledTimes(1);
+  complete();
+
+  const title = await screen.findByRole("heading", {
+    name: "Configuração recomendada",
+  });
+  expect(document.activeElement).toBe(title);
+  expect(screen.getByText("Torre B (simulação)")).toBeTruthy();
+  expect(screen.getByText("CS2 · Fluidez · 1080p")).toBeTruthy();
+  expect(screen.getByText("Revisão 1")).toBeTruthy();
+});
+
+test("preserva o foco de quem edita após confirmar a consulta", async () => {
+  const user = userEvent.setup();
+  const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
+  const consultAction: GuidedConsultationAction = async ({ request }) => {
+    await wait;
+    return createMockQuery()(request);
+  };
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 500000 }}
+      consultAction={consultAction}
+    />,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  const newGame = screen.getByRole("radio", { name: "Valorant" });
+  await user.click(newGame);
+  complete();
+
+  await screen.findByRole("heading", { name: "Configuração recomendada" });
+  expect(document.activeElement).toBe(newGame);
+  expect(screen.getByText("CS2 · Fluidez · 1080p")).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Atualizar recomendação" }),
+  ).toBeTruthy();
+});
+
+test("mantém somente a resposta da última confirmação quando a anterior demora", async () => {
+  const user = userEvent.setup();
+  const { promise: first, resolve: completeFirst } =
+    Promise.withResolvers<void>();
+  const consultAction: GuidedConsultationAction = async ({ request }) => {
+    if (request.game === "cs2") await first;
+    return createMockQuery()(request);
+  };
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 500000 }}
+      consultAction={consultAction}
+    />,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  await user.click(screen.getByRole("radio", { name: "Valorant" }));
+  await user.click(
+    screen.getByRole("button", { name: "Atualizar recomendação" }),
+  );
+  await screen.findByText("Valorant · Fluidez · 1080p");
+  await act(async () => completeFirst());
+  expect(screen.queryByText("CS2 · Fluidez · 1080p")).toBeNull();
+  expect(
+    screen.getAllByRole("heading", { name: "Configuração recomendada" }),
+  ).toHaveLength(1);
+  expect(
+    screen
+      .getByRole("button", { name: "Configuração atualizada" })
+      .getAttribute("aria-disabled"),
+  ).toBe("true");
+});
+
+test("informa a indisponibilidade sem mostrar uma torre parcial quando falta oferta", async () => {
+  const user = userEvent.setup();
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 500000 }}
+      consultAction={({ request }) => createMockQuery("out-of-stock")(request)}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  const heading = await screen.findByRole("heading", {
+    name: "Configuração indisponível",
+  });
+  expect(document.activeElement).toBe(heading);
+  expect(screen.queryByText(/Torre .+ \(simulação\)/)).toBeNull();
+  expect(screen.queryByText("Configuração revisada")).toBeNull();
 });

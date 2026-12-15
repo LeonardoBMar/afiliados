@@ -121,7 +121,10 @@ test("preenche somente respostas únicas da URL e permite revisá-las antes de c
   await expect(page.getByText("Respostas confirmadas.")).toBeVisible();
   await expect(valorant).toBeChecked();
   await expect(fluidez).toBeChecked();
-  await expect(ceiling).toHaveValue("4600,01");
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeFocused();
+  await expect(ceiling).toHaveValue("4.600,01");
 });
 
 test("E05 corrige um teto inválido com um único clique no atalho", async ({
