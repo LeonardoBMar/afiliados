@@ -2,7 +2,7 @@
 
 import { useId, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { readBrlBudget } from "@/lib/brl-budget";
+import { parseBrlBudget } from "@/lib/brl-budget";
 import { formatBrlFromCents } from "@/lib/format-currency";
 
 const minimum = 250_000;
@@ -15,6 +15,16 @@ const shortcuts = [
   { cents: 500_000, label: "R$ 5 mil" },
 ];
 
+const budgetErrors = {
+  empty: "Informe quanto você pode gastar nas peças da torre.",
+  nonpositive: "Informe um valor maior que zero.",
+  format: "Use um valor em reais, como 4.500,50.",
+  precision: "Use no máximo duas casas decimais.",
+  limit: "O valor informado é alto demais.",
+} satisfies Record<
+  NonNullable<ReturnType<typeof parseBrlBudget>["error"]>,
+  string
+>;
 function formatBudgetField(cents: number) {
   return formatBrlFromCents(cents).slice(2).trimStart();
 }
@@ -23,18 +33,33 @@ function scalePercentage(cents: number) {
   return `${((cents - minimum) / (maximum - minimum)) * 100}%`;
 }
 
-export function BudgetEditor() {
-  const [draft, setDraft] = useState("");
-  const cents = readBrlBudget(draft);
+export function BudgetEditor({
+  defaultCents,
+  onBudgetChange,
+  showError = false,
+}: {
+  defaultCents?: number;
+  onBudgetChange?: (cents: number | undefined) => void;
+  showError?: boolean;
+}) {
+  const errorId = useId();
+  const [touched, setTouched] = useState(false);
+  const [draft, setDraft] = useState(() =>
+    defaultCents === undefined ? "" : formatBudgetField(defaultCents),
+  );
+  const { cents, error } = parseBrlBudget(draft);
+  const message =
+    (showError || touched) && error ? budgetErrors[error] : undefined;
   const hasCurrencyPrefix = draft.trimStart().startsWith("R$");
 
   function applyBudget(value: number) {
     setDraft(formatBudgetField(value));
+    onBudgetChange?.(value);
   }
 
   return (
     <div className="grid gap-gutter-sm">
-      <label className="relative block min-w-0">
+      <label className="relative block min-w-0 scroll-mt-28">
         <span className="sr-only">Teto do orçamento em reais</span>
         {!hasCurrencyPrefix && (
           <span
@@ -46,17 +71,32 @@ export function BudgetEditor() {
         )}
         <input
           name="orcamento"
+          aria-invalid={message ? true : undefined}
+          aria-describedby={message ? errorId : undefined}
           inputMode="decimal"
           autoComplete="off"
           placeholder="Digite o valor"
           value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          onBlur={() => {
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            setDraft(value);
+            onBudgetChange?.(parseBrlBudget(value).cents);
+          }}
+          onBlur={(event) => {
+            // O envio revela o erro sem reposicionar o botão durante o clique.
+            if (!event.relatedTarget?.matches('button[type="submit"]')) {
+              setTouched(true);
+            }
             if (cents !== undefined) applyBudget(cents);
           }}
-          className={`min-h-12 w-full min-w-0 rounded-control border border-outline-control bg-surface py-2 pr-3 text-right font-mono text-headline-md text-on-surface tabular-nums placeholder:text-body-md placeholder:text-on-surface-variant hover:border-on-surface md:text-mono-lg ${hasCurrencyPrefix ? "pl-3" : "pl-11"}`}
+          className={`min-h-12 w-full min-w-0 scroll-mt-28 rounded-control border border-outline-control bg-surface py-2 pr-3 text-right font-mono text-headline-md text-on-surface tabular-nums placeholder:text-body-md placeholder:text-on-surface-variant hover:border-on-surface aria-invalid:border-error-text md:text-mono-lg ${hasCurrencyPrefix ? "pl-3" : "pl-11"}`}
         />
       </label>
+      {message && (
+        <p id={errorId} className="text-body-sm text-error-text">
+          {message}
+        </p>
+      )}
       <BudgetSlider cents={cents} onAdjust={applyBudget} />
       <div className="flex flex-wrap gap-gutter-xs">
         {shortcuts.map((shortcut) => (

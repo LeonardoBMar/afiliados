@@ -1,0 +1,206 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import type { GuidedRequest } from "../catalog/schemas";
+import { GuidedForm } from "./guided-form";
+
+afterEach(cleanup);
+
+test("associa e foca o primeiro erro ao tentar confirmar sem respostas", async () => {
+  const user = userEvent.setup();
+  render(<GuidedForm />);
+
+  const game = screen.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
+  const submit = screen.getByRole("button", { name: "Encontrar meu PC" });
+  expect(game.getAttribute("aria-describedby")).toBeNull();
+
+  await user.click(submit);
+
+  const error = screen.getByText("Escolha o jogo principal.");
+  expect(document.activeElement).toBe(game);
+
+  expect(game.getAttribute("aria-describedby")).toBe(error.id);
+  expect(screen.queryByText("Escolha sua prioridade em 1080p.")).toBeNull();
+
+  await user.keyboard("[Space]");
+  expect(screen.queryByText("Escolha o jogo principal.")).toBeNull();
+});
+
+test.each([
+  ["", "Informe quanto você pode gastar nas peças da torre."],
+  ["0", "Informe um valor maior que zero."],
+  ["-4500", "Informe um valor maior que zero."],
+  ["4500.50", "Use um valor em reais, como 4.500,50."],
+  ["4.500,999", "Use no máximo duas casas decimais."],
+  ["90.071.992.547.409,92", "O valor informado é alto demais."],
+])(
+  "explica o teto inválido %j ao sair do campo e foca no envio",
+  async (value, message) => {
+    const user = userEvent.setup();
+    render(<GuidedForm />);
+
+    const game = screen.getByRole<HTMLInputElement>("radio", {
+      name: "CS2 — Counter-Strike 2",
+    });
+    await user.click(game);
+
+    const ceiling = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Teto do orçamento em reais",
+    });
+    await user.click(ceiling);
+    if (value) await user.paste(value);
+    expect(screen.queryByText(message, { exact: true })).toBeNull();
+
+    await user.tab();
+
+    expect(ceiling.getAttribute("aria-invalid")).toBe("true");
+    expect(ceiling.getAttribute("aria-describedby")).toBe(
+      screen.getByText(message).id,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+    expect(document.activeElement).toBe(ceiling);
+    expect(ceiling.value).toBe(value);
+    expect(game.checked).toBe(true);
+  },
+);
+
+test("mantém a digitação parcial até a correção do teto", async () => {
+  const user = userEvent.setup();
+  render(<GuidedForm />);
+  const ceiling = screen.getByRole<HTMLInputElement>("textbox", {
+    name: "Teto do orçamento em reais",
+  });
+
+  await user.type(ceiling, "4500,");
+  expect(ceiling.getAttribute("aria-invalid")).toBeNull();
+  await user.tab();
+  expect(ceiling.value).toBe("4500,");
+  expect(ceiling.getAttribute("aria-invalid")).toBe("true");
+
+  await user.type(ceiling, "50");
+  expect(ceiling.value).toBe("4500,50");
+  expect(ceiling.getAttribute("aria-invalid")).toBeNull();
+});
+
+test.each([
+  ["CS2 — Counter-Strike 2", "cs2", "Fluidez", "fluidez"],
+  ["CS2 — Counter-Strike 2", "cs2", "Qualidade de imagem", "qualidade"],
+  ["Valorant", "valorant", "Fluidez", "fluidez"],
+  ["Valorant", "valorant", "Qualidade de imagem", "qualidade"],
+] as const)(
+  "confirma %s em %s com %s (%s) e o teto exato ao teclar Enter",
+  async (gameName, game, priorityName, priority) => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn<(request: GuidedRequest) => void>();
+    render(<GuidedForm onConfirm={onConfirm} />);
+
+    const chosenGame = screen.getByRole<HTMLInputElement>("radio", {
+      name: gameName,
+    });
+    const priorities = screen.getByRole("group", {
+      name: "3. O que você prefere em 1080p?",
+    });
+    const chosenPriority = within(priorities).getByRole<HTMLInputElement>(
+      "radio",
+      { name: priorityName },
+    );
+    const ceiling = screen.getByRole<HTMLInputElement>("textbox");
+
+    const help = screen.getByText("Está em dúvida?");
+    await user.click(help);
+    expect(help.closest("details")?.open).toBe(true);
+    expect(
+      within(priorities)
+        .getAllByRole<HTMLInputElement>("radio")
+        .every((option) => !option.checked),
+    ).toBe(true);
+
+    await user.click(chosenPriority);
+    for (const name of ["R$ 3 mil", "R$ 4 mil", "R$ 5 mil"]) {
+      const shortcut = screen.getByRole("button", { name });
+      shortcut.focus();
+      await user.keyboard("{Enter}");
+    }
+    await user.clear(ceiling);
+    await user.paste("R$ 4.500,50");
+
+    const otherGame = screen.getByRole<HTMLInputElement>("radio", {
+      name: game === "cs2" ? "Valorant" : "CS2 — Counter-Strike 2",
+    });
+    await user.click(otherGame);
+    await user.click(chosenGame);
+    expect(chosenGame.checked).toBe(true);
+    expect(otherGame.checked).toBe(false);
+    expect(chosenPriority.checked).toBe(true);
+    expect(ceiling.value).toBe("4.500,50");
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    await user.click(ceiling);
+    await user.keyboard("{Enter}");
+
+    expect(onConfirm.mock.calls).toEqual([
+      [{ game, priority, resolution: "1080p", budgetCents: 450050 }],
+    ]);
+  },
+);
+
+test("foca a prioridade ausente sem confirmar e bloqueia duplo clique após corrigir", async () => {
+  const user = userEvent.setup();
+  const onConfirm = vi.fn<(request: GuidedRequest) => void>();
+  render(<GuidedForm onConfirm={onConfirm} />);
+
+  await user.click(screen.getByRole("radio", { name: "Valorant" }));
+  await user.click(screen.getByRole("button", { name: "R$ 4 mil" }));
+
+  const submit = screen.getByRole("button", { name: "Encontrar meu PC" });
+  await user.click(submit);
+  const priority = screen.getByRole("radio", { name: "Fluidez" });
+  const error = screen.getByText("Escolha sua prioridade em 1080p.");
+  expect(document.activeElement).toBe(priority);
+
+  expect(priority.getAttribute("aria-describedby")?.split(" ")).toContain(
+    error.id,
+  );
+  expect(onConfirm).not.toHaveBeenCalled();
+
+  await user.keyboard("[Space]");
+  expect(screen.queryByText("Escolha sua prioridade em 1080p.")).toBeNull();
+  await user.dblClick(submit);
+  expect(onConfirm.mock.calls).toEqual([
+    [
+      {
+        game: "valorant",
+        priority: "fluidez",
+        resolution: "1080p",
+        budgetCents: 400000,
+      },
+    ],
+  ]);
+  expect(screen.getByText("Respostas confirmadas.")).toBeTruthy();
+
+  await user.click(screen.getByRole("radio", { name: "Qualidade de imagem" }));
+  const update = screen.getByRole("button", { name: "Atualizar recomendação" });
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+
+  await user.dblClick(update);
+  expect(onConfirm.mock.calls).toEqual([
+    [
+      {
+        game: "valorant",
+        priority: "fluidez",
+        resolution: "1080p",
+        budgetCents: 400000,
+      },
+    ],
+    [
+      {
+        game: "valorant",
+        priority: "qualidade",
+        resolution: "1080p",
+        budgetCents: 400000,
+      },
+    ],
+  ]);
+});
