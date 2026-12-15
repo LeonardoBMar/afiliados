@@ -857,3 +857,40 @@ test("conclui o envio imediato durante a montagem em modo estrito", async () => 
     await screen.findByRole("heading", { name: "Configuração recomendada" }),
   ).toBeTruthy();
 });
+
+test("leva à comparação na mesma página, com detalhes por peça e divulgação de afiliado", async () => {
+  const user = userEvent.setup();
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 450000 }}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  const open = await screen.findByRole("button", {
+    name: "Ver ofertas das peças",
+  });
+  open.focus();
+  await user.keyboard("{Enter}");
+  const offers = within(
+    screen.getByRole("region", { name: "Ofertas das peças" }),
+  );
+  expect(document.activeElement).toBe(
+    offers.getByRole("heading", { name: "Ofertas das peças" }),
+  );
+  expect(offers.getByText(/Podemos receber comissão/)).toBeTruthy();
+
+  const processor = within(
+    offers.getByRole("article", { name: /Processador A/ }),
+  );
+  expect(processor.getByText("Loja A (simulação)")).toBeTruthy();
+  expect(processor.getAllByText(/11:00/)).toHaveLength(2);
+  expect(processor.getAllByText(/Brasília/)).toHaveLength(2);
+  await user.click(processor.getByText("Ver mais 1 oferta"));
+  expect(processor.getByText("Link de afiliado")).toBeTruthy();
+  expect(
+    within(offers.getByRole("article", { name: "Gabinete F" })).queryByText(
+      /Ver mais/,
+    ),
+  ).toBeNull();
+  expect(offers.queryAllByRole("link")).toHaveLength(0);
+});

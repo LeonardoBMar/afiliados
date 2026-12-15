@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { GuidedEvidence } from "./guided-evidence";
+import { GuidedOffers } from "./guided-offers";
 import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
 
@@ -193,6 +194,7 @@ export function GuidedResult({
               configuration={result.configuration}
               budgetCents={budgetCents}
             />
+            <GuidedOffers configuration={result.configuration} />
           </>
         )}
       </Card>
