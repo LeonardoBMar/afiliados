@@ -16,7 +16,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GuidedSetupPage() {
+export default function GuidedSetupPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <>
       <a
@@ -26,7 +30,7 @@ export default function GuidedSetupPage() {
         Ir para o conteúdo
       </a>
       <Header home={false} destinations={destinations} />
-      <GuidedSetup />
+      <GuidedSetup searchParams={searchParams} />
       <CompactFooter />
     </>
   );

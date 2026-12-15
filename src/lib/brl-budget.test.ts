@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import {
   formatBrlBudget,
   formatDecimalBudget,
+  parseBrlBudget,
   readBrlBudget,
   readDecimalBudget,
 } from "./brl-budget";
@@ -67,3 +68,17 @@ it.each(["0", "0.001", "-4500", "1e5", "4500,50", "90071992547409.92"])(
     expect(readDecimalBudget(value)).toBeUndefined();
   },
 );
+
+it.each([
+  ["", "empty"],
+  [" R$ ", "empty"],
+  ["00,00", "nonpositive"],
+  ["-4500", "nonpositive"],
+  ["4500.", "format"],
+  ["4500,", "format"],
+  ["4500.50", "format"],
+  ["4.500,999", "precision"],
+  ["90.071.992.547.409,92", "limit"],
+])("classifica o erro monetário de %j como %s", (input, error) => {
+  expect(parseBrlBudget(input)).toEqual({ error });
+});
