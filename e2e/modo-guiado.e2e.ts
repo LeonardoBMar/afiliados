@@ -1,0 +1,22 @@
+import { expect, test } from "@playwright/test";
+
+test("exclui a demonstração, seus links e sua entrada no sitemap público", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/modo-guiado");
+  expect(response.status()).toBe(404);
+
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  const paths = Array.from(
+    (await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g),
+    ([, url]) => new URL(url ?? "").pathname,
+  ).sort();
+  expect(paths).toEqual(["/", "/como-funciona", "/sobre", "/transparencia"]);
+
+  for (const path of [...paths, "/privacidade", "/termos"]) {
+    await page.goto(path);
+    await expect(page.locator('a[href*="/modo-guiado"]')).toHaveCount(0);
+  }
+});
