@@ -6,6 +6,10 @@ test("exclui a demonstração, seus links e sua entrada no sitemap público", as
 }) => {
   const response = await request.get("/modo-guiado");
   expect(response.status()).toBe(404);
+  const consultation = await request.post("/api/modo-guiado/consulta", {
+    data: {},
+  });
+  expect(consultation.status()).toBe(404);
 
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
