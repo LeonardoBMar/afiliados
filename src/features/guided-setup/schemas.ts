@@ -48,6 +48,7 @@ export const guidedDemoReadSchema = z.strictObject({
   scenario: guidedDemoScenarioSchema,
   submission: guidedSubmissionSchema,
 });
+export type GuidedDemoRead = z.infer<typeof guidedDemoReadSchema>;
 
 const guidedOfferSchema = z.strictObject(publicOfferSchema.shape);
 const guidedPartSchema = z

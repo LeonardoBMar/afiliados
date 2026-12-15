@@ -16,17 +16,7 @@ import {
   type GuidedReconfirmationInput,
   type GuidedReconfirmationResult,
 } from "./reconfirmation-schemas";
-import {
-  guidedRecoveryMs,
-  type GuidedDemoScenario,
-  type GuidedSubmission,
-} from "./schemas";
-
-type QuoteBinding = {
-  scope: string;
-  scenario: GuidedDemoScenario;
-  submission: GuidedSubmission;
-};
+import { guidedRecoveryMs, type GuidedDemoRead } from "./schemas";
 
 type Snapshot = {
   key: string;
@@ -38,10 +28,9 @@ type Snapshot = {
 const runtime = globalThis as typeof globalThis & {
   guidedDemoSnapshots?: Map<string, Snapshot>;
 };
-const snapshots = (runtime.guidedDemoSnapshots ??= new Map());
 const maxSnapshots = 4096;
 
-function quoteKey({ scope, scenario, submission }: QuoteBinding) {
+function quoteKey({ scope, scenario, submission }: GuidedDemoRead) {
   const { attemptId, request } = submission;
   return JSON.stringify([
     scope,
@@ -52,34 +41,55 @@ function quoteKey({ scope, scenario, submission }: QuoteBinding) {
   ]);
 }
 
-export function rememberGuidedQuote(
-  binding: QuoteBinding,
-  tower: Snapshot["tower"],
-  expiresAt = Date.now() + guidedRecoveryMs,
+export function createGuidedQuoteStore(
+  clock: () => Date,
+  snapshots = new Map<string, Snapshot>(),
 ) {
-  const now = Date.now();
-  for (const [token, snapshot] of snapshots)
-    if (snapshot.expiresAt <= now) snapshots.delete(token);
-  const oldest = snapshots.keys().next();
-  if (snapshots.size >= maxSnapshots && !oldest.done)
-    snapshots.delete(oldest.value);
-  const token = randomUUID();
-  snapshots.set(token, { key: quoteKey(binding), tower, expiresAt });
-  return token;
+  return {
+    remember(
+      binding: GuidedDemoRead,
+      tower: Snapshot["tower"],
+      expiresAt?: number,
+    ) {
+      const now = clock().getTime();
+      for (const [token, snapshot] of snapshots)
+        if (snapshot.expiresAt <= now) snapshots.delete(token);
+      const oldest = snapshots.keys().next();
+      if (snapshots.size >= maxSnapshots && !oldest.done)
+        snapshots.delete(oldest.value);
+      const token = randomUUID();
+      snapshots.set(token, {
+        key: quoteKey(binding),
+        tower,
+        expiresAt: expiresAt ?? now + guidedRecoveryMs,
+      });
+      return token;
+    },
+    recover(binding: GuidedDemoRead, token: string) {
+      const snapshot = snapshots.get(token);
+      if (
+        snapshot?.key === quoteKey(binding) &&
+        snapshot.expiresAt > clock().getTime()
+      )
+        return snapshot;
+      return undefined;
+    },
+  };
 }
 
+const quoteStore = createGuidedQuoteStore(
+  () => new Date(),
+  (runtime.guidedDemoSnapshots ??= new Map()),
+);
+
+export const rememberGuidedQuote = quoteStore.remember;
 export async function reconfirmGuidedSetup(
   input: GuidedReconfirmationInput,
   signal: AbortSignal,
 ): Promise<GuidedReconfirmationResult> {
-  const previous = snapshots.get(input.revisionToken);
-  if (
-    !isDevelopment ||
-    !previous ||
-    previous.key !== quoteKey(input) ||
-    previous.expiresAt <= Date.now()
-  )
-    return { status: "error", reason: "rejected" };
+  if (!isDevelopment) return { status: "error", reason: "rejected" };
+  const previous = quoteStore.recover(input, input.revisionToken);
+  if (!previous) return { status: "error", reason: "rejected" };
   const { scenario, submission, targetPartId, confirmedTotalCents, choices } =
     input;
   if (scenario === "reconfirmation-failure")
