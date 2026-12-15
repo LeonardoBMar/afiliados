@@ -43,6 +43,7 @@ export const guidedMetricsEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("exited"), attemptId }),
   z.strictObject({
     type: z.literal("blocked"),
+    deliveryId: z.uuidv4().optional(),
     attemptId,
     reason: guidedExitDiagnosticSchema,
   }),
@@ -94,6 +95,7 @@ type Attempt = Profile & {
   day: number;
   status: "processing" | "interrupted" | Presentation;
   hasExited: boolean;
+  lastBlockedDelivery?: string;
   exitDiagnostics: Partial<Counts["exitDiagnostics"]>;
 };
 
@@ -303,6 +305,13 @@ export function createGuidedMetrics({ now }: { now: () => Date }) {
         return true;
       case "blocked":
         if (attempt.status !== "recommended") return false;
+        // A fila envia na ordem e só avança após a confirmação do servidor.
+        if (
+          event.deliveryId &&
+          event.deliveryId === attempt.lastBlockedDelivery
+        )
+          return false;
+        attempt.lastBlockedDelivery = event.deliveryId;
         attempt.exitDiagnostics[event.reason] =
           (attempt.exitDiagnostics[event.reason] ?? 0) + 1;
         return true;

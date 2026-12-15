@@ -377,3 +377,24 @@ it("atribui um envio offline ao dia original em Brasília e não renova sua jane
   now.setTime(Date.parse(confirmed) + dayMs);
   expect(metrics.summarize("all").total.technicalFailures).toBe(1);
 });
+
+it("a repetição de entrega da mesma interrupção não duplica o diagnóstico", () => {
+  const { start, present, metrics } = simulation();
+  start(1);
+  present(1, "recommended");
+  const blocked = {
+    type: "blocked",
+    attemptId: attemptId(1),
+    reason: "reconfirmation",
+    deliveryId: attemptId(5),
+  };
+  metrics.record(blocked);
+  metrics.record(blocked);
+  expect(metrics.summarize("today").total.exitDiagnostics.reconfirmation).toBe(
+    1,
+  );
+  metrics.record({ ...blocked, deliveryId: attemptId(6) });
+  expect(metrics.summarize("today").total.exitDiagnostics.reconfirmation).toBe(
+    2,
+  );
+});
