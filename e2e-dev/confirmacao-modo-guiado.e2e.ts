@@ -1,11 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("E05 corrige os erros na ordem do formulário e confirma sem perder as respostas", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/modo-guiado");
-  const submit = page.getByRole("button", { name: "Encontrar meu PC" });
+function formControls(page: Page) {
   const cs2 = page.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
   const valorant = page.getByRole("radio", { name: "Valorant" });
   const ceiling = page.getByRole("textbox", {
@@ -13,6 +8,16 @@ test("E05 corrige os erros na ordem do formulário e confirma sem perder as resp
   });
   const fluidez = page.getByRole("radio", { name: "Fluidez" });
   const qualidade = page.getByRole("radio", { name: "Qualidade de imagem" });
+  return { cs2, valorant, ceiling, fluidez, qualidade };
+}
+
+test("E05 corrige os erros na ordem do formulário e confirma sem perder as respostas", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/modo-guiado");
+  const submit = page.getByRole("button", { name: "Encontrar meu PC" });
+  const { cs2, valorant, ceiling, fluidez, qualidade } = formControls(page);
   const result = page.getByRole("region", {
     name: "Sua configuração começa aqui",
   });
@@ -75,6 +80,8 @@ test("E05 corrige os erros na ordem do formulário e confirma sem perder as resp
   await expect(
     page.getByText(/se prefere partidas competitivas/),
   ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/se prefere partidas competitivas/)).toBeHidden();
   await expect(qualidade).toBeChecked();
   await page.keyboard.press("Tab");
   await expect(submit).toBeFocused();
@@ -95,13 +102,7 @@ test("preenche somente respostas únicas da URL e permite revisá-las antes de c
   await page.goto(
     "/modo-guiado?jogo=cs2&jogo=valorant&prioridade=qualidade&orcamento=4500.5",
   );
-  const cs2 = page.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
-  const valorant = page.getByRole("radio", { name: "Valorant" });
-  const fluidez = page.getByRole("radio", { name: "Fluidez" });
-  const qualidade = page.getByRole("radio", { name: "Qualidade de imagem" });
-  const ceiling = page.getByRole("textbox", {
-    name: "Teto do orçamento em reais",
-  });
+  const { cs2, valorant, ceiling, fluidez, qualidade } = formControls(page);
 
   await expect(cs2).not.toBeChecked();
   await expect(valorant).not.toBeChecked();

@@ -110,7 +110,6 @@ test.each([
 
     const help = screen.getByText("Está em dúvida?");
     await user.click(help);
-    expect(help.closest("details")?.open).toBe(true);
     expect(
       within(priorities)
         .getAllByRole<HTMLInputElement>("radio")
