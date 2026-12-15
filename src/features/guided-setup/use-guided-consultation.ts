@@ -304,6 +304,7 @@ export function useGuidedConsultation({
     if (session.demo)
       recordMetric(session.demo.scope, {
         type: "started",
+        confirmedAt: new Date(startedAt).toISOString(),
         attemptId: submission.attemptId,
         game: request.game,
         priority: request.priority,

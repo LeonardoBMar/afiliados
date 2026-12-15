@@ -3,6 +3,8 @@ import { useState, useEffect } from "react";
 import { gameSchema, prioritySchema } from "../catalog/schemas";
 import { Button } from "@/components/ui/button";
 import {
+  profileKey,
+  type ProfileKey,
   guidedMetricsPeriodSchema,
   guidedExitDiagnosticSchema,
   type GuidedMetricsSummary,
@@ -10,6 +12,13 @@ import {
 } from "./metrics";
 import { readMetrics } from "./metrics-client";
 
+const profileOptions = gameSchema.options.flatMap((game) =>
+  prioritySchema.options.map((priority) => ({
+    key: profileKey({ game, priority }),
+    game,
+    priority,
+  })),
+);
 const periods = {
   today: "Hoje",
   week: "Últimos 7 dias",
@@ -43,11 +52,10 @@ function Summary({
   profile,
 }: {
   data: GuidedMetricsSummary;
-  profile: string;
+  profile: ProfileKey | "all";
 }) {
   const counts =
-    data.profiles.find((p) => p.game + "-" + p.priority === profile) ??
-    data.total;
+    data.profiles.find((p) => profileKey(p) === profile) ?? data.total;
   const entries = {
     Tentativas: counts.attempts,
     "Saídas únicas": counts.exits,
@@ -84,7 +92,9 @@ function Summary({
           {interruptions.map((reason) => (
             <div key={reason} className="flex gap-gutter-sm">
               <dt>{reasons[reason]}</dt>
-              <dd>{counts.exitDiagnostics[reason]}</dd>
+              <dd className="ml-auto text-right font-mono tabular-nums">
+                {counts.exitDiagnostics[reason]}
+              </dd>
             </div>
           ))}
         </dl>
@@ -96,7 +106,7 @@ function Summary({
 }
 function Report({ scope }: { scope: string }) {
   const [period, setPeriod] = useState<GuidedMetricsPeriod>("today");
-  const [profile, setProfile] = useState("all");
+  const [profile, setProfile] = useState<ProfileKey | "all">("all");
   const [version, setVersion] = useState(0);
   const [data, setData] = useState<GuidedMetricsSummary | null | "error">(null);
   useEffect(() => {
@@ -151,17 +161,20 @@ function Report({ scope }: { scope: string }) {
           <select
             className={style}
             value={profile}
-            onChange={(e) => setProfile(e.target.value)}
+            onChange={(e) =>
+              setProfile(
+                profileOptions.find((option) => option.key === e.target.value)
+                  ?.key ?? "all",
+              )
+            }
           >
             <option value="all">Todos os perfis</option>
-            {gameSchema.options.flatMap((game) =>
-              prioritySchema.options.map((priority) => (
-                <option key={game + priority} value={game + "-" + priority}>
-                  {game === "cs2" ? "CS2" : "Valorant"} ·{" "}
-                  {priority === "fluidez" ? "Fluidez" : "Qualidade"}
-                </option>
-              )),
-            )}
+            {profileOptions.map(({ key, game, priority }) => (
+              <option key={key} value={key}>
+                {game === "cs2" ? "CS2" : "Valorant"} ·{" "}
+                {priority === "fluidez" ? "Fluidez" : "Qualidade"}
+              </option>
+            ))}
           </select>
         </label>
         <Button

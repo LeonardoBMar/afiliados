@@ -1,4 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
+async function expectCount(region: Locator, label: string, value: string) {
+  const entry = region
+    .locator("div")
+    .filter({ has: region.page().getByText(label, { exact: true }) });
+  await expect(entry.getByRole("definition")).toHaveText(value);
+}
 const url = "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500";
 async function submit(page: Page, scenario = "available") {
   await page.goto(url + "&guiadoCenario=" + scenario);
@@ -22,6 +28,7 @@ test("uma apresentação envia só a referência temporária e o perfil, sem or�
       scope: expect.any(String),
       event: {
         type: "started",
+        confirmedAt: expect.any(String),
         attemptId: expect.any(String),
         game: "cs2",
         priority: "fluidez",
@@ -69,14 +76,14 @@ test("E15 restaura a loja, deduplica saídas e isola outra aba", async ({
     await tab.close();
   }
   const metrics = await openMetrics(page);
-  await expect(metrics).toContainText("Tentativas1");
-  await expect(metrics).toContainText("Saídas únicas1");
-  await expect(metrics).toContainText("Taxa de saída100%");
+  await expectCount(metrics, "Tentativas", "1");
+  await expectCount(metrics, "Saídas únicas", "1");
+  await expectCount(metrics, "Taxa de saída", "100%");
   const other = await context.newPage();
   await other.goto(page.url());
   const empty = await openMetrics(other);
-  await expect(empty).toContainText("Tentativas0");
-  await expect(empty).toContainText("Taxa de saídaSem dados");
+  await expectCount(empty, "Tentativas", "0");
+  await expectCount(empty, "Taxa de saída", "Sem dados");
   await other.close();
 });
 
@@ -91,19 +98,20 @@ test("E15 preserva a recomendação inicial quando o novo total excede o teto em
     .click();
   await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
   const metrics = await openMetrics(page);
-  await expect(metrics).toContainText("Recomendações1");
-  await expect(metrics).toContainText("Orçamento insuficiente0");
-  await expect(metrics).toContainText("Acima do teto1");
-  await expect(metrics).toContainText("Saídas únicas0");
+  await expectCount(metrics, "Recomendações", "1");
+  await expectCount(metrics, "Orçamento insuficiente", "0");
+  await expectCount(metrics, "Acima do teto", "1");
+  await expectCount(metrics, "Oferta vencida", "1");
+  await expectCount(metrics, "Saídas únicas", "0");
   await page
     .getByRole("combobox", { name: "Perfil" })
-    .selectOption("valorant-fluidez");
-  await expect(metrics).toContainText("Tentativas0");
+    .selectOption("valorant:fluidez");
+  await expectCount(metrics, "Tentativas", "0");
   await page
     .getByRole("combobox", { name: "Perfil" })
-    .selectOption("cs2-fluidez");
+    .selectOption("cs2:fluidez");
   await page.getByRole("combobox", { name: "Período" }).selectOption("week");
-  await expect(metrics).toContainText("Tentativas1");
+  await expectCount(metrics, "Tentativas", "1");
 });
 test("a substituição antes da resposta conta uma interrupção sem derrubar a cobertura", async ({
   page,
@@ -115,9 +123,9 @@ test("a substituição antes da resposta conta uma interrupção sem derrubar a 
     page.getByText("Valorant · Fluidez · 1080p", { exact: true }),
   ).toBeVisible({ timeout: 10000 });
   const metrics = await openMetrics(page);
-  await expect(metrics).toContainText("Tentativas2");
-  await expect(metrics).toContainText("Consultas interrompidas1");
-  await expect(metrics).toContainText("Cobertura comercial100%");
+  await expectCount(metrics, "Tentativas", "2");
+  await expectCount(metrics, "Consultas interrompidas", "1");
+  await expectCount(metrics, "Cobertura comercial", "100%");
 });
 
 test("uma falha de reconferência aparece no diagnóstico, sem contar uma saída", async ({
@@ -134,9 +142,9 @@ test("uma falha de reconferência aparece no diagnóstico, sem contar uma saída
     page.getByRole("heading", { name: "Saída interrompida" }),
   ).toBeVisible();
   const metrics = await openMetrics(page);
-  await expect(metrics).toContainText("Falha de reconferência1");
-  await expect(metrics).toContainText("Saídas únicas0");
-  await expect(metrics).toContainText("Falhas definitivas0");
+  await expectCount(metrics, "Falha de reconferência", "1");
+  await expectCount(metrics, "Saídas únicas", "0");
+  await expectCount(metrics, "Falhas definitivas", "0");
 });
 test("resumo indisponível pode ser atualizado sem repetir a consulta", async ({
   page,
@@ -154,7 +162,7 @@ test("resumo indisponível pode ser atualizado sem repetir a consulta", async ({
   await expect(page.getByText(/Resumo indisponível/)).toBeVisible();
   await page.unroute("**/api/modo-guiado/metricas");
   await page.getByRole("button", { name: "Atualizar métricas" }).click();
-  await expect(metrics).toContainText("Tentativas1");
+  await expectCount(metrics, "Tentativas", "1");
 });
 
 test("recupera uma falha técnica na mesma tentativa com o painel aberto", async ({
@@ -164,11 +172,11 @@ test("recupera uma falha técnica na mesma tentativa com o painel aberto", async
   const retry = page.getByRole("button", { name: "Tentar novamente" });
   await expect(retry).toBeVisible();
   const metrics = await openMetrics(page);
-  await expect(metrics).toContainText("Erros recuperáveis1");
+  await expectCount(metrics, "Erros recuperáveis", "1");
   await retry.click();
-  await expect(metrics).toContainText("Recomendações1");
-  await expect(metrics).toContainText("Erros recuperáveis0");
-  await expect(metrics).toContainText("Tentativas1");
+  await expectCount(metrics, "Recomendações", "1");
+  await expectCount(metrics, "Erros recuperáveis", "0");
+  await expectCount(metrics, "Tentativas", "1");
 });
 test("limpar durante a espera mantém uma tentativa interrompida", async ({
   page,
@@ -176,6 +184,31 @@ test("limpar durante a espera mantém uma tentativa interrompida", async ({
   await submit(page, "demora");
   await page.getByRole("button", { name: "Limpar respostas" }).click();
   const metrics = await openMetrics(page);
-  await expect(metrics).toContainText("Consultas interrompidas1");
-  await expect(metrics).toContainText("Cobertura comercialSem dados");
+  await expectCount(metrics, "Consultas interrompidas", "1");
+  await expectCount(metrics, "Cobertura comercial", "Sem dados");
+});
+
+test("a tentativa iniciada sem conexão é registrada uma vez ao recuperar", async ({
+  page,
+  context,
+}) => {
+  await page.goto(url);
+  const button = page.getByRole("button", { name: "Encontrar meu PC" });
+  await expect(button).toBeEnabled();
+  await context.setOffline(true);
+  try {
+    await button.click();
+    await expect(
+      page.getByRole("button", { name: "Tentar novamente" }),
+    ).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeVisible();
+  const metrics = await openMetrics(page);
+  await expectCount(metrics, "Tentativas", "1");
+  await expectCount(metrics, "Recomendações", "1");
 });
