@@ -6,18 +6,7 @@ import {
   catalogClock,
 } from "./catalog";
 
-export const scenarios = [
-  "available",
-  "empty",
-  "expired",
-  "out-of-stock",
-  "price-change",
-  "withdrawn",
-  "failure",
-  "composicao-detalhada",
-  "evidencias",
-] as const;
-export type Scenario = (typeof scenarios)[number];
+import type { Scenario } from "../features/recommendations/preview-scenarios";
 
 export function createMockQuery(scenario: Scenario = "available") {
   return createRecommendationQuery(async () => {
@@ -39,6 +28,8 @@ export function createMockQuery(scenario: Scenario = "available") {
     }
     for (const offer of catalog.offers) {
       if (scenario === "expired") offer.checkedAt = expiredAtBoundary;
+      if (scenario === "torre-a-sem-estoque" && offer.modelId === "cpu")
+        offer.inStock = false;
       if (scenario === "out-of-stock" && offer.modelId === "memory")
         offer.inStock = false;
       if (scenario === "price-change" && offer.id === "oferta-cpu")

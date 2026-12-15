@@ -44,7 +44,7 @@ export default function config(phase: string): NextConfig {
     },
     pageExtensions:
       phase === PHASE_DEVELOPMENT_SERVER
-        ? ["dev.tsx", "tsx", "ts", "jsx", "js"]
+        ? ["dev.tsx", "dev.ts", "tsx", "ts", "jsx", "js"]
         : ["tsx", "ts", "jsx", "js"],
   };
 }

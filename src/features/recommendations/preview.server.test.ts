@@ -23,7 +23,7 @@ const request = {
 it("impede o acesso a ofertas simuladas fora do desenvolvimento", async () => {
   await expect(
     consultGuidedSetup("production", { attemptId: randomUUID(), request }),
-  ).resolves.toEqual({ status: "error" });
+  ).resolves.toEqual({ status: "error", reason: "rejected" });
   await expect(previewRecommendation(request)).rejects.toThrow(
     "apenas em desenvolvimento",
   );
@@ -58,7 +58,7 @@ it.each([
       const filters = { ...input, budgetCents };
       const showcase = await previewShowcase(filters);
       const result = await createGuidedConsultation(
-        previewRecommendation,
+        (answers) => previewRecommendation(answers),
         () => new Date(),
       )({
         attemptId: randomUUID(),
@@ -99,7 +99,7 @@ it("mantém o centavo abaixo do teto inclusivo da menor torre na consulta do Gui
 
   await expect(
     createGuidedConsultation(
-      previewRecommendation,
+      (answers) => previewRecommendation(answers),
       () => new Date(),
     )({ attemptId: randomUUID(), request: filters }),
   ).resolves.toEqual(expected);
@@ -137,8 +137,14 @@ it("preserva consultas em curso ao atingir o limite de aberturas e libera vagas 
   });
   const results = await Promise.all(inFlight);
   expect(results.every((result) => result.status === "recommended")).toBe(true);
-  await expect(full).resolves.toEqual({ status: "error" });
-  await expect(conflict).resolves.toEqual({ status: "error" });
+  await expect(full).resolves.toEqual({
+    status: "error",
+    reason: "service-unavailable",
+  });
+  await expect(conflict).resolves.toEqual({
+    status: "error",
+    reason: "rejected",
+  });
   await expect(
     consultGuidedSetup("aba-extra", submission),
   ).resolves.toMatchObject({ status: "recommended" });

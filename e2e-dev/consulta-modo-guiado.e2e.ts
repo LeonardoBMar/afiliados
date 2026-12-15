@@ -29,7 +29,7 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   });
   const release = Promise.withResolvers<void>();
   let submissions = 0;
-  await page.route("**/modo-guiado**", async (route) => {
+  await page.route("**/api/modo-guiado/consulta", async (route) => {
     if (route.request().method() === "POST") {
       submissions++;
       await release.promise;
@@ -46,7 +46,7 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   try {
     await submit.dblclick();
     await expect(
-      page.getByText("Procurando configuração…", { exact: true }),
+      page.getByRole("button", { name: "Procurando configuração…" }),
     ).toBeVisible();
     await expect.poll(() => submissions).toBe(1);
   } finally {

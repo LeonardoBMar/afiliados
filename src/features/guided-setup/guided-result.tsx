@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { GuidedEvidence } from "./guided-evidence";
 import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
@@ -13,9 +14,30 @@ const titles = {
   error: "Não conseguimos consultar as configurações",
 } satisfies Record<GuidedConsultationResult["status"], string>;
 
+const errorMessages = {
+  timeout: "A consulta demorou mais do que o esperado.",
+  offline: "Verifique sua conexão com a internet.",
+  "service-unavailable": "O serviço está temporariamente indisponível.",
+  "invalid-response": "Não conseguimos confirmar esta configuração.",
+  rejected: "A consulta não pôde ser aceita.",
+};
+
+const unavailableMessages = {
+  "empty-catalog": "Estamos preparando as configurações.",
+  "no-profile-evidence":
+    "Ainda não há configuração publicada para este perfil.",
+  "no-complete-offers":
+    "Cada torre revisada para este perfil tem pelo menos uma peça sem oferta válida.",
+};
+
 function focusHeading(heading: HTMLHeadingElement | null) {
-  heading?.focus({ preventScroll: true });
-  heading?.closest("section")?.scrollIntoView?.({ block: "start" });
+  if (!heading) return;
+  heading.focus({ preventScroll: true });
+  const panel = heading.closest("section");
+  panel?.scrollIntoView?.({ block: "start" });
+  if (heading.getBoundingClientRect().bottom > window.innerHeight) {
+    heading.scrollIntoView?.({ block: "nearest" });
+  }
 }
 
 export function GuidedResult({
@@ -24,14 +46,21 @@ export function GuidedResult({
   budgetCents,
   shouldFocus,
   onEdit,
+  onEditBudget,
+  onReconsult,
+  onRecover,
 }: {
   result: GuidedConsultationResult;
   profile: string;
   budgetCents: number;
   shouldFocus: boolean;
   onEdit: () => void;
+  onReconsult: () => void;
+  onRecover: () => void;
+  onEditBudget: (suggestedCents?: number) => void;
 }) {
   const titleId = useId();
+  const missingId = useId();
 
   return (
     <section
@@ -49,11 +78,29 @@ export function GuidedResult({
           <h2
             ref={shouldFocus ? focusHeading : undefined}
             id={titleId}
+            aria-describedby={
+              result.status === "over-budget" ? missingId : undefined
+            }
             tabIndex={-1}
-            className="rounded-control text-headline-md"
+            className="scroll-mb-2 rounded-control text-headline-md"
           >
             {titles[result.status]}
           </h2>
+          {result.status === "error" && (
+            <>
+              <p role="alert" className="text-error-text">
+                {errorMessages[result.reason]}
+              </p>
+              <div className="mt-gutter-sm">
+                <Button onClick={onRecover}>
+                  {result.reason === "invalid-response" ||
+                  result.reason === "rejected"
+                    ? "Atualizar consulta"
+                    : "Tentar novamente"}
+                </Button>
+              </div>
+            </>
+          )}
           {result.status === "recommended" && (
             <>
               <p className="text-title-lg">{result.configuration.name}</p>
@@ -77,14 +124,62 @@ export function GuidedResult({
             </>
           )}
           {result.status === "over-budget" && (
-            <p className="text-on-surface-variant">
-              O total das peças da torre mais acessível supera o teto informado.
-            </p>
+            <>
+              <dl className="grid gap-gutter-sm">
+                <div className="flex flex-wrap justify-between gap-x-gutter-sm">
+                  <dt className="text-on-surface-variant">Teto informado</dt>
+                  <dd className="font-mono wrap-anywhere tabular-nums">
+                    {formatBrlFromCents(budgetCents)}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-gutter-sm">
+                  <dt className="text-on-surface-variant">
+                    Menor total completo das peças no PIX
+                  </dt>
+                  <dd className="font-mono wrap-anywhere tabular-nums">
+                    {formatBrlFromCents(result.minimumCents)}
+                  </dd>
+                </div>
+              </dl>
+              <p
+                id={missingId}
+                className="font-mono text-title-md wrap-anywhere tabular-nums"
+              >
+                Falta {formatBrlFromCents(result.missingCents)}
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                O orçamento não inclui frete, montagem, sistema operacional ou
+                periféricos.
+              </p>
+              <div className="mt-gutter-sm flex flex-wrap gap-gutter-sm">
+                <Button tone="neutral" onClick={() => onEditBudget()}>
+                  Alterar orçamento
+                </Button>
+                <Button
+                  tone="neutral"
+                  onClick={() => onEditBudget(result.minimumCents)}
+                >
+                  Usar {formatBrlFromCents(result.minimumCents)} como teto
+                </Button>
+                <Button tone="neutral" onClick={onReconsult}>
+                  Consultar novamente
+                </Button>
+              </div>
+            </>
           )}
           {result.status === "unavailable" && (
-            <p className="text-on-surface-variant">
-              Nenhuma torre completa está disponível para o perfil confirmado.
-            </p>
+            <>
+              <p className="text-on-surface-variant">
+                {result.reason
+                  ? unavailableMessages[result.reason]
+                  : "Nenhuma torre completa está disponível para o perfil confirmado."}
+              </p>
+              <div className="mt-gutter-sm">
+                <Button tone="neutral" onClick={onReconsult}>
+                  Consultar novamente
+                </Button>
+              </div>
+            </>
           )}
         </CardBody>
         {result.status === "recommended" && (

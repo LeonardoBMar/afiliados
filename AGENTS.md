@@ -39,7 +39,7 @@ Siga o [ADR 0004](docs/adr/0004-frontend-first-com-contratos-tipados.md) durante
 
 ### Organização e renderização
 
-- Reserve `src/app/` para rotas, layouts, estados de carregamento e erro e metadados. Separe as rotas públicas e internas em `(marketing)` e `(dashboard)`. Reserve `(dev)` para ferramentas locais. As páginas com sufixo `.dev.tsx` entram apenas no servidor de desenvolvimento.
+- Reserve `src/app/` para rotas, layouts, estados de carregamento e erro e metadados. Separe as rotas públicas e internas em `(marketing)` e `(dashboard)`. Reserve `(dev)` para ferramentas locais. As páginas com sufixo `.dev.tsx` e os Route Handlers `route.dev.ts` entram apenas no servidor de desenvolvimento.
 - Reúna componentes, schemas Zod, regras de domínio, queries, `dal.ts` e Server Actions em `src/features/<feature>/`. Coloque utilitários compartilhados em `src/lib/` e infraestrutura exclusiva do servidor em `src/server/`. Marque a DAL e módulos privados com `import "server-only"`.
 - Páginas e contêineres são Server Components. Envolva partes assíncronas em `<Suspense>` para streaming. Restrinja `"use client"` às folhas interativas e aos limites de erro que o Next exige.
 - Use `next/image` com `sizes` adequado ao layout e `preload` para a imagem LCP conhecida. Evite a prop obsoleta `priority`. Use `next/font` e a Metadata API, com `metadata` estático ou `generateMetadata` para dados dinâmicos. Mantenha `sitemap.ts` e `robots.ts` coerentes com as rotas públicas.

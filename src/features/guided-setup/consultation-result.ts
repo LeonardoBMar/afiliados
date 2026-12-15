@@ -21,9 +21,7 @@ function publicReference(reference: { source: string; simulated?: boolean }) {
 
 export function toGuidedConsultationResult(recommendation: Recommendation) {
   if (recommendation.status !== "recommended")
-    return guidedConsultationResultSchema.parse({
-      status: recommendation.status,
-    });
+    return guidedConsultationResultSchema.parse(recommendation);
 
   const { name, revision, items, totalCents, profile } =
     recommendation.configuration;

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isDevelopment } from "../../lib/env/server";
-import type { Scenario } from "../../mocks/recommendations";
+import type { Scenario } from "./preview-scenarios";
 
 export async function previewRecommendation(
   input: unknown,

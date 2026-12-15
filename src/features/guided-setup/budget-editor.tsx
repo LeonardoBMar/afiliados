@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useState, type KeyboardEvent } from "react";
+import {
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { parseBrlBudget } from "@/lib/brl-budget";
 import { formatBrlFromCents } from "@/lib/format-currency";
@@ -34,16 +41,21 @@ function scalePercentage(cents: number) {
   return `${((cents - minimum) / (maximum - minimum)) * 100}%`;
 }
 
+export type BudgetEditorHandle = { edit: (suggestedCents?: number) => void };
+
 export function BudgetEditor({
+  ref,
   defaultCents,
   onBudgetChange,
   showError = false,
 }: {
+  ref?: Ref<BudgetEditorHandle>;
   defaultCents?: number;
   onBudgetChange?: (cents: number | undefined) => void;
   showError?: boolean;
 }) {
   const errorId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [touched, setTouched] = useState(false);
   const [draft, setDraft] = useState(() =>
     defaultCents === undefined ? "" : formatBudgetField(defaultCents),
@@ -58,6 +70,14 @@ export function BudgetEditor({
     onBudgetChange?.(value);
   }
 
+  useImperativeHandle(ref, () => ({
+    edit(suggestedCents) {
+      if (suggestedCents !== undefined) applyBudget(suggestedCents);
+      input.current?.focus({ preventScroll: true });
+      input.current?.scrollIntoView?.({ block: "nearest" });
+    },
+  }));
+
   return (
     <div className="@container grid gap-gutter-sm">
       <label className="relative block min-w-0 scroll-mt-28">
@@ -71,6 +91,7 @@ export function BudgetEditor({
           </span>
         )}
         <input
+          ref={input}
           name="orcamento"
           aria-invalid={message ? true : undefined}
           aria-describedby={errorId}
