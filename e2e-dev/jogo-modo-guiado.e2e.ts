@@ -1,15 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+function gameOptions(page: Page) {
+  const games = page.getByRole("group", {
+    name: "1. Qual é o seu jogo principal?",
+  });
+  const cs2 = games.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
+  const valorant = games.getByRole("radio", { name: "Valorant" });
+
+  return { games, cs2, valorant };
+}
 
 test("escolhe um único jogo pela capa, pelo nome e pelo teclado", async ({
   page,
 }) => {
   await page.goto("/modo-guiado");
 
-  const games = page.getByRole("group", {
-    name: "1. Qual é o seu jogo principal?",
-  });
-  const cs2 = games.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
-  const valorant = games.getByRole("radio", { name: "Valorant" });
+  const { games, cs2, valorant } = gameOptions(page);
 
   await expect(games.getByRole("radio")).toHaveCount(2);
   await expect(cs2).not.toBeChecked();
@@ -59,12 +65,8 @@ test.describe("seleção em tela estreita", () => {
   }) => {
     await page.goto("/modo-guiado");
 
-    const games = page.getByRole("group", {
-      name: "1. Qual é o seu jogo principal?",
-    });
+    const { games, cs2, valorant } = gameOptions(page);
     const cards = games.locator("label");
-    const cs2 = games.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
-    const valorant = games.getByRole("radio", { name: "Valorant" });
     const cs2Cover = games.locator('img[src*="cs2"]');
     const valorantCover = games.locator('img[src*="valorant"]');
 
@@ -73,7 +75,22 @@ test.describe("seleção em tela estreita", () => {
       await expect(cover).not.toHaveJSProperty("naturalWidth", 0);
       const bounds = await cover.boundingBox();
       expect((bounds?.width ?? 0) / (bounds?.height ?? 1)).toBeCloseTo(16 / 9);
-      await expect(cover.locator("../..")).toHaveCSS("border-radius", "12px");
+      const radius = await cover.evaluate((image) => {
+        const width = image.getBoundingClientRect().width;
+        for (
+          let node: Element | null = image;
+          node;
+          node = node.parentElement
+        ) {
+          if (node.getBoundingClientRect().width !== width) break;
+          const style = getComputedStyle(node);
+          if (node === image || ["hidden", "clip"].includes(style.overflow)) {
+            if (style.borderRadius !== "0px") return style.borderRadius;
+          }
+        }
+        return "0px";
+      });
+      expect(radius).toBe("12px");
     }
 
     const first = await cards.first().boundingBox();
@@ -90,7 +107,7 @@ test.describe("seleção em tela estreita", () => {
 
     await page.route("**/_next/image?**cs2**", (route) => route.abort());
     await page.reload();
-    await expect(cs2Cover).toHaveCount(0);
+    await expect(cards.first().locator("svg.lucide-gamepad-2")).toBeVisible();
     await expect(games.getByText("CS2", { exact: true })).toBeVisible();
     expect(await cards.first().boundingBox()).toEqual(first);
     await cards.first().tap({ position: { x: 25, y: 25 } });
