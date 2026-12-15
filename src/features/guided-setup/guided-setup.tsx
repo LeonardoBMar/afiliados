@@ -3,6 +3,7 @@ import {
   toUrlSearchParams,
 } from "@/lib/page-search-params";
 import { FlaskConical } from "lucide-react";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
 import type { GuidedSubmission } from "./schemas";
@@ -19,6 +20,7 @@ async function GuidedFormFromUrl({
 }) {
   const params = toUrlSearchParams(await searchParams);
   const answers = readGuidedAnswers(params);
+  await connection();
   const scope = crypto.randomUUID();
   async function consultAction(submission: GuidedSubmission) {
     "use server";

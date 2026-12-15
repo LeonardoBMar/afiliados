@@ -22,6 +22,10 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   const release = Promise.withResolvers<void>();
   let submissions = 0;
   await page.route("**/modo-guiado**", async (route) => {
@@ -33,6 +37,7 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   });
 
   await page.goto("/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=5000");
+  await page.reload();
   const submit = page.getByRole("button", { name: "Encontrar meu PC" });
   await expect(page.getByRole("textbox")).toHaveValue("5.000,00");
   expect(submissions).toBe(0);
@@ -54,6 +59,7 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   await expect(page.getByText(/Revisão 1\b/)).toBeVisible();
   await expect(page.getByText(/CS2 · Fluidez · 1080p/)).toBeVisible();
   expect(submissions).toBe(1);
+  expect(errors).toEqual([]);
 });
 
 test("o teto inclusivo muda o resultado por um centavo e o foco acompanha a atualização", async ({
