@@ -24,7 +24,7 @@ export function GuidedSetup() {
           <p className="font-mono text-mono-xs text-info">
             MODO GUIADO · 1080p
           </p>
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-1 text-label-sm text-on-surface-variant">
+          <p className="inline-flex items-center gap-1.5 rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1 text-label-sm text-on-surface-variant">
             <FlaskConical size={14} aria-hidden="true" />
             Demonstração
           </p>
@@ -68,9 +68,11 @@ export function GuidedSetup() {
                 Considere só o valor das peças da torre.
               </p>
             </CardHeader>
-            <CardBody className="flex items-center gap-gutter-sm rounded-control border border-outline-variant bg-surface px-3 py-2.5 text-label-md text-on-surface-variant">
-              <Wallet size={16} className="shrink-0" aria-hidden="true" />
-              Teto em aberto
+            <CardBody>
+              <p className="flex items-center gap-gutter-sm rounded-control border border-outline-variant bg-surface px-3 py-2.5 text-label-md text-on-surface-variant">
+                <Wallet size={16} className="shrink-0" aria-hidden="true" />
+                Teto em aberto
+              </p>
             </CardBody>
           </Card>
 
