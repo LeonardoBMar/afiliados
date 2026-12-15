@@ -1,23 +1,36 @@
-"use server";
-
 import "server-only";
 import { isDevelopment } from "@/lib/env/server";
 import { previewRecommendation } from "@/features/recommendations/preview.server";
 import { createGuidedConsultation } from "./consultation";
-import type { GuidedConsultationAction } from "./schemas";
+import {
+  guidedConsultationResultSchema,
+  type GuidedSubmission,
+} from "./schemas";
 
-const consult = createGuidedConsultation(
-  previewRecommendation,
-  () => new Date(),
-);
+// A chave privada de cada abertura é capturada pela Server Action, fora do payload do formulário.
+const sessions = new Map<string, ReturnType<typeof createGuidedConsultation>>();
+const maxSessions = 128;
 
-export const consultGuidedSetup: GuidedConsultationAction = async (
-  submission,
-) => {
-  if (!isDevelopment) return { status: "error" };
+export async function consultGuidedSetup(
+  scope: string,
+  submission: GuidedSubmission,
+) {
+  if (!isDevelopment) return { status: "error" } as const;
   try {
-    return await consult(submission);
+    let consult = sessions.get(scope);
+    if (!consult) {
+      if (sessions.size >= maxSessions) {
+        const oldest = sessions.keys().next();
+        if (!oldest.done) sessions.delete(oldest.value);
+      }
+      consult = createGuidedConsultation(
+        previewRecommendation,
+        () => new Date(),
+      );
+      sessions.set(scope, consult);
+    }
+    return guidedConsultationResultSchema.parse(await consult(submission));
   } catch {
-    return { status: "error" };
+    return { status: "error" } as const;
   }
-};
+}

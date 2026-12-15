@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { guidedRequestSchema } from "../catalog/schemas";
-import { recommendationSchema } from "../recommendations/schemas";
+import { configurationSchema, guidedRequestSchema } from "../catalog/schemas";
 
 export const guidedSubmissionSchema = z.strictObject({
   attemptId: z.uuidv4(),
@@ -9,7 +8,14 @@ export const guidedSubmissionSchema = z.strictObject({
 export type GuidedSubmission = z.infer<typeof guidedSubmissionSchema>;
 
 export const guidedConsultationResultSchema = z.union([
-  recommendationSchema,
+  z.object({
+    status: z.literal("recommended"),
+    configuration: z.object(
+      configurationSchema.pick({ name: true, revision: true }).shape,
+    ),
+  }),
+  z.object({ status: z.literal("over-budget") }),
+  z.object({ status: z.literal("unavailable") }),
   z.strictObject({ status: z.literal("error") }),
 ]);
 export type GuidedConsultationResult = z.infer<

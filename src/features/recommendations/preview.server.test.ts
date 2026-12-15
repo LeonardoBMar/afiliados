@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
+import { createGuidedConsultation } from "../guided-setup/consultation";
 import { previewRecommendation } from "./preview.server";
 import { consultGuidedSetup } from "../guided-setup/actions";
 import { previewShowcase } from "../showcase/preview.server";
@@ -21,7 +22,7 @@ const request = {
 
 it("impede o acesso a ofertas simuladas fora do desenvolvimento", async () => {
   await expect(
-    consultGuidedSetup({ attemptId: randomUUID(), request }),
+    consultGuidedSetup("production", { attemptId: randomUUID(), request }),
   ).resolves.toEqual({ status: "error" });
   await expect(previewRecommendation(request)).rejects.toThrow(
     "apenas em desenvolvimento",
@@ -56,7 +57,10 @@ it.each([
     ] as const) {
       const filters = { ...input, budgetCents };
       const showcase = await previewShowcase(filters);
-      const result = await consultGuidedSetup({
+      const result = await createGuidedConsultation(
+        previewRecommendation,
+        () => new Date(),
+      )({
         attemptId: randomUUID(),
         request: filters,
       });
@@ -94,7 +98,28 @@ it("mantém o centavo abaixo do teto inclusivo da menor torre na consulta do Gui
   };
 
   await expect(
-    consultGuidedSetup({ attemptId: randomUUID(), request: filters }),
+    createGuidedConsultation(
+      previewRecommendation,
+      () => new Date(),
+    )({ attemptId: randomUUID(), request: filters }),
   ).resolves.toEqual(expected);
   await expect(previewShowcase(filters)).resolves.toMatchObject(expected);
+});
+
+it("isola o mesmo identificador em duas aberturas e limita os dados enviados", async () => {
+  runtime.isDevelopment = true;
+  const attemptId = randomUUID();
+  const first = await consultGuidedSetup("a", { attemptId, request });
+  const second = await consultGuidedSetup("b", {
+    attemptId,
+    request: { ...request, budgetCents: 500000 },
+  });
+  expect(first).toEqual({
+    status: "recommended",
+    configuration: { name: "Torre A (simulação)", revision: 1 },
+  });
+  expect(second).toEqual({
+    status: "recommended",
+    configuration: { name: "Torre B (simulação)", revision: 1 },
+  });
 });
