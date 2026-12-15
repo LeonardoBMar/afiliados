@@ -144,6 +144,7 @@ export function GuidedForm({
                   type="radio"
                   name="jogo"
                   checked={game === option}
+                  tabIndex={(game ?? gameSchema.options[0]) === option ? 0 : -1}
                   onChange={() => setGame(option)}
                   onBlur={() => setGameVisited(true)}
                   aria-describedby={showGameError ? gameErrorId : undefined}
@@ -211,6 +212,11 @@ export function GuidedForm({
                     name="prioridade"
                     value={option}
                     checked={priority === option}
+                    tabIndex={
+                      (priority ?? prioritySchema.options[0]) === option
+                        ? 0
+                        : -1
+                    }
                     onChange={() => setPriority(option)}
                     onBlur={() => setPriorityVisited(true)}
                     aria-describedby={
