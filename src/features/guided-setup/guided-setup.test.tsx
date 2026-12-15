@@ -260,10 +260,7 @@ test("permite redigitar os centavos depois de corrigir um envio inválido", asyn
 
 test("consulta só após confirmação, anuncia a espera e foca a torre retornada", async () => {
   const user = userEvent.setup();
-  let complete!: () => void;
-  const wait = new Promise<void>((resolve) => {
-    complete = resolve;
-  });
+  const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
   const consultAction = vi.fn<GuidedConsultationAction>(async ({ request }) => {
     await wait;
     return createMockQuery()(request);
@@ -297,10 +294,7 @@ test("consulta só após confirmação, anuncia a espera e foca a torre retornad
 
 test("preserva o foco de quem edita após confirmar a consulta", async () => {
   const user = userEvent.setup();
-  let complete!: () => void;
-  const wait = new Promise<void>((resolve) => {
-    complete = resolve;
-  });
+  const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
   const consultAction: GuidedConsultationAction = async ({ request }) => {
     await wait;
     return createMockQuery()(request);
@@ -327,10 +321,8 @@ test("preserva o foco de quem edita após confirmar a consulta", async () => {
 
 test("mantém somente a resposta da última confirmação quando a anterior demora", async () => {
   const user = userEvent.setup();
-  let completeFirst!: () => void;
-  const first = new Promise<void>((resolve) => {
-    completeFirst = resolve;
-  });
+  const { promise: first, resolve: completeFirst } =
+    Promise.withResolvers<void>();
   const consultAction: GuidedConsultationAction = async ({ request }) => {
     if (request.game === "cs2") await first;
     return createMockQuery()(request);
