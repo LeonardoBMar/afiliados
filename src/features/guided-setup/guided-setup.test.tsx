@@ -2,18 +2,22 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { createMockQuery } from "../../mocks/recommendations";
+import { createMockQuery, type Scenario } from "../../mocks/recommendations";
 import type { GuidedConsultationAction } from "./schemas";
 import { toGuidedConsultationResult } from "./consultation-result";
 import type { GuidedRequest } from "../catalog/schemas";
 import { GuidedForm as SetupForm } from "./guided-form";
 import type { ComponentProps } from "react";
 
+async function consultFixture(request: GuidedRequest, scenario?: Scenario) {
+  return toGuidedConsultationResult(await createMockQuery(scenario)(request));
+}
+
 function GuidedForm({
   onConfirm,
   consultAction = async ({ request }) => {
     onConfirm?.(request);
-    return toGuidedConsultationResult(await createMockQuery()(request));
+    return consultFixture(request);
   },
   ...props
 }: Omit<ComponentProps<typeof SetupForm>, "consultAction"> & {
@@ -264,7 +268,7 @@ test("consulta só após confirmação, anuncia a espera e foca a torre retornad
   const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
   const consultAction = vi.fn<GuidedConsultationAction>(async ({ request }) => {
     await wait;
-    return toGuidedConsultationResult(await createMockQuery()(request));
+    return consultFixture(request);
   });
   render(
     <GuidedForm
@@ -298,7 +302,7 @@ test("preserva o foco de quem edita após confirmar a consulta", async () => {
   const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
   const consultAction: GuidedConsultationAction = async ({ request }) => {
     await wait;
-    return toGuidedConsultationResult(await createMockQuery()(request));
+    return consultFixture(request);
   };
   render(
     <GuidedForm
@@ -326,7 +330,7 @@ test("mantém somente a resposta da última confirmação quando a anterior demo
     Promise.withResolvers<void>();
   const consultAction: GuidedConsultationAction = async ({ request }) => {
     if (request.game === "cs2") await first;
-    return toGuidedConsultationResult(await createMockQuery()(request));
+    return consultFixture(request);
   };
   render(
     <GuidedForm
@@ -359,9 +363,7 @@ test("informa a indisponibilidade sem mostrar uma torre parcial quando falta ofe
     <GuidedForm
       initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 500000 }}
       consultAction={async ({ request }) =>
-        toGuidedConsultationResult(
-          await createMockQuery("out-of-stock")(request),
-        )
+        consultFixture(request, "out-of-stock")
       }
     />,
   );
@@ -425,9 +427,7 @@ test("distingue as unidades avulsas do kit e lê o preço completo da composiç�
         budgetCents: 1234568374815,
       }}
       consultAction={async ({ request }) =>
-        toGuidedConsultationResult(
-          await createMockQuery("composicao-detalhada")(request),
-        )
+        consultFixture(request, "composicao-detalhada")
       }
     />,
   );
@@ -458,9 +458,7 @@ test("trata uma recomendação que excede o teto confirmado como erro de consult
     <GuidedForm
       initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 441999 }}
       consultAction={async ({ request }) =>
-        toGuidedConsultationResult(
-          await createMockQuery()({ ...request, budgetCents: 442000 }),
-        )
+        consultFixture({ ...request, budgetCents: 442000 })
       }
     />,
   );
