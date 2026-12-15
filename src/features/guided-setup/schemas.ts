@@ -12,6 +12,16 @@ import {
   unavailableSchema,
 } from "../catalog/schemas";
 
+export function matchesBudget(
+  result: Pick<
+    z.infer<typeof overBudgetSchema>,
+    "minimumCents" | "missingCents"
+  >,
+  budgetCents: number,
+) {
+  return result.minimumCents - budgetCents === result.missingCents;
+}
+
 export const guidedRecoveryMs = 24 * 60 * 60 * 1000;
 
 export const guidedSubmissionSchema = z.strictObject({

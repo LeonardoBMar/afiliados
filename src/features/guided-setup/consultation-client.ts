@@ -1,5 +1,12 @@
 import type { GuidedDemoScenario, GuidedSubmission } from "./schemas";
 
+export function connectionFailure() {
+  return {
+    status: "error",
+    reason: navigator.onLine ? "service-unavailable" : "offline",
+  } as const;
+}
+
 export async function requestGuidedConsultation(
   scope: string,
   scenario: GuidedDemoScenario,
@@ -15,10 +22,7 @@ export async function requestGuidedConsultation(
       signal,
     });
   } catch {
-    return {
-      status: "error",
-      reason: navigator.onLine ? "service-unavailable" : "offline",
-    };
+    return connectionFailure();
   }
 
   if ([502, 503, 504].includes(response.status))

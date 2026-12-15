@@ -771,6 +771,11 @@ test("repete uma vez após falha transitória e recupera a mesma identificação
     await act(() => vi.advanceTimersByTimeAsync(1));
     consultAction.mockImplementation(({ request }) => consultFixture(request));
     await act(async () => retry().click());
+    expect(consultAction).toHaveBeenCalledTimes(4);
+    expect(screen.getByText(/Sua consulta anterior expirou/)).toBeTruthy();
+    await act(async () =>
+      screen.getByRole("button", { name: "Encontrar meu PC" }).click(),
+    );
     expect(
       screen.getByRole("heading", { name: "Configuração recomendada" }),
     ).toBeTruthy();

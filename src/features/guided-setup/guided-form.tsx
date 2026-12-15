@@ -1,7 +1,14 @@
 "use client";
 
 import { Check, Gauge, Image as ImageIcon } from "lucide-react";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -104,6 +111,7 @@ export function GuidedForm({
   const [invalidField, setInvalidField] = useState<keyof typeof fields>();
   const {
     confirmed,
+    expired,
     outcome,
     wait,
     confirm,
@@ -122,6 +130,10 @@ export function GuidedForm({
       : consultAction,
   );
   const form = useRef<HTMLFormElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (expired) submitButton.current?.focus();
+  }, [expired]);
   const budgetEditor = useRef<BudgetEditorHandle>(null);
 
   const [gameVisited, setGameVisited] = useState(false);
@@ -321,7 +333,14 @@ export function GuidedForm({
           )}
         </fieldset>
         <div className="grid gap-gutter-sm">
+          {expired && (
+            <p role="status" className="text-body-sm text-on-surface-variant">
+              Sua consulta anterior expirou. Mantivemos suas respostas para você
+              encontrar uma configuração atualizada.
+            </p>
+          )}
           <Button
+            ref={submitButton}
             type="submit"
             size="lg"
             aria-disabled={stillConfirmed || undefined}
@@ -369,7 +388,7 @@ export function GuidedForm({
   return (
     <>
       {preferences}
-      <div className="grid min-w-0 lg:col-span-7">
+      <div className="grid min-w-0 self-stretch lg:col-span-7">
         <div
           inert={Boolean(wait) && Boolean(outcome)}
           className={`col-start-1 row-start-1 ${(wait && outcome) || showSkeleton ? "invisible" : ""}`}
@@ -377,7 +396,7 @@ export function GuidedForm({
           {result}
         </div>
         {showSkeleton && (
-          <div className="col-start-1 row-start-1 self-start">
+          <div className="col-start-1 row-start-1 self-start lg:sticky lg:top-28">
             <GuidedWaiting slow={wait === "slow"} />
           </div>
         )}

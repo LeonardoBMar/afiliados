@@ -15,7 +15,9 @@ test("um centavo abaixo do mínimo, permite alterar o teto sem confirmar pelo vi
   await expect(
     panel.getByRole("heading", { name: "Orçamento insuficiente" }),
   ).toBeFocused();
-  await expect(panel).toContainText(/R\$\s*0,01/);
+  await expect(
+    panel.getByRole("heading", { name: "Orçamento insuficiente" }),
+  ).toHaveAccessibleDescription(/Falta R\$\s*0,01/);
   await expect(panel).toContainText(/R\$\s*4\.419,99/);
   await expect(panel).toContainText(
     /frete, montagem, sistema operacional ou periféricos/,
@@ -48,7 +50,9 @@ test("sem estoque da torre A, calcula a diferença pela menor torre completa", a
   await page.goto(guided + "4500&guiadoCenario=torre-a-sem-estoque");
   await page.getByRole("textbox").press("Enter");
   const result = page.getByRole("region", { name: "Orçamento insuficiente" });
-  await expect(result).toContainText(/R\$\s*120,00/);
+  await expect(
+    result.getByRole("heading", { name: "Orçamento insuficiente" }),
+  ).toHaveAccessibleDescription(/Falta R\$\s*120,00/);
   await expect(
     result.getByRole("button", { name: /Usar R\$\s*4\.620,00 como teto/ }),
   ).toBeVisible();
@@ -90,6 +94,7 @@ const endpoint = "**/api/modo-guiado/consulta";
 test("interrompe a espera no prazo e recupera a mesma solicitação sem criar outra tentativa", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const held = Promise.withResolvers<void>();
   const attempts: string[] = [];
   await page.route(endpoint, async (route) => {
@@ -108,7 +113,11 @@ test("interrompe a espera no prazo e recupera a mesma solicitação sem criar ou
   await expect(budget).toHaveValue("5.000,00");
   await page.clock.pauseAt(new Date(start.getTime() + 60000));
   try {
-    await budget.press("Enter");
+    const submit = page.getByRole("button", { name: "Encontrar meu PC" });
+    await submit.evaluate((button) =>
+      button.scrollIntoView({ block: "center" }),
+    );
+    await submit.press("Enter");
     await expect.poll(() => attempts.length).toBe(1);
     await expect(
       page.getByRole("button", { name: "Procurando configuração…" }),
@@ -127,7 +136,16 @@ test("interrompe a espera no prazo e recupera a mesma solicitação sem criar ou
     await page.clock.runFor(2699);
     await expect(delayed).toHaveCount(0);
     await page.clock.runFor(1);
-    await expect(delayed).toBeVisible();
+    await expect(delayed).toBeInViewport({ ratio: 1 });
+    const header = page.getByRole("navigation", {
+      name: "Navegação principal",
+    });
+    const bar = await header.boundingBox();
+    const notice = await delayed.boundingBox();
+    expect(bar && notice && notice.y >= bar.y + bar.height).toBe(true);
+    await expect(
+      page.getByRole("button", { name: "Procurando configuração…" }),
+    ).toBeFocused();
     const retry = page.getByRole("button", { name: "Tentar novamente" });
     await page.clock.runFor(6999);
     await expect(retry).toHaveCount(0);

@@ -3,7 +3,11 @@ import {
   recommendationSchema,
   type Recommendation,
 } from "../recommendations/schemas";
-import { guidedRecoveryMs, guidedSubmissionSchema } from "./schemas";
+import {
+  matchesBudget,
+  guidedRecoveryMs,
+  guidedSubmissionSchema,
+} from "./schemas";
 
 const maxAttempts = 32;
 
@@ -88,8 +92,7 @@ export function createGuidedConsultation(
             throw new Error("Resultado incompatível com as respostas.");
           if (
             recommendation.status === "over-budget" &&
-            recommendation.minimumCents - attempt.answers.budgetCents !==
-              recommendation.missingCents
+            !matchesBudget(recommendation, attempt.answers.budgetCents)
           )
             throw new Error("Resultado incompatível com as respostas.");
           attempt.result = recommendation;

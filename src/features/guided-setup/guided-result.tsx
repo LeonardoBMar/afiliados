@@ -60,6 +60,7 @@ export function GuidedResult({
   onEditBudget: (suggestedCents?: number) => void;
 }) {
   const titleId = useId();
+  const missingId = useId();
 
   return (
     <section
@@ -77,6 +78,9 @@ export function GuidedResult({
           <h2
             ref={shouldFocus ? focusHeading : undefined}
             id={titleId}
+            aria-describedby={
+              result.status === "over-budget" ? missingId : undefined
+            }
             tabIndex={-1}
             className="scroll-mb-2 rounded-control text-headline-md"
           >
@@ -137,7 +141,10 @@ export function GuidedResult({
                   </dd>
                 </div>
               </dl>
-              <p className="font-mono text-title-md wrap-anywhere tabular-nums">
+              <p
+                id={missingId}
+                className="font-mono text-title-md wrap-anywhere tabular-nums"
+              >
                 Falta {formatBrlFromCents(result.missingCents)}
               </p>
               <p className="text-body-sm text-on-surface-variant">

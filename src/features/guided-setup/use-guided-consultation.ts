@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { profileKey, type GuidedRequest } from "@/features/catalog/schemas";
+import { connectionFailure } from "./consultation-client";
 import {
+  matchesBudget,
   guidedConsultationResultSchema,
   guidedRecoveryMs,
   type GuidedConsultationAction,
@@ -39,10 +41,7 @@ async function readResult(
   try {
     raw = await read(submission, signal);
   } catch {
-    return {
-      status: "error",
-      reason: navigator.onLine ? "service-unavailable" : "offline",
-    };
+    return connectionFailure();
   }
 
   const parsed = guidedConsultationResultSchema.safeParse(raw);
@@ -56,7 +55,7 @@ async function readResult(
     return invalidResponse();
   if (
     result.status === "over-budget" &&
-    result.minimumCents - request.budgetCents !== result.missingCents
+    !matchesBudget(result, request.budgetCents)
   )
     return invalidResponse();
   return result;
@@ -65,6 +64,7 @@ async function readResult(
 export function useGuidedConsultation(read: GuidedConsultationAction) {
   const [confirmed, setConfirmed] = useState<GuidedRequest | null>(null);
   const [outcome, setOutcome] = useState<Outcome>();
+  const [expired, setExpired] = useState(false);
   const [wait, setWait] = useState<WaitStage>();
   const active = useRef<Attempt>(null);
 
@@ -87,6 +87,7 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
       reason: "timeout",
     };
 
+    setExpired(false);
     setConfirmed(submission.request);
     setWait("initial");
 
@@ -133,6 +134,7 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
 
   return {
     confirmed,
+    expired,
     outcome,
     wait,
     preserveEditingFocus() {
@@ -163,12 +165,14 @@ export function useGuidedConsultation(read: GuidedConsultationAction) {
     recover() {
       const current = active.current;
       if (current?.status !== "error") return;
-      if (Date.now() - current.startedAt >= guidedRecoveryMs)
-        run({
-          attemptId: crypto.randomUUID(),
-          request: current.submission.request,
-        });
-      else run(current.submission, current.startedAt);
+      if (Date.now() - current.startedAt >= guidedRecoveryMs) {
+        active.current = null;
+        setConfirmed(null);
+        setOutcome(undefined);
+        setExpired(true);
+        return;
+      }
+      run(current.submission, current.startedAt);
     },
   };
 }
