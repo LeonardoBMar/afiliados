@@ -31,8 +31,13 @@ const unavailableMessages = {
 };
 
 function focusHeading(heading: HTMLHeadingElement | null) {
-  heading?.focus({ preventScroll: true });
-  heading?.closest("section")?.scrollIntoView?.({ block: "start" });
+  if (!heading) return;
+  heading.focus({ preventScroll: true });
+  const panel = heading.closest("section");
+  panel?.scrollIntoView?.({ block: "start" });
+  if (heading.getBoundingClientRect().bottom > window.innerHeight) {
+    heading.scrollIntoView?.({ block: "nearest" });
+  }
 }
 
 export function GuidedResult({
@@ -73,7 +78,7 @@ export function GuidedResult({
             ref={shouldFocus ? focusHeading : undefined}
             id={titleId}
             tabIndex={-1}
-            className="rounded-control text-headline-md"
+            className="scroll-mb-2 rounded-control text-headline-md"
           >
             {titles[result.status]}
           </h2>
