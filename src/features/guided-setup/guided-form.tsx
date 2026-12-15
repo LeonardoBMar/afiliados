@@ -183,7 +183,10 @@ export function GuidedForm({
           <CardBody>
             <BudgetEditor
               defaultCents={initialAnswers?.budgetCents}
-              onBudgetChange={setBudgetCents}
+              onBudgetChange={(cents) => {
+                if (invalidField === "budgetCents") setInvalidField(undefined);
+                setBudgetCents(cents);
+              }}
               showError={invalidField === "budgetCents"}
             />
           </CardBody>

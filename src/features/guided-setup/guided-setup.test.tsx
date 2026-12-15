@@ -225,3 +225,19 @@ test("orienta ao sair de cada grupo vazio sem marcar uma escolha", async () => {
     expect(screen.queryByText(message)).toBeNull();
   }
 });
+
+test("permite redigitar os centavos depois de corrigir um envio inválido", async () => {
+  const user = userEvent.setup();
+  render(<GuidedForm initialAnswers={{ game: "cs2", priority: "fluidez" }} />);
+  const field = screen.getByRole<HTMLInputElement>("textbox");
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  await user.type(field, "4400");
+  await user.tab();
+  await user.clear(field);
+  await user.type(field, "4500,");
+  expect(field.getAttribute("aria-invalid")).toBeNull();
+  await user.keyboard("{Enter}");
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  expect(field.value).toBe("4500,");
+});

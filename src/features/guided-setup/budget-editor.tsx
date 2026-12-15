@@ -80,6 +80,7 @@ export function BudgetEditor({
           value={draft}
           onChange={(event) => {
             const value = event.currentTarget.value;
+            setTouched(false);
             setDraft(value);
             onBudgetChange?.(parseBrlBudget(value).cents);
           }}
