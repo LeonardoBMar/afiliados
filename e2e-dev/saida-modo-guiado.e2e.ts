@@ -25,6 +25,9 @@ test("E10 confere a memória ao sair pelo SSD e exige nova escolha", async ({
   await exit.press("Enter");
   const warning = page.getByRole("heading", { name: "As condições mudaram" });
   await expect(warning).toBeFocused();
+  await expect(warning).toHaveAccessibleDescription(
+    /Módulo DDR4.*560,00.*570,00.*Confirme sua escolha/,
+  );
   await expect(
     offers.getByRole("region", { name: "As condições mudaram" }),
   ).toContainText("Módulo DDR4");
@@ -122,6 +125,9 @@ test("uma falha suspende as saídas e permite repetir a mesma conferência", asy
   ).toBeFocused();
   await expect(exit).toBeDisabled();
   expect(context.pages()).toHaveLength(1);
+  await expect(
+    offers.getByRole("heading", { name: "Saída interrompida" }),
+  ).toHaveAccessibleDescription(/Não conseguimos conferir.*Confira novamente/);
   await offers.getByRole("button", { name: "Conferir novamente" }).click();
   await expect(exit).toBeFocused();
   await expect(offers.getByText(/Condições conferidas/)).toBeVisible();

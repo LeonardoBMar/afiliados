@@ -69,6 +69,7 @@ export function GuidedResult({
 }) {
   const titleId = useId();
   const missingId = useId();
+  const stoppedId = useId();
 
   return (
     <section
@@ -88,7 +89,12 @@ export function GuidedResult({
             ref={shouldFocus ? focusHeading : undefined}
             id={titleId}
             aria-describedby={
-              result.status === "over-budget" ? missingId : undefined
+              [
+                exitStopped && stoppedId,
+                result.status === "over-budget" && missingId,
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
             }
             tabIndex={-1}
             className="scroll-mb-2 rounded-control text-headline-md"
@@ -96,9 +102,10 @@ export function GuidedResult({
             {titles[result.status]}
           </h2>
           {exitStopped && (
-            <p role="status" className="text-body-sm">
+            <p id={stoppedId} className="text-body-sm">
               Saída interrompida. A configuração anterior deixou de estar
-              disponível nas condições confirmadas.
+              disponível nas condições confirmadas. Revise suas respostas ou
+              consulte novamente.
             </p>
           )}
           {result.status === "error" && (

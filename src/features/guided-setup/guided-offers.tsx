@@ -216,6 +216,7 @@ export function GuidedOffers({
   const sectionId = useId();
   const headingId = useId();
   const changeId = useId();
+  const detailsId = useId();
   const noticeId = useId();
   const totalsId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -333,29 +334,32 @@ export function GuidedOffers({
                   >
                     <h3
                       id={changeId}
+                      aria-describedby={detailsId}
                       ref={focusAndReveal}
                       tabIndex={-1}
                       className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
                     >
                       {needsReview ? notice.title : "Saída interrompida"}
                     </h3>
-                    {needsReview ? (
-                      <>
-                        {notice.details.map((detail) => (
-                          <p key={detail}>{detail}</p>
-                        ))}
+                    <div id={detailsId} className="grid gap-gutter-xs">
+                      {needsReview ? (
+                        <>
+                          {notice.details.map((detail) => (
+                            <p key={detail}>{detail}</p>
+                          ))}
+                          <p>
+                            Confira as peças e as lojas. Confirme sua escolha
+                            para liberar uma nova conferência.
+                          </p>
+                        </>
+                      ) : (
                         <p>
-                          Confira as peças e as lojas. Confirme sua escolha para
-                          liberar uma nova conferência.
+                          {notice.popupBlocked
+                            ? "Permita a abertura de uma nova aba e confira novamente."
+                            : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências. Confira novamente antes de sair."}
                         </p>
-                      </>
-                    ) : (
-                      <p>
-                        {notice.popupBlocked
-                          ? "Permita a abertura de uma nova aba e confira novamente."
-                          : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências."}
-                      </p>
-                    )}
+                      )}
+                    </div>
                   </div>
                   {notice.kind === "failed" && (
                     <Button
