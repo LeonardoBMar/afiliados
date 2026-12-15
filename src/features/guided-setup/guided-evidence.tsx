@@ -12,14 +12,10 @@ const fpsFormat = new Intl.NumberFormat("pt-BR");
 
 function Source({
   kind,
-  reference,
-  date,
-  methodology,
+  evidence: { reference, date, methodology },
 }: {
   kind: "avaliação" | "medição";
-  reference: Evidence["reference"];
-  date?: string;
-  methodology?: string;
+  evidence: Pick<Evidence, "reference" | "date" | "methodology">;
 }) {
   return (
     <div className="grid gap-gutter-xs">
@@ -119,20 +115,8 @@ export function GuidedEvidence({
               <p>Versão avaliada do jogo {evidence.gameVersion}</p>
             )}
           </div>
-          <Source
-            kind="avaliação"
-            reference={evidence.reference}
-            date={evidence.date}
-            methodology={evidence.methodology}
-          />
-          {benchmark && (
-            <Source
-              kind="medição"
-              reference={benchmark.reference}
-              date={benchmark.date}
-              methodology={benchmark.methodology}
-            />
-          )}
+          <Source kind="avaliação" evidence={evidence} />
+          {benchmark && <Source kind="medição" evidence={benchmark} />}
         </div>
       </details>
     </div>
