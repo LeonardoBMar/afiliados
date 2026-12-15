@@ -41,12 +41,12 @@ test("E04 preserva centavos no foco e ajusta o teto no passo seguinte em cada di
 
   await slider.press("Home");
   await expect(field).toHaveValue("2.500,00");
-  for (let step = 0; step < 94; step++) {
+  for (let reais = 2600; reais <= 12000; reais += 100) {
     await page.keyboard.press("ArrowRight");
+    await expect(field).toHaveValue(
+      reais.toLocaleString("pt-BR", { minimumFractionDigits: 2 }),
+    );
   }
-  await expect(field).toHaveValue("11.900,00");
-  await slider.press("ArrowRight");
-  await expect(field).toHaveValue("12.000,00");
   await slider.press("ArrowRight");
   await expect(field).toHaveValue("12.000,00");
   await slider.press("Home");
