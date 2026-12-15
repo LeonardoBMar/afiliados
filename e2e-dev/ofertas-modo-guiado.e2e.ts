@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const guided = "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500";
@@ -12,7 +13,10 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   await expect(open).toBeVisible();
   await open.press("Enter");
   const offers = page.getByRole("region", { name: "Ofertas das peças" });
-  const heading = offers.getByRole("heading", { name: "Ofertas das peças" });
+  const heading = offers.getByRole("heading", {
+    name: "Ofertas das peças",
+    level: 2,
+  });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport({ ratio: 1 });
   await expect(
@@ -32,7 +36,7 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   await expect(
     cpu.getByText("Link de afiliado", { exact: true }),
   ).toBeVisible();
-  const affiliate = cpu.getByRole("button", { name: /Escolher Loja B/ });
+  const affiliate = cpu.getByRole("radio", { name: /Escolher Loja B/ });
   await expect(affiliate).toBeVisible();
   await expect(affiliate).toHaveAccessibleDescription(
     /Link de afiliado Podemos receber comissão/,
@@ -42,15 +46,32 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   ).toHaveCount(0);
   const memory = offers.getByRole("article", { name: /Módulo DDR4/ });
   await memory.getByText("Ver mais 3 ofertas").press("Enter");
-  await expect(
-    memory.getByRole("button", { name: /Escolher Loja/ }),
-  ).toHaveText([/Loja B/, /Loja C/, /Loja A/, /Loja D/]);
+  await expect(memory.locator("label")).toHaveText([
+    /Loja B/,
+    /Loja C/,
+    /Loja A/,
+    /Loja D/,
+  ]);
   await expect(memory.locator("time")).toHaveText([
     /11:30/,
     /11:30/,
     /11:00/,
     /11:00/,
   ]);
+  const group = memory.getByRole("group", { name: /Módulo DDR4/ });
+  await group.getByRole("radio", { name: /Loja B/ }).press("ArrowDown");
+  const tied = group.getByRole("radio", { name: /Loja C/ });
+  await expect(tied).toBeChecked();
+  await cpu.getByRole("radio", { name: /Loja A/ }).press("ArrowDown");
+  await expect(affiliate).toBeChecked();
+  await expect(tied).toBeChecked();
+  await expect(offers.getByRole("status")).toContainText("4.530,00");
+  const report = await new AxeBuilder({ page })
+    .include(`[id="${await offers.getAttribute("id")}"]`)
+    .analyze();
+  expect(report.violations).toEqual([]);
+  await offers.getByRole("button", { name: "Voltar ao menor total" }).click();
+  await expect(tied).toBeChecked();
   await expect(page).toHaveURL(path);
 });
 
@@ -66,7 +87,8 @@ test.describe("Comparação por toque", () => {
     const offers = page.getByRole("region", { name: "Ofertas das peças" });
     const cpu = offers.getByRole("article", { name: /Processador A/ });
     await cpu.getByText("Ver mais 1 oferta").tap();
-    await cpu.getByRole("button", { name: /Escolher Loja B/ }).tap();
+    await cpu.getByRole("radio", { name: /Escolher Loja B/ }).tap();
+    await cpu.getByRole("button", { name: /Revisar total/ }).tap();
     const snapshot = (await offers.getByRole("status").ariaSnapshot()).replace(
       /\s+/g,
       " ",
