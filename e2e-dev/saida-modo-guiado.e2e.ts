@@ -182,6 +182,7 @@ test("editar respostas cancela uma saída em andamento", async ({
   context,
 }) => {
   const { exit, offers } = await compare(page, "available");
+  const handled = Promise.withResolvers<void>();
   let release!: () => void;
   const paused = new Promise<void>((resolve) => {
     release = resolve;
@@ -190,6 +191,7 @@ test("editar respostas cancela uma saída em andamento", async ({
     const response = await route.fetch();
     await paused;
     await route.fulfill({ response });
+    handled.resolve();
   });
   await exit.click();
   await expect(offers.getByText(/Conferindo as ofertas/)).toBeVisible();
@@ -200,6 +202,7 @@ test("editar respostas cancela uma saída em andamento", async ({
   } finally {
     release();
   }
+  await handled.promise;
   await expect(offers.getByText(/Conferindo as ofertas/)).toHaveCount(0);
   await expect(exit).toBeDisabled();
   expect(context.pages()).toHaveLength(1);
