@@ -12,6 +12,8 @@ A direção de arte usa uma torre inteira vista de frente e de lado, em perspect
 
 A prévia de compartilhamento da Home em `public/imagens/compartilhamento-home.jpg` usa a ilustração `equilibrada.webp`, o símbolo K de `src/app/icon.svg`, a fonte Inter e as cores do tema Obsidian. A imagem de 1200 × 630 px ilustra a proposta da Home sem associar a torre a uma oferta comercial.
 
+A prévia do Modo Guiado em `src/features/guided-setup/compartilhamento.jpg` usa a torre `desempenho.webp`, o mesmo símbolo e a tipografia Inter em Obsidian. A rota de desenvolvimento `/modo-guiado/compartilhamento` entrega a composição de 1200 × 630 px sem ler as escolhas do visitante. No Marco B, validar a origem e a publicação dessa rota junto com a página.
+
 ## Capas dos jogos
 
 Na Home, todas as capas ocupam a mesma área **16:9** em cada largura, inclusive quando empilhadas no celular. Use a arte horizontal com `next/image`, preenchimento proporcional e recorte central. Mantenha os logotipos e rostos visíveis. O espaço reservado deve permanecer igual durante o carregamento e em caso de falha.

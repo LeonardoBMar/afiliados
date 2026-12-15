@@ -148,6 +148,7 @@ test.describe("raspador de compartilhamento", () => {
       "@graph": [
         {
           "@type": "WebSite",
+          "@id": new URL("#site", home).href,
           name: "KuroTech BR",
           url: home.href,
           inLanguage: "pt-BR",

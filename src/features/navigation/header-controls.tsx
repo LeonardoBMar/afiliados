@@ -10,6 +10,7 @@ const shortcuts = [
   { href: "#radar-titulo", name: "Radar de Ofertas" },
   { href: "#curadoria-titulo", name: "Como funciona" },
 ];
+const guidedShortcut = { href: "/modo-guiado", name: "Modo Guiado" };
 
 function currentSection() {
   const hash = window.location.hash;
@@ -48,9 +49,11 @@ function subscribeToHash(notify: () => void) {
 export function HeaderControls({
   home,
   destinations = [],
+  guidedAvailable = false,
 }: {
   home: boolean;
   destinations?: readonly NavigationLink[];
+  guidedAvailable?: boolean;
 }) {
   const active = useSyncExternalStore(
     subscribeToHash,
@@ -58,10 +61,12 @@ export function HeaderControls({
     () => "",
   );
   const links: readonly NavigationLink[] = home
-    ? shortcuts.map((link) => ({
-        ...link,
-        current: link.href === active ? "location" : undefined,
-      }))
+    ? (guidedAvailable ? [guidedShortcut, ...shortcuts] : shortcuts).map(
+        (link) => ({
+          ...link,
+          current: link.href === active ? "location" : undefined,
+        }),
+      )
     : destinations;
 
   return (

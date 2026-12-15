@@ -6,6 +6,12 @@ test("exclui a demonstração, seus links e sua entrada no sitemap público", as
 }) => {
   const response = await request.get("/modo-guiado");
   expect(response.status()).toBe(404);
+  for (const path of [
+    "/modo-guiado?jogo=cs2&guiadoCenario=available",
+    "/modo-guiado/compartilhamento",
+  ]) {
+    expect((await request.get(path)).status()).toBe(404);
+  }
   const consultation = await request.post("/api/modo-guiado/consulta", {
     data: {},
   });

@@ -105,6 +105,7 @@ export function useGuidedConsultation({
   const [expired, setExpired] = useState(false);
   const [wait, setWait] = useState<WaitStage>();
   const active = useRef<Attempt>(null);
+  const hasConnected = useRef(false);
   const history = useRef(new Map<string, GuidedSession>());
   const runCount = useRef(0);
   const undo = useRef<GuidedSession>(undefined);
@@ -137,7 +138,11 @@ export function useGuidedConsultation({
     let mounted = true;
     const pathname = window.location.pathname;
     queueMicrotask(() => {
-      if (mounted && !active.current) restoreEntry(true);
+      if (!mounted) return;
+      // O App Router pode reativar o formulário preservado para outra entrada.
+      const initial = !hasConnected.current;
+      hasConnected.current = true;
+      if (!initial || !active.current) restoreEntry(initial);
     });
     const navigate = () => {
       if (window.location.pathname === pathname) restoreEntry(false);

@@ -30,8 +30,8 @@ test("os cards da Home empilham no celular e levam a cada modo pelo teclado", as
   await page.goto("/design-system#home");
 
   const demo = page.getByRole("region", { name: "Home" });
-  const guided = demo.getByRole("link", { name: "Modo Guiado Começar agora" });
-  const bench = demo.getByRole("link", { name: "Modo Bancada Abrir bancada" });
+  const guided = demo.getByRole("link", { name: /Modo Guiado.*Começar agora/ });
+  const bench = demo.getByRole("link", { name: /Modo Bancada.*Abrir bancada/ });
 
   await expect(guided).toBeVisible();
   await expect(bench).toBeVisible();

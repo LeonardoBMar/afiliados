@@ -6,9 +6,11 @@ import type { NavigationLink } from "./navigation-link";
 export function Header({
   home = true,
   destinations,
+  guidedAvailable = false,
 }: {
   home?: boolean;
   destinations?: readonly NavigationLink[];
+  guidedAvailable?: boolean;
 }) {
   return (
     <header className="sticky top-4 z-20 mx-auto mt-4 w-full max-w-7xl px-gutter-md sm:px-page-margin">
@@ -16,7 +18,11 @@ export function Header({
         <div className="flex min-w-0 text-title-md">
           <Brand current={home ? "page" : undefined} compact />
         </div>
-        <HeaderControls home={home} destinations={destinations} />
+        <HeaderControls
+          home={home}
+          destinations={destinations}
+          guidedAvailable={guidedAvailable}
+        />
       </HeaderCapsule>
     </header>
   );

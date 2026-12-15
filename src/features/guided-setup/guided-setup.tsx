@@ -62,12 +62,38 @@ export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
       <div className="grid items-start gap-10 lg:grid-cols-12">
         <Suspense
           fallback={
-            <p
-              role="status"
-              className="text-body-sm text-on-surface-variant lg:col-span-5"
+            <section
+              className="grid gap-gutter-md text-on-surface-variant lg:col-span-7"
+              aria-label="Preferências para a torre"
             >
-              Carregando preferências…
-            </p>
+              <h2 className="text-title-md text-on-surface">
+                Escolha seu perfil para jogar em 1080p
+              </h2>
+              <ol className="grid gap-gutter-sm">
+                <li>1. Jogo principal — CS2 ou Valorant.</li>
+                <li>
+                  2. Teto para as peças no PIX, sem frete, montagem, sistema
+                  operacional ou periféricos.
+                </li>
+                <li>3. Prioridade — Fluidez ou Qualidade de imagem.</li>
+              </ol>
+              <a
+                href="/como-funciona"
+                className="w-fit underline underline-offset-4 [@media(scripting:enabled)]:hidden"
+              >
+                Como funciona a recomendação
+              </a>
+              <p
+                role="status"
+                className="hidden [@media(scripting:enabled)]:block"
+              >
+                Carregando preferências…
+              </p>
+              <noscript>
+                Ative o JavaScript para preencher o formulário e consultar as
+                configurações.
+              </noscript>
+            </section>
           }
         >
           <GuidedFormFromUrl searchParams={searchParams} />
