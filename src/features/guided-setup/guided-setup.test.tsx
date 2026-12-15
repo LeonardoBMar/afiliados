@@ -883,9 +883,10 @@ test("leva à comparação na mesma página, com detalhes por peça e divulgaç�
     offers.getByRole("article", { name: /Processador A/ }),
   );
   expect(processor.getByText("Loja A (simulação)")).toBeTruthy();
-  expect(processor.getAllByText(/11:00/)).toHaveLength(2);
-  expect(processor.getAllByText(/Brasília/)).toHaveLength(2);
+  expect(processor.getByText(/11:00/)).toBeTruthy();
+  expect(processor.getByText(/Brasília/)).toBeTruthy();
   await user.click(processor.getByText("Ver mais 1 oferta"));
+  expect(processor.getAllByText(/11:00/)).toHaveLength(2);
   expect(processor.getByText("Link de afiliado")).toBeTruthy();
   expect(
     within(offers.getByRole("article", { name: "Gabinete F" })).queryByText(
@@ -895,7 +896,7 @@ test("leva à comparação na mesma página, com detalhes por peça e divulgaç�
   expect(offers.queryAllByRole("link")).toHaveLength(0);
 });
 
-test("preserva as escolhas das outras peças, pede confirmação e permite voltar ao menor total", async () => {
+async function openComparison() {
   const user = userEvent.setup();
   render(
     <GuidedForm
@@ -913,6 +914,11 @@ test("preserva as escolhas das outras peças, pede confirmação e permite volta
     screen.getByRole("region", { name: "Ofertas das peças" }),
   );
   const memory = within(offers.getByRole("article", { name: /Módulo DDR4/ }));
+  return { user, offers, memory };
+}
+
+test("preserva as escolhas das outras peças, pede confirmação e permite voltar ao menor total", async () => {
+  const { user, offers, memory } = await openComparison();
   const processor = within(
     offers.getByRole("article", { name: /Processador A/ }),
   );
@@ -920,18 +926,22 @@ test("preserva as escolhas das outras peças, pede confirmação e permite volta
 
   await user.click(memory.getByText("Ver mais 3 ofertas"));
   await user.click(
-    memory.getByRole("button", { name: "Escolher Loja C (simulação)" }),
+    memory.getByRole<HTMLInputElement>("radio", {
+      name: "Escolher Loja C (simulação)",
+    }),
   );
   expect(
-    memory
-      .getByRole("button", { name: "Escolher Loja C (simulação)" })
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
+    memory.getByRole<HTMLInputElement>("radio", {
+      name: "Escolher Loja C (simulação)",
+    }).checked,
+  ).toBe(true);
   expect(totals()).toMatch(/Total com suas escolhas no PIX\s*R\$\s*4\.420,00/);
 
   await user.click(processor.getByText("Ver mais 1 oferta"));
   await user.click(
-    processor.getByRole("button", { name: "Escolher Loja B (simulação)" }),
+    processor.getByRole<HTMLInputElement>("radio", {
+      name: "Escolher Loja B (simulação)",
+    }),
   );
   expect(totals()).toMatch(/Menor total disponível no PIX\s*R\$\s*4\.420,00/);
   expect(totals()).toMatch(/Total com suas escolhas no PIX\s*R\$\s*4\.530,00/);
@@ -939,18 +949,18 @@ test("preserva as escolhas das outras peças, pede confirmação e permite volta
   await user.click(offers.getByRole("button", { name: "Confirmar escolha" }));
   expect(offers.getByText("Escolha confirmada.")).toBeTruthy();
   expect(
-    memory
-      .getByRole("button", { name: "Escolher Loja C (simulação)" })
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
+    memory.getByRole<HTMLInputElement>("radio", {
+      name: "Escolher Loja C (simulação)",
+    }).checked,
+  ).toBe(true);
   expect(
     screen.getByRole<HTMLInputElement>("textbox", {
       name: "Teto do orçamento em reais",
     }).value,
   ).toBe("4.500,00");
 
-  const equallyPricedMemory = memory.getByRole("button", {
-    name: "Escolher Loja B (simulação)",
+  const equallyPricedMemory = memory.getByRole<HTMLInputElement>("radio", {
+    name: "Escolher Loja A (simulação)",
   });
   await user.click(equallyPricedMemory);
   expect(document.activeElement).toBe(equallyPricedMemory);
@@ -960,32 +970,19 @@ test("preserva as escolhas das outras peças, pede confirmação e permite volta
     offers.getByRole("button", { name: "Voltar ao menor total" }),
   );
   expect(totals()).toMatch(/Total com suas escolhas no PIX\s*R\$\s*4\.420,00/);
+  expect(equallyPricedMemory.checked).toBe(true);
   expect(
     offers.queryByRole("button", { name: "Confirmar escolha" }),
   ).toBeNull();
 });
 
 test("pede confirmação de um acréscimo dentro do teto e suspende escolhas durante a edição", async () => {
-  const user = userEvent.setup();
-  render(
-    <GuidedForm
-      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 450000 }}
-      consultAction={({ request }) =>
-        consultFixture(request, "comparacao-ofertas")
-      }
-    />,
-  );
-  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
-  await user.click(
-    await screen.findByRole("button", { name: "Ver ofertas das peças" }),
-  );
-  const offers = within(
-    screen.getByRole("region", { name: "Ofertas das peças" }),
-  );
-  const memory = within(offers.getByRole("article", { name: /Módulo DDR4/ }));
+  const { user, offers, memory } = await openComparison();
   await user.click(memory.getByText("Ver mais 3 ofertas"));
   await user.click(
-    memory.getByRole("button", { name: "Escolher Loja D (simulação)" }),
+    memory.getByRole<HTMLInputElement>("radio", {
+      name: "Escolher Loja D (simulação)",
+    }),
   );
   expect(offers.getByRole("status").textContent).toMatch(
     /4\.440,00.*60,00 abaixo do seu teto/,
@@ -998,8 +995,8 @@ test("pede confirmação de um acréscimo dentro do teto e suspende escolhas dur
   await user.click(screen.getByRole("radio", { name: "Qualidade de imagem" }));
   expect(confirm.disabled).toBe(true);
   expect(
-    memory.getByRole<HTMLButtonElement>("button", {
-      name: "Escolher Loja B (simulação)",
+    memory.getByRole<HTMLInputElement>("radio", {
+      name: "Escolher Loja A (simulação)",
     }).disabled,
   ).toBe(true);
   expect(

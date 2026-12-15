@@ -3,14 +3,22 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatPartQuantity } from "./guided-parts";
+import {
+  selectedOffer,
+  totalOfChoices,
+  chooseOffer,
+  cheapestChoices,
+  type GuidedPart as Part,
+  type GuidedOffer as Offer,
+  type OfferChoices,
+  type OfferConfirmation,
+} from "./offer-selection";
 import type { GuidedConsultationResult } from "./schemas";
 
 type Configuration = Extract<
   GuidedConsultationResult,
   { status: "recommended" }
 >["configuration"];
-type Part = Configuration["items"][number];
-type Offer = Part["offers"][number];
 
 const checkedAt = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -20,23 +28,29 @@ const checkedAt = new Intl.DateTimeFormat("pt-BR", {
 
 function OfferDetails({
   offer,
-  disclosureId,
+  detailsId,
 }: {
   offer: Offer;
-  disclosureId: string;
+  detailsId: string;
 }) {
   return (
     <div className="grid gap-gutter-xs">
       <div className="flex flex-wrap items-baseline justify-between gap-x-gutter-sm">
         <p className="text-title-md">{offer.store}</p>
-        <p className="text-right text-body-sm text-on-surface-variant">
+        <p
+          id={`${detailsId}-pix`}
+          className="text-right text-body-sm text-on-surface-variant"
+        >
           <span className="font-mono text-mono-sm text-on-surface tabular-nums">
             {formatBrlFromCents(offer.pixCents)}
           </span>{" "}
           no PIX
         </p>
       </div>
-      <p className="text-body-sm text-on-surface-variant">
+      <p
+        id={`${detailsId}-hora`}
+        className="text-body-sm text-on-surface-variant"
+      >
         Conferida{" "}
         <time dateTime={offer.checkedAt}>
           {checkedAt.format(new Date(offer.checkedAt))}
@@ -44,7 +58,7 @@ function OfferDetails({
         (Brasília)
       </p>
       {offer.affiliate && (
-        <p id={disclosureId} className="text-label-md">
+        <p id={detailsId} className="text-label-md">
           Link de afiliado
         </p>
       )}
@@ -58,12 +72,14 @@ function PartOffers({
   disabled,
   noticeId,
   onChoose,
+  review,
 }: {
   part: Part;
   selection: Offer;
   disabled: boolean;
   noticeId: string;
   onChoose: (offer: Offer) => void;
+  review: { total: number; onReview: () => void } | undefined;
 }) {
   const [expanded, setExpanded] = useState(false);
   const titleId = useId();
@@ -76,9 +92,9 @@ function PartOffers({
       className="grid gap-gutter-sm rounded-md border border-outline-variant bg-surface-container p-gutter-sm sm:p-gutter-md"
     >
       <div>
-        <h4 id={titleId} className="text-title-md">
+        <h3 id={titleId} className="text-title-md">
           {part.name}
-        </h4>
+        </h3>
         <p className="text-body-sm text-on-surface-variant">
           {formatPartQuantity(part) ?? "1 unidade"}
         </p>
@@ -99,38 +115,54 @@ function PartOffers({
               : `Ver mais ${alternatives} ofertas`}
         </Button>
       )}
-      <div id={choicesId} className="grid gap-gutter-sm">
-        {part.offers.map((offer, index) => {
-          const selected = offer.id === selection.id;
-          const disclosureId = `${choicesId}-${index}-afiliado`;
-          return (
-            <div key={offer.id} hidden={!expanded && !selected}>
-              <div className="grid gap-gutter-xs border-t border-outline-variant pt-gutter-sm">
-                <OfferDetails offer={offer} disclosureId={disclosureId} />
+      <fieldset id={choicesId} className="min-w-0">
+        <legend className="sr-only">
+          Loja para {part.name}, {formatPartQuantity(part) ?? "1 unidade"}
+        </legend>
+        <div className="grid gap-gutter-sm">
+          {part.offers.map((offer, index) => {
+            const selected = offer.id === selection.id;
+            if (!expanded && !selected) return null;
+            const detailsId = `${choicesId}-${index}-oferta`;
+            const description = `${detailsId}-pix ${detailsId}-hora`;
+            return (
+              <div
+                key={offer.id}
+                className="grid gap-gutter-xs border-t border-outline-variant pt-gutter-sm"
+              >
+                <OfferDetails offer={offer} detailsId={detailsId} />
                 {expanded && (
-                  <Button
-                    tone={selected ? "primary" : "neutral"}
-                    aria-pressed={selected}
-                    aria-describedby={
-                      offer.affiliate
-                        ? `${titleId} ${disclosureId} ${noticeId}`
-                        : titleId
-                    }
-                    disabled={disabled}
-                    className="w-fit text-left"
-                    onClick={() => onChoose(offer)}
-                  >
+                  <label className="flex min-h-11 w-fit cursor-pointer items-center gap-gutter-xs rounded-control text-label-md has-disabled:cursor-not-allowed has-disabled:opacity-60">
+                    <input
+                      type="radio"
+                      name={choicesId}
+                      value={offer.id}
+                      checked={selected}
+                      disabled={disabled}
+                      aria-describedby={
+                        offer.affiliate
+                          ? `${description} ${detailsId} ${noticeId}`
+                          : description
+                      }
+                      className="size-5 shrink-0 scroll-mt-28 accent-on-surface"
+                      onChange={() => onChoose(offer)}
+                    />
                     Escolher {offer.store}
-                  </Button>
+                  </label>
                 )}
                 {selected && (
                   <p className="text-label-md text-success">Oferta escolhida</p>
                 )}
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </fieldset>
+      {expanded && review && (
+        <Button disabled={disabled} tone="neutral" onClick={review.onReview}>
+          Revisar total de {formatBrlFromCents(review.total)}
+        </Button>
+      )}
     </article>
   );
 }
@@ -145,10 +177,8 @@ export function GuidedOffers({
   disabled: boolean;
 }) {
   const [visible, setVisible] = useState(false);
-  const [choices, setChoices] = useState<ReadonlyMap<string, Offer>>(
-    () => new Map(),
-  );
-  const [confirmation, setConfirmation] = useState<"pending" | "confirmed">();
+  const [choices, setChoices] = useState<OfferChoices>(() => new Map());
+  const [confirmation, setConfirmation] = useState<OfferConfirmation>();
   const [invalidTotal, setInvalidTotal] = useState(false);
   const sectionId = useId();
   const headingId = useId();
@@ -156,11 +186,7 @@ export function GuidedOffers({
   const totalsId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const totalsHeading = useRef<HTMLHeadingElement>(null);
-  const selectedTotal = configuration.items.reduce(
-    (total, part) =>
-      total + (choices.get(part.id)?.pixCents ?? part.subtotalCents),
-    0,
-  );
+  const selectedTotal = totalOfChoices(configuration.items, choices);
   const difference = budgetCents - selectedTotal;
 
   function focusAndReveal(element: HTMLHeadingElement | null) {
@@ -169,23 +195,18 @@ export function GuidedOffers({
   }
 
   function choose(part: Part, offer: Offer) {
-    if (disabled || (choices.get(part.id) ?? part.offers[0]).id === offer.id)
-      return;
-    const previousCents = choices.get(part.id)?.pixCents ?? part.subtotalCents;
-    const nextTotal = selectedTotal - previousCents + offer.pixCents;
-    if (!Number.isSafeInteger(nextTotal)) {
-      setInvalidTotal(true);
-      return;
-    }
-    const aboveMinimum = nextTotal > configuration.totalCents;
-    const needsConfirmation = aboveMinimum && nextTotal > selectedTotal;
-    flushSync(() => {
-      setInvalidTotal(false);
-      setChoices(new Map(choices).set(part.id, offer));
-      if (needsConfirmation) setConfirmation("pending");
-      if (!aboveMinimum) setConfirmation(undefined);
-    });
-    if (needsConfirmation) focusAndReveal(totalsHeading.current);
+    if (disabled) return;
+    const next = chooseOffer(
+      configuration.items,
+      choices,
+      part,
+      offer,
+      confirmation,
+    );
+    setInvalidTotal(!next);
+    if (!next) return;
+    setChoices(next.choices);
+    setConfirmation(next.confirmation);
   }
 
   function confirm() {
@@ -198,7 +219,7 @@ export function GuidedOffers({
     if (disabled) return;
     flushSync(() => {
       setInvalidTotal(false);
-      setChoices(new Map());
+      setChoices(cheapestChoices(configuration.items, choices));
       setConfirmation(undefined);
     });
     focusAndReveal(totalsHeading.current);
@@ -222,14 +243,14 @@ export function GuidedOffers({
       <section id={sectionId} aria-labelledby={headingId} hidden={!visible}>
         {visible && (
           <div className="grid gap-gutter-md border-t border-outline-variant pt-gutter-md wrap-anywhere">
-            <h3
+            <h2
               ref={heading}
               id={headingId}
               tabIndex={-1}
               className="scroll-mt-28 rounded-control text-title-lg [@media(max-height:300px)]:scroll-mt-21"
             >
               Ofertas das peças
-            </h3>
+            </h2>
             <p id={noticeId} className="text-body-sm text-on-surface-variant">
               Podemos receber comissão por compras realizadas através de alguns
               links. Isso não influencia nossa recomendação nem a ordem das
@@ -242,14 +263,14 @@ export function GuidedOffers({
               </p>
             )}
             <div className="grid gap-gutter-sm rounded-md border border-outline-variant p-gutter-sm sm:p-gutter-md">
-              <h4
+              <h3
                 id={totalsId}
                 ref={totalsHeading}
                 tabIndex={-1}
                 className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
               >
                 Totais da comparação
-              </h4>
+              </h3>
               <div
                 role="status"
                 aria-atomic="true"
@@ -317,10 +338,18 @@ export function GuidedOffers({
                 <PartOffers
                   key={part.id}
                   part={part}
-                  selection={choices.get(part.id) ?? part.offers[0]}
+                  selection={selectedOffer(part, choices)}
                   noticeId={noticeId}
                   disabled={disabled}
                   onChoose={(offer) => choose(part, offer)}
+                  review={
+                    confirmation === "pending" && choices.has(part.id)
+                      ? {
+                          total: selectedTotal,
+                          onReview: () => focusAndReveal(totalsHeading.current),
+                        }
+                      : undefined
+                  }
                 />
               ))}
             </div>
