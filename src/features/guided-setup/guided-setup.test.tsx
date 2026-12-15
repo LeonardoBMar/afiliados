@@ -531,3 +531,50 @@ test.each([
     else expect(part.queryByText(/Gera os quadros/)).toBeNull();
   },
 );
+test("só preenche o menor total completo a pedido e exige nova confirmação", async () => {
+  const user = userEvent.setup();
+  const consultAction = vi.fn<GuidedConsultationAction>(({ request }) =>
+    consultFixture(request),
+  );
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 441999 }}
+      consultAction={consultAction}
+    />,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  const heading = await screen.findByRole("heading", {
+    name: "Orçamento insuficiente",
+  });
+  const budget = screen.getByRole<HTMLInputElement>("textbox", {
+    name: "Teto do orçamento em reais",
+  });
+  expect(document.activeElement).toBe(heading);
+  expect(screen.getByText("Falta R$ 0,01")).toBeTruthy();
+  expect(budget.value).toBe("4.419,99");
+
+  await user.click(screen.getByRole("button", { name: "Alterar orçamento" }));
+  expect(document.activeElement).toBe(budget);
+  expect(budget.value).toBe("4.419,99");
+
+  await user.click(
+    screen.getByRole("button", { name: /Usar R\$\s*4\.420,00 como teto/ }),
+  );
+  expect(document.activeElement).toBe(budget);
+  expect(budget.value).toBe("4.420,00");
+  expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(
+    /4\.420,00/,
+  );
+  expect(consultAction).toHaveBeenCalledTimes(1);
+
+  await user.click(
+    screen.getByRole("button", { name: "Atualizar recomendação" }),
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeTruthy();
+  expect(consultAction.mock.calls[1]?.[0].attemptId).not.toBe(
+    consultAction.mock.calls[0]?.[0].attemptId,
+  );
+});

@@ -22,7 +22,7 @@ import {
 } from "@/features/catalog/schemas";
 import { GameScenery } from "@/features/showcase/game-scenery";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
-import { BudgetEditor } from "./budget-editor";
+import { BudgetEditor, type BudgetEditorHandle } from "./budget-editor";
 import { GuidedResult } from "./guided-result";
 import {
   guidedConsultationResultSchema,
@@ -114,6 +114,7 @@ export function GuidedForm({
     status: "pending" | GuidedConsultationResult["status"];
   }>(null);
   const form = useRef<HTMLFormElement>(null);
+  const budgetEditor = useRef<BudgetEditorHandle>(null);
 
   const [gameVisited, setGameVisited] = useState(false);
   const [priorityVisited, setPriorityVisited] = useState(false);
@@ -185,6 +186,12 @@ export function GuidedForm({
           (response.configuration.totalCents > submission.request.budgetCents ||
             profileKey(response.configuration.evidence) !==
               profileKey(submission.request))
+        )
+          response = { status: "error" };
+        if (
+          response.status === "over-budget" &&
+          response.minimumCents - submission.request.budgetCents !==
+            response.missingCents
         )
           response = { status: "error" };
       } catch {
@@ -268,6 +275,7 @@ export function GuidedForm({
           </CardHeader>
           <CardBody>
             <BudgetEditor
+              ref={budgetEditor}
               defaultCents={initialAnswers?.budgetCents}
               onBudgetChange={(cents) => {
                 preserveEditingFocus();
@@ -380,6 +388,9 @@ export function GuidedForm({
           budgetCents={confirmed.budgetCents}
           shouldFocus={outcome.focusHeading}
           profile={`${games[confirmed.game].label} · ${priorities[confirmed.priority].label} · ${confirmed.resolution}`}
+          onEditBudget={(suggestedCents) =>
+            budgetEditor.current?.edit(suggestedCents)
+          }
           onEdit={() => {
             const control = form.current?.querySelector<HTMLInputElement>(
               'input[name="jogo"]:checked',

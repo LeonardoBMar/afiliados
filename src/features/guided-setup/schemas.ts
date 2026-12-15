@@ -7,6 +7,7 @@ import {
   referenceUrlSchema,
   modelSchema,
   offerSchema,
+  overBudgetSchema,
 } from "../catalog/schemas";
 
 export const guidedSubmissionSchema = z.strictObject({
@@ -81,7 +82,7 @@ export const guidedConsultationResultSchema = z.discriminatedUnion("status", [
         return Number.isSafeInteger(sum) && sum === totalCents;
       }, "O total deve corresponder à soma das peças em centavos."),
   }),
-  z.strictObject({ status: z.literal("over-budget") }),
+  overBudgetSchema,
   z.strictObject({ status: z.literal("unavailable") }),
   z.strictObject({ status: z.literal("error") }),
 ]);

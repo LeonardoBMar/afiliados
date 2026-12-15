@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { GuidedEvidence } from "./guided-evidence";
 import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
@@ -24,12 +25,14 @@ export function GuidedResult({
   budgetCents,
   shouldFocus,
   onEdit,
+  onEditBudget,
 }: {
   result: GuidedConsultationResult;
   profile: string;
   budgetCents: number;
   shouldFocus: boolean;
   onEdit: () => void;
+  onEditBudget: (suggestedCents?: number) => void;
 }) {
   const titleId = useId();
 
@@ -77,9 +80,42 @@ export function GuidedResult({
             </>
           )}
           {result.status === "over-budget" && (
-            <p className="text-on-surface-variant">
-              O total das peças da torre mais acessível supera o teto informado.
-            </p>
+            <>
+              <dl className="grid gap-gutter-sm">
+                <div className="flex flex-wrap justify-between gap-x-gutter-sm">
+                  <dt className="text-on-surface-variant">Teto informado</dt>
+                  <dd className="font-mono wrap-anywhere tabular-nums">
+                    {formatBrlFromCents(budgetCents)}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-gutter-sm">
+                  <dt className="text-on-surface-variant">
+                    Menor total completo das peças no PIX
+                  </dt>
+                  <dd className="font-mono wrap-anywhere tabular-nums">
+                    {formatBrlFromCents(result.minimumCents)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="font-mono text-title-md wrap-anywhere tabular-nums">
+                Falta {formatBrlFromCents(result.missingCents)}
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                O orçamento não inclui frete, montagem, sistema operacional ou
+                periféricos.
+              </p>
+              <div className="mt-gutter-sm flex flex-wrap gap-gutter-sm">
+                <Button tone="neutral" onClick={() => onEditBudget()}>
+                  Alterar orçamento
+                </Button>
+                <Button
+                  tone="neutral"
+                  onClick={() => onEditBudget(result.minimumCents)}
+                >
+                  Usar {formatBrlFromCents(result.minimumCents)} como teto
+                </Button>
+              </div>
+            </>
           )}
           {result.status === "unavailable" && (
             <p className="text-on-surface-variant">
