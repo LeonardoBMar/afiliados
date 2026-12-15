@@ -2,20 +2,21 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function expectResultVisible(page: Page, title: string) {
   const panel = page.getByRole("region", { name: title });
-  await expect(panel.getByRole("heading", { name: title })).toBeFocused();
+  const heading = panel.getByRole("heading", { name: title });
+  const editButton = panel.getByRole("button", { name: "Editar respostas" });
+  await expect(heading).toBeFocused();
   const navigation = page.getByRole("navigation", {
     name: "Navegação principal",
   });
   await expect
     .poll(async () => {
       const bar = await navigation.boundingBox();
-      const edit = await panel
-        .getByRole("button", { name: "Editar respostas" })
-        .boundingBox();
+      const edit = await editButton.boundingBox();
       return !!bar && !!edit && edit.y >= bar.y + bar.height;
     })
     .toBe(true);
-  await expect(panel).toBeInViewport({ ratio: 1 });
+  await expect(editButton).toBeInViewport({ ratio: 1 });
+  await expect(heading).toBeInViewport({ ratio: 1 });
 }
 
 test("só consulta após confirmar e foca a única configuração recomendada", async ({

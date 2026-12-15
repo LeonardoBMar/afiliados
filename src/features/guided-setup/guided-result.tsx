@@ -35,7 +35,7 @@ export function GuidedResult({
   return (
     <section
       aria-labelledby={titleId}
-      className="min-w-0 scroll-mt-28 motion-safe:transition-opacity motion-safe:duration-surface-enter motion-safe:ease-ui lg:col-span-7 motion-safe:starting:opacity-0"
+      className="min-w-0 scroll-mt-28 motion-safe:transition-opacity motion-safe:duration-surface-enter motion-safe:ease-ui lg:col-span-7 motion-safe:starting:opacity-0 [@media(max-height:300px)]:scroll-mt-21"
     >
       <Card className="max-sm:p-gutter-md">
         <CardBody className="grid gap-gutter-sm">
