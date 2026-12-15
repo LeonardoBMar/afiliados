@@ -53,6 +53,7 @@ it.each([
 
     for (const [budgetCents, id, totalCents, label] of [
       [442000, "torre-a", 442000, "Configuração disponível"],
+      [450050, "torre-a", 442000, "Configuração disponível"],
       [500000, "torre-b", 462000, "Equilibrada"],
     ] as const) {
       const filters = { ...input, budgetCents };
@@ -66,7 +67,7 @@ it.each([
       });
       expect(result).toMatchObject({
         status: "recommended",
-        configuration: { id, totalCents },
+        configuration: { id, revision: 1, totalCents },
       });
       expect(showcase.status).toBe("available");
       if (showcase.status !== "available" || result.status !== "recommended")
