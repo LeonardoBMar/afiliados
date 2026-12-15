@@ -1,0 +1,157 @@
+import { expect, it, vi } from "vitest";
+import { consultGuidedSetup } from "./actions";
+import { guidedConsultationResultSchema } from "./schemas";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
+
+it("devolve apenas a composição comprável, os menores subtotais e o total", async () => {
+  const result = await consultGuidedSetup("escopo-privado", {
+    attemptId: "62999f18-7f45-4fb3-bd86-ea6bf19fa551",
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 442000,
+    },
+  });
+
+  expect(result).toEqual({
+    status: "recommended",
+    configuration: {
+      name: "Torre A (simulação)",
+      revision: 1,
+      totalCents: 442000,
+      items: [
+        {
+          name: "Processador A · 4 núcleos",
+          id: "cpu",
+          role: "cpu",
+          quantity: 1,
+          included: ["graphics", "cooling"],
+          subtotalCents: 102000,
+        },
+        {
+          name: "Placa-mãe B",
+          id: "motherboard",
+          role: "motherboard",
+          quantity: 1,
+          included: [],
+          subtotalCents: 82000,
+        },
+        {
+          name: "Módulo DDR4 · 8 GB",
+          id: "memory",
+          role: "memory",
+          quantity: 2,
+          included: [],
+          subtotalCents: 56000,
+        },
+        {
+          name: "SSD NVMe · 1 TB",
+          id: "storage",
+          role: "storage",
+          quantity: 1,
+          included: [],
+          subtotalCents: 65000,
+        },
+        {
+          name: "Fonte E",
+          id: "powerSupply",
+          role: "powerSupply",
+          quantity: 1,
+          included: [],
+          subtotalCents: 76000,
+        },
+        {
+          name: "Gabinete F",
+          id: "case",
+          role: "case",
+          quantity: 1,
+          included: [],
+          subtotalCents: 61000,
+        },
+      ],
+    },
+  });
+});
+
+it("rejeita subtotais divergentes ou fora do intervalo seguro", async () => {
+  const result = await consultGuidedSetup("escopo-validacao", {
+    attemptId: "62999f18-7f45-4fb3-bd86-ea6bf19fa551",
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 442000,
+    },
+  });
+
+  if (result.status !== "recommended")
+    throw new Error("Torre de teste ausente.");
+  for (const subtotalCents of [102001, Number.MAX_SAFE_INTEGER]) {
+    const invalid = {
+      ...result,
+      configuration: {
+        ...result.configuration,
+        items: result.configuration.items.map((item, i) =>
+          i === 0 ? { ...item, subtotalCents } : item,
+        ),
+      },
+    };
+    expect(guidedConsultationResultSchema.safeParse(invalid).success).toBe(
+      false,
+    );
+  }
+});
+
+it("mantém a ordem das categorias, os modelos distintos e a quantidade exata dos kits", async () => {
+  const result = await consultGuidedSetup(
+    "escopo-composicao",
+    {
+      attemptId: "62999f18-7f45-4fb3-bd86-ea6bf19fa551",
+      request: {
+        game: "cs2",
+        priority: "fluidez",
+        resolution: "1080p",
+        budgetCents: 1234568374815,
+      },
+    },
+    "composicao-detalhada",
+  );
+
+  if (result.status !== "recommended")
+    throw new Error("Torre de teste ausente.");
+  const { items, totalCents } = result.configuration;
+  expect(items.map((item) => item.role)).toEqual([
+    "cpu",
+    "graphics",
+    "motherboard",
+    "memory",
+    "memory",
+    "storage",
+    "powerSupply",
+    "case",
+    "cooling",
+  ]);
+  expect(items.filter((item) => item.role === "memory")).toStrictEqual([
+    {
+      id: "memory",
+      name: "Módulo DDR4 · 8 GB",
+      role: "memory",
+      included: [],
+      quantity: 2,
+      subtotalCents: 56000,
+    },
+    {
+      id: "memory-kit",
+      name: "Kit DDR4 · 16 GB",
+      role: "memory",
+      included: [],
+      quantity: 1,
+      unitsPerKit: 2,
+      subtotalCents: 12345,
+    },
+  ]);
+  expect(totalCents).toBe(1234568374814);
+});

@@ -1,5 +1,10 @@
 import { createRecommendationQuery } from "../features/recommendations/queries";
-import { createCatalog, expiredAtBoundary, catalogClock } from "./catalog";
+import {
+  createCatalog,
+  createDetailedCompositionCatalog,
+  expiredAtBoundary,
+  catalogClock,
+} from "./catalog";
 
 export const scenarios = [
   "available",
@@ -9,6 +14,7 @@ export const scenarios = [
   "price-change",
   "withdrawn",
   "failure",
+  "composicao-detalhada",
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -16,6 +22,8 @@ export function createMockQuery(scenario: Scenario = "available") {
   return createRecommendationQuery(async () => {
     if (scenario === "empty" || scenario === "failure")
       return createCatalog(scenario);
+    if (scenario === "composicao-detalhada")
+      return createDetailedCompositionCatalog();
     const catalog = createCatalog();
     for (const offer of catalog.offers) {
       if (scenario === "expired") offer.checkedAt = expiredAtBoundary;

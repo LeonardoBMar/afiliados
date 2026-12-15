@@ -2,6 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
 
 const titles = {
@@ -19,11 +20,13 @@ function focusHeading(heading: HTMLHeadingElement | null) {
 export function GuidedResult({
   result,
   profile,
+  budgetCents,
   shouldFocus,
   onEdit,
 }: {
   result: GuidedConsultationResult;
   profile: string;
+  budgetCents: number;
   shouldFocus: boolean;
   onEdit: () => void;
 }) {
@@ -32,7 +35,7 @@ export function GuidedResult({
   return (
     <section
       aria-labelledby={titleId}
-      className="min-w-0 scroll-mt-28 motion-safe:transition-opacity motion-safe:duration-surface-enter motion-safe:ease-ui lg:col-span-7 motion-safe:starting:opacity-0"
+      className="min-w-0 scroll-mt-28 motion-safe:transition-opacity motion-safe:duration-surface-enter motion-safe:ease-ui lg:col-span-7 motion-safe:starting:opacity-0 [@media(max-height:300px)]:scroll-mt-21"
     >
       <Card className="max-sm:p-gutter-md">
         <CardBody className="grid gap-gutter-sm">
@@ -83,6 +86,12 @@ export function GuidedResult({
             </p>
           )}
         </CardBody>
+        {result.status === "recommended" && (
+          <GuidedParts
+            configuration={result.configuration}
+            budgetCents={budgetCents}
+          />
+        )}
       </Card>
     </section>
   );

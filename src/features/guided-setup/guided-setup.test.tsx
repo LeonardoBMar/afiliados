@@ -2,17 +2,22 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { createMockQuery } from "../../mocks/recommendations";
+import { createMockQuery, type Scenario } from "../../mocks/recommendations";
 import type { GuidedConsultationAction } from "./schemas";
+import { toGuidedConsultationResult } from "./consultation-result";
 import type { GuidedRequest } from "../catalog/schemas";
 import { GuidedForm as SetupForm } from "./guided-form";
 import type { ComponentProps } from "react";
+
+async function consultFixture(request: GuidedRequest, scenario?: Scenario) {
+  return toGuidedConsultationResult(await createMockQuery(scenario)(request));
+}
 
 function GuidedForm({
   onConfirm,
   consultAction = async ({ request }) => {
     onConfirm?.(request);
-    return createMockQuery()(request);
+    return consultFixture(request);
   },
   ...props
 }: Omit<ComponentProps<typeof SetupForm>, "consultAction"> & {
@@ -263,7 +268,7 @@ test("consulta só após confirmação, anuncia a espera e foca a torre retornad
   const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
   const consultAction = vi.fn<GuidedConsultationAction>(async ({ request }) => {
     await wait;
-    return createMockQuery()(request);
+    return consultFixture(request);
   });
   render(
     <GuidedForm
@@ -297,7 +302,7 @@ test("preserva o foco de quem edita após confirmar a consulta", async () => {
   const { promise: wait, resolve: complete } = Promise.withResolvers<void>();
   const consultAction: GuidedConsultationAction = async ({ request }) => {
     await wait;
-    return createMockQuery()(request);
+    return consultFixture(request);
   };
   render(
     <GuidedForm
@@ -325,7 +330,7 @@ test("mantém somente a resposta da última confirmação quando a anterior demo
     Promise.withResolvers<void>();
   const consultAction: GuidedConsultationAction = async ({ request }) => {
     if (request.game === "cs2") await first;
-    return createMockQuery()(request);
+    return consultFixture(request);
   };
   render(
     <GuidedForm
@@ -357,7 +362,9 @@ test("informa a indisponibilidade sem mostrar uma torre parcial quando falta ofe
   render(
     <GuidedForm
       initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 500000 }}
-      consultAction={({ request }) => createMockQuery("out-of-stock")(request)}
+      consultAction={async ({ request }) =>
+        consultFixture(request, "out-of-stock")
+      }
     />,
   );
   await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
@@ -367,4 +374,100 @@ test("informa a indisponibilidade sem mostrar uma torre parcial quando falta ofe
   expect(document.activeElement).toBe(heading);
   expect(screen.queryByText(/Torre .+ \(simulação\)/)).toBeNull();
   expect(screen.queryByText("Configuração revisada")).toBeNull();
+});
+
+test.each([
+  [442000, "Total igual ao seu teto"],
+  [442001, "R$ 0,01 abaixo do seu teto"],
+])(
+  "apresenta as peças e o total no PIX para o teto de %i centavos",
+  async (budgetCents, budgetSummary) => {
+    const user = userEvent.setup();
+    render(
+      <GuidedForm
+        initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+
+    const result = await screen.findByRole("region", {
+      name: "Configuração recomendada",
+    });
+    const parts = within(result).getByRole("list", { name: "Peças da torre" });
+    const rows = within(parts).getAllByRole("listitem");
+    expect(rows).toHaveLength(6);
+    expect(
+      within(rows[0]!).getByText("Processador A · 4 núcleos"),
+    ).toBeTruthy();
+    expect(within(rows[0]!).getByText("Vídeo integrado")).toBeTruthy();
+    expect(within(rows[0]!).getByText("Cooler incluído")).toBeTruthy();
+    expect(within(rows[2]!).getByText("2 unidades")).toBeTruthy();
+    expect(within(rows[2]!).getByText("R$ 560,00")).toBeTruthy();
+    expect(within(result).getByText("Total das peças no PIX")).toBeTruthy();
+    expect(within(result).getByText("R$ 4.420,00")).toBeTruthy();
+    expect(within(result).getByText(budgetSummary)).toBeTruthy();
+    expect(
+      within(result).getByText(
+        /não inclui frete, montagem, sistema operacional ou periféricos/,
+      ),
+    ).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "R$ 5 mil" }));
+    expect(within(result).getByText(budgetSummary)).toBeTruthy();
+  },
+);
+
+test("distingue as unidades avulsas do kit e lê o preço completo da composição detalhada", async () => {
+  const user = userEvent.setup();
+  render(
+    <GuidedForm
+      initialAnswers={{
+        game: "cs2",
+        priority: "fluidez",
+        budgetCents: 1234568374815,
+      }}
+      consultAction={async ({ request }) =>
+        consultFixture(request, "composicao-detalhada")
+      }
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+
+  const result = await screen.findByRole("region", {
+    name: "Configuração recomendada",
+  });
+  const parts = within(result).getByRole("list", { name: "Peças da torre" });
+  const rows = within(parts).getAllByRole("listitem");
+  expect(rows).toHaveLength(9);
+  expect(
+    within(rows[0]!).getByText(
+      "Processador Série Edição Especial de Alto Desempenho · Revisão de Catálogo 2026 para Bancadas Compactas",
+    ),
+  ).toBeTruthy();
+  expect(within(rows[0]!).getByText("R$ 12.345.678.900,12")).toBeTruthy();
+  expect(within(rows[3]!).getByText("2 unidades")).toBeTruthy();
+  expect(within(rows[4]!).getByText("Kit DDR4 · 16 GB")).toBeTruthy();
+  expect(within(rows[4]!).getByText("1 kit de 2 módulos")).toBeTruthy();
+  expect(within(rows[4]!).getByText("R$ 123,45")).toBeTruthy();
+  expect(within(result).getByText("R$ 12.345.683.748,14")).toBeTruthy();
+});
+
+test("trata uma recomendação que excede o teto confirmado como erro de consulta", async () => {
+  const user = userEvent.setup();
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 441999 }}
+      consultAction={async ({ request }) =>
+        consultFixture({ ...request, budgetCents: 442000 })
+      }
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "Não conseguimos consultar as configurações",
+    }),
+  ).toBeTruthy();
+  expect(screen.queryByText("Total das peças no PIX")).toBeNull();
 });

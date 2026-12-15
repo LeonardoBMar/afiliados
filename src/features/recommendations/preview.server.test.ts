@@ -106,7 +106,7 @@ it("mantém o centavo abaixo do teto inclusivo da menor torre na consulta do Gui
   await expect(previewShowcase(filters)).resolves.toMatchObject(expected);
 });
 
-it("isola o mesmo identificador em duas aberturas e limita os dados enviados", async () => {
+it("isola o mesmo identificador em duas aberturas com orçamentos diferentes", async () => {
   runtime.isDevelopment = true;
   const attemptId = randomUUID();
   const first = await consultGuidedSetup("a", { attemptId, request });
@@ -114,11 +114,11 @@ it("isola o mesmo identificador em duas aberturas e limita os dados enviados", a
     attemptId,
     request: { ...request, budgetCents: 500000 },
   });
-  expect(first).toEqual({
+  expect(first).toMatchObject({
     status: "recommended",
     configuration: { name: "Torre A (simulação)", revision: 1 },
   });
-  expect(second).toEqual({
+  expect(second).toMatchObject({
     status: "recommended",
     configuration: { name: "Torre B (simulação)", revision: 1 },
   });
