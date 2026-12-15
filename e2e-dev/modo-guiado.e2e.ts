@@ -176,6 +176,10 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
     page.getByRole("button", { name: "Encontrar meu PC" }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Limpar respostas" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "KuroTech BR" })).toBeFocused();
   await page.keyboard.press("Tab");
