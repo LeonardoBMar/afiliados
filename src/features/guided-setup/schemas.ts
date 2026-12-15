@@ -50,6 +50,10 @@ export const guidedDemoReadSchema = z.strictObject({
 });
 export type GuidedDemoRead = z.infer<typeof guidedDemoReadSchema>;
 
+export const guidedDemoConsultationSchema = guidedDemoReadSchema.extend({
+  restoring: z.literal(true).optional(),
+});
+
 const guidedOfferSchema = z.strictObject(publicOfferSchema.shape);
 const guidedPartSchema = z
   .strictObject({

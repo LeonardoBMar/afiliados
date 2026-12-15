@@ -32,6 +32,7 @@ type Attempt = {
   answers: GuidedRequest;
   pending?: PendingRead;
   result?: GuidedQuote;
+  current?: GuidedQuote;
   reads: number;
   expiresAt: number;
 };
@@ -103,7 +104,8 @@ export function createGuidedConsultation(
             !matchesBudget(recommendation, attempt.answers.budgetCents)
           )
             throw new Error("Resultado incompatível com as respostas.");
-          attempt.result = recommendation;
+          attempt.result ??= recommendation;
+          attempt.current = recommendation;
           return recommendation;
         })
         .finally(() => {
@@ -114,7 +116,7 @@ export function createGuidedConsultation(
     return read;
   }
 
-  return async (input: unknown, signal?: AbortSignal) => {
+  return async (input: unknown, signal?: AbortSignal, restoring = false) => {
     signal?.throwIfAborted();
     const { attemptId, request } = guidedSubmissionSchema.parse(input);
     const now = clock().getTime();
@@ -131,7 +133,8 @@ export function createGuidedConsultation(
           "rejected",
           "A tentativa pertence a outras respostas.",
         );
-      if (attempt.result) return attempt.result;
+      if (!restoring && attempt.result) return attempt.result;
+      if (attempt.current?.status === "recommended") return attempt.current;
     } else {
       if (attempts.size >= maxAttempts) {
         const oldest = Array.from(attempts).find(([, item]) => !item.pending);

@@ -90,6 +90,7 @@ export async function consultGuidedSetup(
   submission: GuidedSubmission,
   scenario: GuidedDemoScenario = "available",
   signal?: AbortSignal,
+  restoring = false,
 ) {
   if (!isDevelopment) return { status: "error", reason: "rejected" } as const;
 
@@ -123,6 +124,7 @@ export async function consultGuidedSetup(
     const { revisionToken, ...recommendation } = await session.consult(
       submission,
       signal,
+      restoring,
     );
     return toGuidedConsultationResult(recommendation, revisionToken);
   } catch (error: unknown) {
