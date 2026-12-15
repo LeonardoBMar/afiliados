@@ -25,6 +25,7 @@ const budgetErrors = {
   NonNullable<ReturnType<typeof parseBrlBudget>["error"]>,
   string
 >;
+
 function formatBudgetField(cents: number) {
   return formatBrlFromCents(cents).slice(2).trimStart();
 }
@@ -58,7 +59,7 @@ export function BudgetEditor({
   }
 
   return (
-    <div className="grid gap-gutter-sm">
+    <div className="@container grid gap-gutter-sm">
       <label className="relative block min-w-0 scroll-mt-28">
         <span className="sr-only">Teto do orçamento em reais</span>
         {!hasCurrencyPrefix && (
@@ -72,7 +73,7 @@ export function BudgetEditor({
         <input
           name="orcamento"
           aria-invalid={message ? true : undefined}
-          aria-describedby={message ? errorId : undefined}
+          aria-describedby={errorId}
           inputMode="decimal"
           autoComplete="off"
           placeholder="Digite o valor"
@@ -82,21 +83,21 @@ export function BudgetEditor({
             setDraft(value);
             onBudgetChange?.(parseBrlBudget(value).cents);
           }}
-          onBlur={(event) => {
-            // O envio revela o erro sem reposicionar o botão durante o clique.
-            if (!event.relatedTarget?.matches('button[type="submit"]')) {
-              setTouched(true);
-            }
+          onBlur={() => {
+            setTouched(true);
             if (cents !== undefined) applyBudget(cents);
           }}
           className={`min-h-12 w-full min-w-0 scroll-mt-28 rounded-control border border-outline-control bg-surface py-2 pr-3 text-right font-mono text-headline-md text-on-surface tabular-nums placeholder:text-body-md placeholder:text-on-surface-variant hover:border-on-surface aria-invalid:border-error-text md:text-mono-lg ${hasCurrencyPrefix ? "pl-3" : "pl-11"}`}
         />
       </label>
-      {message && (
-        <p id={errorId} className="text-body-sm text-error-text">
-          {message}
-        </p>
-      )}
+      {/* A validação no blur não deve deslocar a barra ou os atalhos durante um clique. */}
+      <p
+        id={errorId}
+        data-error={message ? true : undefined}
+        className="min-h-[2lh] text-body-sm text-on-surface-variant data-error:text-error-text @min-[24rem]:min-h-[1lh]"
+      >
+        {message ?? "Considere só o valor das peças da torre."}
+      </p>
       <BudgetSlider cents={cents} onAdjust={applyBudget} />
       <div className="flex flex-wrap gap-gutter-xs">
         {shortcuts.map((shortcut) => (

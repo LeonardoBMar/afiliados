@@ -122,3 +122,17 @@ test("preenche somente respostas únicas da URL e permite revisá-las antes de c
   await expect(fluidez).toBeChecked();
   await expect(ceiling).toHaveValue("4600,01");
 });
+
+test("E05 corrige um teto inválido com um único clique no atalho", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/modo-guiado");
+  const ceiling = page.getByRole("textbox", {
+    name: "Teto do orçamento em reais",
+  });
+  await ceiling.fill("4.500,888");
+  await page.getByRole("button", { name: "R$ 4 mil" }).click();
+  await expect(ceiling).toHaveValue("4.000,00");
+  await expect(page.getByText("Respostas confirmadas.")).toBeHidden();
+});

@@ -173,9 +173,6 @@ export function GuidedForm({
         <Card className="gap-gutter-md max-sm:p-gutter-md">
           <CardHeader>
             <h2 className="text-title-md">2. Qual é seu orçamento máximo?</h2>
-            <p className="text-body-sm text-on-surface-variant">
-              Considere só o valor das peças da torre.
-            </p>
           </CardHeader>
           <CardBody>
             <BudgetEditor
