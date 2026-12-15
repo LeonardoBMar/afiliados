@@ -121,7 +121,7 @@ it("compartilha uma leitura ainda pendente e expira o resultado após a retenç�
   await Promise.all([first, duplicate]);
   expect(load).toHaveBeenCalledTimes(1);
 
-  now += 5 * 60 * 1000;
+  now = start + 24 * 60 * 60 * 1000;
   await consult(submission);
   expect(load).toHaveBeenCalledTimes(2);
 });
@@ -147,4 +147,49 @@ it("admite nova confirmação após 256 consultas concluídas", async () => {
   );
   for (let i = 0; i <= 256; i++)
     await consult({ ...submission, attemptId: crypto.randomUUID() });
+});
+it("cancela a leitura sem interessados e recupera a mesma tentativa sem reutilizar a resposta tardia", async () => {
+  const first = Promise.withResolvers<unknown>();
+  const query = vi
+    .fn<() => Promise<unknown>>(async () => ({
+      status: "unavailable",
+      reason: "no-complete-offers",
+    }))
+    .mockReturnValueOnce(first.promise);
+  const consult = createGuidedConsultation(query, catalogClock);
+  const controller = new AbortController();
+  const request = consult(submission, controller.signal);
+  await Promise.resolve();
+  controller.abort();
+  await expect(request).rejects.toHaveProperty("name", "AbortError");
+  await expect(consult(submission)).resolves.toMatchObject({
+    reason: "no-complete-offers",
+  });
+  first.resolve({ status: "unavailable", reason: "empty-catalog" });
+  await expect(consult(submission)).resolves.toMatchObject({
+    reason: "no-complete-offers",
+  });
+  expect(query).toHaveBeenCalledTimes(2);
+});
+
+it("mantém a identificação da falha recuperável até completar 24 horas desde a confirmação", async () => {
+  const start = catalogClock().getTime();
+  let now = start;
+  const query = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("Serviço indisponível"))
+    .mockResolvedValue({ status: "unavailable", reason: "empty-catalog" });
+  const consult = createGuidedConsultation(query, () => new Date(now));
+
+  await expect(consult(submission)).rejects.toThrow("Serviço indisponível");
+  now += 24 * 60 * 60 * 1000 - 1;
+  const modified = {
+    ...submission,
+    request: { ...submission.request, budgetCents: 700000 },
+  };
+  await expect(consult(modified)).rejects.toThrow("outras respostas");
+  now += 1;
+  await expect(consult(modified)).resolves.toMatchObject({
+    reason: "empty-catalog",
+  });
 });

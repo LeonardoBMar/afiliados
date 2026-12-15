@@ -14,6 +14,14 @@ const titles = {
   error: "Não conseguimos consultar as configurações",
 } satisfies Record<GuidedConsultationResult["status"], string>;
 
+const errorMessages = {
+  timeout: "A consulta demorou mais do que o esperado.",
+  offline: "Verifique sua conexão com a internet.",
+  "service-unavailable": "O serviço está temporariamente indisponível.",
+  "invalid-response": "Não conseguimos confirmar esta configuração.",
+  rejected: "A consulta não pôde ser aceita.",
+};
+
 const unavailableMessages = {
   "empty-catalog": "Estamos preparando as configurações.",
   "no-profile-evidence":
@@ -35,6 +43,7 @@ export function GuidedResult({
   onEdit,
   onEditBudget,
   onReconsult,
+  onRecover,
 }: {
   result: GuidedConsultationResult;
   profile: string;
@@ -42,6 +51,7 @@ export function GuidedResult({
   shouldFocus: boolean;
   onEdit: () => void;
   onReconsult: () => void;
+  onRecover: () => void;
   onEditBudget: (suggestedCents?: number) => void;
 }) {
   const titleId = useId();
@@ -67,6 +77,21 @@ export function GuidedResult({
           >
             {titles[result.status]}
           </h2>
+          {result.status === "error" && (
+            <>
+              <p role="alert" className="text-error-text">
+                {errorMessages[result.reason]}
+              </p>
+              <div className="mt-gutter-sm">
+                <Button onClick={onRecover}>
+                  {result.reason === "invalid-response" ||
+                  result.reason === "rejected"
+                    ? "Atualizar consulta"
+                    : "Tentar novamente"}
+                </Button>
+              </div>
+            </>
+          )}
           {result.status === "recommended" && (
             <>
               <p className="text-title-lg">{result.configuration.name}</p>

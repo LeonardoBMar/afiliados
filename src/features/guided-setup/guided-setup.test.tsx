@@ -2,8 +2,12 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { createMockQuery, type Scenario } from "../../mocks/recommendations";
-import type { GuidedConsultationAction } from "./schemas";
+import { createMockQuery } from "../../mocks/recommendations";
+import type { Scenario } from "../recommendations/preview-scenarios";
+import type {
+  GuidedConsultationAction,
+  GuidedConsultationResult,
+} from "./schemas";
 import { toGuidedConsultationResult } from "./consultation-result";
 import type { GuidedRequest } from "../catalog/schemas";
 import { GuidedForm as SetupForm } from "./guided-form";
@@ -20,7 +24,7 @@ function GuidedForm({
     return consultFixture(request);
   },
   ...props
-}: Omit<ComponentProps<typeof SetupForm>, "consultAction"> & {
+}: Omit<ComponentProps<typeof SetupForm>, "consultAction" | "demo"> & {
   consultAction?: GuidedConsultationAction;
   onConfirm?: (request: GuidedRequest) => void;
 }) {
@@ -640,3 +644,178 @@ test("a falta de estoque na Torre A deixa R$ 120,00 acima do teto para a menor t
   ).toBeTruthy();
   expect(panel.queryByText(/4\.420,00/)).toBeNull();
 });
+test("mostra os marcos da espera, libera a edição e descarta uma resposta após o limite", async () => {
+  vi.useFakeTimers();
+  try {
+    const late = Promise.withResolvers<GuidedConsultationResult>();
+    const consultAction = vi
+      .fn<GuidedConsultationAction>(({ request }) => consultFixture(request))
+      .mockReturnValueOnce(late.promise);
+    render(
+      <GuidedForm
+        initialAnswers={{
+          game: "cs2",
+          priority: "fluidez",
+          budgetCents: 500000,
+        }}
+        consultAction={consultAction}
+      />,
+    );
+    const submit = screen.getByRole("button", { name: "Encontrar meu PC" });
+    act(() => submit.click());
+    expect(
+      screen.getByRole("button", { name: "Procurando configuração…" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("status", { name: "Carregando configuração" }),
+    ).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(299));
+    expect(
+      screen.queryByRole("status", { name: "Carregando configuração" }),
+    ).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(
+      screen.queryByRole("status", { name: "Carregando configuração" }),
+    ).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(2699));
+    expect(
+      screen.queryByText("Ainda estamos consultando as configurações…"),
+    ).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(
+      screen.getByText("Ainda estamos consultando as configurações…"),
+    ).toBeTruthy();
+    await act(() => vi.advanceTimersByTimeAsync(6999));
+    expect(
+      screen.queryByRole("button", { name: "Tentar novamente" }),
+    ).toBeNull();
+    const budget = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Teto do orçamento em reais",
+    });
+    act(() => budget.focus());
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(document.activeElement).toBe(budget);
+    const panel = within(
+      screen.getByRole("region", {
+        name: "Não conseguimos consultar as configurações",
+      }),
+    );
+    expect(
+      panel.getByText("A consulta demorou mais do que o esperado."),
+    ).toBeTruthy();
+    expect(consultAction.mock.calls[0]?.[1]?.aborted).toBe(true);
+
+    await act(async () =>
+      late.resolve(
+        await consultFixture({
+          game: "cs2",
+          priority: "fluidez",
+          resolution: "1080p",
+          budgetCents: 500000,
+        }),
+      ),
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeNull();
+    const retry = panel.getByRole("button", { name: "Tentar novamente" });
+    await act(async () => {
+      retry.click();
+      retry.click();
+    });
+    expect(
+      screen.getByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeTruthy();
+    expect(consultAction).toHaveBeenCalledTimes(2);
+    expect(consultAction.mock.calls[1]?.[0]).toEqual(
+      consultAction.mock.calls[0]?.[0],
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+test("repete uma vez após falha transitória e recupera a mesma identificação até completar 24 horas", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-13T14:00:00Z"));
+    const consultAction = vi.fn<GuidedConsultationAction>().mockResolvedValue({
+      status: "error",
+      reason: "service-unavailable",
+    });
+    render(
+      <GuidedForm
+        initialAnswers={{
+          game: "cs2",
+          priority: "fluidez",
+          budgetCents: 500000,
+        }}
+        consultAction={consultAction}
+      />,
+    );
+    await act(async () =>
+      screen.getByRole("button", { name: "Encontrar meu PC" }).click(),
+    );
+    const retry = () =>
+      screen.getByRole("button", { name: "Tentar novamente" });
+    expect(consultAction).toHaveBeenCalledTimes(2);
+    const first = consultAction.mock.calls[0]?.[0];
+    expect(consultAction.mock.calls[1]?.[0]).toEqual(first);
+
+    const recoveryWindow = 24 * 60 * 60 * 1000;
+    await act(() => vi.advanceTimersByTimeAsync(recoveryWindow - 1));
+    await act(async () => retry().click());
+    expect(consultAction).toHaveBeenCalledTimes(4);
+    expect(consultAction.mock.calls[2]?.[0]).toEqual(first);
+    expect(consultAction.mock.calls[3]?.[0]).toEqual(first);
+
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    consultAction.mockImplementation(({ request }) => consultFixture(request));
+    await act(async () => retry().click());
+    expect(
+      screen.getByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeTruthy();
+    expect(consultAction).toHaveBeenCalledTimes(5);
+    expect(consultAction.mock.calls[4]?.[0].request).toEqual(first?.request);
+    expect(consultAction.mock.calls[4]?.[0].attemptId).not.toBe(
+      first?.attemptId,
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test.each([
+  [{ status: "recommended" }, "Não conseguimos confirmar esta configuração."],
+  [{ status: "error", reason: "rejected" }, "A consulta não pôde ser aceita."],
+])(
+  "oferece atualização manual sem repetir a leitura após %o",
+  async (response, message) => {
+    const user = userEvent.setup();
+    const consultAction = vi
+      .fn<GuidedConsultationAction>(({ request }) => consultFixture(request))
+      .mockResolvedValueOnce(response);
+    render(
+      <GuidedForm
+        initialAnswers={{
+          game: "cs2",
+          priority: "fluidez",
+          budgetCents: 500000,
+        }}
+        consultAction={consultAction}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(message);
+    expect(consultAction).toHaveBeenCalledTimes(1);
+    await user.click(
+      screen.getByRole("button", { name: "Atualizar consulta" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeTruthy();
+    expect(consultAction).toHaveBeenCalledTimes(2);
+    expect(consultAction.mock.calls[1]?.[0]).toEqual(
+      consultAction.mock.calls[0]?.[0],
+    );
+  },
+);

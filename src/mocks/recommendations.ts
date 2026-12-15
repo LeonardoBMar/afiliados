@@ -6,19 +6,7 @@ import {
   catalogClock,
 } from "./catalog";
 
-export const scenarios = [
-  "available",
-  "empty",
-  "expired",
-  "out-of-stock",
-  "torre-a-sem-estoque",
-  "price-change",
-  "withdrawn",
-  "failure",
-  "composicao-detalhada",
-  "evidencias",
-] as const;
-export type Scenario = (typeof scenarios)[number];
+import type { Scenario } from "../features/recommendations/preview-scenarios";
 
 export function createMockQuery(scenario: Scenario = "available") {
   return createRecommendationQuery(async () => {

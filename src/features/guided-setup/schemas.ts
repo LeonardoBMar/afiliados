@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recommendationPreviewScenarioSchema } from "../recommendations/preview-scenarios";
 import {
   centsSchema,
   configurationSchema,
@@ -11,11 +12,29 @@ import {
   unavailableSchema,
 } from "../catalog/schemas";
 
+export const guidedRecoveryMs = 24 * 60 * 60 * 1000;
+
 export const guidedSubmissionSchema = z.strictObject({
   attemptId: z.uuidv4(),
   request: guidedRequestSchema,
 });
 export type GuidedSubmission = z.infer<typeof guidedSubmissionSchema>;
+
+export const guidedDemoScenarioSchema = z.enum([
+  ...recommendationPreviewScenarioSchema.options,
+  "demora",
+  "timeout",
+  "servico-indisponivel",
+  "falha-transitoria",
+  "recuperacao-manual",
+]);
+export type GuidedDemoScenario = z.infer<typeof guidedDemoScenarioSchema>;
+
+export const guidedDemoReadSchema = z.strictObject({
+  scope: z.uuidv4(),
+  scenario: guidedDemoScenarioSchema,
+  submission: guidedSubmissionSchema,
+});
 
 const guidedPartSchema = z.strictObject({
   ...modelSchema.pick({
@@ -85,11 +104,21 @@ export const guidedConsultationResultSchema = z.discriminatedUnion("status", [
   }),
   overBudgetSchema,
   unavailableSchema.partial({ reason: true }),
-  z.strictObject({ status: z.literal("error") }),
+  z.strictObject({
+    status: z.literal("error"),
+    reason: z.enum([
+      "timeout",
+      "offline",
+      "service-unavailable",
+      "invalid-response",
+      "rejected",
+    ]),
+  }),
 ]);
 export type GuidedConsultationResult = z.infer<
   typeof guidedConsultationResultSchema
 >;
 export type GuidedConsultationAction = (
   submission: GuidedSubmission,
-) => Promise<GuidedConsultationResult>;
+  signal: AbortSignal,
+) => Promise<unknown>;

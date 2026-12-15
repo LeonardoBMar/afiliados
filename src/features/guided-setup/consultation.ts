@@ -3,29 +3,112 @@ import {
   recommendationSchema,
   type Recommendation,
 } from "../recommendations/schemas";
-import { guidedSubmissionSchema } from "./schemas";
+import { guidedRecoveryMs, guidedSubmissionSchema } from "./schemas";
 
-const retentionMs = 5 * 60 * 1000;
 const maxAttempts = 32;
+
+export class GuidedReadError extends Error {
+  constructor(
+    readonly reason: "rejected" | "service-unavailable",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+type PendingRead = {
+  controller: AbortController;
+  promise: Promise<Recommendation>;
+  listeners: number;
+};
 
 type Attempt = {
   answers: GuidedRequest;
-  result?: Promise<Recommendation>;
+  pending?: PendingRead;
+  result?: Recommendation;
+  reads: number;
   expiresAt: number;
 };
 
+type ReadContext = { signal: AbortSignal; readNumber: number };
+
+async function waitForRead(
+  attempt: Attempt,
+  read: PendingRead,
+  signal?: AbortSignal,
+) {
+  read.listeners++;
+  const { promise: aborted, reject } = Promise.withResolvers<never>();
+  const onAbort = () => reject(signal?.reason);
+  signal?.addEventListener("abort", onAbort, { once: true });
+  if (signal?.aborted) onAbort();
+  try {
+    return await Promise.race([read.promise, aborted]);
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+    read.listeners--;
+    if (read.listeners === 0 && attempt.pending === read) {
+      attempt.pending = undefined;
+      read.controller.abort();
+    }
+  }
+}
+
 export function createGuidedConsultation(
-  query: (request: GuidedRequest) => Promise<unknown>,
+  query: (request: GuidedRequest, context: ReadContext) => Promise<unknown>,
   clock: () => Date,
 ) {
-  // A demonstração retém apenas confirmações recentes no processo local.
+  // A demonstração mantém confirmações locais com limites de tempo e capacidade.
   const attempts = new Map<string, Attempt>();
 
-  return async (input: unknown) => {
+  function startRead(attempt: Attempt): PendingRead {
+    const controller = new AbortController();
+    const readNumber = ++attempt.reads;
+    const read: PendingRead = {
+      controller,
+      listeners: 0,
+      promise: Promise.resolve()
+        .then(() => {
+          controller.signal.throwIfAborted();
+          return query(attempt.answers, {
+            signal: controller.signal,
+            readNumber,
+          });
+        })
+        .then((output) => {
+          controller.signal.throwIfAborted();
+          const recommendation = recommendationSchema.parse(output);
+          if (
+            recommendation.status === "recommended" &&
+            (profileKey(recommendation.configuration.profile) !==
+              profileKey(attempt.answers) ||
+              recommendation.configuration.totalCents >
+                attempt.answers.budgetCents)
+          )
+            throw new Error("Resultado incompatível com as respostas.");
+          if (
+            recommendation.status === "over-budget" &&
+            recommendation.minimumCents - attempt.answers.budgetCents !==
+              recommendation.missingCents
+          )
+            throw new Error("Resultado incompatível com as respostas.");
+          attempt.result = recommendation;
+          return recommendation;
+        })
+        .finally(() => {
+          if (attempt.pending === read) attempt.pending = undefined;
+        }),
+    };
+    attempt.pending = read;
+    return read;
+  }
+
+  return async (input: unknown, signal?: AbortSignal) => {
+    signal?.throwIfAborted();
     const { attemptId, request } = guidedSubmissionSchema.parse(input);
     const now = clock().getTime();
     for (const [id, attempt] of attempts)
-      if (attempt.expiresAt <= now) attempts.delete(id);
+      if (!attempt.pending && attempt.expiresAt <= now) attempts.delete(id);
 
     let attempt = attempts.get(attemptId);
     if (attempt) {
@@ -33,53 +116,29 @@ export function createGuidedConsultation(
         profileKey(attempt.answers) !== profileKey(request) ||
         attempt.answers.budgetCents !== request.budgetCents
       )
-        throw new Error("A tentativa pertence a outras respostas.");
+        throw new GuidedReadError(
+          "rejected",
+          "A tentativa pertence a outras respostas.",
+        );
       if (attempt.result) return attempt.result;
     } else {
       if (attempts.size >= maxAttempts) {
-        const oldest = Array.from(attempts).find(([, item]) =>
-          Number.isFinite(item.expiresAt),
-        );
+        const oldest = Array.from(attempts).find(([, item]) => !item.pending);
         if (!oldest)
-          throw new Error("Consultas simultâneas demais nesta tela.");
+          throw new GuidedReadError(
+            "service-unavailable",
+            "Consultas simultâneas demais nesta tela.",
+          );
         attempts.delete(oldest[0]);
       }
-      attempt = { answers: request, expiresAt: Infinity };
+      attempt = {
+        answers: request,
+        expiresAt: now + guidedRecoveryMs,
+        reads: 0,
+      };
       attempts.set(attemptId, attempt);
     }
 
-    const current = attempt;
-    current.expiresAt = Infinity;
-    current.result = Promise.resolve()
-      .then(() => query(request))
-      .then((output) => {
-        const recommendation = recommendationSchema.parse(output);
-        if (
-          recommendation.status === "recommended" &&
-          (profileKey(recommendation.configuration.profile) !==
-            profileKey(request) ||
-            recommendation.configuration.totalCents > request.budgetCents)
-        )
-          throw new Error("Resultado incompatível com as respostas.");
-        if (
-          recommendation.status === "over-budget" &&
-          recommendation.minimumCents - request.budgetCents !==
-            recommendation.missingCents
-        )
-          throw new Error("Resultado incompatível com as respostas.");
-        return recommendation;
-      })
-      .then(
-        (recommendation) => {
-          current.expiresAt = clock().getTime() + retentionMs;
-          return recommendation;
-        },
-        (error: unknown) => {
-          current.expiresAt = clock().getTime() + retentionMs;
-          current.result = undefined;
-          throw error;
-        },
-      );
-    return current.result;
+    return waitForRead(attempt, attempt.pending ?? startRead(attempt), signal);
   };
 }

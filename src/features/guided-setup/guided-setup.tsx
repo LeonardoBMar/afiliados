@@ -6,8 +6,7 @@ import { FlaskConical } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
-import type { GuidedSubmission } from "./schemas";
-import { consultGuidedSetup } from "./actions";
+import { guidedDemoScenarioSchema } from "./schemas";
 import { GuidedForm } from "./guided-form";
 import { InitialRecommendation } from "./initial-recommendation";
 
@@ -21,22 +20,16 @@ async function GuidedFormFromUrl({
   const params = toUrlSearchParams(await searchParams);
   const answers = readGuidedAnswers(params);
   const scenarios = params.getAll("guiadoCenario");
-  const scenario =
-    scenarios.length === 1 &&
-    (scenarios[0] === "composicao-detalhada" || scenarios[0] === "evidencias")
-      ? scenarios[0]
-      : "available";
+  const scenario = guidedDemoScenarioSchema
+    .catch("available")
+    .parse(scenarios.length === 1 ? scenarios[0] : undefined);
   await connection();
   const scope = crypto.randomUUID();
-  async function consultAction(submission: GuidedSubmission) {
-    "use server";
-    return consultGuidedSetup(scope, submission, scenario);
-  }
   return (
     <GuidedForm
       key={JSON.stringify(answers)}
       initialAnswers={answers}
-      consultAction={consultAction}
+      demo={{ scope, scenario }}
     >
       <InitialRecommendation />
     </GuidedForm>
