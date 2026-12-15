@@ -58,7 +58,9 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
     "Torre B (simulação)",
   );
   await expect(page.getByText(/Revisão 1\b/)).toBeVisible();
-  await expect(page.getByText(/CS2 · Fluidez · 1080p/)).toBeVisible();
+  await expect(
+    page.getByText("CS2 · Fluidez · 1080p", { exact: true }),
+  ).toBeVisible();
   expect(submissions).toBe(1);
   expect(errors).toEqual([]);
 });
