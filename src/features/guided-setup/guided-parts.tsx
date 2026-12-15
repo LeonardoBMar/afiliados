@@ -126,7 +126,7 @@ export function GuidedParts({
                     >
                       Para que serve?
                     </summary>
-                    <div className="grid gap-gutter-xs pb-gutter-xs text-body-sm text-on-surface-variant">
+                    <div className="mt-2 grid gap-gutter-xs pb-gutter-xs text-body-sm text-on-surface-variant">
                       <p>{functions[item.role]}</p>
                       {item.specifications?.detail && (
                         <p>{item.specifications.detail}</p>

@@ -106,7 +106,7 @@ export function GuidedEvidence({
         <summary className="min-h-11 w-fit cursor-pointer rounded-control py-3 text-label-lg text-info hover:underline">
           Ver critérios e fontes
         </summary>
-        <div className="grid gap-gutter-md border-l border-outline-variant pl-gutter-md text-body-sm text-on-surface-variant">
+        <div className="mt-2 grid gap-gutter-md border-l border-outline-variant pl-gutter-md text-body-sm text-on-surface-variant">
           <div>
             <p>
               {name} · revisão {revision}
