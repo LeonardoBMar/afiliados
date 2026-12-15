@@ -76,6 +76,19 @@ const referenceSchema = z.strictObject({
   date: z.iso.date().optional(),
   methodology: text.optional(),
 });
+export function isSimulatedReference(
+  reference: Pick<z.infer<typeof referenceSchema>, "source" | "simulated">,
+) {
+  const host = new URL(reference.source).hostname
+    .toLowerCase()
+    .replace(/\.$/, "");
+  return (
+    reference.simulated === true ||
+    host === "example" ||
+    host.endsWith(".example")
+  );
+}
+
 const measurementSchema = referenceSchema.extend({
   fps: z.number().positive(),
   preset: text,

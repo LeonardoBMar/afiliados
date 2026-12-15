@@ -299,3 +299,20 @@ it.each([
     ]);
   },
 );
+
+it("não compara uma fonte real e uma fonte .example sem sinalizador de simulação", async () => {
+  const catalog = createCatalog();
+  for (const tower of catalog.configurations) {
+    const measurement = tower.profiles[0]?.benchmark;
+    if (!measurement) throw new Error("Medição ausente");
+    delete measurement.simulated;
+    if (tower.id === "torre-b")
+      measurement.source = "https://laboratorio.test/avaliacoes/cs2";
+  }
+  const result = await createShowcaseQuery(async () => catalog, clock)(profile);
+  if (result.status !== "available") throw new Error("Vitrine indisponível.");
+  expect(result.cards.map(({ profile }) => profile.benchmark)).toEqual([
+    undefined,
+    undefined,
+  ]);
+});

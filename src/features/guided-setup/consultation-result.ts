@@ -1,3 +1,4 @@
+import { isSimulatedReference } from "../catalog/schemas";
 import type { Recommendation } from "../recommendations/schemas";
 import { guidedConsultationResultSchema } from "./schemas";
 
@@ -12,17 +13,10 @@ const roleOrder = [
   "cooling",
 ] as const;
 
-function publicReference({
-  source,
-  simulated,
-}: {
-  source: string;
-  simulated?: boolean;
-}) {
-  const hostname = new URL(source).hostname.toLowerCase().replace(/\.$/, "");
-  return simulated || hostname.endsWith(".example")
+function publicReference(reference: { source: string; simulated?: boolean }) {
+  return isSimulatedReference(reference)
     ? { simulated: true as const }
-    : { simulated: false as const, url: source };
+    : { simulated: false as const, url: reference.source };
 }
 
 export function toGuidedConsultationResult(recommendation: Recommendation) {

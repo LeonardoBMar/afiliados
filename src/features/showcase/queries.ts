@@ -4,7 +4,7 @@ import {
   overBudget,
   type AvailableTower,
 } from "../catalog/availability";
-import { catalogSchema } from "../catalog/schemas";
+import { catalogSchema, isSimulatedReference } from "../catalog/schemas";
 import { showcaseFiltersSchema, showcaseSchema } from "./schemas";
 
 function highlights(towers: AvailableTower[]) {
@@ -25,7 +25,8 @@ function highlights(towers: AvailableTower[]) {
         profile.benchmark.gameVersion === benchmark.gameVersion &&
         profile.benchmark.upscaling === benchmark.upscaling &&
         profile.benchmark.frameGeneration === benchmark.frameGeneration &&
-        Boolean(profile.benchmark.simulated) === Boolean(benchmark.simulated) &&
+        isSimulatedReference(profile.benchmark) ===
+          isSimulatedReference(benchmark) &&
         profile.benchmark.methodology === benchmark.methodology,
     );
   const cards = [card(balanced, "Equilibrada", comparable)];
