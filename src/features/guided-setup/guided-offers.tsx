@@ -132,7 +132,7 @@ function PartOffers({
               >
                 <OfferDetails offer={offer} detailsId={detailsId} />
                 {expanded && (
-                  <label className="flex min-h-11 w-fit cursor-pointer items-center gap-gutter-xs rounded-control text-label-md has-disabled:cursor-not-allowed has-disabled:opacity-60">
+                  <label className="flex min-h-11 w-fit cursor-pointer scroll-mt-28 scroll-mb-4 items-center gap-gutter-xs rounded-control border border-transparent text-label-md has-disabled:cursor-not-allowed has-disabled:border-outline has-disabled:bg-disabled has-disabled:text-on-disabled">
                     <input
                       type="radio"
                       name={choicesId}
@@ -145,7 +145,11 @@ function PartOffers({
                           : description
                       }
                       className="size-5 shrink-0 scroll-mt-28 accent-on-surface"
-                      onChange={() => onChoose(offer)}
+                      onChange={(event) => {
+                        const label = event.currentTarget.labels?.[0];
+                        flushSync(() => onChoose(offer));
+                        label?.scrollIntoView?.({ block: "nearest" });
+                      }}
                     />
                     Escolher {offer.store}
                   </label>

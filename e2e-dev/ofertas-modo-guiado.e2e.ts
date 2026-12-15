@@ -7,6 +7,7 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   page,
 }) => {
   const path = guided + "&guiadoCenario=comparacao-ofertas";
+  await page.setViewportSize({ width: 320, height: 680 });
   await page.goto(path);
   await page.getByRole("button", { name: "Encontrar meu PC" }).click();
   const open = page.getByText("Ver ofertas das peças", { exact: true });
@@ -62,7 +63,14 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   await group.getByRole("radio", { name: /Loja B/ }).press("ArrowDown");
   const tied = group.getByRole("radio", { name: /Loja C/ });
   await expect(tied).toBeChecked();
-  await cpu.getByRole("radio", { name: /Loja A/ }).press("ArrowDown");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(cpu.getByRole("radio", { name: /Loja A/ })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(affiliate).toBeFocused();
+  await expect(
+    cpu.locator("label").filter({ hasText: "Loja B" }),
+  ).toBeInViewport({ ratio: 1 });
   await expect(affiliate).toBeChecked();
   await expect(tied).toBeChecked();
   await expect(offers.getByRole("status")).toContainText("4.530,00");
