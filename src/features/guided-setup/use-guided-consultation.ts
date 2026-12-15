@@ -15,6 +15,7 @@ import {
   readGuidedEntry,
   sameGuidedAnswers,
   saveGuidedSession,
+  guidedSessionExpired,
   writeGuidedEntry,
   type GuidedDemoContext,
   type GuidedPosition,
@@ -24,7 +25,6 @@ import {
 import {
   matchesBudget,
   guidedConsultationResultSchema,
-  guidedRecoveryMs,
   type GuidedConsultationAction,
   type GuidedConsultationResult,
   type GuidedSubmission,
@@ -193,7 +193,7 @@ export function useGuidedConsultation({
       : consultAction;
     if (!read) return;
     const runId = ++runCount.current;
-    saveGuidedSession(history.current, session);
+    saveGuidedSession(history.current, session, Date.now());
     active.current?.stop?.();
     const current: Attempt = {
       session,
@@ -333,7 +333,7 @@ export function useGuidedConsultation({
     recover() {
       const current = active.current;
       if (current?.status !== "error") return;
-      if (Date.now() - current.session.startedAt >= guidedRecoveryMs) {
+      if (guidedSessionExpired(current.session, Date.now())) {
         expireGuidedSession(history.current, current.session);
         reset();
         setExpired(true);
@@ -362,7 +362,7 @@ export function useGuidedConsultation({
       const entryKey =
         writeGuidedEntry("replaceState", session.submission) ??
         session.entryKey;
-      if (Date.now() - session.startedAt >= guidedRecoveryMs) {
+      if (guidedSessionExpired(session, Date.now())) {
         expireGuidedSession(history.current, { ...session, entryKey });
         setExpired(true);
         return;
@@ -373,7 +373,7 @@ export function useGuidedConsultation({
       const current = active.current;
       if (current?.runId !== runId) return;
       current.session = { ...current.session, selection };
-      saveGuidedSession(history.current, current.session);
+      saveGuidedSession(history.current, current.session, Date.now());
     },
     savePosition(position: GuidedPosition) {
       const current = active.current;
@@ -385,7 +385,7 @@ export function useGuidedConsultation({
           focus: position.focus ?? current.session.position?.focus,
         },
       };
-      saveGuidedSession(history.current, current.session);
+      saveGuidedSession(history.current, current.session, Date.now());
     },
   };
 }

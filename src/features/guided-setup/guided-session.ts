@@ -19,6 +19,12 @@ const savedSelectionSchema = guidedReconfirmationSelectionSchema
     visible: z.boolean(),
     confirmation: z.enum(["pending", "confirmed"]).optional(),
     needsReview: z.boolean(),
+    pendingReview: z
+      .strictObject({
+        title: z.enum(["A configuração mudou", "As condições mudaram"]),
+        details: z.array(z.string().min(1).max(512)).min(1).max(100),
+      })
+      .optional(),
     expanded: z.array(z.string()),
   });
 export type GuidedSavedSelection = z.infer<typeof savedSelectionSchema>;
@@ -110,7 +116,7 @@ export function readGuidedEntry(
   if (session === expiredEntry) return { answers, expired: true };
   if (!session || !sameGuidedAnswers(session.submission.request, answers))
     return { answers };
-  if (now - session.startedAt >= guidedRecoveryMs) {
+  if (guidedSessionExpired(session, now)) {
     expireGuidedSession(memory, session);
     return { answers, expired: true };
   }
@@ -137,11 +143,16 @@ function readSession(
   }
 }
 
+export function guidedSessionExpired(session: GuidedSession, now: number) {
+  return now - session.startedAt >= guidedRecoveryMs;
+}
+
 export function saveGuidedSession(
   memory: Map<string, GuidedSession>,
   session: GuidedSession,
+  now: number,
 ) {
-  if (Date.now() - session.startedAt >= guidedRecoveryMs) return;
+  if (guidedSessionExpired(session, now)) return;
   memory.set(session.entryKey, session);
   try {
     window.sessionStorage.setItem(
@@ -183,7 +194,7 @@ export function pruneGuidedSessions(
   preserveKey?: string,
 ) {
   for (const [key, session] of memory) {
-    if (key !== preserveKey && now - session.startedAt >= guidedRecoveryMs)
+    if (key !== preserveKey && guidedSessionExpired(session, now))
       memory.delete(key);
   }
   if (memory.size >= memoryLimit) {
@@ -203,7 +214,7 @@ export function pruneGuidedSessions(
         storage.removeItem(storageKey);
       } else if (
         session === expiredEntry ||
-        now - session.startedAt >= guidedRecoveryMs
+        guidedSessionExpired(session, now)
       ) {
         if (++expiredCount > memoryLimit) storage.removeItem(storageKey);
         else if (session !== expiredEntry)
