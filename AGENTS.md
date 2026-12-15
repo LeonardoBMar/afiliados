@@ -82,7 +82,7 @@ Vitest está instalado. Adicione Playwright Test na primeira jornada funcional. 
 
 Após cada merge, conclua a limpeza da entrega e informe qualquer pendência.
 
-1. Confirme o merge do PR e o CI da `main`. No checkout principal limpo, execute `git fetch origin --prune` e atualize a `main` com `git merge --ff-only origin/main`.
+1. Confirme o merge do PR e o CI da `main`. Execute `git fetch origin --prune`. No checkout principal limpo, execute `git switch main` e, somente se a troca funcionar, `git merge --ff-only origin/main`. Se algum passo falhar, preserve os worktrees e as branches até resolver a pendência.
 2. Confira `git worktree list`, o estado da branch e os PRs abertos. Preserve a `main`, branches compartilhadas, trabalho em andamento e commits ausentes de `origin/main`. Se houver dúvida sobre a integração, mantenha a branch e o worktree para revisão.
 3. Antes de remover o worktree da entrega, verifique alterações locais, arquivos não rastreados e ignorados. Preserve arquivos únicos e evidências de QA necessárias. Encerre apenas os processos da entrega. Fora do diretório, use `git worktree remove <caminho>` sem forçar.
 4. Na `main`, remova a branch local integrada com `git branch -d <branch>`. O GitHub está configurado para excluir automaticamente a branch de origem. Confirme a exclusão no remoto, investigue exceções antes de agir e execute `git fetch origin --prune`. Confira o resultado com `git status -sb`, `git branch -a` e `git worktree list`.
