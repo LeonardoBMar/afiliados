@@ -150,6 +150,7 @@ test("a recarga não confirma o excesso pendente nem mudanças posteriores da lo
   await expect(changed).toHaveAccessibleDescription(/Módulo DDR4.*preço mudou/);
   await page.reload();
   await expect(changed).toBeFocused();
+  await expect(changed).toHaveAccessibleDescription(/Módulo DDR4.*preço mudou/);
   await expect(
     page.getByRole("button", { name: /Ir para Loja/ }).first(),
   ).toBeDisabled();
@@ -170,6 +171,11 @@ test("oferta vencida na recuperação pode tornar o orçamento insuficiente ante
     page.getByRole("heading", { name: "Orçamento insuficiente" }),
   ).toBeFocused();
   await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
+  await page.getByRole("radio", { name: "Valorant" }).press("Space");
+  await expect(
+    page.getByRole("button", { name: "Consultar novamente" }),
+  ).toBeDisabled();
+  await expect(page.getByText(/Esta consulta é para CS2/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Ir para Loja/ })).toHaveCount(
     0,
   );

@@ -104,12 +104,10 @@ export function GuidedResult({
         recheck,
         AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
       )
-        .then(({ result: updated, selection }) => {
+        .then(({ result: updated, selection, outcome }) => {
           if (controller.signal.aborted) return;
           setRestored(selection ?? null);
-          context.apply(context.submission.attemptId, updated, {
-            status: "verified",
-          });
+          context.apply(context.submission.attemptId, updated, outcome);
         })
         .catch(() => {
           if (!controller.signal.aborted) setRestored("failed");
@@ -197,9 +195,9 @@ export function GuidedResult({
           </h2>
           {exitStopped && (
             <p id={stoppedId} className="text-body-sm">
-              Saída interrompida. A configuração anterior deixou de estar
-              disponível nas condições confirmadas. Revise suas respostas ou
-              consulte novamente.
+              {recovery ? "As condições mudaram." : "Saída interrompida."} A
+              configuração anterior deixou de estar disponível nas condições
+              confirmadas. Revise suas respostas ou consulte novamente.
             </p>
           )}
           {result.status === "error" && (
@@ -277,7 +275,11 @@ export function GuidedResult({
                 >
                   Usar {formatBrlFromCents(result.minimumCents)} como teto
                 </Button>
-                <Button tone="neutral" onClick={onReconsult}>
+                <Button
+                  tone="neutral"
+                  disabled={offersDisabled}
+                  onClick={onReconsult}
+                >
                   Consultar novamente
                 </Button>
               </div>
@@ -291,7 +293,11 @@ export function GuidedResult({
                   : "Nenhuma torre completa está disponível para o perfil confirmado."}
               </p>
               <div className="mt-gutter-sm">
-                <Button tone="neutral" onClick={onReconsult}>
+                <Button
+                  tone="neutral"
+                  disabled={offersDisabled}
+                  onClick={onReconsult}
+                >
                   Consultar novamente
                 </Button>
               </div>

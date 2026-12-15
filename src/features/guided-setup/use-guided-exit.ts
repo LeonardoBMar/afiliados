@@ -17,6 +17,7 @@ import {
   reasons,
   selectedConditions,
   checkedResponse,
+  recheckOutcome,
   recheck,
 } from "./offer-recheck";
 import type { GuidedConsultationResult, GuidedDemoRead } from "./schemas";
@@ -180,16 +181,7 @@ export function useGuidedExit(
       if (controller.signal.aborted) return;
       const response = checkedResponse(raw, submission);
       const { result } = response;
-      let outcome: ExitOutcome =
-        response.status === "approved"
-          ? { status: "verified" }
-          : {
-              status: "blocked",
-              reasons:
-                response.reason === "conditions-changed"
-                  ? response.changes.map((change) => change.reason)
-                  : [response.reason],
-            };
+      let outcome: ExitOutcome = recheckOutcome(response);
       if (result.status === "recommended") {
         const next =
           response.status === "blocked" && response.reason === "tower-replaced"

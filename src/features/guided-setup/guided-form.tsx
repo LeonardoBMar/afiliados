@@ -476,16 +476,18 @@ export function GuidedForm({
           inert={Boolean(wait) && Boolean(outcome)}
           className={`col-start-1 row-start-1 ${(wait && outcome) || showSkeleton ? "invisible" : ""}`}
         >
-          {editing && outcome?.result.status === "recommended" && (
+          {editing && outcome && (
             <p
               role="status"
               className="mb-gutter-sm rounded-md border border-outline-variant bg-surface-container-low p-gutter-md text-body-sm text-on-surface-variant"
             >
-              Esta recomendação é para {games[outcome.request.game].label}, com
-              prioridade para{" "}
+              {outcome.result.status === "recommended"
+                ? "Esta recomendação"
+                : "Esta consulta"}{" "}
+              é para {games[outcome.request.game].label}, com prioridade para{" "}
               {priorities[outcome.request.priority].label.toLowerCase()} e teto
               de {formatBrlFromCents(outcome.request.budgetCents)}. Confirme ou
-              descarte suas alterações para usar as ofertas.
+              descarte suas alterações para continuar.
             </p>
           )}
           {result}

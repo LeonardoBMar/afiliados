@@ -11,12 +11,13 @@ import {
   type Configuration,
   type Notice,
   checkedResponse,
+  recheckOutcome,
   selectedConditions,
 } from "./offer-recheck";
 
 type Display = Pick<
   GuidedSavedSelection,
-  "visible" | "needsReview" | "expanded" | "confirmation"
+  "visible" | "needsReview" | "expanded" | "confirmation" | "pendingReview"
 >;
 export type RestoredOffers = Omit<Display, "needsReview"> & {
   choices: OfferChoices;
@@ -74,7 +75,9 @@ export async function restoreOffers(
     submission,
   );
   const { result } = response;
-  if (result.status !== "recommended") return { result, selection: undefined };
+  const outcome = recheckOutcome(response);
+  if (result.status !== "recommended")
+    return { outcome, result, selection: undefined };
   const { items } = result.configuration;
   const replaced =
     response.status === "blocked" && response.reason === "tower-replaced";
@@ -118,8 +121,11 @@ export async function restoreOffers(
           kind: "review",
           title: replaced ? "A configuração mudou" : "As condições mudaram",
           details,
+          ...(response.status === "approved"
+            ? selection.pendingReview
+            : undefined),
         }
       : undefined,
   };
-  return { result, selection: restored };
+  return { outcome, result, selection: restored };
 }

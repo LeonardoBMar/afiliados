@@ -74,6 +74,10 @@ it("uma troca de torre descarta as lojas anteriores e pede revisão", async () =
     read,
     new AbortController().signal,
   );
+  expect(restored.outcome).toEqual({
+    status: "blocked",
+    reasons: ["tower-replaced"],
+  });
   expect(restored.selection?.review?.title).toBe("A configuração mudou");
   expect(selectedOffer(cpu, restored.selection!.choices).storeId).toBe(
     "loja-a",

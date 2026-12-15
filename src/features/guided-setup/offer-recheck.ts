@@ -20,7 +20,11 @@ export type Configuration = Extract<
 >["configuration"];
 export type Notice =
   | { kind: "failed"; target: string; popupBlocked: boolean }
-  | { kind: "review"; title: string; details: string[] }
+  | {
+      kind: "review";
+      title: "A configuração mudou" | "As condições mudaram";
+      details: string[];
+    }
   | { kind: "opened" | "verified"; target: string; store: string };
 export const reasons: Record<GuidedReconfirmationChange["reason"], string> = {
   price: "o preço mudou",
@@ -80,4 +84,16 @@ export function checkedResponse(
       throw new Error("Perfil ou teto divergente.");
   }
   return response;
+}
+
+export function recheckOutcome(response: ReturnType<typeof checkedResponse>) {
+  return response.status === "approved"
+    ? { status: "verified" as const }
+    : {
+        status: "blocked" as const,
+        reasons:
+          response.reason === "conditions-changed"
+            ? response.changes.map((change) => change.reason)
+            : [response.reason],
+      };
 }

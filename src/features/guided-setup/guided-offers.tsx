@@ -263,6 +263,9 @@ export function GuidedOffers({
       expanded,
       confirmation,
       needsReview,
+      pendingReview: needsReview
+        ? { title: notice.title, details: notice.details }
+        : undefined,
     });
     if (snapshot) onSaveSelection(snapshot);
   }, [
@@ -272,6 +275,7 @@ export function GuidedOffers({
     expanded,
     confirmation,
     needsReview,
+    notice,
     onSaveSelection,
   ]);
   function choose(part: Part, offer: Offer) {
