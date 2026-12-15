@@ -122,3 +122,37 @@ it.each(["expired", "out-of-stock"] as const)(
     });
   },
 );
+
+it("preserva falta de estoque quando nenhuma torre pode ser comprada", async () => {
+  const { catalog, previous, input, memory } = setup();
+  catalog.configurations = catalog.configurations.filter(
+    ({ id }) => id === previous.id,
+  );
+  memory.inStock = false;
+  const check = createGuidedReconfirmationQuery(
+    async () => catalog,
+    catalogClock,
+  );
+
+  expect(await check(request, input, previous)).toEqual({
+    status: "blocked",
+    reason: "unavailable",
+    recommendation: { status: "unavailable", reason: "no-complete-offers" },
+    changes: [{ partId: "memory", reason: "out-of-stock" }],
+  });
+});
+
+it("preserva a indisponibilidade sem atribuir retirada quando a versão não consta do catálogo", async () => {
+  const { catalog, previous, input } = setup();
+  catalog.configurations = [];
+  const check = createGuidedReconfirmationQuery(
+    async () => catalog,
+    catalogClock,
+  );
+
+  expect(await check(request, input, previous)).toEqual({
+    status: "blocked",
+    reason: "unavailable",
+    recommendation: { status: "unavailable", reason: "empty-catalog" },
+  });
+});

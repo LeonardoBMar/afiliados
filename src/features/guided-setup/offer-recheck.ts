@@ -87,13 +87,16 @@ export function checkedResponse(
 }
 
 export function recheckOutcome(response: ReturnType<typeof checkedResponse>) {
-  return response.status === "approved"
-    ? { status: "verified" as const }
-    : {
-        status: "blocked" as const,
-        reasons:
-          response.reason === "conditions-changed"
-            ? response.changes.map((change) => change.reason)
-            : [response.reason],
-      };
+  if (response.status === "approved") return { status: "verified" as const };
+  const changes = response.changes?.map(({ reason }) => reason) ?? [];
+  return {
+    status: "blocked" as const,
+    reasons: [
+      ...new Set(
+        response.reason === "conditions-changed"
+          ? changes
+          : [response.reason, ...changes],
+      ),
+    ],
+  };
 }

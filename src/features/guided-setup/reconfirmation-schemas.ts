@@ -51,6 +51,16 @@ const recommendedWithToken = guidedRecommendedSchema.extend({
   }),
 });
 
+const extraChangesSchema = z
+  .array(
+    z.union([
+      guidedReconfirmationChangeSchema,
+      z.strictObject({ reason: z.literal("tower-replaced") }),
+    ]),
+  )
+  .min(1)
+  .optional();
+
 export const guidedReconfirmationResultSchema = z.union([
   z.strictObject({
     status: z.literal("approved"),
@@ -67,16 +77,19 @@ export const guidedReconfirmationResultSchema = z.union([
   z.strictObject({
     status: z.literal("blocked"),
     reason: z.literal("tower-replaced"),
+    changes: extraChangesSchema,
     result: recommendedWithToken,
   }),
   z.strictObject({
     status: z.literal("blocked"),
     reason: z.literal("over-budget"),
+    changes: extraChangesSchema,
     result: overBudgetSchema,
   }),
   z.strictObject({
     status: z.literal("blocked"),
     reason: z.literal("unavailable"),
+    changes: extraChangesSchema,
     result: unavailableSchema,
   }),
   z.strictObject({
