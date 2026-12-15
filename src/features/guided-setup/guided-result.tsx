@@ -1,10 +1,13 @@
 import { CircleCheck } from "lucide-react";
-import { useId } from "react";
+import { useState, useEffect, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { GuidedEvidence } from "./guided-evidence";
-import type { ExitContext } from "./use-guided-exit";
+import type { GuidedSavedSelection } from "./guided-session";
+import { restoreOffers, type RestoredOffers } from "./restore-offers";
+import { recheck } from "./offer-recheck";
+import { type ExitContext } from "./use-guided-exit";
 import { GuidedOffers } from "./guided-offers";
 import { GuidedParts } from "./guided-parts";
 import type { GuidedConsultationResult } from "./schemas";
@@ -36,7 +39,7 @@ function focusHeading(heading: HTMLHeadingElement | null) {
   if (!heading) return;
   heading.focus({ preventScroll: true });
   const panel = heading.closest("section");
-  panel?.scrollIntoView?.({ block: "start" });
+  (panel ?? heading).scrollIntoView?.({ block: "start" });
   if (heading.getBoundingClientRect().bottom > window.innerHeight) {
     heading.scrollIntoView?.({ block: "nearest" });
   }
@@ -49,6 +52,9 @@ export function GuidedResult({
   shouldFocus,
   offersDisabled,
   exitContext,
+  restoring,
+  restoredSelection,
+  onSaveSelection,
   exitStopped,
   onEdit,
   onEditBudget,
@@ -61,6 +67,9 @@ export function GuidedResult({
   shouldFocus: boolean;
   offersDisabled: boolean;
   exitContext?: ExitContext;
+  restoring?: boolean;
+  restoredSelection?: GuidedSavedSelection;
+  onSaveSelection?: (snapshot: GuidedSavedSelection) => void;
   exitStopped?: boolean;
   onEdit: () => void;
   onReconsult: () => void;
@@ -70,6 +79,85 @@ export function GuidedResult({
   const titleId = useId();
   const missingId = useId();
   const stoppedId = useId();
+  // A montagem corresponde a um único envio, inclusive ao voltar pelo histórico.
+  const [recovery] = useState(() =>
+    restoring && exitContext && result.status === "recommended"
+      ? {
+          context: exitContext,
+          configuration: result.configuration,
+          saved: restoredSelection,
+        }
+      : null,
+  );
+  const [restored, setRestored] = useState<RestoredOffers | null | "failed">();
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!recovery) return;
+    const controller = new AbortController();
+    const { context, configuration, saved } = recovery;
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      void restoreOffers(
+        context,
+        configuration,
+        saved,
+        recheck,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+      )
+        .then(({ result: updated, selection, outcome }) => {
+          if (controller.signal.aborted) return;
+          setRestored(selection ?? null);
+          context.apply(context.submission.attemptId, updated, outcome);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setRestored("failed");
+        });
+    });
+    return () => controller.abort();
+  }, [recovery, retry]);
+  if (recovery && (restored === undefined || restored === "failed")) {
+    return (
+      <Card
+        className="grid gap-gutter-sm"
+        data-guided-restoring={restored === undefined ? true : undefined}
+      >
+        {restored === "failed" ? (
+          <>
+            <h2
+              data-guided-change
+              aria-describedby={missingId}
+              tabIndex={-1}
+              ref={focusHeading}
+              className="scroll-mt-28 text-title-lg"
+            >
+              Não conseguimos recuperar as ofertas
+            </h2>
+            <p id={missingId}>
+              Confira novamente ou inicie outra consulta com suas respostas.
+            </p>
+            <Button
+              disabled={offersDisabled}
+              onClick={() => {
+                setRestored(undefined);
+                setRetry((n) => n + 1);
+              }}
+            >
+              Conferir novamente
+            </Button>
+            <Button
+              disabled={offersDisabled}
+              tone="neutral"
+              onClick={onReconsult}
+            >
+              Consultar novamente
+            </Button>
+          </>
+        ) : (
+          <p role="status">Conferindo as ofertas da consulta anterior…</p>
+        )}
+      </Card>
+    );
+  }
 
   return (
     <section
@@ -85,6 +173,10 @@ export function GuidedResult({
             </Button>
           </div>
           <h2
+            data-guided-focus="resultado"
+            data-guided-change={
+              recovery && result.status !== "recommended" ? true : undefined
+            }
             key={result.status}
             ref={shouldFocus ? focusHeading : undefined}
             id={titleId}
@@ -103,9 +195,9 @@ export function GuidedResult({
           </h2>
           {exitStopped && (
             <p id={stoppedId} className="text-body-sm">
-              Saída interrompida. A configuração anterior deixou de estar
-              disponível nas condições confirmadas. Revise suas respostas ou
-              consulte novamente.
+              {recovery ? "As condições mudaram." : "Saída interrompida."} A
+              configuração anterior deixou de estar disponível nas condições
+              confirmadas. Revise suas respostas ou consulte novamente.
             </p>
           )}
           {result.status === "error" && (
@@ -183,7 +275,11 @@ export function GuidedResult({
                 >
                   Usar {formatBrlFromCents(result.minimumCents)} como teto
                 </Button>
-                <Button tone="neutral" onClick={onReconsult}>
+                <Button
+                  tone="neutral"
+                  disabled={offersDisabled}
+                  onClick={onReconsult}
+                >
                   Consultar novamente
                 </Button>
               </div>
@@ -197,7 +293,11 @@ export function GuidedResult({
                   : "Nenhuma torre completa está disponível para o perfil confirmado."}
               </p>
               <div className="mt-gutter-sm">
-                <Button tone="neutral" onClick={onReconsult}>
+                <Button
+                  tone="neutral"
+                  disabled={offersDisabled}
+                  onClick={onReconsult}
+                >
                   Consultar novamente
                 </Button>
               </div>
@@ -219,6 +319,10 @@ export function GuidedResult({
               configuration={result.configuration}
               budgetCents={budgetCents}
               disabled={offersDisabled}
+              restored={
+                restored && restored !== "failed" ? restored : undefined
+              }
+              onSaveSelection={onSaveSelection}
               exitContext={exitContext}
             />
           </>

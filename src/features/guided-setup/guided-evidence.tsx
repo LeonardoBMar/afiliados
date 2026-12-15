@@ -25,6 +25,7 @@ function Source({
         </p>
       ) : (
         <a
+          data-guided-focus={`fonte-${kind}`}
           className="w-fit rounded-control py-2 text-label-lg text-info underline underline-offset-2"
           href={reference.url}
         >

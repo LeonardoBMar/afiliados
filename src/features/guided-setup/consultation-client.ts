@@ -12,13 +12,19 @@ export async function requestGuidedConsultation(
   scenario: GuidedDemoScenario,
   submission: GuidedSubmission,
   signal: AbortSignal,
+  restoring = false,
 ): Promise<unknown> {
   let response;
   try {
     response = await fetch("/api/modo-guiado/consulta", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scope, scenario, submission }),
+      body: JSON.stringify({
+        scope,
+        scenario,
+        submission,
+        ...(restoring && { restoring: true }),
+      }),
       signal,
     });
   } catch {

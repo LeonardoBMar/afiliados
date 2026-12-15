@@ -36,7 +36,11 @@ function GuidedForm({
   return <SetupForm {...props} consultAction={consultAction} />;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+  window.sessionStorage.clear();
+});
 
 test("associa e foca o primeiro erro ao tentar confirmar sem respostas", async () => {
   const user = userEvent.setup();
@@ -333,38 +337,52 @@ test("preserva o foco de quem edita após confirmar a consulta", async () => {
   ).toBeTruthy();
 });
 
-test("mantém somente a resposta da última confirmação quando a anterior demora", async () => {
-  const user = userEvent.setup();
-  const { promise: first, resolve: completeFirst } =
-    Promise.withResolvers<void>();
-  const consultAction: GuidedConsultationAction = async ({ request }) => {
-    if (request.game === "cs2") await first;
-    return consultFixture(request);
-  };
-  render(
-    <GuidedForm
-      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 500000 }}
-      consultAction={consultAction}
-    />,
-  );
+test.each(["resultado", "erro"])(
+  "ignora o %s tardio de uma consulta substituída",
+  async (late) => {
+    const user = userEvent.setup();
+    const {
+      promise: first,
+      resolve: completeFirst,
+      reject: failFirst,
+    } = Promise.withResolvers<void>();
+    const consultAction: GuidedConsultationAction = async ({ request }) => {
+      if (request.game === "cs2") await first;
+      return consultFixture(request);
+    };
+    render(
+      <GuidedForm
+        initialAnswers={{
+          game: "cs2",
+          priority: "fluidez",
+          budgetCents: 500000,
+        }}
+        consultAction={consultAction}
+      />,
+    );
 
-  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
-  await user.click(screen.getByRole("radio", { name: "Valorant" }));
-  await user.click(
-    screen.getByRole("button", { name: "Atualizar recomendação" }),
-  );
-  await screen.findByText("Valorant · Fluidez · 1080p");
-  await act(async () => completeFirst());
-  expect(screen.queryByText("CS2 · Fluidez · 1080p")).toBeNull();
-  expect(
-    screen.getAllByRole("heading", { name: "Configuração recomendada" }),
-  ).toHaveLength(1);
-  expect(
-    screen
-      .getByRole("button", { name: "Configuração atualizada" })
-      .getAttribute("aria-disabled"),
-  ).toBe("true");
-});
+    await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+    await user.click(screen.getByRole("radio", { name: "Valorant" }));
+    await user.click(
+      screen.getByRole("button", { name: "Atualizar recomendação" }),
+    );
+    await screen.findByText("Valorant · Fluidez · 1080p");
+    await act(async () => {
+      if (late === "erro") failFirst(new Error("Falha tardia"));
+      else completeFirst();
+    });
+    expect(screen.queryByText("CS2 · Fluidez · 1080p")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getAllByRole("heading", { name: "Configuração recomendada" }),
+    ).toHaveLength(1);
+    expect(
+      screen
+        .getByRole("button", { name: "Configuração atualizada" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+  },
+);
 
 test("informa a indisponibilidade sem mostrar uma torre parcial quando falta oferta", async () => {
   const user = userEvent.setup();

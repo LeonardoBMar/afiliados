@@ -26,11 +26,7 @@ async function GuidedFormFromUrl({
   await connection();
   const scope = crypto.randomUUID();
   return (
-    <GuidedForm
-      key={JSON.stringify(answers)}
-      initialAnswers={answers}
-      demo={{ scope, scenario }}
-    >
+    <GuidedForm initialAnswers={answers} demo={{ scope, scenario }}>
       <InitialRecommendation />
     </GuidedForm>
   );

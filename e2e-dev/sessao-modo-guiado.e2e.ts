@@ -1,0 +1,341 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const start = "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500";
+async function submit(page: Page, scenario = "") {
+  await page.goto(start + scenario);
+  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeVisible();
+}
+async function selectStore(page: Page) {
+  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+  const cpu = page.getByRole("article", { name: /Processador A/ });
+  await cpu.getByText("Ver mais 1 oferta").click();
+  const choice = cpu.getByRole("radio", { name: /Loja B/ });
+  await choice.check();
+  return { choice, exit: cpu.getByRole("button", { name: /Ir para Loja B/ }) };
+}
+
+test("E13 restaura a loja confirmada da aba só após conferir a torre, sem simular saída", async ({
+  page,
+  context,
+}) => {
+  await submit(page);
+  const { choice, exit } = await selectStore(page);
+  await page.getByRole("button", { name: "Confirmar escolha" }).click();
+  await expect(exit).toBeEnabled();
+  const pending = Promise.withResolvers<void>();
+  await page.route(
+    "**/api/modo-guiado/reconferencia",
+    async (route) => {
+      await pending.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const check = page.waitForRequest("**/api/modo-guiado/reconferencia", {
+    timeout: 6000,
+  });
+  try {
+    await page.reload();
+    await check;
+    await expect(
+      page.getByRole("button", { name: /Ir para Loja/, disabled: false }),
+    ).toHaveCount(0);
+  } finally {
+    pending.resolve();
+  }
+  await expect(choice).toBeChecked();
+  await expect(exit).toBeEnabled();
+  await expect(
+    page.getByRole("status", { name: "Totais da comparação" }),
+  ).toContainText("4.530,00");
+  expect(context.pages()).toHaveLength(1);
+});
+
+test("E13 preserva os três envios no histórico, inclusive após recarregar o documento", async ({
+  page,
+  context,
+}) => {
+  const ids: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/modo-guiado/consulta"))
+      ids.push(r.postDataJSON().submission.attemptId);
+  });
+  await submit(page);
+  const budget = page.getByRole("textbox");
+  const profile = page.getByRole("region", {
+    name: "Configuração recomendada",
+  });
+  const update = page.getByRole("button", { name: "Atualizar recomendação" });
+  await budget.fill("5000");
+  await update.click();
+  await expect(profile.getByText(/Torre B/).first()).toBeVisible();
+  await page.getByRole("radio", { name: "Valorant" }).press("Space");
+  await update.click();
+  await expect(profile).toContainText("Valorant · Fluidez");
+  const url = page.url();
+  expect(new URL(url).search).toBe(
+    "?jogo=valorant&prioridade=fluidez&orcamento=5000",
+  );
+  const other = await context.newPage();
+  await other.goto(url);
+  await expect(
+    other.getByRole("button", { name: "Encontrar meu PC" }),
+  ).toBeEnabled();
+  await expect(other.getByRole("textbox")).toHaveValue("5.000,00");
+  await expect(
+    other.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toHaveCount(0);
+  await other.close();
+  const originals = ids.slice();
+  expect(new Set(originals).size).toBe(3);
+  for (const [move, index] of [
+    ["reload", 2],
+    ["goBack", 1],
+    ["reload", 1],
+    ["goBack", 0],
+    ["reload", 0],
+    ["goForward", 1],
+    ["goForward", 2],
+  ] as const) {
+    const previous = ids.length;
+    await page[move]();
+    await expect.poll(() => ids.length).toBe(previous + 1);
+    expect(ids.at(-1)).toBe(originals[index]);
+    await expect(profile).toContainText(
+      index === 2 ? "Valorant · Fluidez" : "CS2 · Fluidez",
+    );
+    await expect(budget).toHaveValue(index === 0 ? "4.500,00" : "5.000,00");
+  }
+});
+
+test("editar suspende saídas, descartar e desfazer preservam a escolha confirmada", async ({
+  page,
+}) => {
+  await submit(page);
+  const { choice, exit } = await selectStore(page);
+  await page.getByRole("button", { name: "Confirmar escolha" }).click();
+  await page.getByRole("radio", { name: "Valorant" }).press("Space");
+  await expect(exit).toBeDisabled();
+  await expect(page).toHaveURL(start);
+  await page.getByRole("button", { name: "Descartar alterações" }).click();
+  await expect(choice).toBeChecked();
+  await expect(exit).toBeEnabled();
+  await page.getByRole("button", { name: "Limpar respostas" }).click();
+  await expect(page).toHaveURL("/modo-guiado");
+  await expect(page.getByRole("textbox")).toHaveValue("");
+  await expect(exit).toHaveCount(0);
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(page).toHaveURL(start);
+  await expect(choice).toBeChecked();
+  await expect(exit).toBeEnabled();
+});
+
+test("a recarga não confirma o excesso pendente nem mudanças posteriores da loja", async ({
+  page,
+}) => {
+  await submit(page);
+  const { exit } = await selectStore(page);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Confirmar escolha" }),
+  ).toBeVisible();
+  await expect(exit).toBeDisabled();
+  await submit(page, "&guiadoCenario=price-increases-on-exit");
+  await page.reload();
+  const changed = page.getByRole("heading", { name: "As condições mudaram" });
+  await expect(changed).toBeFocused();
+  await expect(changed).toHaveAccessibleDescription(/Módulo DDR4.*preço mudou/);
+  await page.reload();
+  await expect(changed).toBeFocused();
+  await expect(changed).toHaveAccessibleDescription(/Módulo DDR4.*preço mudou/);
+  await expect(
+    page.getByRole("button", { name: /Ir para Loja/ }).first(),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Confirmar novas condições" }).click();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Ir para Loja/ }).first(),
+  ).toBeEnabled();
+  await expect(changed).toHaveCount(0);
+});
+
+test("oferta vencida na recuperação pode tornar o orçamento insuficiente antes das 24 h da tentativa", async ({
+  page,
+}) => {
+  await submit(page, "&guiadoCenario=offer-expires-on-exit");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Orçamento insuficiente" }),
+  ).toBeFocused();
+  await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
+  await page.getByRole("radio", { name: "Valorant" }).press("Space");
+  await expect(
+    page.getByRole("button", { name: "Consultar novamente" }),
+  ).toBeDisabled();
+  await expect(page.getByText(/Esta consulta é para CS2/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ir para Loja/ })).toHaveCount(
+    0,
+  );
+});
+
+test("o prazo da tentativa não recomeça na recarga", async ({ page }) => {
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
+  await submit(page);
+  await page.clock.setFixedTime(now + 86400000 - 1);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeVisible();
+  await page.clock.setFixedTime(now + 86400000);
+  await page.reload();
+  await expect(page.getByText(/Sua consulta anterior expirou/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Encontrar meu PC" }),
+  ).toBeEnabled();
+  await expect(page.getByRole("textbox")).toHaveValue("4.500,00");
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toHaveCount(0);
+});
+
+for (const mode of ["ausente", "bloqueado", "inválido"] as const) {
+  test(
+    "dados da aba com armazenamento " + mode + " não impedem nova consulta",
+    async ({ page }) => {
+      if (mode === "bloqueado")
+        await page.addInitScript(() => {
+          Object.defineProperty(window, "sessionStorage", {
+            get() {
+              throw new DOMException("Acesso negado", "SecurityError");
+            },
+          });
+        });
+      await submit(page);
+      if (mode !== "bloqueado")
+        await page.addInitScript((mode) => {
+          for (const key of Object.keys(sessionStorage)) {
+            if (mode === "ausente") sessionStorage.removeItem(key);
+            else sessionStorage.setItem(key, "{");
+          }
+        }, mode);
+      await page.reload();
+      await expect(page.getByRole("textbox")).toHaveValue("4.500,00");
+      await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Configuração recomendada" }),
+      ).toBeVisible();
+    },
+  );
+}
+
+test("restaura foco e posição da oferta ao voltar de outro documento", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await submit(page);
+  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+  const exit = page
+    .getByRole("article", { name: /SSD NVMe/ })
+    .getByRole("button", { name: /Ir para Loja A/ });
+  await exit.focus();
+  await exit.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const top = await page.evaluate(() => window.scrollY);
+  await page.goto("/como-funciona");
+  await page.goBack();
+  await expect(exit).toBeFocused();
+  await expect(exit).toBeInViewport({ ratio: 1 });
+  await expect
+    .poll(async () =>
+      Math.abs((await page.evaluate(() => window.scrollY)) - top),
+    )
+    .toBeLessThan(4);
+
+  await page.setViewportSize({ width: 1351, height: 740 });
+  const privacy = page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: /Privacidade/i });
+  await privacy.focus();
+  await privacy.evaluate((e) => e.scrollIntoView());
+  await page.goto("/como-funciona");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goBack();
+  await expect(privacy).toBeFocused();
+  await expect(privacy).toBeInViewport({ ratio: 1, timeout: 2000 });
+});
+
+test("uma falha na reconferência não libera a saída ao restaurar", async ({
+  page,
+  context,
+}) => {
+  await submit(page);
+  await page.route(
+    "**/api/modo-guiado/reconferencia",
+    (route) => route.abort(),
+    { times: 1 },
+  );
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Não conseguimos recuperar as ofertas" }),
+  ).toBeFocused();
+  await expect(page.getByRole("button", { name: /Ir para Loja/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Conferir novamente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+});
+
+test("o link copiado não recupera dados mesmo quando a nova aba herda o armazenamento", async ({
+  page,
+}) => {
+  await submit(page);
+  const popup = page.waitForEvent("popup");
+  await page.evaluate(() => window.open(location.href, "_blank") !== null);
+  const tab = await popup;
+  await expect(
+    tab.getByRole("button", { name: "Encontrar meu PC" }),
+  ).toBeEnabled();
+  await expect(tab.getByRole("textbox")).toHaveValue("4.500,00");
+  await expect(
+    tab.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toHaveCount(0);
+});
+
+test("a resposta de CS2 não substitui Valorant confirmado durante a espera", async ({
+  page,
+}) => {
+  const delayed = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  await page.route(
+    "**/api/modo-guiado/consulta",
+    async (route) => {
+      const response = await route.fetch();
+      requested.resolve();
+      await delayed.promise;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  await page.goto(start);
+  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+  try {
+    await requested.promise;
+    await page.getByRole("radio", { name: "Valorant" }).press("Space");
+    await page.getByRole("button", { name: "Atualizar recomendação" }).click();
+    await expect(
+      page.getByText("Valorant · Fluidez · 1080p", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    delayed.resolve();
+  }
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeFocused();
+  await expect(page).toHaveURL(start.replace("cs2", "valorant"));
+});

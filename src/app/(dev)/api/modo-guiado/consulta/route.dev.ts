@@ -1,5 +1,5 @@
 import { consultGuidedSetup } from "@/features/guided-setup/actions";
-import { guidedDemoReadSchema } from "@/features/guided-setup/schemas";
+import { guidedDemoConsultationSchema } from "@/features/guided-setup/schemas";
 import { isDevelopment } from "@/lib/env/server";
 
 export async function POST(request: Request) {
@@ -7,15 +7,16 @@ export async function POST(request: Request) {
 
   const headers = { "Cache-Control": "no-store" };
   const body: unknown = await request.json().catch(() => null);
-  const input = guidedDemoReadSchema.safeParse(body);
+  const input = guidedDemoConsultationSchema.safeParse(body);
   if (!input.success) return new Response(null, { status: 400, headers });
 
-  const { scope, scenario, submission } = input.data;
+  const { scope, scenario, submission, restoring } = input.data;
   const result = await consultGuidedSetup(
     scope,
     submission,
     scenario,
     request.signal,
+    restoring,
   );
   if (result.status === "error") {
     if (result.reason === "service-unavailable")

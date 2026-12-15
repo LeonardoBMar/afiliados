@@ -193,3 +193,34 @@ it("mantém a identificação da falha recuperável até completar 24 horas desd
     reason: "empty-catalog",
   });
 });
+
+it("revalida uma tentativa indisponível com a fonte atual e conserva o primeiro resultado", async () => {
+  const load = vi
+    .fn()
+    .mockResolvedValueOnce({
+      status: "unavailable",
+      reason: "no-complete-offers",
+    })
+    .mockResolvedValueOnce(
+      await createRecommendationQuery(
+        async () => createCatalog(),
+        catalogClock,
+      )(submission.request),
+    );
+  const consult = createGuidedConsultation(load, catalogClock);
+  await expect(consult(submission)).resolves.toMatchObject({
+    status: "unavailable",
+  });
+
+  const restored = consult(submission, undefined, true);
+  const duplicate = consult(submission, undefined, true);
+  await expect(restored).resolves.toMatchObject({ status: "recommended" });
+  await expect(duplicate).resolves.toEqual(await restored);
+  await expect(consult(submission, undefined, true)).resolves.toEqual(
+    await restored,
+  );
+  await expect(consult(submission)).resolves.toMatchObject({
+    status: "unavailable",
+  });
+  expect(load).toHaveBeenCalledTimes(2);
+});

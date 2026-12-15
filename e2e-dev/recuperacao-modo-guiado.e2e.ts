@@ -266,5 +266,5 @@ test("aguarda a hidratação sem enviar as preferências por navegação nativa"
   await expect(
     page.getByRole("heading", { name: "Configuração recomendada" }),
   ).toBeFocused();
-  await expect(page).toHaveURL(path);
+  await expect(page).toHaveURL(guided + "5000");
 });
