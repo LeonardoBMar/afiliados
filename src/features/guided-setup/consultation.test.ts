@@ -15,10 +15,7 @@ const submission = {
 
 it("compartilha a consulta em andamento e o desfecho da mesma confirmação", async () => {
   const catalog = createCatalog();
-  let release!: (value: unknown) => void;
-  const read = new Promise<unknown>((resolve) => {
-    release = resolve;
-  });
+  const { promise: read, resolve: release } = Promise.withResolvers<unknown>();
   let reads = 0;
   const consult = createGuidedConsultation(
     createRecommendationQuery(() => {
@@ -109,10 +106,7 @@ it("compartilha uma leitura ainda pendente e expira o resultado após a retenç�
   const catalog = createCatalog();
   const start = catalogClock().getTime();
   let now = start;
-  let release!: (value: unknown) => void;
-  const read = new Promise<unknown>((resolve) => {
-    release = resolve;
-  });
+  const { promise: read, resolve: release } = Promise.withResolvers<unknown>();
   const load = vi
     .fn<() => Promise<unknown>>(async () => catalog)
     .mockReturnValueOnce(read);
@@ -130,4 +124,27 @@ it("compartilha uma leitura ainda pendente e expira o resultado após a retenç�
   now += 5 * 60 * 1000;
   await consult(submission);
   expect(load).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  [442000, 1],
+  [500050, 49],
+])(
+  "rejeita mínimo %i e diferença %i incompatíveis com o teto",
+  async (minimumCents, missingCents) => {
+    const consult = createGuidedConsultation(
+      async () => ({ status: "over-budget", minimumCents, missingCents }),
+      catalogClock,
+    );
+    await expect(consult(submission)).rejects.toThrow("Resultado incompatível");
+  },
+);
+
+it("admite nova confirmação após 256 consultas concluídas", async () => {
+  const consult = createGuidedConsultation(
+    async () => ({ status: "unavailable", reason: "no-complete-offers" }),
+    catalogClock,
+  );
+  for (let i = 0; i <= 256; i++)
+    await consult({ ...submission, attemptId: crypto.randomUUID() });
 });

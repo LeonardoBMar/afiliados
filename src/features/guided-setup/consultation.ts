@@ -6,7 +6,7 @@ import {
 import { guidedSubmissionSchema } from "./schemas";
 
 const retentionMs = 5 * 60 * 1000;
-const maxAttempts = 256;
+const maxAttempts = 32;
 
 type Attempt = {
   answers: GuidedRequest;
@@ -36,8 +36,14 @@ export function createGuidedConsultation(
         throw new Error("A tentativa pertence a outras respostas.");
       if (attempt.result) return attempt.result;
     } else {
-      if (attempts.size >= maxAttempts)
-        throw new Error("Capacidade de consultas alcançada.");
+      if (attempts.size >= maxAttempts) {
+        const oldest = Array.from(attempts).find(([, item]) =>
+          Number.isFinite(item.expiresAt),
+        );
+        if (!oldest)
+          throw new Error("Consultas simultâneas demais nesta tela.");
+        attempts.delete(oldest[0]);
+      }
       attempt = { answers: request, expiresAt: Infinity };
       attempts.set(attemptId, attempt);
     }
@@ -53,6 +59,12 @@ export function createGuidedConsultation(
           (profileKey(recommendation.configuration.profile) !==
             profileKey(request) ||
             recommendation.configuration.totalCents > request.budgetCents)
+        )
+          throw new Error("Resultado incompatível com as respostas.");
+        if (
+          recommendation.status === "over-budget" &&
+          recommendation.minimumCents - request.budgetCents !==
+            recommendation.missingCents
         )
           throw new Error("Resultado incompatível com as respostas.");
         return recommendation;
