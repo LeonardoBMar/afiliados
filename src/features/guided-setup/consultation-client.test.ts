@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { guidedDemoReadSchema } from "./schemas";
 import { requestGuidedConsultation } from "./consultation-client";
 
 const submission = {
@@ -45,4 +46,27 @@ it("informa falta de conexão sem classificar a consulta como indisponibilidade 
   await expect(
     requestGuidedConsultation(scope, "available", submission, signal),
   ).resolves.toEqual({ status: "error", reason: "offline" });
+});
+
+const read = { scope, scenario: "torre-a-sem-estoque", submission };
+
+it("aceita a consulta da demonstração com respostas completas", () => {
+  expect(guidedDemoReadSchema.parse(read)).toEqual(read);
+});
+
+it.each([
+  { scope: "inválido" },
+  { scenario: "inexistente" },
+  { extra: true },
+  { submission: { ...submission, attemptId: "inválido" } },
+  {
+    submission: {
+      ...submission,
+      request: { ...submission.request, budgetCents: -1 },
+    },
+  },
+])("recusa uma consulta inválida %j antes da leitura", (change) => {
+  expect(guidedDemoReadSchema.safeParse({ ...read, ...change }).success).toBe(
+    false,
+  );
 });
