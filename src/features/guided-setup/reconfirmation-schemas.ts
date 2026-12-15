@@ -37,6 +37,7 @@ const guidedReconfirmationChangeSchema = z.strictObject({
     "affiliate",
     "destination",
     "expired",
+    "out-of-stock",
     "offer",
   ]),
 });

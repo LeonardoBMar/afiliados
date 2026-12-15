@@ -82,36 +82,43 @@ it("rejeita mudanças de preço compensadas entre peças mesmo com total igual",
   });
 });
 
-it("mostra a substituição de uma oferta vencida quando ainda existe a mesma peça pelo mesmo preço", async () => {
-  const { catalog, previous, input, memory } = setup();
-  catalog.offers.push({
-    ...memory,
-    id: "nova-memoria",
-    storeId: "loja-b",
-    url: "https://loja-b.example/memory",
-  });
-  memory.checkedAt = "2026-12-12T15:00:00Z";
-  const check = createGuidedReconfirmationQuery(
-    async () => catalog,
-    catalogClock,
-  );
-  expect(await check(request, input, previous)).toMatchObject({
-    status: "blocked",
-    reason: "conditions-changed",
-    changes: [{ partId: "memory", reason: "expired" }],
-    recommendation: {
-      status: "recommended",
-      configuration: {
-        totalCents: 442000,
-        items: expect.arrayContaining([
-          expect.objectContaining({
-            model: expect.objectContaining({ id: "memory" }),
-            offers: [
-              expect.objectContaining({ id: "nova-memoria", pixCents: 56000 }),
-            ],
-          }),
-        ]),
+it.each(["expired", "out-of-stock"] as const)(
+  "explica a substituição pelo mesmo preço em %s",
+  async (reason) => {
+    const { catalog, previous, input, memory } = setup();
+    catalog.offers.push({
+      ...memory,
+      id: "nova-memoria",
+      storeId: "loja-b",
+      url: "https://loja-b.example/memory",
+    });
+    if (reason === "expired") memory.checkedAt = "2026-12-12T15:00:00Z";
+    else memory.inStock = false;
+    const check = createGuidedReconfirmationQuery(
+      async () => catalog,
+      catalogClock,
+    );
+    expect(await check(request, input, previous)).toMatchObject({
+      status: "blocked",
+      reason: "conditions-changed",
+      changes: [{ partId: "memory", reason }],
+      recommendation: {
+        status: "recommended",
+        configuration: {
+          totalCents: 442000,
+          items: expect.arrayContaining([
+            expect.objectContaining({
+              model: expect.objectContaining({ id: "memory" }),
+              offers: [
+                expect.objectContaining({
+                  id: "nova-memoria",
+                  pixCents: 56000,
+                }),
+              ],
+            }),
+          ]),
+        },
       },
-    },
-  });
-});
+    });
+  },
+);

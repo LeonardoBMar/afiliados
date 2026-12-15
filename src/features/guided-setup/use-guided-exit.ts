@@ -49,6 +49,7 @@ const reasons: Record<GuidedReconfirmationChange["reason"], string> = {
   affiliate: "o vínculo de afiliado mudou",
   destination: "o destino mudou",
   expired: "a oferta venceu",
+  "out-of-stock": "a oferta ficou sem estoque",
   offer: "a oferta foi substituída",
 };
 

@@ -60,7 +60,13 @@ function changesForOffer(
   if (!current) {
     const stillListed = catalog.offers.find(({ id }) => id === before.id);
     const expired = stillListed && isOfferExpired(stillListed, now);
-    return [{ partId, reason: expired ? "expired" : "offer" }];
+    if (expired) return [{ partId, reason: "expired" }];
+    return [
+      {
+        partId,
+        reason: stillListed?.inStock === false ? "out-of-stock" : "offer",
+      },
+    ];
   }
 
   const changes: GuidedReconfirmationChange[] = [];
