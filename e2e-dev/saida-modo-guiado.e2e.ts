@@ -25,8 +25,12 @@ test("E10 confere a memória ao sair pelo SSD e exige nova escolha", async ({
   await exit.press("Enter");
   const warning = page.getByRole("heading", { name: "As condições mudaram" });
   await expect(warning).toBeFocused();
-  await expect(offers.getByRole("alert")).toContainText("Módulo DDR4");
-  await expect(offers.getByRole("alert")).toContainText(/560,00.*570,00/);
+  await expect(
+    offers.getByRole("region", { name: "As condições mudaram" }),
+  ).toContainText("Módulo DDR4");
+  await expect(
+    offers.getByRole("region", { name: "As condições mudaram" }),
+  ).toContainText(/560,00.*570,00/);
   const report = await new AxeBuilder({ page })
     .include(`[id="${await offers.getAttribute("id")}"]`)
     .analyze();
@@ -58,7 +62,9 @@ for (const [scenario, reason] of [
   test("E10 interrompe a saída por " + scenario, async ({ page, context }) => {
     const { offers, exit } = await compare(page, scenario);
     await exit.click();
-    await expect(offers.getByRole("alert")).toContainText(reason);
+    await expect(
+      offers.getByRole("region", { name: "As condições mudaram" }),
+    ).toContainText(reason);
     await expect(exit).toBeDisabled();
     expect(context.pages()).toHaveLength(1);
   });
@@ -116,8 +122,12 @@ test("uma falha suspende as saídas e permite repetir a mesma conferência", asy
   ).toBeFocused();
   await expect(exit).toBeDisabled();
   expect(context.pages()).toHaveLength(1);
-  const opened = page.waitForEvent("popup");
   await offers.getByRole("button", { name: "Conferir novamente" }).click();
+  await expect(exit).toBeFocused();
+  await expect(offers.getByText(/Condições conferidas/)).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+  const opened = page.waitForEvent("popup");
+  await exit.click();
   await expect(await opened).toHaveURL("/modo-guiado/saida");
 });
 

@@ -215,6 +215,7 @@ export function GuidedOffers({
   const [invalidTotal, setInvalidTotal] = useState(false);
   const sectionId = useId();
   const headingId = useId();
+  const changeId = useId();
   const noticeId = useId();
   const totalsId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -247,7 +248,7 @@ export function GuidedOffers({
     );
     setInvalidTotal(!next);
     if (!next) return;
-    if (notice?.kind === "opened") clearNotice();
+    if (notice?.kind === "opened" || notice?.kind === "verified") clearNotice();
     setChoices(next.choices);
     setConfirmation(next.confirmation);
   }
@@ -310,52 +311,62 @@ export function GuidedOffers({
             {checking && (
               <p role="status">Conferindo as ofertas da torre inteira…</p>
             )}
-            {!checking && notice?.kind === "opened" && (
-              <p role="status">
-                Saída simulada para {notice.store} em nova aba.
-              </p>
-            )}
-            {!checking && notice && notice.kind !== "opened" && (
-              <div
-                key={notice.kind}
-                className="grid gap-gutter-sm rounded-md border border-outline p-gutter-sm"
-              >
-                <div role="alert" className="grid gap-gutter-xs">
-                  <h3
-                    ref={focusAndReveal}
-                    tabIndex={-1}
-                    className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
+            {!checking &&
+              (notice?.kind === "opened" || notice?.kind === "verified") && (
+                <p role="status">
+                  {notice.kind === "opened"
+                    ? `Saída simulada para ${notice.store} em nova aba.`
+                    : "Condições conferidas. Acione a oferta para sair em nova aba."}
+                </p>
+              )}
+            {!checking &&
+              notice &&
+              (notice.kind === "failed" || notice.kind === "review") && (
+                <div
+                  key={notice.kind}
+                  className="grid gap-gutter-sm rounded-md border border-outline p-gutter-sm"
+                >
+                  <div
+                    role="region"
+                    aria-labelledby={changeId}
+                    className="grid gap-gutter-xs"
                   >
-                    {needsReview ? notice.title : "Saída interrompida"}
-                  </h3>
-                  {needsReview ? (
-                    <>
-                      {notice.details.map((detail) => (
-                        <p key={detail}>{detail}</p>
-                      ))}
+                    <h3
+                      id={changeId}
+                      ref={focusAndReveal}
+                      tabIndex={-1}
+                      className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
+                    >
+                      {needsReview ? notice.title : "Saída interrompida"}
+                    </h3>
+                    {needsReview ? (
+                      <>
+                        {notice.details.map((detail) => (
+                          <p key={detail}>{detail}</p>
+                        ))}
+                        <p>
+                          Confira as peças e as lojas. Confirme sua escolha para
+                          liberar uma nova conferência.
+                        </p>
+                      </>
+                    ) : (
                       <p>
-                        Confira as peças e as lojas. Confirme sua escolha para
-                        liberar uma nova conferência.
+                        {notice.popupBlocked
+                          ? "Permita a abertura de uma nova aba e confira novamente."
+                          : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências."}
                       </p>
-                    </>
-                  ) : (
-                    <p>
-                      {notice.popupBlocked
-                        ? "Permita a abertura de uma nova aba e confira novamente."
-                        : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências."}
-                    </p>
+                    )}
+                  </div>
+                  {notice.kind === "failed" && (
+                    <Button
+                      onClick={() => leave(notice.target, true)}
+                      disabled={disabled}
+                    >
+                      Conferir novamente
+                    </Button>
                   )}
                 </div>
-                {notice.kind === "failed" && (
-                  <Button
-                    onClick={() => leave(notice.target)}
-                    disabled={disabled}
-                  >
-                    Conferir novamente
-                  </Button>
-                )}
-              </div>
-            )}
+              )}
             <div className="grid gap-gutter-sm rounded-md border border-outline-variant p-gutter-sm sm:p-gutter-md">
               <h3
                 id={totalsId}
@@ -445,7 +456,8 @@ export function GuidedOffers({
                       ? {
                           restore:
                             !checking &&
-                            notice?.kind === "opened" &&
+                            (notice?.kind === "opened" ||
+                              notice?.kind === "verified") &&
                             notice.target === part.id,
                           blocked:
                             needsReview ||

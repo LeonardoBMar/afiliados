@@ -377,7 +377,7 @@ export function GuidedForm({
       key={outcome.attemptId}
       result={outcome.result}
       exitStopped={
-        outcome.lastExit === "blocked" &&
+        outcome.lastExit?.status === "blocked" &&
         outcome.result.status !== "recommended"
       }
       exitContext={

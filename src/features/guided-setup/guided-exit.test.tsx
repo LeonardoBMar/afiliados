@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  renderHook,
+  waitFor,
+  cleanup,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { createMockQuery } from "../../mocks/recommendations";
 import { toGuidedConsultationResult } from "./consultation-result";
+import { useGuidedConsultation } from "./use-guided-consultation";
 import { GuidedForm } from "./guided-form";
 
 afterEach(() => {
@@ -78,4 +87,35 @@ test("recusa uma aprovação incoerente mesmo quando outra peça compensa o aume
   await user.click(exit);
   expect(open).not.toHaveBeenCalled();
   expect(await screen.findByText(/preços anteriores/)).toBeTruthy();
+});
+
+test("uma falha posterior preserva a saída efetiva da mesma tentativa", async () => {
+  const request = {
+    game: "cs2",
+    priority: "fluidez",
+    resolution: "1080p",
+    budgetCents: 450000,
+  } as const;
+  const result = toGuidedConsultationResult(
+    await createMockQuery("available")(request),
+  );
+  const { result: hook } = renderHook(() =>
+    useGuidedConsultation(async () => result),
+  );
+  act(() => hook.current.confirm(request));
+  await waitFor(() => expect(hook.current.outcome).toBeDefined());
+  const id = hook.current.outcome?.attemptId;
+  if (!id) throw new Error("Tentativa ausente");
+  act(() => hook.current.applyReconfirmation(id, result, { status: "opened" }));
+  act(() =>
+    hook.current.applyReconfirmation(id, result, {
+      status: "failed",
+      reason: "reconfirmation",
+    }),
+  );
+  expect(hook.current.outcome).toMatchObject({
+    attemptId: id,
+    hasOpened: true,
+    lastExit: { status: "failed", reason: "reconfirmation" },
+  });
 });

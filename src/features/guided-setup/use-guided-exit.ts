@@ -14,20 +14,25 @@ import {
   type GuidedReconfirmationChange,
 } from "./reconfirmation-schemas";
 import { matchesBudget } from "./schemas";
-import type {
-  GuidedConsultationResult,
-  GuidedSubmission,
-  GuidedDemoScenario,
-} from "./schemas";
+import type { GuidedConsultationResult, GuidedDemoRead } from "./schemas";
 
-export type ExitContext = {
-  scope: string;
-  scenario: GuidedDemoScenario;
-  submission: GuidedSubmission;
+export type ExitOutcome =
+  | { status: "opened" | "verified" }
+  | { status: "failed"; reason: "popup" | "reconfirmation" }
+  | {
+      status: "blocked";
+      reasons: Array<
+        | GuidedReconfirmationChange["reason"]
+        | "tower-replaced"
+        | "over-budget"
+        | "unavailable"
+      >;
+    };
+export type ExitContext = GuidedDemoRead & {
   apply: (
     attemptId: string,
     result: GuidedConsultationResult,
-    exit: "opened" | "blocked" | "failed",
+    exit: ExitOutcome,
   ) => void;
 };
 type Configuration = Extract<
@@ -37,7 +42,7 @@ type Configuration = Extract<
 type Notice =
   | { kind: "failed"; target: string; popupBlocked: boolean }
   | { kind: "review"; title: string; details: string[] }
-  | { kind: "opened"; target: string; store: string };
+  | { kind: "opened" | "verified"; target: string; store: string };
 const reasons: Record<GuidedReconfirmationChange["reason"], string> = {
   price: "o preço mudou",
   store: "a loja mudou",
@@ -168,7 +173,7 @@ export function useGuidedExit(
       }
     };
   }, [disabled]);
-  async function leave(target: string) {
+  async function leave(target: string, verifyOnly = false) {
     const { items, revisionToken } = configuration;
     if (
       disabled ||
@@ -202,7 +207,16 @@ export function useGuidedExit(
       if (response.status === "error")
         throw new Error("Falha na reconferência.");
       const { result } = response;
-      let outcome: "opened" | "blocked" | "failed" = "blocked";
+      let outcome: ExitOutcome =
+        response.status === "approved"
+          ? { status: "verified" }
+          : {
+              status: "blocked",
+              reasons:
+                response.reason === "conditions-changed"
+                  ? response.changes.map((change) => change.reason)
+                  : [response.reason],
+            };
       const { budgetCents, game, priority } = submission.request;
       if (
         result.status === "over-budget" &&
@@ -235,10 +249,13 @@ export function useGuidedExit(
               totalOfChoices(result.configuration.items, next)
           )
             throw new Error("Oferta divergente.");
-          outcome = openDemo(response) ? "opened" : "failed";
+          if (!verifyOnly)
+            outcome = openDemo(response)
+              ? { status: "opened" }
+              : { status: "failed", reason: "popup" };
           setNotice(
-            outcome === "opened"
-              ? { kind: "opened", target, store: store.store }
+            outcome.status === "opened" || outcome.status === "verified"
+              ? { kind: outcome.status, target, store: store.store }
               : { kind: "failed", target, popupBlocked: true },
           );
         } else if (
@@ -255,7 +272,7 @@ export function useGuidedExit(
         context.apply(
           submission.attemptId,
           { status: "recommended", configuration },
-          "failed",
+          { status: "failed", reason: "reconfirmation" },
         );
         setNotice({ kind: "failed", target, popupBlocked: false });
       }

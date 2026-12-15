@@ -23,4 +23,4 @@ Use `/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500` com um dos valores
 
 O POST de desenvolvimento em `/api/modo-guiado/reconferencia` compara a seleção com uma referência temporária do servidor. Reiniciar o processo ou esgotar a capacidade pode invalidar essa referência. Os endereços comerciais ficam no servidor. Somente uma aprovação permite abrir `/modo-guiado/saida` em nova aba, sem parâmetros ou referência à página de origem.
 
-A tentativa mantém o último desfecho em `lastExit`. Apenas `opened` representa um encaminhamento iniciado no navegador. Uma falha de abertura produz `failed` e uma mudança comercial produz `blocked`. A deduplicação das métricas pertence a MG14.
+A tentativa mantém o último desfecho com seu motivo em `lastExit`. Uma falha de abertura produz `failed` e uma mudança comercial produz `blocked`. “Conferir novamente” após uma falha apenas verifica as condições (`verified`). Para abrir a aba, acione a oferta novamente. Só `opened` marca `hasOpened` na tentativa, e falhas posteriores preservam essa marca. A agregação de eventos e a deduplicação das métricas pertencem a MG14.

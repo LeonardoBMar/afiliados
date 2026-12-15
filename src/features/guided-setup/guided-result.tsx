@@ -96,7 +96,7 @@ export function GuidedResult({
             {titles[result.status]}
           </h2>
           {exitStopped && (
-            <p role="alert" className="text-body-sm">
+            <p role="status" className="text-body-sm">
               Saída interrompida. A configuração anterior deixou de estar
               disponível nas condições confirmadas.
             </p>
