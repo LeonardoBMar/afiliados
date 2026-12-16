@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { CatalogReadError } from "../catalog/read";
+
 import {
   developmentCatalog,
   type CatalogProvider,
@@ -9,7 +9,7 @@ import {
 import { isDevelopment } from "@/lib/env/server";
 import { recommendationSchema } from "../recommendations/schemas";
 import { profileKey } from "../catalog/schemas";
-import { GuidedReadError } from "./consultation";
+import { guidedReadFailureReason } from "./consultation";
 import { toGuidedConsultationResult } from "./consultation-result";
 import {
   createGuidedReconfirmationQuery,
@@ -143,12 +143,7 @@ export function createGuidedReconfirmationAction(
     } catch (error: unknown) {
       return {
         status: "error",
-        reason:
-          error instanceof GuidedReadError
-            ? error.reason
-            : error instanceof CatalogReadError
-              ? "service-unavailable"
-              : "invalid-response",
+        reason: guidedReadFailureReason(error),
       };
     }
   };

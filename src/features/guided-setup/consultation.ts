@@ -1,3 +1,4 @@
+import { CatalogReadError } from "../catalog/read";
 import { profileKey, type GuidedRequest } from "../catalog/schemas";
 import {
   recommendationSchema,
@@ -18,6 +19,13 @@ export class GuidedReadError extends Error {
   ) {
     super(message);
   }
+}
+
+export function guidedReadFailureReason(error: unknown) {
+  if (error instanceof GuidedReadError) return error.reason;
+  return error instanceof CatalogReadError
+    ? "service-unavailable"
+    : "invalid-response";
 }
 
 type GuidedQuote = Recommendation & { revisionToken?: string };

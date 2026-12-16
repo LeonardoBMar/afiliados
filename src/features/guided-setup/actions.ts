@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { isDevelopment } from "@/lib/env/server";
 import { recommendationSchema } from "../recommendations/schemas";
-import { CatalogReadError } from "../catalog/read";
+
 import { readRecommendation } from "../recommendations/queries";
 import {
   developmentCatalog,
@@ -14,7 +14,11 @@ import {
   guidedQuoteStore,
   type createGuidedQuoteStore,
 } from "./reconfirmation.server";
-import { createGuidedConsultation, GuidedReadError } from "./consultation";
+import {
+  createGuidedConsultation,
+  GuidedReadError,
+  guidedReadFailureReason,
+} from "./consultation";
 import { toGuidedConsultationResult } from "./consultation-result";
 import {
   guidedRecoveryMs,
@@ -135,12 +139,7 @@ export function createGuidedConsultationAction(
     } catch (error: unknown) {
       return {
         status: "error",
-        reason:
-          error instanceof GuidedReadError
-            ? error.reason
-            : error instanceof CatalogReadError
-              ? "service-unavailable"
-              : "invalid-response",
+        reason: guidedReadFailureReason(error),
       } as const;
     } finally {
       session.pending--;
