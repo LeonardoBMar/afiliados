@@ -134,7 +134,9 @@ function profiles(
         simulated: true,
         date: "2026-12-12",
         methodology:
-          "Média simulada dos quadros por segundo em um trecho de partida.",
+          "Média simulada dos quadros por segundo em três execuções de 60 segundos do mesmo replay para o jogo e perfil (protocolo 2026.12).",
+        upscaling: game === "cs2" ? "disabled" : "not-applicable",
+        frameGeneration: "not-applicable",
         metric: "average-fps",
         fps,
         preset: priority === "fluidez" ? "baixo" : "alto",

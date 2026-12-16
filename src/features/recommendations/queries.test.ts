@@ -450,6 +450,10 @@ it.each([
 it("publica uma medição individual mesmo quando a vitrine não pode comparar as candidatas", async () => {
   const catalog = createCatalog();
   delete required(required(catalog.configurations[0]).profiles[0]).benchmark;
+  const selectedEvidence = required(
+    required(catalog.configurations[1]).profiles[0],
+  );
+  delete required(selectedEvidence.benchmark).methodology;
   const request = { ...input, budgetCents: 500000 };
 
   const result = await query(catalog)(request);
@@ -472,4 +476,16 @@ it("publica uma medição individual mesmo quando a vitrine não pode comparar a
     undefined,
     undefined,
   ]);
+});
+
+it("omite a média quando o ajuste da medição e da avaliação é desconhecido", async () => {
+  const catalog = createCatalog("single");
+  const evidence = required(required(catalog.configurations[0]).profiles[0]);
+  evidence.preset = "unknown";
+  required(evidence.benchmark).preset = "unknown";
+  const result = await query(catalog)(input);
+  expect(result).toMatchObject({
+    status: "recommended",
+    configuration: { profile: { benchmark: undefined } },
+  });
 });

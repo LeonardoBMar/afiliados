@@ -61,6 +61,7 @@ function comparableBenchmark(
     benchmark.game !== profile.game ||
     benchmark.priority !== profile.priority ||
     benchmark.resolution !== profile.resolution ||
+    benchmark.preset === "unknown" ||
     benchmark.preset !== profile.preset ||
     (profile.gameVersion !== undefined &&
       benchmark.gameVersion !== profile.gameVersion)

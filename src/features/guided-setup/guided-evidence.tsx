@@ -10,6 +10,13 @@ type Evidence = Configuration["evidence"];
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 const fpsFormat = new Intl.NumberFormat("pt-BR");
 
+function technologyDescription(name: string, setting?: string) {
+  if (setting === undefined || setting === "unknown") return undefined;
+  if (setting === "disabled") return `${name} desativada`;
+  if (setting === "not-applicable") return `${name} inaplicável`;
+  return `${name} com ${setting}`;
+}
+
 function Source({
   kind,
   evidence: { reference, date, methodology },
@@ -33,7 +40,7 @@ function Source({
         </a>
       )}
       {date && <time dateTime={date}>{dateFormat.format(new Date(date))}</time>}
-      {methodology && <p>{methodology}</p>}
+      {methodology && methodology !== "unknown" && <p>{methodology}</p>}
     </div>
   );
 }
@@ -49,6 +56,14 @@ export function GuidedEvidence({
 }) {
   const { name, revision, evidence } = configuration;
   const { benchmark } = evidence;
+  const upscaling = technologyDescription(
+    "Reconstrução de imagem",
+    benchmark?.upscaling,
+  );
+  const frameGeneration = technologyDescription(
+    "Geração de quadros",
+    benchmark?.frameGeneration,
+  );
 
   return (
     <div className="grid gap-gutter-md border-t border-outline-variant pt-gutter-md wrap-anywhere">
@@ -76,19 +91,19 @@ export function GuidedEvidence({
               {profile} · ajuste {benchmark.preset}
               {benchmark.reference.simulated && " · medição simulada"}
             </p>
-            {benchmark.gameVersion && (
+            {benchmark.gameVersion && benchmark.gameVersion !== "unknown" && (
               <p className="text-body-sm text-on-surface-variant">
                 Versão do jogo {benchmark.gameVersion}
               </p>
             )}
-            {benchmark.upscaling && (
+            {upscaling && (
               <p className="text-body-sm text-on-surface-variant">
-                Reconstrução de imagem com {benchmark.upscaling}
+                {upscaling}
               </p>
             )}
-            {benchmark.frameGeneration && (
+            {frameGeneration && (
               <p className="text-body-sm text-on-surface-variant">
-                Geração de quadros com {benchmark.frameGeneration}
+                {frameGeneration}
               </p>
             )}
           </>
@@ -110,9 +125,11 @@ export function GuidedEvidence({
             </p>
             <p>
               {profile}
-              {evidence.preset && ` · ajuste ${evidence.preset}`}
+              {evidence.preset &&
+                evidence.preset !== "unknown" &&
+                ` · ajuste ${evidence.preset}`}
             </p>
-            {evidence.gameVersion && (
+            {evidence.gameVersion && evidence.gameVersion !== "unknown" && (
               <p>Versão avaliada do jogo {evidence.gameVersion}</p>
             )}
           </div>

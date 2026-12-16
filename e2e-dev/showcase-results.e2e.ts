@@ -40,6 +40,19 @@ test("compara torres únicas por peças, medição e total no PIX", async ({
   await expect(balanced.getByText(/Fonte.*medição simulada/i)).toBeVisible();
 });
 
+test("mantém preços e opções sem comparar FPS de metodologia desconhecida", async ({
+  page,
+  vitrine,
+}) => {
+  await page.goto("/?vitrineCenario=unknown-methodology");
+  const towers = vitrine.getByRole("article");
+  await expect(towers).toHaveCount(2);
+  await expect(towers.first().getByText(/R\$\s4\.420,00/)).toBeVisible();
+  await expect(towers.last().getByText(/R\$\s4\.620,00/)).toBeVisible();
+  await expect(vitrine.getByText("Desempenho", { exact: true })).toHaveCount(0);
+  await expect(vitrine.getByText(/\d+ FPS/)).toHaveCount(0);
+});
+
 test("reserva a vitrine durante o carregamento inicial", async ({
   page,
   vitrine,
