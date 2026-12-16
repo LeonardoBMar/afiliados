@@ -40,7 +40,7 @@ function Source({
         </a>
       )}
       {date && <time dateTime={date}>{dateFormat.format(new Date(date))}</time>}
-      {methodology && <p>{methodology}</p>}
+      {methodology && methodology !== "unknown" && <p>{methodology}</p>}
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function GuidedEvidence({
               {profile} · ajuste {benchmark.preset}
               {benchmark.reference.simulated && " · medição simulada"}
             </p>
-            {benchmark.gameVersion && (
+            {benchmark.gameVersion && benchmark.gameVersion !== "unknown" && (
               <p className="text-body-sm text-on-surface-variant">
                 Versão do jogo {benchmark.gameVersion}
               </p>
@@ -125,9 +125,11 @@ export function GuidedEvidence({
             </p>
             <p>
               {profile}
-              {evidence.preset && ` · ajuste ${evidence.preset}`}
+              {evidence.preset &&
+                evidence.preset !== "unknown" &&
+                ` · ajuste ${evidence.preset}`}
             </p>
-            {evidence.gameVersion && (
+            {evidence.gameVersion && evidence.gameVersion !== "unknown" && (
               <p>Versão avaliada do jogo {evidence.gameVersion}</p>
             )}
           </div>
