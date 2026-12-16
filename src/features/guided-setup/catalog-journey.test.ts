@@ -186,10 +186,11 @@ it("preserva a loja selecionada ao recuperar um mínimo menor e bloqueia a saíd
   if (!memory) throw new Error("Oferta de teste ausente.");
   const origin = catalogClock().getTime();
   let attemptTime = origin;
-  let pendingRead: ReturnType<typeof Promise.withResolvers<void>> | undefined;
+  const pendingRead = Promise.withResolvers<void>();
+  let holdReading = false;
   const source = () => ({
     load: async () => {
-      await pendingRead?.promise;
+      if (holdReading) await pendingRead.promise;
       return catalog;
     },
     clock: catalogClock,
@@ -240,7 +241,7 @@ it("preserva a loja selecionada ao recuperar um mínimo menor e bloqueia a saíd
     ...selectedConditions(previous, choices),
   };
   attemptTime += 24 * 60 * 60 * 1000 - 1;
-  pendingRead = Promise.withResolvers<void>();
+  holdReading = true;
   const exit = reconfirm(input, signal);
   attemptTime += 1;
   pendingRead.resolve();
