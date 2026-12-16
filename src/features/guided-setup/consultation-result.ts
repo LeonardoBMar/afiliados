@@ -26,7 +26,7 @@ export function toGuidedConsultationResult(
   if (recommendation.status !== "recommended")
     return guidedConsultationResultSchema.parse(recommendation);
 
-  const { name, revision, items, totalCents, profile } =
+  const { id, name, revision, items, totalCents, profile } =
     recommendation.configuration;
   const parts = items
     .map(({ model, quantity, offers }) => {
@@ -61,32 +61,38 @@ export function toGuidedConsultationResult(
   return guidedConsultationResultSchema.parse({
     status: "recommended",
     configuration: {
+      id,
       name,
       revision,
       revisionToken,
       items: parts,
       totalCents,
       evidence: {
-        game: profile.game,
-        priority: profile.priority,
-        resolution: profile.resolution,
         rationale: profile.rationale,
-        preset: profile.preset,
-        gameVersion: profile.gameVersion,
         date: profile.date,
         methodology: profile.methodology,
         reference: publicReference(profile),
-        benchmark: profile.benchmark && {
-          fps: profile.benchmark.fps,
-          metric: profile.benchmark.metric,
-          preset: profile.benchmark.preset,
-          date: profile.benchmark.date,
-          methodology: profile.benchmark.methodology,
-          gameVersion: profile.benchmark.gameVersion,
-          upscaling: profile.benchmark.upscaling,
-          frameGeneration: profile.benchmark.frameGeneration,
-          reference: publicReference(profile.benchmark),
-        },
+        ...(profile.purpose === "study-work"
+          ? { purpose: profile.purpose, workload: profile.workload }
+          : {
+              ...(profile.purpose && { purpose: profile.purpose }),
+              game: profile.game,
+              priority: profile.priority,
+              resolution: profile.resolution,
+              preset: profile.preset,
+              gameVersion: profile.gameVersion,
+              benchmark: profile.benchmark && {
+                fps: profile.benchmark.fps,
+                metric: profile.benchmark.metric,
+                preset: profile.benchmark.preset,
+                date: profile.benchmark.date,
+                methodology: profile.benchmark.methodology,
+                gameVersion: profile.benchmark.gameVersion,
+                upscaling: profile.benchmark.upscaling,
+                frameGeneration: profile.benchmark.frameGeneration,
+                reference: publicReference(profile.benchmark),
+              },
+            }),
       },
     },
   });

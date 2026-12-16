@@ -5,11 +5,13 @@ export { centsSchema };
 
 const text = z.string().trim().min(1);
 const positive = z.int().positive();
-export const referenceUrlSchema = z.url({ protocol: /^https?$/ });
-export const offerDestinationSchema = referenceUrlSchema.refine((address) => {
-  const url = URL.parse(address);
-  return url !== null && !url.username && !url.password;
-});
+export const referenceUrlSchema = z
+  .url({ protocol: /^https?$/ })
+  .refine((address) => {
+    const url = URL.parse(address);
+    return url !== null && !url.username && !url.password;
+  });
+export const offerDestinationSchema = referenceUrlSchema;
 export const overBudgetSchema = z.strictObject({
   status: z.literal("over-budget"),
   minimumCents: centsSchema,
@@ -30,19 +32,34 @@ export const profileSchema = z.strictObject({
   priority: prioritySchema,
   resolution: z.literal("1080p"),
 });
+const gamingUsageProfileSchema = profileSchema.extend({
+  purpose: z.literal("gaming").optional(),
+});
+export const studyWorkProfileSchema = z.strictObject({
+  purpose: z.literal("study-work"),
+  workload: z.enum(["cotidiano", "multitarefa"]),
+});
+export const usageProfileSchema = z.discriminatedUnion("purpose", [
+  gamingUsageProfileSchema,
+  studyWorkProfileSchema,
+]);
+export type UsageProfile = z.infer<typeof usageProfileSchema>;
 
-export function profileKey({
-  game,
-  priority,
-  resolution,
-}: z.infer<typeof profileSchema>) {
-  return JSON.stringify([game, priority, resolution]);
+export function profileKey(profile: UsageProfile) {
+  return profile.purpose === "study-work"
+    ? JSON.stringify([profile.purpose, profile.workload])
+    : JSON.stringify([profile.game, profile.priority, profile.resolution]);
 }
 
-export const guidedRequestSchema = profileSchema.extend({
+export const gamingGuidedRequestSchema = gamingUsageProfileSchema.extend({
   budgetCents: centsSchema,
 });
+export const guidedRequestSchema = z.discriminatedUnion("purpose", [
+  gamingGuidedRequestSchema,
+  studyWorkProfileSchema.extend({ budgetCents: centsSchema }),
+]);
 export type GuidedRequest = z.infer<typeof guidedRequestSchema>;
+export type GamingGuidedRequest = z.infer<typeof gamingGuidedRequestSchema>;
 
 const role = z.enum([
   "cpu",
@@ -118,14 +135,23 @@ const averageFpsSchema = measurementSchema.extend({
   metric: z.literal("average-fps"),
 });
 
-export const evidenceSchema = profileSchema.extend({
-  ...referenceSchema.shape,
+const editorialEvidenceSchema = referenceSchema.extend({
   rank: positive,
   rationale: text,
+});
+export const evidenceSchema = gamingUsageProfileSchema.extend({
+  ...editorialEvidenceSchema.shape,
   preset: text.optional(),
   gameVersion: text.optional(),
   benchmark: averageFpsSchema.optional(),
 });
+export const studyWorkEvidenceSchema = studyWorkProfileSchema.extend(
+  editorialEvidenceSchema.shape,
+);
+export const usageEvidenceSchema = z.discriminatedUnion("purpose", [
+  evidenceSchema,
+  studyWorkEvidenceSchema,
+]);
 const catalogEvidenceSchema = evidenceSchema.extend({
   benchmark: catalogMeasurementSchema.optional(),
 });
@@ -135,7 +161,12 @@ export const configurationSchema = z.strictObject({
   name: text,
   status: z.enum(["draft", "published", "archived"]),
   items: z.array(itemSchema),
-  profiles: z.array(catalogEvidenceSchema),
+  profiles: z.array(
+    z.discriminatedUnion("purpose", [
+      catalogEvidenceSchema,
+      studyWorkEvidenceSchema,
+    ]),
+  ),
 });
 export const offerSchema = itemSchema.extend({
   id: text,

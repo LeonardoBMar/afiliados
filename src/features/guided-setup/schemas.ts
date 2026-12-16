@@ -6,7 +6,9 @@ import {
   centsSchema,
   configurationSchema,
   evidenceSchema,
+  gamingGuidedRequestSchema,
   guidedRequestSchema,
+  studyWorkEvidenceSchema,
   referenceUrlSchema,
   modelSchema,
   offerSchema,
@@ -31,6 +33,9 @@ export const guidedSubmissionSchema = z.strictObject({
   request: guidedRequestSchema,
 });
 export type GuidedSubmission = z.infer<typeof guidedSubmissionSchema>;
+export const guidedGamingSubmissionSchema = guidedSubmissionSchema.extend({
+  request: gamingGuidedRequestSchema,
+});
 
 export const guidedDemoScenarioSchema = z.enum([
   ...recommendationPreviewScenarioSchema.options,
@@ -95,8 +100,9 @@ const guidedMeasurementSchema = evidenceSchema.shape.benchmark
   })
   .extend({ reference: referenceSchema });
 
-const guidedEvidenceSchema = evidenceSchema
+const guidedGamingEvidenceSchema = evidenceSchema
   .pick({
+    purpose: true,
     game: true,
     priority: true,
     resolution: true,
@@ -110,12 +116,25 @@ const guidedEvidenceSchema = evidenceSchema
     reference: referenceSchema,
     benchmark: guidedMeasurementSchema.optional(),
   });
+const guidedEvidenceSchema = z.discriminatedUnion("purpose", [
+  guidedGamingEvidenceSchema,
+  studyWorkEvidenceSchema
+    .pick({
+      purpose: true,
+      workload: true,
+      rationale: true,
+      date: true,
+      methodology: true,
+    })
+    .extend({ reference: referenceSchema }),
+]);
 
 export const guidedRecommendedSchema = z.strictObject({
   status: z.literal("recommended"),
   configuration: z
     .strictObject({
-      ...configurationSchema.pick({ name: true, revision: true }).shape,
+      ...configurationSchema.pick({ id: true, name: true, revision: true })
+        .shape,
       items: z.array(guidedPartSchema).min(1),
       revisionToken: z.uuidv4().optional(),
       totalCents: centsSchema,
@@ -149,6 +168,6 @@ export type GuidedConsultationResult = z.infer<
   typeof guidedConsultationResultSchema
 >;
 export type GuidedConsultationAction = (
-  submission: GuidedSubmission,
+  submission: z.infer<typeof guidedGamingSubmissionSchema>,
   signal: AbortSignal,
 ) => Promise<unknown>;

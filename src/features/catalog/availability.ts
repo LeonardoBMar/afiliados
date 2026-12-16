@@ -4,7 +4,7 @@ import {
   type Catalog,
   type Configuration,
   type Offer,
-  type Profile,
+  type UsageProfile,
 } from "./schemas";
 
 const validityMs = 24 * 60 * 60 * 1000;
@@ -51,7 +51,7 @@ export function isOfferDestinationValid(offer: Offer) {
 
 function comparableBenchmark(
   tower: Configuration,
-  profile: Configuration["profiles"][number],
+  profile: Extract<Configuration["profiles"][number], { game: string }>,
 ) {
   const { benchmark } = profile;
   if (
@@ -81,7 +81,7 @@ function comparableBenchmark(
 
 export function evaluateTowers(
   catalog: Catalog,
-  request: Profile,
+  request: UsageProfile,
   now: number,
 ) {
   if (!catalog.configurations.length)
@@ -133,10 +133,10 @@ export function evaluateTowers(
         id: tower.id,
         revision: tower.revision,
         name: tower.name,
-        profile: {
-          ...profile,
-          benchmark: comparableBenchmark(tower, profile),
-        },
+        profile:
+          profile.purpose === "study-work"
+            ? profile
+            : { ...profile, benchmark: comparableBenchmark(tower, profile) },
         items,
         totalCents,
       },

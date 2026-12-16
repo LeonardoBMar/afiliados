@@ -11,6 +11,9 @@ import { createCatalog, referenceTime } from "../../mocks/catalog";
 import { createMockQuery } from "../../mocks/recommendations";
 import { createRecommendationQuery } from "./queries";
 import { createShowcaseQuery } from "../showcase/queries";
+import { toGuidedConsultationResult } from "../guided-setup/consultation-result";
+import { guidedConsultationResultSchema } from "../guided-setup/schemas";
+import { recommendationSchema } from "./schemas";
 
 const input = {
   game: "cs2",
@@ -31,6 +34,146 @@ function memoryOffer(catalog: Catalog) {
 }
 
 describe("Modo Guiado", () => {
+  it.each(["cotidiano", "multitarefa"] as const)(
+    "avalia o perfil de %s e responde sem dados de jogo",
+    async (workload) => {
+      const catalog = createCatalog("single");
+      const tower = required(catalog.configurations[0]);
+      const purpose = "study-work";
+      const rationale = "Composição testada com navegador e editor de texto.";
+      const request = { purpose, workload, budgetCents: 442000 };
+      const raw = {
+        ...catalog,
+        configurations: [
+          {
+            ...tower,
+            profiles: [
+              ...tower.profiles,
+              {
+                purpose,
+                workload,
+                rationale,
+                rank: 1,
+                source: "https://dados.example/estudo",
+              },
+            ],
+          },
+        ],
+      };
+      const recommend = createRecommendationQuery(async () => raw, clock);
+      const recommendation = await recommend(request);
+      const result = toGuidedConsultationResult(recommendation);
+
+      expect(result).toMatchObject({
+        status: "recommended",
+        configuration: {
+          id: "torre-a",
+          revision: 1,
+          totalCents: 442000,
+          evidence: {
+            purpose,
+            workload,
+            rationale,
+            reference: { simulated: true },
+          },
+        },
+      });
+      if (
+        result.status !== "recommended" ||
+        recommendation.status !== "recommended"
+      )
+        throw new Error("Torre esperada.");
+      for (const field of [
+        "game",
+        "priority",
+        "resolution",
+        "benchmark",
+        "fps",
+      ])
+        expect(result.configuration.evidence).not.toHaveProperty(field);
+      expect(
+        await recommend({
+          ...request,
+          workload: workload === "cotidiano" ? "multitarefa" : "cotidiano",
+        }),
+      ).toEqual({ status: "unavailable", reason: "no-profile-evidence" });
+
+      for (const change of [
+        { game: "cs2" },
+        { priority: "fluidez" },
+        { resolution: "1080p" },
+        { fps: 120 },
+        { benchmark: tower.profiles[0]?.benchmark },
+      ]) {
+        const profile = { ...recommendation.configuration.profile, ...change };
+        const evidence = { ...result.configuration.evidence, ...change };
+        expect(
+          catalogSchema.safeParse({
+            ...catalog,
+            configurations: [{ ...tower, profiles: [profile] }],
+          }).success,
+        ).toBe(false);
+        expect(
+          recommendationSchema.safeParse({
+            ...recommendation,
+            configuration: { ...recommendation.configuration, profile },
+          }).success,
+        ).toBe(false);
+        expect(
+          guidedConsultationResultSchema.safeParse({
+            ...result,
+            configuration: { ...result.configuration, evidence },
+          }).success,
+        ).toBe(false);
+      }
+    },
+  );
+
+  it.each([
+    { workload: undefined },
+    { workload: "jogos" },
+    { game: "cs2" },
+    { priority: "fluidez" },
+    { resolution: "1080p" },
+    { fps: 120 },
+  ])(
+    "rejeita estudo sem perfil válido ou com campos de jogo (%j) antes da leitura",
+    async (change) => {
+      const load = vi.fn(async () => createCatalog("single"));
+      const request = {
+        purpose: "study-work",
+        workload: "cotidiano",
+        budgetCents: 442000,
+        ...change,
+      };
+      await expect(
+        createRecommendationQuery(load, clock)(request),
+      ).rejects.toBeInstanceOf(ZodError);
+      expect(load).not.toHaveBeenCalled();
+    },
+  );
+
+  it("distingue a revisão técnica e a identidade de torres com o mesmo nome", async () => {
+    const catalog = createCatalog("single");
+    const original = required(catalog.configurations[0]);
+    original.profiles.forEach((profile) => delete profile.benchmark);
+    const recommendation = query(catalog);
+
+    for (const [id, revision] of [
+      ["torre-a", 1],
+      ["torre-a", 2],
+      ["outra-torre", 2],
+    ] as const) {
+      catalog.configurations[0] = { ...original, id, revision };
+      expect(
+        toGuidedConsultationResult(await recommendation(input)),
+      ).toMatchObject({
+        status: "recommended",
+        configuration: { id, revision, name: "Torre A (simulação)" },
+      });
+    }
+  });
+
   it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, "4500"])(
     "rejeita teto inválido %s antes de consultar",
     async (budgetCents) => {
@@ -54,12 +197,17 @@ describe("Modo Guiado", () => {
   for (const game of gameSchema.options)
     for (const priority of prioritySchema.options) {
       it(`cobre ${game} com ${priority} e cobra cada item uma vez`, async () => {
-        const result = await createMockQuery()({
+        const recommend = createMockQuery();
+        const request = {
           ...input,
           game,
           priority,
           budgetCents: 442000,
-        });
+        };
+        const result = await recommend(request);
+        expect(await recommend({ ...request, purpose: "gaming" })).toEqual(
+          result,
+        );
         expect(result.status).toBe("recommended");
         if (result.status !== "recommended") return;
         expect(result.configuration.profile).toMatchObject({
@@ -309,7 +457,7 @@ it("mantém a avaliação técnica e omite FPS sem tipo de métrica", async () =
     },
   });
   if (result.status === "recommended")
-    expect(result.configuration.profile.benchmark).toBeUndefined();
+    expect(result.configuration.profile).not.toHaveProperty("benchmark.fps");
 });
 
 it("rejeita função incluída duplicada no mesmo modelo antes de publicar a cotação", async () => {
@@ -443,7 +591,7 @@ it.each([
       configuration: { profile: { rationale: evidence.rationale } },
     });
     if (result.status === "recommended")
-      expect(result.configuration.profile.benchmark).toBeUndefined();
+      expect(result.configuration.profile).not.toHaveProperty("benchmark.fps");
   },
 );
 
@@ -477,6 +625,19 @@ it("publica uma medição individual mesmo quando a vitrine não pode comparar a
     undefined,
   ]);
 });
+
+it.each(["avaliação", "medição"])(
+  "impede credenciais na fonte de %s",
+  async (kind) => {
+    const catalog = createCatalog("single");
+    const profile = required(required(catalog.configurations[0]).profiles[0]);
+    const source = kind === "avaliação" ? profile : required(profile.benchmark);
+    source.source = "https://teste:exemplo@fonte.invalid/";
+    await expect(
+      createRecommendationQuery(async () => catalog, clock)(input),
+    ).rejects.toBeInstanceOf(ZodError);
+  },
+);
 
 it("omite a média quando o ajuste da medição e da avaliação é desconhecido", async () => {
   const catalog = createCatalog("single");

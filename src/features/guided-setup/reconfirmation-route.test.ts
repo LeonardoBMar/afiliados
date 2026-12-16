@@ -102,7 +102,10 @@ it.each([
       status: "blocked",
       reason: "conditions-changed",
       changes: [{ partId: "memory", reason }],
-      result: { status: "recommended", configuration: { totalCents } },
+      result: {
+        status: "recommended",
+        configuration: { id: "torre-a", revision: 1, totalCents },
+      },
     });
   },
 );

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { formatDecimalBudget } from "@/lib/brl-budget";
-import type { GuidedRequest } from "../catalog/schemas";
+import type { GamingGuidedRequest } from "../catalog/schemas";
 import {
   readGuidedAnswers,
   type GuidedAnswers,
@@ -9,7 +9,7 @@ import { guidedReconfirmationSelectionSchema } from "./reconfirmation-schemas";
 import {
   guidedDemoReadSchema,
   guidedRecoveryMs,
-  guidedSubmissionSchema,
+  guidedGamingSubmissionSchema,
 } from "./schemas";
 
 const savedSelectionSchema = guidedReconfirmationSelectionSchema
@@ -40,7 +40,7 @@ export type GuidedPosition = z.infer<typeof positionSchema>;
 
 const sessionSchema = z.strictObject({
   entryKey: z.string().min(1),
-  submission: guidedSubmissionSchema,
+  submission: guidedGamingSubmissionSchema,
   startedAt: z.int().nonnegative(),
   demo: demoSchema.optional(),
   selection: z.unknown().optional(),
@@ -71,7 +71,7 @@ function nativeEntryKey() {
 }
 
 export function sameGuidedAnswers(
-  request: GuidedRequest | null,
+  request: GamingGuidedRequest | null,
   answers: GuidedAnswers,
 ) {
   return (

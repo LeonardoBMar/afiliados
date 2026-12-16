@@ -11,7 +11,11 @@ function knownCondition(value?: string) {
   return value !== undefined && value !== "unknown";
 }
 
-function highlights(towers: AvailableTower[]) {
+type GamingTower = AvailableTower & {
+  profile: Extract<AvailableTower["profile"], { game: string }>;
+};
+
+function highlights(towers: GamingTower[]) {
   const [balanced] = towers;
   if (!balanced) return [];
   const cheapest = towers.reduce((best, tower) =>
@@ -42,7 +46,7 @@ function highlights(towers: AvailableTower[]) {
   if (cheapest.id !== balanced.id)
     cards.unshift(card(cheapest, "Essencial", comparable));
   if (comparable) {
-    const fps = (tower: AvailableTower) => tower.profile.benchmark?.fps ?? 0;
+    const fps = (tower: GamingTower) => tower.profile.benchmark?.fps ?? 0;
     const fastest = towers.reduce((best, tower) =>
       fps(tower) > fps(best) ? tower : best,
     );
@@ -58,7 +62,7 @@ function highlights(towers: AvailableTower[]) {
 }
 
 function card(
-  { id, revision, name, profile, totalCents, items }: AvailableTower,
+  { id, revision, name, profile, totalCents, items }: GamingTower,
   label: string,
   comparable: boolean,
 ) {
@@ -100,7 +104,12 @@ export function createShowcaseQuery(
       return showcaseSchema.parse(overBudget(towers, budgetCents));
     return showcaseSchema.parse({
       status: "available",
-      cards: highlights(eligible),
+      cards: highlights(
+        eligible.filter(
+          (tower): tower is GamingTower =>
+            tower.profile.purpose !== "study-work",
+        ),
+      ),
     });
   };
 }
