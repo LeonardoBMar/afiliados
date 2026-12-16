@@ -621,3 +621,16 @@ it("publica uma medição individual mesmo quando a vitrine não pode comparar a
     undefined,
   ]);
 });
+
+it.each(["avaliação", "medição"])(
+  "impede credenciais na fonte de %s",
+  async (kind) => {
+    const catalog = createCatalog("single");
+    const profile = required(required(catalog.configurations[0]).profiles[0]);
+    const source = kind === "avaliação" ? profile : required(profile.benchmark);
+    source.source = "https://teste:exemplo@fonte.invalid/";
+    await expect(
+      createRecommendationQuery(async () => catalog, clock)(input),
+    ).rejects.toBeInstanceOf(ZodError);
+  },
+);
