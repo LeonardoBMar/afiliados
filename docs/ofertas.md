@@ -115,13 +115,13 @@ Permitir suspender coleta, publicação, saídas e afiliação por fonte. Conser
 
 Distinguir clique, saída, pedido atribuído, pedido validado, comissão aprovada e valor recebido. Medir cobertura e saída, cliques por categoria e produto, conversão, comissão aprovada por clique elegível, receita por mil visitas, cancelamentos, estornos e concentração por parceiro. Registrar denominador, período e janela de atribuição conforme os relatórios disponíveis. Preservar a deduplicação da tentativa do Guiado. Diversificar fontes de receita entre parceiros.
 
-Exercício de sensibilidade em reais. Multiplicar visitas pela taxa de saída, conversão por saída, valor elegível por compra e taxa de comissão. Usar a mesma base de contagem nas duas taxas.
+Exercício de sensibilidade em reais. Multiplicar visitas pela média de saídas elegíveis por visita, conversão por saída elegível, valor elegível por compra e taxa de comissão. Uma visita pode gerar várias saídas. A [taxa de saída para loja do Guiado](mvp.md#como-medir-o-piloto) usa tentativas com recomendação como denominador e fica fora desta projeção.
 
-| Visitas | Saída | Conversão | Valor elegível | Comissão | Comissão bruta hipotética |
-| ------: | ----: | --------: | -------------: | -------: | ------------------------: |
-|  10.000 |   15% |        1% |       R$ 1.000 |       2% |                    R$ 300 |
-|  50.000 |   20% |        2% |       R$ 1.200 |     2,5% |                  R$ 6.000 |
-| 200.000 |   25% |        3% |       R$ 1.500 |       3% |                 R$ 67.500 |
+| Visitas | Saídas elegíveis por visita | Conversão | Valor elegível | Comissão | Comissão bruta hipotética |
+| ------: | --------------------------: | --------: | -------------: | -------: | ------------------------: |
+|  10.000 |                        0,15 |        1% |       R$ 1.000 |       2% |                    R$ 300 |
+|  50.000 |                        0,20 |        2% |       R$ 1.200 |     2,5% |                  R$ 6.000 |
+| 200.000 |                        0,25 |        3% |       R$ 1.500 |       3% |                 R$ 67.500 |
 
 Esses exemplos ilustram hipóteses. Não representam taxas acordadas, previsão de receita ou resultado líquido. Descontar recusas, estornos e custos para avaliar a operação real.
 
