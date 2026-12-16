@@ -32,6 +32,7 @@ const reasons = {
   destination: "Destino alterado",
   expired: "Oferta vencida",
   "out-of-stock": "Sem estoque",
+  "seller-suspended": "Vendedor suspenso",
   offer: "Oferta substituída",
   "tower-replaced": "Configuração retirada",
   "over-budget": "Acima do teto",

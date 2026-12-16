@@ -8,6 +8,7 @@ export const guidedReconfirmationScenarios = [
   "cheaper-unselected-offer",
   "offer-before-expiry-on-exit",
   "offer-expires-on-exit",
+  "promotion-ends-on-exit",
   "configuration-withdrawn",
   "all-configurations-withdrawn",
   "reconfirmation-failure",
