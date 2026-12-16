@@ -41,6 +41,7 @@ type ReadContext = {
   signal: AbortSignal;
   readNumber: number;
   attemptId: string;
+  expiresAt: number;
 };
 
 async function waitForRead(
@@ -86,6 +87,7 @@ export function createGuidedConsultation(
             signal: controller.signal,
             readNumber,
             attemptId,
+            expiresAt: attempt.expiresAt,
           });
         })
         .then((output) => {

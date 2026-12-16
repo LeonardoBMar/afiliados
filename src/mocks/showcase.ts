@@ -1,20 +1,5 @@
-import { z } from "zod";
+import type { ShowcaseScenario } from "../features/showcase/preview-scenarios";
 import { createCatalog, expiredAtBoundary } from "./catalog";
-
-export const showcaseScenarioSchema = z.enum([
-  "full-showcase",
-  "two-builds",
-  "unknown-methodology",
-  "single-build",
-  "over-budget",
-  "unavailable",
-  "expired",
-  "empty",
-  "missing-image",
-  "slow-response",
-  "failure",
-]);
-export type ShowcaseScenario = z.infer<typeof showcaseScenarioSchema>;
 
 export function createShowcaseCatalog(scenario: ShowcaseScenario) {
   if (scenario === "empty" || scenario === "failure")

@@ -1,4 +1,5 @@
-import { catalogClock, expiredAtBoundary } from "./catalog";
+import { expiredAtBoundary } from "./catalog";
+import { catalogClock, usesExpirationBoundary } from "./catalog-clock";
 import {
   confirmOfferObservation,
   observedConditions,
@@ -6,25 +7,6 @@ import {
 import { createMockRecommendationCatalog } from "./recommendations";
 import { recommendationPreviewScenarioSchema } from "../features/recommendations/preview-scenarios";
 import type { GuidedDemoScenario } from "../features/guided-setup/schemas";
-
-function usesExpirationBoundary(scenario: GuidedDemoScenario) {
-  return (
-    scenario === "offer-expires-on-exit" ||
-    scenario === "offer-before-expiry-on-exit"
-  );
-}
-
-export function guidedDemoClock(
-  scenario: GuidedDemoScenario,
-  stage: "initial" | "exit",
-) {
-  const now = catalogClock();
-  if (scenario === "offer-expires-on-exit" && stage === "exit") return now;
-  if (scenario === "promotion-ends-on-exit" && stage === "initial")
-    return new Date(now.getTime() - 1);
-  if (usesExpirationBoundary(scenario)) return new Date(now.getTime() - 1);
-  return now;
-}
 
 export function createGuidedDemoCatalog(
   scenario: GuidedDemoScenario,

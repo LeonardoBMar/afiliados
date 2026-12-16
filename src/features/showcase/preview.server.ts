@@ -1,10 +1,16 @@
 import "server-only";
-import { setTimeout } from "node:timers/promises";
 import { isDevelopment } from "../../lib/env/server";
 
 import { createShowcaseQuery } from "./queries";
 import { showcaseSchema, type TowerIllustration } from "./schemas";
-import type { ShowcaseScenario } from "../../mocks/showcase";
+import {
+  developmentCatalog,
+  type CatalogProvider,
+} from "@/server/catalog/development-source";
+import {
+  showcaseScenarioSchema,
+  type ShowcaseScenario,
+} from "./preview-scenarios";
 
 const illustrations = new Map<string, TowerIllustration>([
   ["torre-a", "essencial"],
@@ -15,18 +21,16 @@ const illustrations = new Map<string, TowerIllustration>([
 export async function previewShowcase(
   input: unknown,
   scenario: ShowcaseScenario = "full-showcase",
+  {
+    source = developmentCatalog,
+    retry = false,
+  }: { source?: CatalogProvider; retry?: boolean } = {},
 ) {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
-  const { createShowcaseCatalog, showcaseScenarioSchema } =
-    await import("../../mocks/showcase");
-  const { catalogClock } = await import("../../mocks/catalog");
   const selected = showcaseScenarioSchema.parse(scenario);
-  if (selected === "slow-response") await setTimeout(2500);
-  const query = createShowcaseQuery(
-    async () => createShowcaseCatalog(selected),
-    catalogClock,
-  );
+  const catalog = source({ journey: "showcase", scenario: selected, retry });
+  const query = createShowcaseQuery(catalog.load, catalog.clock);
   const result = await query(input);
   if (result.status === "available") {
     result.cards = result.cards.map((card) => ({
