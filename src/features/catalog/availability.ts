@@ -1,5 +1,6 @@
 import {
   profileKey,
+  offerDestinationSchema,
   type Catalog,
   type Configuration,
   type Offer,
@@ -20,7 +21,12 @@ export function compareOffers(a: Offer, b: Offer) {
 }
 
 export function isOfferExpired(offer: Offer, now: number) {
-  return now - Date.parse(offer.checkedAt) >= validityMs;
+  const limit = Math.min(
+    Date.parse(offer.checkedAt) + validityMs,
+    offer.sourceExpiresAt ? Date.parse(offer.sourceExpiresAt) : Infinity,
+    offer.promotionEndsAt ? Date.parse(offer.promotionEndsAt) : Infinity,
+  );
+  return now >= limit;
 }
 
 export function isOfferValid(offer: Offer, now: number) {
@@ -29,8 +35,17 @@ export function isOfferValid(offer: Offer, now: number) {
     age >= 0 &&
     !isOfferExpired(offer, now) &&
     offer.active &&
+    !offer.sellerSuspended &&
     offer.inStock &&
-    !offer.conditional
+    !offer.conditional &&
+    isOfferDestinationValid(offer)
+  );
+}
+
+export function isOfferDestinationValid(offer: Offer) {
+  return (
+    !offer.destinationBlocked &&
+    offerDestinationSchema.safeParse(offer.url).success
   );
 }
 
