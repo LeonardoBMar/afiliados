@@ -2,7 +2,7 @@
 
 A Home apresenta a marca e permite escolher entre Obsidian e Alabaster. O [contrato arquitetural](AGENTS.md) separa a stack instalada das decisões para as próximas features.
 
-O [escopo aprovado do MVP](docs/mvp.md) descreve o Modo Guiado, a manutenção do catálogo e os casos de aceite do piloto.
+O [escopo do MVP](docs/mvp.md) define as jornadas e as condições de abertura do piloto. A [arquitetura integrada](docs/architecture.md) reúne os contratos de produto, a divisão de responsabilidades e as decisões técnicas. O [roadmap de 12 marcos](docs/roadmap.md) identifica as dependências, o aceite de cada entrega e as jornadas de teste. Para iniciar a execução, consulte M01 e o [fluxo de issues](docs/agents/issue-tracker.md).
 
 ## Primeiro uso
 

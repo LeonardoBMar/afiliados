@@ -20,6 +20,13 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 Codex, Claude e Gemini seguem este arquivo. Mantenha aqui as decisões compartilhadas, inclusive as instruções geradas pelo setup. `CLAUDE.md` e `GEMINI.md` apenas importam este contrato.
 
+### Arquitetura integrada
+
+- Consulte a [arquitetura](docs/architecture.md), o [roadmap](docs/roadmap.md), o [MVP](docs/mvp.md) e os contratos da jornada. Identifique o marco, as dependências e os critérios da entrega. As decisões descrevem a evolução planejada. Confirme a implementação no código e a execução no tracker.
+- Mantenha o [monólito modular](docs/adr/0013-monolito-modular-e-limites-entre-funcionalidades.md). Use inglês no código e pt-BR no produto e na documentação. Organize por responsabilidade, evite ciclos e preserve as APIs existentes. Crie módulos e adicione dependências conforme a necessidade da entrega.
+- Use o [catálogo unificado](docs/adr/0014-catalogo-unificado-e-identidade-dos-modelos.md) com IDs estáveis, modelo exato, revisão, vendedor, oferta e observação distintos. Compartilhe [regras puras de avaliação](docs/adr/0016-regras-compartilhadas-de-avaliacao-e-compatibilidade.md) entre Home, Guiado, Busca, Bancada e Radar. Separe completude, compatibilidade, preço, desempenho e recomendação. Exija evidência para afirmações e preserve a independência da comissão.
+- A [Minha Build](docs/minha-build.md) é compartilhada entre páginas. Reserve à Bancada a edição completa. Verifique os dois perfis sem jogo e os quatro de jogos nas entregas que envolvem finalidade. Preserve a distinção entre comprar um PC montado e importar uma configuração por peças.
+
 ### Stack ativa
 
 - Next.js 16+ com App Router, Turbopack e React. Use npm e preserve o `package-lock.json`.
@@ -35,7 +42,8 @@ Siga o [ADR 0004](docs/adr/0004-frontend-first-com-contratos-tipados.md) durante
 - Defina contratos Zod e tipos inferidos antes das telas. Valide a entrada antes da consulta e valide também os dados recebidos. Mantenha regras puras e injete a fonte de dados e o relógio.
 - Páginas e componentes usam consultas da feature. Reserve importações de `src/mocks/` para testes e adaptadores de desenvolvimento exclusivos do servidor. Identifique simulações na interface. Mantenha ofertas fictícias, autenticação simulada e métricas de exemplo fora de produção.
 - Use fixtures determinísticas e independentes por cenário. Use centavos inteiros e instantes com fuso explícito. Represente na interface sucesso, carregamento, vazio, indisponibilidade e erro quando aplicáveis.
-- Prefira a URL para estado compartilhável da navegação. Use estado local para interações transitórias. A persistência futura cabe à DAL. Preserve o contrato público ao substituir as fixtures e execute os mesmos testes de comportamento com a nova fonte.
+- Use URL para estado público compartilhável, React para interações transitórias, cookie para aparência, `localStorage` versionado para a [montagem](docs/adr/0015-persistencia-local-versionada-da-minha-build.md) e buscas recentes separadas, e `sessionStorage` para referências da tentativa na aba. Valide ao restaurar e recalcule preços e condições no servidor. Persistência no banco passa pela DAL.
+- M01–M10 usam simulações identificadas. M11 integra Supabase e Drizzle e repete os testes de contrato com a DAL. M12 começa pelo piloto manual autorizado. Preserve o isolamento de demonstrações no build público e só ative destinos funcionais.
 
 ### Organização e renderização
 
@@ -49,25 +57,29 @@ Siga o [ADR 0004](docs/adr/0004-frontend-first-com-contratos-tipados.md) durante
 - Trate consultas como dinâmicas por padrão. Use `"use cache"` para dados reutilizáveis e `"use cache: remote"` para dados compartilhados custosos com um cache remoto configurado.
 - Para resultados por sessão, use `"use cache: private"` com `cacheLife` ou mantenha a leitura por requisição. Nunca compartilhe dados privados entre usuários nem armazene decisões de autorização em cache compartilhado.
 - Identifique dados cacheados com `cacheTag(tag)`. Após a mutação, invalide por tag com `revalidateTag(tag, "max")` ou outro perfil para revalidação em segundo plano. Use `updateTag(tag)` exclusivamente em Server Actions quando a leitura seguinte precisar refletir a escrita imediatamente.
+- Siga o [ADR 0017](docs/adr/0017-cache-e-validade-comercial.md). Mantenha leituras comerciais dinâmicas inicialmente. Valide a observação na origem, respeite vencimentos antecipados e bloqueios e reconfira no servidor conforme a jornada. Uma leitura em cache nunca renova preço ou autorização. Em Route Handlers que precisem expirar tags imediatamente, use `revalidateTag(tag, { expire: 0 })`.
 
 ### Dados e segurança nas próximas features
 
 Decisões fixas, ainda sem dependências instaladas.
 
 - Use PostgreSQL do Supabase, Supabase Auth via `@supabase/ssr` e Storage quando necessário. Drizzle ORM é a camada oficial de schema, migrations e queries tipadas.
-- Toda leitura e escrita passa pela DAL em `src/features/<feature>/dal.ts` ou `src/server/`, sempre com `import "server-only"`. Valide a sessão no servidor, confira papéis (RBAC) e a propriedade do recurso em cada operação protegida. Restrinja a consulta ao escopo autorizado e retorne DTOs com tipos explícitos contendo apenas os campos necessários — nunca devolva registros crus do ORM nem credenciais.
+- Toda leitura e escrita no banco passa pela DAL em `src/features/<feature>/dal.ts` ou `src/server/`, sempre com `import "server-only"`. Valide a sessão no servidor, confira papéis (RBAC) e a propriedade do recurso em cada operação protegida. Restrinja a consulta ao escopo autorizado e retorne DTOs com tipos explícitos contendo apenas os campos necessários — nunca devolva registros crus do ORM nem credenciais.
 - Verifique autenticação e autorização também em Server Components protegidos, Route Handlers e Server Actions. Valide entradas de formulários, ações e handlers com Zod, inclusive parâmetros e payloads, antes de acessar o banco. Nunca confie em permissões ou identificadores de usuário enviados pelo cliente.
 - Use `src/proxy.ts` no lugar de `middleware.ts` apenas para roteamento. Mantenha RLS como defesa adicional. Uma conexão direta do Drizzle pode usar um papel que [ignora as políticas do PostgreSQL](https://www.postgresql.org/docs/current/ddl-rowsecurity.html) ou não trazer a identidade da sessão do Supabase. Nunca dependa só do proxy ou da RLS.
+- Separe permissões da aplicação e de migrations. Versione SQL revisado e teste criação, atualização e recuperação conforme o [ADR 0019](docs/adr/0019-evolucao-versionada-do-banco-de-dados.md). Isole local, homologação e produção. Proteja atualizações concorrentes por revisão e registre autoria.
+- Trate [integrações autorizadas](docs/adr/0018-integracoes-comerciais-assincronas.md) fora da navegação com validação, deduplicação, publicação consistente e interrupção por fonte. Mantenha a conferência manual e valide destinos comerciais no servidor.
 
-### Testes nas próximas features
+### Testes e aceite
 
-Vitest está instalado. Adicione Playwright Test na primeira jornada funcional. Use `/implement` com `tdd` em ciclos de teste falhando, implementação mínima e refatoração. Teste comportamento observável de forma determinística.
+Vitest, Testing Library, Playwright e Axe estão instalados. Use `/implement` com `tdd` em ciclos de teste falhando, implementação mínima e refatoração. Teste comportamento observável de forma determinística.
 
 - **Unitários com Vitest** são obrigatórios para regras de domínio, cálculos, utilitários críticos e schemas Zod. Isole regras e casos de uso em funções puras, independentes do runtime do Next.js.
 - **Integração com Vitest** cobre DAL, queries Drizzle e Server Actions. Exercite contratos e o banco real de teste, incluindo acesso negado e isolamento entre usuários. Evite mocks excessivos do ORM.
 - **Componentes com Vitest e Testing Library** cobrem interações reais de Client Components, como formulários, validação, erros e carregamento. Preserve a liberdade de mudar detalhes internos.
 - **E2E com Playwright** cobre autenticação, rotas com Server Components assíncronos, Server Actions e mutações críticas.
 - Antes de fechar qualquer ticket, exija `npm run typecheck` (`next typegen` e `tsc --noEmit`), `npm run lint`, `npm run format:check`, `npm run security:check`, `npm test` e os testes relevantes da entrega passando. Rode `npm run design:lint` para alterações no design system e `npm run security:build-check` ao alterar variáveis de ambiente ou configuração do Next.js. Valide mudanças de configuração e renderização com `npm run build`.
+- Consulte a [matriz de jornadas](docs/roadmap.md#jornadas-de-ponta-a-ponta) e os [critérios comuns](docs/roadmap.md#critérios-comuns-de-conclusão). Verifique produção e desenvolvimento separadamente nas integrações. Registre evidências, bloqueios e medições pendentes.
 - Scripts executados fora do Next.js usam módulos independentes do framework. Preserve `server-only` nas fronteiras do Next.js e teste as regras de domínio sem importar esses módulos.
 
 ### Git e colaboração entre agentes
