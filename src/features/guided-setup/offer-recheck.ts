@@ -31,9 +31,10 @@ export const reasons: Record<GuidedReconfirmationChange["reason"], string> = {
   price: "o preço mudou",
   store: "a loja mudou",
   affiliate: "o vínculo de afiliado mudou",
-  destination: "o destino mudou",
+  destination: "o destino mudou ou ficou indisponível",
   expired: "a oferta venceu",
   "out-of-stock": "a oferta ficou sem estoque",
+  "seller-suspended": "o vendedor foi suspenso",
   offer: "a oferta foi substituída",
 };
 

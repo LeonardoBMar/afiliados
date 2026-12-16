@@ -185,6 +185,43 @@ it("propõe uma torre completa quando a versão original é retirada", async () 
   });
 });
 
+it("interrompe no fim da promoção e exige escolher a próxima oferta antes da saída", async () => {
+  const input = await prepare("promotion-ends-on-exit");
+  const response = await reconfirm(post(input));
+  const blocked = guidedReconfirmationResultSchema.parse(await response.json());
+  expect(blocked).toMatchObject({
+    status: "blocked",
+    reason: "conditions-changed",
+    changes: [{ partId: "memory", reason: "expired" }],
+    result: { status: "recommended", configuration: { totalCents: 443000 } },
+  });
+  if (blocked.status !== "blocked" || blocked.reason !== "conditions-changed")
+    throw new Error("A oferta vencida deve ser revisada.");
+
+  const { revisionToken } = blocked.result.configuration;
+  const stale = await reconfirm(post({ ...input, revisionToken }));
+  expect(stale.status).toBe(400);
+
+  const reviewed = await reconfirm(
+    post({
+      ...input,
+      revisionToken,
+      confirmedTotalCents: 443000,
+      choices: input.choices.map((choice) =>
+        choice.partId === "memory"
+          ? { ...choice, offerId: "memoria-sem-promocao" }
+          : choice,
+      ),
+    }),
+  );
+  expect(
+    guidedReconfirmationResultSchema.parse(await reviewed.json()),
+  ).toMatchObject({
+    status: "approved",
+    destination: "/modo-guiado/saida",
+  });
+});
+
 it("bloqueia a saída sem preço parcial quando não resta nenhuma versão", async () => {
   const input = await prepare("all-configurations-withdrawn");
   const response = await reconfirm(post(input));

@@ -11,6 +11,7 @@ export const referenceUrlSchema = z
     const url = URL.parse(address);
     return url !== null && !url.username && !url.password;
   });
+export const offerDestinationSchema = referenceUrlSchema;
 export const overBudgetSchema = z.strictObject({
   status: z.literal("over-budget"),
   minimumCents: centsSchema,
@@ -170,12 +171,20 @@ export const configurationSchema = z.strictObject({
 export const offerSchema = itemSchema.extend({
   id: text,
   storeId: text,
-  url: referenceUrlSchema,
+  url: z.string(),
   affiliate: z.boolean(),
   // Preço total da quantidade anunciada.
   pixCents: centsSchema,
   checkedAt: z.iso.datetime({ offset: true }),
+  observationId: text.optional(),
+  previousObservationIds: z.array(text).optional(),
+  origin: text.optional(),
+  confirmedBy: text.optional(),
+  sourceExpiresAt: z.iso.datetime({ offset: true }).optional(),
+  promotionEndsAt: z.iso.datetime({ offset: true }).optional(),
   active: z.boolean(),
+  sellerSuspended: z.boolean().optional(),
+  destinationBlocked: z.boolean().optional(),
   inStock: z.boolean(),
   conditional: z.boolean(),
 });
