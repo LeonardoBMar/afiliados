@@ -14,19 +14,25 @@
 
 ## Experiência principal
 
-O Modo Guiado ajuda quem vai montar o primeiro PC gamer a escolher uma torre revisada para CS2 ou Valorant em 1080p. A pessoa informa um jogo, o teto para as peças e a prioridade entre fluidez e qualidade de imagem. A jornada é anônima.
+Para a evolução após o Marco A, consultar as 63 decisões de [personalização e desempenho](personalizacao-e-desempenho.md) e o [ADR 0009](adr/0009-separar-medicoes-de-desempenho-da-recomendacao.md). Distinguir a recomendação original da composição editada na Bancada.
+
+O percurso inicial e os critérios MG01–MG16 abaixo descrevem jogos por peças. No piloto integrado, aplicar o [contrato de perfis de uso e PCs montados](pcs-montados.md) para finalidade, modalidades, cobertura e reconferência. A jornada é anônima.
+
+Perguntar “Para que você vai usar o PC?”. Em Jogar, usar CS2 ou Valorant em 1080p e a prioridade gráfica. Em Estudar e trabalhar, perguntar sobre uso cotidiano ou multitarefa, sem campos de jogo nem FPS. Aceitar teto positivo e preferência de compra. Em Comparar, manter uma tentativa, uma recomendação principal e uma alternativa comercial quando elegível.
 
 Usar uma tela única. No desktop, as escolhas ocupam cinco das doze colunas e o resultado ocupa sete. No celular, o resultado vem depois do formulário. As perguntas numeradas ficam disponíveis para edição em qualquer ordem, sem navegação obrigatória entre etapas.
 
 ### Marcos de aceite
+
+A e B identificam etapas locais do Guiado. No [roadmap integrado](roadmap.md), M01 e M02 consolidam os contratos, M07 e M08 ampliam os fluxos, M10 valida a experiência completa simulada e M11 e M12 cobrem homologação e ativação comercial. Os testes MG01–MG16 permanecem referências do primeiro percurso. Aplicar os rótulos e perfis integrados ao evoluí-los.
 
 **Marco A — Front-end validado.** As 16 entregas cobrem o percurso da Home até uma saída simulada, incluindo recuperação, métricas simuladas, acessibilidade e QA integrado nos dois temas. Durante essa fase, disponibilizar `/modo-guiado` por `page.dev.tsx` e identificar os dados de demonstração. O build público mantém a rota indisponível (404), sem acessos na navegação, entrada no sitemap, ofertas fictícias, métricas de exemplo ou encaminhamentos reais do Guiado.
 
 **Marco B — Ativação comercial.** Antes de abrir o piloto, verificar todas as condições a seguir.
 
 - Integrar Supabase e Drizzle pela DAL. Repetir os testes de contrato com a DAL e um banco de teste, incluindo autorização e isolamento das operações protegidas.
-- Confirmar uma torre completa, revisada e disponível em cada um dos quatro perfis. Validar as ofertas reais e os destinos comerciais de cada item.
-- Confirmar a persistência e a deduplicação das métricas, a retenção dos dados e a atualização do aviso de privacidade.
+- Confirmar uma configuração por peças completa, revisada e disponível em cada um dos seis perfis. Validar as ofertas reais e os destinos comerciais de cada item.
+- Validar as jornadas sem jogo, a comparação por modalidade e o [aceite de PCs montados](pcs-montados.md). Confirmar a persistência e a deduplicação das métricas, a retenção dos dados e a atualização do aviso de privacidade.
 - Configurar a origem oficial, ativar os acessos da Home, os metadados e o sitemap. Verificar os filtros sem recarregar a Home e a exclusão de resultados individuais do índice.
 - Medir o build de produção e concluir o QA da operação comercial, incluindo alteração de preço entre consulta e saída.
 
@@ -34,20 +40,20 @@ O Marco A permite continuar a estratégia Frontend First na Bancada, na busca e 
 
 ## Entradas e revisão
 
-| Acesso                                                                                | Escolhas iniciais                                                                               |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Acesso direto a `/modo-guiado`, cabeçalho, “Montar meu PC” ou “Começar agora” na Home | Jogo, orçamento e prioridade em aberto. Resolução fixa de 1080p visível.                        |
-| “Revisar no Modo Guiado” na vitrine                                                   | Jogo e prioridade confirmados, inclusive CS2 e fluidez. Trazer o teto confirmado quando houver. |
-| Busca por jogo, quando disponível                                                     | Apenas o jogo pesquisado.                                                                       |
-| Minha Build vazia, quando disponível                                                  | Começar do zero.                                                                                |
+| Acesso                                                                  | Escolhas iniciais                                                                         |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Acesso direto a `/modo-guiado`, cabeçalho ou “Encontrar meu PC” na Home | Finalidade e orçamento em aberto. Começar em Comparar. Só exibir 1080p ao escolher Jogar. |
+| “Encontrar a melhor opção para mim” na vitrine                          | Trazer a finalidade, o perfil e o teto confirmado, se houver. Começar em Comparar.        |
+| Busca por jogo, quando disponível                                       | Jogar e o jogo pesquisado.                                                                |
+| Minha Build vazia, quando disponível                                    | Começar do zero.                                                                          |
 
-Na demonstração e depois na ativação pública, usar “Montar meu PC” como chamada principal da Home e manter um acesso à vitrine. Liberar os demais acessos conforme a disponibilidade de cada origem.
+A [Home integrada](home.md) usa “Encontrar meu PC” no card do Guiado e “Encontrar a melhor opção para mim” junto à vitrine. São as entradas direta e contextual que a demonstração inicial chama de “Montar meu PC” e “Revisar”. Preservar a intenção desses testes ao atualizar os rótulos.
 
-Ao abrir o Guiado pela vitrine, transmitir explicitamente o jogo e a prioridade, inclusive quando a Home os omitir da própria URL por serem os padrões. Incluir o orçamento apenas se confirmado. A abertura da página nunca envia as respostas.
+Ao abrir o Guiado pela vitrine, transmitir explicitamente o perfil de uso. Para Jogar, incluir jogo e prioridade, inclusive os padrões omitidos da URL da Home. Para Estudar e trabalhar, enviar uso cotidiano ou multitarefa sem dados de jogo. Incluir o orçamento apenas se confirmado. A abertura da página nunca envia as respostas.
 
 | Exemplo de entrada                                                  | Estado do formulário                                     |
 | ------------------------------------------------------------------- | -------------------------------------------------------- |
-| `/modo-guiado`                                                      | Três respostas em aberto                                 |
+| `/modo-guiado`                                                      | Perfil e teto em aberto, preferência Comparar            |
 | `/modo-guiado?jogo=cs2&prioridade=fluidez`                          | CS2 e fluidez preenchidos, pedir o teto                  |
 | `/modo-guiado?jogo=valorant&prioridade=qualidade&orcamento=4419.99` | Valorant, qualidade de imagem e R$ 4.419,99              |
 | `/modo-guiado?jogo=valorant`                                        | Só Valorant preenchido                                   |
@@ -57,17 +63,17 @@ Validar cada parâmetro com Zod. Se estiver ausente, repetido ou inválido, deix
 
 ## Confirmação e resultado
 
-Antes do primeiro envio, mostrar “Sua configuração começa aqui”, uma ilustração neutra e uma orientação breve sobre revisão das peças, preços no PIX e justificativa. Não antecipar componentes, preços ou desempenho. Isso também vale quando todas as respostas já vierem da vitrine.
+Antes do primeiro envio, mostrar “Sua configuração começa aqui”, uma ilustração neutra e uma orientação breve sobre peças, total no PIX e disponibilidade de FPS. Não antecipar componentes, preços ou desempenho. Isso também vale quando todas as respostas já vierem da vitrine.
 
 “Encontrar meu PC” confirma as escolhas. Após editar as respostas de uma tentativa, usar “Atualizar recomendação”. Apenas um envio explícito e válido gera uma tentativa. A pessoa pode revisar as respostas sem disparar uma nova consulta de recomendação.
 
-Entregar uma recomendação explicada, orçamento insuficiente ou indisponibilidade conforme as [regras do MVP](mvp.md). Para o mesmo perfil, teto e estado do catálogo, a torre recomendada deve ser a Equilibrada da vitrine. Usar a mesma fonte de dados e a mesma preferência editorial. Mudanças de preço, estoque ou publicação podem alterar o resultado.
+Entregar uma recomendação com preço e referência de desempenho quando disponível, orçamento insuficiente ou indisponibilidade conforme as [regras do MVP](mvp.md). Para o mesmo perfil de uso, teto e estado do catálogo, a recomendação por peças deve corresponder à Equilibrada da vitrine. Usar a mesma fonte de dados e a mesma preferência editorial. Mudanças de preço, estoque ou publicação podem alterar o resultado.
 
 ## Ofertas e personalização
 
-Incluir na jornada a composição da torre, a justificativa, a comparação de ofertas por item e a nova conferência das condições antes de sair para a loja. Aplicar o [ADR 0003](adr/0003-separar-revisao-tecnica-e-ofertas.md). Durante a [fase de simulações](adr/0004-frontend-first-com-contratos-tipados.md), exercitar o percurso até a saída simulada, com dados identificados apenas em desenvolvimento e testes.
+Incluir na jornada a composição do PC, a comparação de ofertas por item e a nova conferência das condições antes de sair para a loja. Aplicar o [ADR 0003](adr/0003-separar-revisao-tecnica-e-ofertas.md). Durante a [fase de simulações](adr/0004-frontend-first-com-contratos-tipados.md), exercitar o percurso até a saída simulada, com dados identificados apenas em desenvolvimento e testes.
 
-Reservar à Bancada a troca de componentes, os periféricos e a edição da Minha Build. Quando o destino estiver funcional, “Personalizar na Bancada” copia a torre. Para importar sobre uma montagem existente, explicar que os periféricos serão preservados e oferecer “Substituir configuração” e “Cancelar”. Manter os subtotais separados.
+Na integração posterior ao Marco A, “Personalizar meu PC” copia a recomendação para a [Minha Build](minha-build.md) e abre a [Bancada](bancada.md). A troca em uma linha abre a Busca com a categoria e a recomendação como referência temporária. Cancelar devolve a pessoa à peça original sem alterar a montagem. Confirmar aplica a personalização e abre a Bancada na peça trocada. Preservar periféricos e acessórios opcionais e separar subtotais. A saída pela Bancada segue o [ADR 0008](adr/0008-reconferir-a-compra-avulsa-na-bancada.md). A saída pelo Guiado segue o ADR 0005 para peças e o [ADR 0011](adr/0011-reconferir-o-pc-montado-como-produto.md) para o computador inteiro. Se houver uma composição diferente, mostrar o impacto antes de oferecer “Substituir configuração” e “Cancelar”.
 
 Na Minha Build, guardar a configuração e a revisão de origem. A inclusão de periféricos preserva o selo da torre revisada. Alterar um modelo ou quantidade da torre torna a montagem personalizada. Ao retornar à versão de origem, consultar a publicação e a disponibilidade atuais. Se a versão tiver sido retirada, remover o selo e informar “Revisão original indisponível”.
 
@@ -115,7 +121,7 @@ O botão do formulário ocupa toda a largura e mede pelo menos 48 px de altura. 
 | ----------------------- | ----------------------------- |
 | Preenchimento           | Encontrar meu PC              |
 | Processamento           | Procurando configuração…      |
-| Recomendação disponível | Ver ofertas das peças         |
+| Recomendação disponível | Comprar na linha da peça      |
 | Preferências alteradas  | Atualizar recomendação        |
 | Orçamento insuficiente  | Alterar orçamento             |
 | Falha temporária        | Tentar novamente              |
@@ -124,10 +130,10 @@ O botão do formulário ocupa toda a largura e mede pelo menos 48 px de altura. 
 
 Usar um card elevado com raio de 16 px, divisórias de 1 px e espaçamento interno de 24 a 28 px no desktop e 16 px no celular. Organizar o conteúdo em quatro áreas.
 
-1. Perfil confirmado, “Editar respostas”, título “Configuração recomendada” e identificação da torre.
-2. Motivo da escolha, evidências e desempenho quando houver medição comparável.
-3. Componentes, modelos, quantidades e preços. Reservar espaço uniforme para miniaturas autorizadas dos modelos. Em sua ausência, usar ícones Lucide por categoria ou ilustrações identificadas.
-4. Total das peças no PIX, exclusões e “Ver ofertas das peças” integrados ao card.
+1. Perfil confirmado, “Editar respostas”, título “Configuração recomendada” e identificação do PC. Na interface, usar “PC” ou “configuração” para o termo técnico “torre”.
+2. Total das peças no PIX, diferença para o teto e FPS médios quando houver medição comparável.
+3. Peças do PC, modelos, quantidades e itens incluídos. A loja principal, o preço e “Comprar” ficam na linha do modelo quando houver espaço.
+4. Apenas as demais lojas aparecem na expansão, abaixo de todo o bloco da peça, em largura integral.
 
 Usar JetBrains Mono com números tabulares e duas casas decimais. Alinhar preços à direita nas linhas de componentes e destacar o total em 28 px com peso 600. Informações complementares usam 12 a 14 px. Em telas estreitas, permitir que o preço passe para baixo do modelo e dos detalhes. Manter os nomes técnicos completos.
 
@@ -184,12 +190,12 @@ Usar uma escala linear de R$ 2.500 a R$ 12.000, com passos de R$ 100 e 96 posiç
 
 ### Prioridade gráfica
 
-Usar um segundo grupo de opções nativas com seleção exclusiva e aparência segmentada. Manter as duas explicações visíveis antes da escolha.
+Usar um segundo grupo de opções nativas com seleção exclusiva e aparência segmentada. Manter as descrições acessíveis nos controles e a orientação visual recolhida em “Está em dúvida?”.
 
-- **Fluidez** — Priorizar movimentos mais suaves e respostas rápidas durante as partidas.
-- **Qualidade de imagem** — Priorizar detalhes visuais e efeitos gráficos, mesmo com menos quadros por segundo.
+- **Mais FPS** — Prioridade de fluidez, com movimentos mais suaves e respostas rápidas durante as partidas.
+- **Melhor imagem** — Prioridade de qualidade de imagem, com detalhes visuais e efeitos gráficos, mesmo com menos quadros por segundo.
 
-Oferecer a ajuda opcional “Está em dúvida?” para explicar que partidas competitivas e movimentos suaves favorecem Fluidez, enquanto sombras, efeitos e detalhes do cenário favorecem Qualidade de imagem. A ajuda não seleciona uma opção. Reservar “Equilibrada” para o destaque da vitrine.
+Oferecer a ajuda opcional “Está em dúvida?” para explicar que partidas competitivas e movimentos suaves favorecem “Mais FPS”, enquanto sombras, efeitos e detalhes do cenário favorecem “Melhor imagem”. A ajuda não seleciona uma opção. Reservar “Equilibrada” para o destaque da vitrine.
 
 Cada prioridade define um perfil com justificativa e ordem de preferência editorial próprias. Uma mesma torre pode vencer nos dois perfis com evidência adequada. Evitar regras automáticas que favoreçam sempre um tipo de componente e promessas de FPS ou ajuste Ultra.
 
@@ -217,7 +223,7 @@ Escolher uma única torre completa por regras determinísticas e curadoria edito
 
 Com o mesmo perfil, teto e estado do catálogo, Guiado e vitrine devem escolher a mesma configuração e revisão, inclusive quando a vitrine usar o rótulo “Configuração disponível”. Compartilhar a fonte de dados e as regras de seleção. Atualizar o cálculo após mudanças nas ofertas e considerar somente a versão publicada vigente.
 
-Mostrar perfil, “Editar respostas”, título “Configuração recomendada” e nome editorial curto e descritivo, separado do identificador, da revisão e do rótulo da vitrine. Exibir “Configuração revisada” com confirmação visual e a explicação de que a equipe avaliou as peças em conjunto para o perfil. O selo pertence à versão publicada que foi avaliada. Uma cópia personalizada perde o selo quando diverge dessa composição.
+Mostrar perfil, “Editar respostas”, título “Configuração recomendada” e nome editorial curto e descritivo, separado do identificador, da revisão e do rótulo da vitrine. Exibir “Configuração revisada” com confirmação visual. Manter o número da revisão nos dados internos. O selo pertence à versão publicada que foi avaliada. Uma cópia personalizada perde o selo quando diverge dessa composição.
 
 ### Peças e quantidades
 
@@ -225,30 +231,30 @@ Ordenar por processador, placa de vídeo, placa-mãe, memória, armazenamento, f
 
 Identificar vídeo integrado e cooler incluído junto à peça que fornece a função. Essas funções não geram linha de compra, oferta ou custo adicional. Manter a representação visual padronizada por categoria.
 
-Exibir características verificadas no catálogo, com resumo junto ao modelo e detalhes consultáveis. Por categoria, considerar núcleos e vídeo integrado, memória de vídeo, chipset e formato, capacidade e geração da RAM, capacidade e interface do armazenamento, potência nominal e certificação da fonte, formato do gabinete e tipo de refrigeração. Oferecer “Para que serve?” com explicação breve da função de cada peça, acessível por teclado e toque.
+Manter especificações e explicações no catálogo. Na linha da peça, mostrar categoria, modelo e informações de quantidade e inclusão. A expansão mostra apenas as demais lojas.
 
 ### Justificativa, fontes e FPS
 
-Mostrar “Por que esta torre?” antes das peças. A justificativa relaciona a configuração ao jogo e à prioridade, explica a escolha dentro do teto e pode trazer uma limitação relevante e comprovada. A avaliação e a fonte são editoriais e específicas da torre e do perfil. Diferenças monetárias vêm do catálogo atual, calculadas à parte da justificativa armazenada. Afirmações comparativas de desempenho exigem medições equivalentes.
+Destacar primeiro o total no PIX e os FPS médios, lado a lado quando houver espaço. Manter a justificativa no catálogo. A justificativa relaciona a configuração ao jogo e à prioridade, explica a escolha dentro do teto e pode trazer uma limitação relevante e comprovada. A avaliação e a fonte são editoriais e específicas da torre e do perfil. Diferenças monetárias vêm do catálogo atual, calculadas à parte da justificativa armazenada. Afirmações comparativas de desempenho exigem medições equivalentes.
 
-Em “Ver critérios e fontes”, identificar a fonte da avaliação, a fonte da medição quando houver, a configuração, o jogo, a resolução, o ajuste gráfico, as datas registradas e a metodologia. Identificar fontes simuladas por texto, sem links para endereços fictícios.
+Manter fontes, datas, metodologia e revisão na biblioteca de medições. Oferecer fonte, data e condições sob demanda junto da média aproximada, sem painel permanente de critérios. Identificar medições simuladas.
 
 Para publicar FPS, exigir configuração e revisão avaliadas, jogo, resolução, ajuste gráfico, tipo de métrica, valor e fonte verificável. Registrar data e versão do jogo quando disponíveis e indicar reconstrução de imagem ou geração de quadros quando utilizadas. Exibir apenas FPS médio com identificação explícita na fonte e as condições ao lado do número. Usar apresentação numérica sem barras, notas gerais ou percentuais de gargalo. Omitir 1% low, mínimos, máximos, latência e gráficos de estabilidade na primeira entrega.
 
-A avaliação técnica com fonte sustenta a recomendação mesmo sem medição comparável. Nesse caso, mostrar “Ainda não temos uma medição comparável de FPS para esta configuração.” Uma medição individual válida pode aparecer no Guiado ainda que a vitrine oculte a comparação entre candidatas. Uma fonte que informe apenas “140 FPS” não sustenta o rótulo de média. Evitar garantias de FPS, compatibilidade absoluta e recomendações de monitor inferidas somente de FPS médio.
+A avaliação técnica com fonte sustenta a recomendação mesmo sem medição comparável. Nesse caso, mostrar “FPS indisponível”. Uma medição individual válida pode aparecer no Guiado ainda que a vitrine oculte a comparação entre candidatas. Uma fonte que informe apenas “140 FPS” não sustenta o rótulo de média. Evitar garantias de FPS, compatibilidade absoluta e recomendações de monitor inferidas somente de FPS médio.
 
 ### Total, ausência de recomendação e falha
 
-Exibir o total das peças no PIX com as exclusões e a diferença exata para o teto, ou “Total igual ao seu teto”. A diferença para o teto não representa economia em relação a um preço anterior. Adiar gráficos de distribuição do orçamento por categoria.
+Exibir o total das peças no PIX com a diferença exata para o teto, ou “Total igual ao seu teto”. A diferença para o teto não representa economia em relação a um preço anterior. Adiar gráficos de distribuição do orçamento por categoria.
 
-| Situação                                | Resultado e ação                                                                                                                                                                                                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Orçamento insuficiente                  | Mostrar perfil, teto, menor total completo e diferença com exclusões. “Alterar orçamento” foca o campo. Oferecer editar outras respostas e preencher voluntariamente o menor total exato como novo teto. Preservar o perfil, atualizar a barra quando aplicável e exigir nova confirmação. |
-| Sem configuração revisada para o perfil | Explicar que ainda não há configuração publicada adequada para o perfil e oferecer edição das respostas.                                                                                                                                                                                   |
-| Sem ofertas completas                   | Explicar que toda torre revisada do perfil tem ao menos uma peça sem oferta válida. Oferecer edição, vitrine ou consulta posterior.                                                                                                                                                        |
-| Catálogo vazio                          | Informar que as configurações estão sendo preparadas.                                                                                                                                                                                                                                      |
-| Motivo indeterminado                    | Informar que não foi encontrada uma torre completa disponível. Evitar atribuir a causa a revisão ou estoque sem evidência.                                                                                                                                                                 |
-| Falha técnica ou catálogo inválido      | Preservar respostas, mostrar “Não conseguimos consultar as configurações” e oferecer “Tentar novamente” e edição. Investigar dados inválidos separadamente.                                                                                                                                |
+| Situação                                | Resultado e ação                                                                                                                                                                                                                                                             |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Orçamento insuficiente                  | Mostrar perfil, teto, menor total completo e diferença. “Alterar orçamento” foca o campo. Oferecer editar outras respostas e preencher voluntariamente o menor total exato como novo teto. Preservar o perfil, atualizar a barra quando aplicável e exigir nova confirmação. |
+| Sem configuração revisada para o perfil | Explicar que ainda não há configuração publicada adequada para o perfil e oferecer edição das respostas.                                                                                                                                                                     |
+| Sem ofertas completas                   | Explicar que toda torre revisada do perfil tem ao menos uma peça sem oferta válida. Oferecer edição, vitrine ou consulta posterior.                                                                                                                                          |
+| Catálogo vazio                          | Informar que as configurações estão sendo preparadas.                                                                                                                                                                                                                        |
+| Motivo indeterminado                    | Informar que não foi encontrada uma torre completa disponível. Evitar atribuir a causa a revisão ou estoque sem evidência.                                                                                                                                                   |
+| Falha técnica ou catálogo inválido      | Preservar respostas, mostrar “Não conseguimos consultar as configurações” e oferecer “Tentar novamente” e edição. Investigar dados inválidos separadamente.                                                                                                                  |
 
 Quando o orçamento for insuficiente, o menor total é uma referência sem links de compra. Nas indisponibilidades, omitir total parcial, diferença, preços vencidos e sugestão de aumentar o teto sem fundamento. Agrupar os motivos comerciais nas métricas de indisponibilidade. Ausência de avaliação exclui apenas a torre daquele perfil. Falha técnica fica fora dos motivos comerciais.
 
@@ -258,19 +264,19 @@ Se as condições de uma recomendação mudarem, explicar o ocorrido e interromp
 
 ### Escolher uma loja por peça
 
-“Ver ofertas das peças” leva à seção da mesma página e foca o título. Agrupar as ofertas por modelo e quantidade a comprar, seguindo a ordem das peças. No celular, empilhar os cards. Exibir a oferta selecionada e permitir expandir as demais por “Ver mais N ofertas”, com singular quando necessário. Omitir o controle quando só houver uma.
+Exibir a loja de menor preço na linha do componente, com preço e botão “Comprar”. No celular, permitir que a oferta principal quebre sob o modelo. Com alternativas, mostrar “Ver mais N ofertas”. Expandir as ofertas secundárias, uma por linha na largura integral abaixo de todo o bloco, sem mover ou repetir a oferta principal. Mostrar primeiro a melhor oferta de cada loja, permitindo consultar outros vendedores da mesma plataforma conforme o [catálogo](catalogo.md). Identificar o vendedor e oferecer “Comprar” por oferta, sem seletores. Na demonstração, usar nomes reais, indicar ofertas simuladas e manter a saída local. Só indicar promoção com desconto comprovado.
 
-Selecionar inicialmente a oferta válida de menor preço no PIX para a quantidade exata. Desempatar pela conferência mais recente e depois pelo identificador persistente da oferta em ordem crescente. Usar a mesma ordem na comparação, independentemente de comissão. Cada opção mostra loja, modelo, quantidade coberta, subtotal no PIX, data e hora da conferência manual no horário de Brasília e vínculo de afiliado quando houver.
+Selecionar inicialmente a oferta válida de menor preço no PIX para a quantidade exata. Desempatar pela conferência mais recente e depois pelo identificador persistente da oferta em ordem crescente. Usar a mesma ordem na comparação, independentemente de comissão. Cada opção mostra loja, modelo, quantidade coberta, subtotal no PIX, data e hora da conferência no horário de Brasília na descrição acessível e vínculo de afiliado quando houver.
 
-Manter uma oferta selecionada por item no resultado atual. Trocar a loja de uma peça preserva as escolhas das demais. Ao escolher uma alternativa, mostrar o “Menor total disponível” da torre e o “Total com suas escolhas”, com as exclusões do orçamento. Recalcular a diferença para o teto. A saída é individual por produto e loja, sem carrinho ou pagamento no KuroTech BR.
+Trocar a loja de uma peça preserva as escolhas das demais. Atualizar o total e a diferença para o teto no topo. Quando o valor subir, mostrar também o mínimo disponível. “Comprar” reconfirma a loja clicada, mesmo sem seleção prévia. Se a compra aumentar o total, pedir “Confirmar e comprar” antes da reconferência. A saída é individual por produto e loja.
 
 Antes de prosseguir com uma alternativa mais cara, mostrar o novo total e pedir confirmação. Quando o menor total da torre ainda cabe no teto, a pessoa pode aceitar explicitamente o excesso da sua escolha ou voltar às ofertas mais baratas. Preservar o teto informado. Se o menor total da própria torre deixar de caber, reavaliar as configurações disponíveis para o perfil.
 
 ### Validade e transparência
 
-A oferta vence no instante em que completa 24 horas desde a última conferência manual na loja. Retirá-la do cálculo e impedir a saída por ela. Somente nova conferência manual renova o prazo, inclusive com preço inalterado. Consultar o catálogo antes de sair não renova o prazo nem garante o valor na loja.
+A oferta vence em até 24 horas desde a última observação comercial válida, conforme o [ADR 0012](adr/0012-renovar-ofertas-por-observacao-comercial.md). Retirá-la do cálculo e impedir a saída por ela. Somente nova confirmação completa, manual ou automatizada por fonte autorizada, renova o prazo, inclusive com preço inalterado. Consultar o catálogo antes de sair não renova o prazo nem garante o valor na loja.
 
-Exibir o aviso de comissão junto à comparação. Identificar “Link de afiliado” em texto visível e acessível junto à ação correspondente antes do clique. Aplicar `rel="sponsored"` aos links de afiliado. Em “Ir para [loja]”, indicar visualmente e de forma acessível a abertura em nova aba. O servidor obtém o destino validado do catálogo. Manter as respostas e o identificador da tentativa fora dos dados enviados à loja.
+Associar o aviso de comissão à oferta de afiliado. Identificar “Link de afiliado” em texto visível e acessível junto à ação correspondente antes do clique. Aplicar `rel="sponsored"` aos links de afiliado. Em “Comprar”, indicar no nome acessível a abertura em nova aba. O servidor obtém o destino validado do catálogo. Manter as respostas e o identificador da tentativa fora dos dados enviados à loja.
 
 ### Reconferência antes de cada saída
 
@@ -291,7 +297,7 @@ Quando houver interrupção, focar o aviso e anunciar a mudança. Exigir nova es
 
 ### Navegação e edição das respostas
 
-Cada nova confirmação válida cria uma entrada no histórico com jogo, prioridade e orçamento em reais na URL, por exemplo `/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500`. Omitir a resolução fixa, identificadores da tentativa e da recomendação, lojas, preços calculados e dados pessoais. Associar a referência da tentativa à entrada do histórico da aba. Digitar, mover a barra, selecionar uma loja, expandir detalhes e trocar o tema preservam a entrada atual.
+Cada nova confirmação válida cria uma entrada no histórico com jogo, prioridade e orçamento em reais na URL, por exemplo `/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500`. Omitir a resolução fixa, identificadores da tentativa e da recomendação, lojas, preços calculados e dados pessoais. Associar a referência da tentativa à entrada do histórico da aba. Digitar, mover a barra, escolher uma oferta e trocar o tema preservam a entrada atual.
 
 | Ação                                                              | Comportamento                                                                                                                                      |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -308,7 +314,7 @@ Oferecer “Limpar respostas” como ação secundária. Limpar formulário, URL
 
 Manter o rascunho apenas durante a edição. A sessão da aba conserva a referência da tentativa no servidor e as escolhas de lojas por até 24 horas desde a confirmação original. Recarregar ou recuperar não reinicia o prazo. A URL pode continuar contendo as respostas no histórico do navegador após esse período.
 
-Conferir novamente versão publicada, modelos, quantidades, ofertas, preços, total e teto antes de reativar as ações. Manter escolhas válidas para a mesma composição e apontar as que mudaram. Uma nova torre começa com as próprias ofertas. A validade de cada oferta depende da última conferência manual na loja, independentemente da idade da tentativa.
+Conferir novamente versão publicada, modelos, quantidades, ofertas, preços, total e teto antes de reativar as ações. Manter escolhas válidas para a mesma composição e apontar as que mudaram. Uma nova torre começa com as próprias ofertas. A validade efetiva de cada oferta segue o [contrato de ofertas](ofertas.md), independentemente da idade da tentativa.
 
 Após a expiração, mostrar “Sua consulta anterior expirou. Mantivemos suas respostas para você encontrar uma configuração atualizada.” Oferecer “Encontrar meu PC”. Se o armazenamento estiver bloqueado ou contiver dados inválidos ou incompatíveis, descartar somente o que não puder ser recuperado. Permitir a jornada completa na aba e usar as respostas válidas da URL se a recuperação do resultado estiver indisponível.
 
@@ -350,7 +356,7 @@ Se a pessoa fechar a aba após receber uma mensagem de falha técnica da consult
 | Orçamento insuficiente ou indisponibilidade | Contar como resultado comercial e distinguir os dois motivos.                                                                                                                           |
 | Falha técnica sem resultado comercial       | Separar das ausências comerciais. Se a recuperação funcionar, concluir a mesma tentativa uma vez.                                                                                       |
 
-Aplicar os [quatro indicadores do MVP](mvp.md#como-medir-o-piloto). Exibir valores absolutos e taxas por jogo e prioridade, com filtros “Hoje”, “Últimos 7 dias”, “Últimos 30 dias” e “Todo o período disponível”, pelo horário de Brasília. Usar “Sem dados” para denominador zero. Nas taxas, separar as consultas interrompidas das que chegaram a um desfecho comercial ou técnico.
+Aplicar os [quatro indicadores do MVP](mvp.md#como-medir-o-piloto). Exibir valores absolutos e taxas por perfil de uso e modalidade, deduplicando a saída geral por tentativa, com filtros “Hoje”, “Últimos 7 dias”, “Últimos 30 dias” e “Todo o período disponível”, pelo horário de Brasília. Usar “Sem dados” para denominador zero. Nas taxas, separar as consultas interrompidas das que chegaram a um desfecho comercial ou técnico.
 
 Se a confirmação de Valorant substituir uma consulta de CS2 aceita, mas ainda sem resultado apresentado, manter duas tentativas. Se apenas Valorant exibir uma recomendação, registrar uma consulta interrompida, uma recomendação e nenhuma falha. A cobertura comercial será de 100% (1 de 1). A resposta tardia de CS2 não altera a tela, o foco ou a contagem.
 
@@ -384,7 +390,7 @@ A entrada pública do Marco B usa a Metadata API, `SITE_URL` validada no build e
 
 Manter o título e a prévia social estáveis. Omitir orçamento, preços, FPS, lojas e resultado individual dos metadados. A abertura de um endereço compartilhado segue as [regras de entrada](#entradas-e-revisão).
 
-Incluir no HTML inicial o propósito, os jogos, 1080p, o critério do teto, as prioridades e o link para `/como-funciona`. Preservar o formulário como conteúdo principal. Usar legendas e rótulos para as perguntas. No resultado, usar H2 para “Configuração recomendada” e “Ofertas das peças”. Usar H3 para justificativa, desempenho quando aplicável, componentes e grupos de ofertas.
+Incluir no HTML inicial o propósito, os jogos, 1080p, o critério do teto, as prioridades e o link para `/como-funciona`. Preservar o formulário como conteúdo principal. Usar legendas e rótulos para as perguntas. No resultado, usar H2 para “Configuração recomendada”. Usar H3 para desempenho e peças do PC e H4 para os modelos.
 
 | Destino                                  | Desenvolvimento com simulações   | Produção após ativação                                                               |
 | ---------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
@@ -416,7 +422,7 @@ Definir contratos Zod e tipos inferidos antes da tela. Validar parâmetros, entr
 
 - Renderizar a estrutura, o cabeçalho, o rodapé, a introdução e o conteúdo de leitura no servidor sempre que possível. Isolar as leituras assíncronas e de parâmetros da requisição em `Suspense`. Concentrar a interação no formulário, na seleção de lojas e na recuperação local.
 - Pré-carregar apenas os recursos públicos da rota. Abrir o menu, passar o ponteiro sobre um link, pré-carregar a página, ler os parâmetros ou restaurar a tela não inicia tentativa. A recuperação de uma tentativa existente pode consultar as condições atuais.
-- Tratar separadamente um acesso novo e um retorno pelo histórico. Mesmo que o [Next.js preserve o estado da página](https://nextjs.org/docs/app/guides/preserving-ui-state), “Montar meu PC” inicia o formulário vazio e “Revisar” traz apenas as escolhas confirmadas da vitrine. A restauração deve funcionar também após descarte da página em memória.
+- Tratar separadamente um acesso novo e um retorno pelo histórico. Mesmo que o [Next.js preserve o estado da página](https://nextjs.org/docs/app/guides/preserving-ui-state), a entrada direta inicia uma nova consulta e a contextual traz apenas as escolhas confirmadas da vitrine. A restauração deve funcionar também após descarte da página em memória.
 - Usar arquivos estáticos para capas. Aplicar cache explícito ao conteúdo editorial reutilizável, às especificações estáveis e às avaliações publicadas, com tags e invalidação após alterações. Ler preços, estoque, versão vigente e relógio atual na consulta e na reconferência. Uma oferta pode vencer sem nova gravação.
 - Manter respostas individuais e tentativas fora do cache compartilhado. Na integração, verificar permissões administrativas no servidor em cada operação protegida.
 - Reutilizar as capas em 16:9 com `next/image`, `sizes` de acordo com a grade e área reservada. Usar `preload` apenas para a [imagem LCP identificada](https://nextjs.org/docs/app/api-reference/components/image). Carregar miniaturas conforme se aproximam da área visível e manter a dimensão em caso de falha. Preferir ilustração inicial leve e reaproveitar as fontes da aplicação.
@@ -437,7 +443,7 @@ Indicar ambiente, versão, rota, aparelho ou emulação, rede e procedimento. In
 
 Adotar [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) como meta. Conferir os estados reais nos dois temas, incluindo erro, espera, foco, seleção, desabilitação e alteração comercial.
 
-- **Semântica e teclado.** Disponibilizar “Ir para o conteúdo”, uma região principal e títulos em ordem. Usar grupos de opções nativas com legenda para jogo, prioridade e loja por peça. Usar botões para ações, links para destinos, controles de expansão com estado acessível e diálogo com foco contido nas confirmações críticas. Garantir ordem de foco, fechamento por Escape e retorno ao acionador quando aplicável.
+- **Semântica e teclado.** Disponibilizar “Ir para o conteúdo”, uma região principal e títulos em ordem. Usar grupos de opções nativas com legenda para jogo e prioridade. Permitir compra direta em cada loja pelo teclado. Usar botões para ações, links para destinos, controles de expansão com estado acessível e diálogo com foco contido nas confirmações críticas. Garantir ordem de foco, fechamento por Escape e retorno ao acionador quando aplicável.
 - **Orçamento.** Identificar campo e barra separadamente e comunicar o valor em reais. Permitir concluir a jornada apenas com o campo, sem exigir arraste. Testar setas, Home, End, toque e atalhos. Preservar a leitura natural do controle sem um anúncio adicional a cada passo.
 - **Leitura e toque.** Manter contraste de pelo menos 4,5 para 1 em texto normal e 3 para 1 em texto grande, limites funcionais e foco. Acompanhar cor com texto ou indicador acessível. Adotar área de toque de 44 × 44 px nos controles principais e altura mínima de 48 px para a ação principal.
 - **Adaptação.** Verificar texto ampliado, alto contraste do sistema, movimento reduzido, ausência de imagens e nomes e valores longos. A cápsula não pode esconder o foco, mensagens ou títulos. Em 320 px e sob zoom, manter tudo utilizável sem corte ou rolagem horizontal da página.
@@ -460,7 +466,7 @@ Desenvolver cada comportamento com `/implement` e `tdd`. Começar com um teste q
 
 | Camada                      | Cobertura esperada                                                                                                                                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vitest, domínio e contratos | Centavos e limites, leitura de URL, slider, quatro perfis, elegibilidade, quantidades, composição, evidências, ordenação, totais, vencimento, estados e denominadores das métricas.                                                   |
+| Vitest, domínio e contratos | Centavos e limites, leitura de URL, slider, seis perfis, modalidades, elegibilidade, quantidades, composição, evidências, ordenação, totais, vencimento, estados e denominadores das métricas.                                        |
 | Vitest, integração          | Fonte e relógio injetados, paridade com a vitrine, transições antes da saída, repetição da mesma solicitação, isolamento e contratos públicos. Reexecutar contra DAL, ações e banco de teste na integração real.                      |
 | Vitest e Testing Library    | Exercitar teclado, toque, foco, validação, edição, reenvio, anúncios e seleção de lojas por comportamento observável nos Client Components.                                                                                           |
 | Playwright                  | Em `e2e-dev/`, percorrer a demonstração no navegador. Em `e2e/`, testar o build público de cada marco, a navegação e a ausência de simulações. Usar destinos de teste controlados, sem compras ou lojas reais.                        |
@@ -492,7 +498,7 @@ Nos casos de mudança comercial, apresentar a condição inicial, alterar a font
 | E05 | Enviar formulário incompleto, focar o primeiro erro, corrigir sem perder as outras escolhas           | MG06                           |
 | E06 | Receber orçamento insuficiente, preencher voluntariamente o menor total e confirmar de novo           | MG10                           |
 | E07 | Perfil sem torre elegível ou sem oferta completa, com mensagem correta e sem soma parcial             | MG10                           |
-| E08 | Expandir lojas, escolher outra oferta e preservar as demais seleções                                  | MG11                           |
+| E08 | Expandir lojas, comprar em outra loja e preservar as demais seleções                                  | MG11                           |
 | E09 | Escolher alternativa acima do teto, revisar o excesso e voltar ao menor total                         | MG11                           |
 | E10 | Alterar preço antes da saída, interromper e exigir escolha explícita com nova conferência             | MG12                           |
 | E11 | Retirar a revisão durante a jornada e reavaliar a torre inteira                                       | MG12                           |
@@ -564,7 +570,7 @@ Os critérios por entrega abaixo complementam os requisitos comuns. Para que a o
 
 ### MG02 Unificar catálogo e contratos da recomendação
 
-- Compartilhar catálogo de teste e relógio entre vitrine e Guiado. Cobrir os quatro perfis, os estados comerciais e a falha técnica. Diferenciar catálogo vazio, ausência de avaliação e falta de oferta completa quando a fonte permitir.
+- Compartilhar catálogo de teste e relógio entre vitrine e Guiado. Cobrir os quatro perfis de jogos, os estados comerciais e a falha técnica. Diferenciar catálogo vazio, ausência de avaliação e falta de oferta completa quando a fonte permitir.
 - Validar com Zod os modelos, quantidades, itens incluídos, fontes, tipo da medição de FPS e dados públicos de oferta. Dados estruturalmente inválidos geram erro. Ausência de avaliação exclui somente a candidata do perfil afetado. O resultado público omite URLs de compra.
 - Em Vitest, inverter a ordem do catálogo e variar comissão, preços e empates. Com CS2 e fluidez, usar A a R$ 4.420,00, B preferida a R$ 4.620,00 e C mais rápida a R$ 4.920,00. A vence com teto de R$ 4.500,00 e B com R$ 5.000,00. O último desempate usa o identificador estável da configuração.
 
@@ -587,25 +593,25 @@ Os critérios por entrega abaixo complementam os requisitos comuns. Para que a o
 
 ### MG06 Validar as respostas e confirmar o formulário
 
-- Preencher as perguntas em qualquer ordem. Exibir explicações das duas prioridades e ajuda opcional sem seleção automática. Trocar o jogo preserva o teto e a prioridade. Respostas recebidas são editáveis antes do envio.
+- Preencher as perguntas em qualquer ordem. Oferecer explicações das duas prioridades na ajuda opcional sem seleção automática. Trocar o jogo preserva o teto e a prioridade. Respostas recebidas são editáveis antes do envio.
 - No envio inválido, apresentar o erro específico associado ao primeiro campo inválido e focá-lo. Manter os demais valores, corrigir sem perder a digitação e concluir E05.
 - Cobrir com Testing Library o acionamento por Enter, os atalhos e o duplo clique. Um envio válido fornece uma única solicitação com perfil 1080p e centavos exatos para o ponto de integração de MG07. Abertura, edição e envio inválido não confirmam solicitações.
 
 ### MG07 Consultar e selecionar uma torre
 
 - Conectar o formulário à consulta no servidor, validar entrada e resposta e proteger a mesma solicitação contra repetição. Exibir processamento e depois uma única torre com nome, perfil confirmado, identificação de revisão e foco no título.
-- Com o mesmo catálogo e instante, comparar elegibilidade, configuração, revisão, composição, total e preferência com a Equilibrada da vitrine. Verificar R$ 5.000,00 nos quatro perfis e o rótulo neutro quando houver uma única candidata. Resolver a divergência entre B na vitrine e A no Guiado.
+- Com o mesmo catálogo e instante, comparar elegibilidade, configuração, revisão, composição, total e preferência com a Equilibrada da vitrine. Verificar R$ 5.000,00 nos quatro perfis de jogos e o rótulo neutro quando houver uma única candidata. Resolver a divergência entre B na vitrine e A no Guiado.
 - Para CS2 e fluidez, aceitar A no teto de R$ 4.420,00 e retornar orçamento insuficiente a R$ 4.419,99. Cobrir também os resultados sem oferta completa. A apresentação detalhada desses estados cabe a MG10.
 
 ### MG08 Apresentar peças e total no PIX
 
 - Verificar ordem das categorias, modelo exato, quantidade, subtotal e área de miniatura. Diferenciar duas unidades, um kit e modelos distintos da mesma categoria. Vídeo integrado e cooler incluído aparecem junto à peça correspondente sem cobrança adicional.
-- Somar as linhas em centavos e conferir o total, exclusões e diferença para o teto, inclusive igualdade. Testar nomes longos e preços grandes em ambos os temas, sem cortar dados. A área de ofertas será acionável com MG11.
+- Somar as linhas em centavos e conferir o total e diferença para o teto, inclusive igualdade. Testar nomes longos e preços grandes em ambos os temas, sem cortar dados. A área de ofertas será acionável com MG11.
 
 ### MG09 Explicar a recomendação e apresentar evidências
 
-- Relacionar a justificativa ao jogo, à prioridade e ao teto, separando preços atuais do texto editorial. Verificar características do modelo, “Para que serve?” e “Ver critérios e fontes” por toque e teclado. Identificar fontes simuladas sem links fictícios.
-- Exibir FPS médio apenas com tipo, configuração, revisão, perfil, ajuste e fonte comparáveis. Cobrir fonte que diz apenas “140 FPS”, ausência de medição e jogo ou versão diferente. Manter a explicação quando faltar FPS e a avaliação técnica for válida.
+- Validar a evidência do perfil antes de publicar o resultado. Mostrar preço e desempenho sem justificativa, fontes ou explicações de componentes na lista.
+- Exibir FPS médio apenas com tipo, configuração, revisão, perfil, ajuste e fonte comparáveis. Cobrir fonte que diz apenas “140 FPS”, ausência de medição e jogo ou versão diferente. Manter a recomendação quando faltar FPS e a avaliação técnica for válida.
 - Permitir uma medição individual válida quando a comparação entre torres da vitrine não for sustentada. Omitir promessas e comparações sem evidência.
 
 ### MG10 Tratar ausência de resultado e falhas
@@ -616,7 +622,7 @@ Os critérios por entrega abaixo complementam os requisitos comuns. Para que a o
 
 ### MG11 Comparar lojas e escolher ofertas
 
-- “Ver ofertas das peças” move o foco para a seção da mesma página. Em E08, comparar opções por modelo e quantidade exatos, conferir loja, PIX, horário de Brasília, indicação de afiliado e aviso de comissão. Expandir por teclado e toque. Ocultar a expansão quando não houver alternativas.
+- Verificar “Comprar” na loja principal e em cada loja secundária da expansão. Em E08, comparar opções por modelo e quantidade exatos, conferir loja, PIX, horário de Brasília, indicação de afiliado e aviso de comissão. Verificar teclado, toque, largura total das alternativas e ausência de seletores de loja.
 - Para duas memórias, somar a oferta de R$ 560,00 pelas duas uma vez. Excluir a oferta de uma unidade por R$ 280,00. Conferir o desempate por conferência mais recente e identificador, sem influência da comissão.
 - Em E09, partir de R$ 4.420,00 com teto de R$ 4.500,00. Escolher uma loja R$ 110,00 mais cara, mostrar R$ 4.530,00 e excesso de R$ 30,00, permitir confirmação ou retorno ao menor total. Preservar as demais escolhas e o teto. A saída depende de MG12.
 
@@ -648,4 +654,4 @@ Os critérios por entrega abaixo complementam os requisitos comuns. Para que a o
 
 - Executar E01 a E15 em conjunto, incluindo E14 de tema, teclado e foco. Verificar que a sessão recuperada passa pela reconferência e pelas métricas. Comprovar o isolamento de simulações no build público.
 - Revisar as 32 referências visuais e a matriz completa nos dois temas. Registrar acessibilidade, medições de desempenho disponíveis, desvios frente ao Stitch, correções e retestes. Validar critérios obrigatórios e CI da última revisão.
-- Registrar o aceite do Marco A e as pendências do Marco B separadamente. Quando a Bancada estiver disponível, testar cancelar e confirmar a substituição da torre com periféricos existentes, subtotais, selo, alteração de quantidades e retirada da revisão de origem.
+- Registrar o aceite do Marco A e as pendências do Marco B separadamente. Quando a Bancada estiver disponível, testar cancelar e confirmar a substituição da torre com periféricos e acessórios existentes, subtotais, selo, alteração de quantidades e retirada da revisão de origem.
