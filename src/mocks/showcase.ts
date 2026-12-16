@@ -4,6 +4,7 @@ import { createCatalog, expiredAtBoundary } from "./catalog";
 export const showcaseScenarioSchema = z.enum([
   "full-showcase",
   "two-builds",
+  "unknown-methodology",
   "single-build",
   "over-budget",
   "unavailable",
@@ -28,6 +29,13 @@ export function createShowcaseCatalog(scenario: ShowcaseScenario) {
   }
 
   const catalog = createCatalog();
+  if (scenario === "unknown-methodology") {
+    catalog.configurations = catalog.configurations.slice(0, 2);
+    for (const tower of catalog.configurations)
+      for (const profile of tower.profiles)
+        if (profile.benchmark) delete profile.benchmark.methodology;
+    return catalog;
+  }
   for (const offer of catalog.offers) {
     if (offer.modelId !== "memory") continue;
     if (scenario === "expired") offer.checkedAt = expiredAtBoundary;

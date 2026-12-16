@@ -113,6 +113,8 @@ const measurementSchema = referenceSchema.extend({
   fps: z.number().positive(),
   preset: text,
   gameVersion: text.optional(),
+  // Use the technology mode when enabled. Reserved states: disabled,
+  // not-applicable and unknown. Omitted legacy values are also unknown.
   upscaling: text.optional(),
   frameGeneration: text.optional(),
 });
