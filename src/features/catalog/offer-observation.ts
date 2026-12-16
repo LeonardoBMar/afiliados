@@ -2,6 +2,7 @@ import { z } from "zod";
 import { offerDestinationSchema, offerSchema, type Offer } from "./schemas";
 
 export const observedConditions = offerSchema.omit({
+  previousObservationIds: true,
   active: true,
   sellerSuspended: true,
   destinationBlocked: true,
@@ -9,6 +10,8 @@ export const observedConditions = offerSchema.omit({
 const offerObservationSchema = observedConditions.extend({
   url: offerDestinationSchema,
   observationId: offerSchema.shape.observationId.unwrap(),
+  origin: offerSchema.shape.origin.unwrap(),
+  confirmedBy: offerSchema.shape.confirmedBy.unwrap(),
   authorized: z.literal(true),
 });
 
@@ -28,6 +31,9 @@ export function confirmOfferObservation(
     confirmed.modelId !== current.modelId ||
     confirmed.quantity !== current.quantity ||
     confirmed.observationId === current.observationId ||
+    (current.previousObservationIds ?? []).some(
+      (id) => id === confirmed.observationId,
+    ) ||
     checkedAt <= Date.parse(current.checkedAt) ||
     checkedAt > now
   )
@@ -35,6 +41,9 @@ export function confirmOfferObservation(
 
   return {
     ...confirmed,
+    previousObservationIds: current.observationId
+      ? [...(current.previousObservationIds ?? []), current.observationId]
+      : current.previousObservationIds,
     active: current.active,
     sellerSuspended: current.sellerSuspended,
     destinationBlocked: current.destinationBlocked,

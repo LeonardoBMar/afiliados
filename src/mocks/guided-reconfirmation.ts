@@ -87,6 +87,8 @@ export function createGuidedDemoCatalog(
           ...conditions,
           observationId: "conferencia-memoria-1430",
           authorized: true,
+          origin: "manual",
+          confirmedBy: "editor-1",
           checkedAt: "2026-12-13T14:30:00Z",
         },
         catalogClock().getTime(),

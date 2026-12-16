@@ -93,6 +93,8 @@ it("renova o mesmo preço com uma observação comercial completa e autorizada",
       ...conditions,
       observationId: "conferencia-2",
       authorized: true,
+      origin: "manual",
+      confirmedBy: "editor-1",
       checkedAt: confirmedAt,
     },
     now,
@@ -117,6 +119,8 @@ it("preserva a observação confiável se uma candidata trouxer destino incomple
       ...conditions,
       observationId: "conferencia-2",
       authorized: true,
+      origin: "manual",
+      confirmedBy: "editor-1",
       checkedAt: confirmedAt,
       url: "",
     },
@@ -148,6 +152,8 @@ it.each([
       ...conditions,
       observationId: "conferencia-2",
       authorized: true,
+      origin: "manual",
+      confirmedBy: "editor-1",
       checkedAt: "2026-12-12T17:00:00Z",
       ...change,
     },
@@ -156,4 +162,28 @@ it.each([
 
   expect(isOfferValid(next, now)).toBe(false);
   expect(next.checkedAt).toBe(checkedAt);
+});
+
+it("não renova um arquivo já confirmado antes da observação atual", () => {
+  const a = offerSchema.parse({ ...offer, observationId: "a" });
+  const now = Date.parse("2026-12-12T18:00:00Z");
+  const data = {
+    ...conditions,
+    authorized: true,
+    origin: "manual",
+    confirmedBy: "editor-1",
+  };
+  const b = confirmOfferObservation(
+    a,
+    { ...data, observationId: "b", checkedAt: "2026-12-12T17:00:00Z" },
+    now,
+  );
+  expect(b.observationId).toBe("b");
+  expect(
+    confirmOfferObservation(
+      b,
+      { ...data, observationId: "a", checkedAt: new Date(now).toISOString() },
+      now,
+    ),
+  ).toEqual(b);
 });
