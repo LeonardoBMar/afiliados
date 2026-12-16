@@ -107,7 +107,7 @@ function reconcileChoices(
   const next = new Map<string, GuidedOffer>();
   if (
     before.revision !== after.revision ||
-    before.name !== after.name ||
+    before.id !== after.id ||
     before.items.length !== after.items.length
   )
     throw new Error("Torre divergente.");

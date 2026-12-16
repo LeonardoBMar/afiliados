@@ -124,3 +124,18 @@ test("uma falha posterior preserva a saída efetiva da mesma tentativa", async (
     lastExit: { status: "failed", reason: "reconfirmation" },
   });
 });
+
+test("usa a identidade da configuração quando a reconferência atualiza o nome editorial", async () => {
+  const { user, fetchDemo, exit, open, approval } = await compare();
+  const result = {
+    ...approval.result,
+    configuration: {
+      ...approval.result.configuration,
+      name: "Nome editorial atualizado",
+    },
+  };
+  fetchDemo.mockResolvedValueOnce(Response.json({ ...approval, result }));
+  await user.click(exit);
+  expect(await screen.findByText(/Permita a abertura/)).toBeTruthy();
+  expect(open).toHaveBeenCalledTimes(1);
+});
