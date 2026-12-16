@@ -133,7 +133,7 @@ Usar um card elevado com raio de 16 px, divisórias de 1 px e espaçamento inter
 1. Perfil confirmado, “Editar respostas”, título “Configuração recomendada” e identificação do PC. Na interface, usar “PC” ou “configuração” para o termo técnico “torre”.
 2. Total das peças no PIX e diferença para o teto. Para jogos, mostrar FPS médios quando houver medição aplicável. Para estudo e trabalho, destacar RAM, armazenamento e atividades comprovadas.
 3. Peças do PC, modelos, quantidades e itens incluídos. A loja principal, o preço e “Comprar” ficam na linha do modelo quando houver espaço.
-4. Apenas as demais lojas aparecem na expansão, abaixo de todo o bloco da peça, em largura integral.
+4. As ofertas secundárias aparecem na expansão, abaixo de todo o bloco da peça, em largura integral. Incluir outros vendedores da mesma loja sem repetir a oferta principal.
 
 Usar JetBrains Mono com números tabulares e duas casas decimais. Alinhar preços à direita nas linhas de componentes e destacar o total em 28 px com peso 600. Informações complementares usam 12 a 14 px. Em telas estreitas, permitir que o preço passe para baixo do modelo e dos detalhes. Manter os nomes técnicos completos.
 
@@ -233,7 +233,7 @@ Ordenar por processador, placa de vídeo, placa-mãe, memória, armazenamento, f
 
 Identificar vídeo integrado e cooler incluído junto à peça que fornece a função. Essas funções não geram linha de compra, oferta ou custo adicional. Manter a representação visual padronizada por categoria.
 
-Manter especificações e explicações no catálogo. Na linha da peça, mostrar categoria, modelo e informações de quantidade e inclusão. A expansão mostra apenas as demais lojas.
+Manter especificações e explicações no catálogo. Na linha da peça, mostrar categoria, modelo e informações de quantidade e inclusão. A expansão mostra apenas as ofertas secundárias.
 
 ### Justificativa, fontes e FPS
 
@@ -268,7 +268,7 @@ Se as condições de uma recomendação mudarem, explicar o ocorrido e interromp
 
 ### Escolher uma loja por peça
 
-Exibir a loja de menor preço na linha do componente, com preço e botão “Comprar”. No celular, permitir que a oferta principal quebre sob o modelo. Com alternativas, mostrar “Ver mais N ofertas”. Expandir as ofertas secundárias, uma por linha na largura integral abaixo de todo o bloco, sem mover ou repetir a oferta principal. Mostrar primeiro a melhor oferta de cada loja, permitindo consultar outros vendedores da mesma plataforma conforme o [catálogo](catalogo.md). Identificar o vendedor e oferecer “Comprar” por oferta, sem seletores. Na demonstração, usar nomes reais, indicar ofertas simuladas e manter a saída local. Só indicar promoção com desconto comprovado.
+Exibir a oferta de menor preço com loja e vendedor na linha do componente, com preço e botão “Comprar”. No celular, permitir que a oferta principal quebre sob o modelo. Com alternativas, mostrar “Ver mais N ofertas”. Expandir as ofertas secundárias, uma por linha na largura integral abaixo de todo o bloco, sem mover ou repetir a oferta principal. Mostrar primeiro a melhor oferta de cada loja, permitindo consultar outros vendedores da mesma plataforma conforme o [catálogo](catalogo.md). Identificar o vendedor e oferecer “Comprar” por oferta, sem seletores. Na demonstração, usar nomes reais, indicar ofertas simuladas e manter a saída local. Só indicar promoção com desconto comprovado.
 
 Selecionar inicialmente a oferta válida de menor preço no PIX para a quantidade exata. Desempatar pela conferência mais recente e depois pelo identificador persistente da oferta em ordem crescente. Usar a mesma ordem na comparação, independentemente de comissão. Cada opção mostra loja, modelo, quantidade coberta, subtotal no PIX, data e hora da conferência no horário de Brasília na descrição acessível e vínculo de afiliado quando houver.
 
@@ -626,7 +626,7 @@ Os critérios por entrega abaixo complementam os requisitos comuns. Para que a o
 
 ### MG11 Comparar lojas e escolher ofertas
 
-- Verificar “Comprar” na loja principal e em cada loja secundária da expansão. Em E08, comparar opções por modelo e quantidade exatos, conferir loja, PIX, horário de Brasília, indicação de afiliado e aviso de comissão. Verificar teclado, toque, largura total das alternativas e ausência de seletores de loja.
+- Verificar “Comprar” na oferta principal e em cada oferta secundária. Com dois vendedores da mesma loja, exibir uma loja e duas ofertas distintas, cada uma com seu vendedor e ação de compra. Em E08, comparar opções por modelo e quantidade exatos, conferir loja, PIX, horário de Brasília, indicação de afiliado e aviso de comissão. Verificar teclado, toque, largura total das alternativas e ausência de seletores de loja.
 - Para duas memórias, somar a oferta de R$ 560,00 pelas duas uma vez. Excluir a oferta de uma unidade por R$ 280,00. Conferir o desempate por conferência mais recente e identificador, sem influência da comissão.
 - Em E09, partir de R$ 4.420,00 com teto de R$ 4.500,00. Escolher uma loja R$ 110,00 mais cara, mostrar R$ 4.530,00 e excesso de R$ 30,00, permitir confirmação ou retorno ao menor total. Preservar as demais escolhas e o teto. A saída depende de MG12.
 
