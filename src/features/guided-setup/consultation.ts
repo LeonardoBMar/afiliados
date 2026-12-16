@@ -126,6 +126,8 @@ export function createGuidedConsultation(
       if (!attempt.pending && attempt.expiresAt <= now) attempts.delete(id);
 
     let attempt = attempts.get(attemptId);
+    if (restoring && (!attempt || attempt.expiresAt <= now))
+      throw new GuidedReadError("rejected", "Tentativa ausente ou vencida.");
     if (attempt) {
       if (
         profileKey(attempt.answers) !== profileKey(request) ||

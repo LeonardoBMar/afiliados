@@ -277,3 +277,32 @@ it("mantém a Equilibrada no Guiado ao inverter as entradas e trocar a comissão
     });
   }
 });
+
+it.each([false, true])(
+  "não recria a tentativa vencida mesmo com sessão ativa (%s)",
+  async (keepSession) => {
+    const { scope, submission, scenario } = guidedBinding();
+    const start = catalogClock().getTime();
+    let time = start;
+    const clock = () => new Date(time);
+    const load = vi.fn(async () => createCatalog());
+    const consult = createGuidedConsultationAction(
+      () => ({ load, clock: catalogClock }),
+      createGuidedQuoteStore(clock),
+      clock,
+    );
+    await expect(consult(scope, submission, scenario)).resolves.toMatchObject({
+      status: "recommended",
+    });
+    if (keepSession) {
+      time += 1;
+      await consult(scope, guidedBinding().submission, scenario);
+    }
+    time = start + 24 * 60 * 60 * 1000;
+    load.mockClear();
+    await expect(
+      consult(scope, submission, scenario, undefined, true),
+    ).resolves.toEqual({ status: "error", reason: "rejected" });
+    expect(load).not.toHaveBeenCalled();
+  },
+);

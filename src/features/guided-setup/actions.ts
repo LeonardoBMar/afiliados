@@ -106,6 +106,7 @@ export function createGuidedConsultationAction(
 
     let session = sessions.get(key);
     if (!session) {
+      if (restoring) return { status: "error", reason: "rejected" } as const;
       if (sessions.size >= maxSessions) {
         const idle = Array.from(sessions).find(
           ([, item]) => item.pending === 0,
