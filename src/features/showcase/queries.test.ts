@@ -51,6 +51,26 @@ it.each(["unavailable", "expired", "empty"] as const)(
   },
 );
 
+it("preserva as opções de 100 e 140 FPS sem publicar comparação quando falta metodologia nas duas", async () => {
+  const catalog = createShowcaseCatalog("two-builds");
+  for (const tower of catalog.configurations) {
+    const benchmark = tower.profiles[0]?.benchmark;
+    if (!benchmark) throw new Error("Medição ausente");
+    delete benchmark.methodology;
+  }
+
+  const result = await createShowcaseQuery(async () => catalog, clock)(profile);
+
+  expect(result).toMatchObject({
+    status: "available",
+    cards: [
+      { id: "torre-a", label: "Configuração disponível", totalCents: 442000 },
+    ],
+  });
+  if (result.status === "available")
+    expect(result.cards[0]?.profile.benchmark).toBeUndefined();
+});
+
 it("ordena os três destaques distintos e identifica medição e fonte", async () => {
   const catalog = createShowcaseCatalog("full-showcase");
   expect(
@@ -183,15 +203,24 @@ it("rejeita catálogo com evidência sem fonte", async () => {
   ).rejects.toBeInstanceOf(z.ZodError);
 });
 
-it("reavalia os destaques dentro do teto e conserva Equilibrada se ela também vence Desempenho", async () => {
-  const query = createShowcaseQuery(
-    async () => createShowcaseCatalog("full-showcase"),
-    clock,
-  );
+it("compara somente candidatas dentro do teto e deduplica Equilibrada quando ela vence Desempenho", async () => {
+  const catalog = createShowcaseCatalog("full-showcase");
+  const outsideBudget = catalog.configurations[2]?.profiles[0];
+  if (!outsideBudget) throw new Error("Perfil ausente");
+  delete outsideBudget.benchmark;
+  const query = createShowcaseQuery(async () => catalog, clock);
   expect(await query({ ...profile, budgetCents: 462000 })).toMatchObject({
     cards: [
-      { id: "torre-a", label: "Essencial" },
-      { id: "torre-b", label: "Equilibrada" },
+      {
+        id: "torre-a",
+        label: "Essencial",
+        profile: { benchmark: { fps: 100 } },
+      },
+      {
+        id: "torre-b",
+        label: "Equilibrada",
+        profile: { benchmark: { fps: 140 } },
+      },
     ],
   });
 });
@@ -269,11 +298,15 @@ it("publica uma justificativa e uma fonte editorial específicas para cada torre
 
 it.each([
   [{ gameVersion: "outra-versão" }, { gameVersion: "outra-versão" }],
+  [{}, { revision: 2 }],
+  [{}, { methodology: undefined }],
+  [{}, { upscaling: "not-applicable" }],
+  [{}, { frameGeneration: "disabled" }],
   [{}, { upscaling: "FSR Quality" }],
   [{}, { frameGeneration: "FSR Frame Generation" }],
   [{}, { methodology: "Média em replay de campeonato." }],
 ])(
-  "omite comparações entre medições válidas com condições diferentes",
+  "omite comparações quando uma medição tem contexto incompatível ou condição diferente (%j, %j)",
   async (profileFields, benchmarkFields) => {
     const catalog = createCatalog();
     const evidence = catalog.configurations[0]?.profiles[0];
@@ -297,6 +330,85 @@ it.each([
       undefined,
       undefined,
     ]);
+  },
+);
+
+it("compara FPS sob o mesmo protocolo, modo de reconstrução e geração desativada", async () => {
+  const catalog = createShowcaseCatalog("two-builds");
+  for (const tower of catalog.configurations) {
+    const benchmark = tower.profiles[0]?.benchmark;
+    if (!benchmark) throw new Error("Medição ausente");
+    benchmark.upscaling = "FSR Quality";
+    benchmark.frameGeneration = "disabled";
+  }
+  const result = await createShowcaseQuery(async () => catalog, clock)(profile);
+  expect(result).toMatchObject({
+    cards: [
+      {
+        id: "torre-a",
+        label: "Equilibrada",
+        profile: { benchmark: { fps: 100 } },
+      },
+      {
+        id: "torre-b",
+        label: "Desempenho",
+        profile: { benchmark: { fps: 140 } },
+      },
+    ],
+  });
+});
+
+it("omite FPS quando a versão do jogo é desconhecida em todas as medições", async () => {
+  const catalog = createShowcaseCatalog("two-builds");
+  for (const tower of catalog.configurations) {
+    const evidence = tower.profiles[0];
+    if (!evidence?.benchmark) throw new Error("Medição ausente");
+    delete evidence.gameVersion;
+    delete evidence.benchmark.gameVersion;
+  }
+
+  const result = await createShowcaseQuery(async () => catalog, clock)(profile);
+
+  expect(result).toMatchObject({
+    status: "available",
+    cards: [{ id: "torre-a", label: "Configuração disponível" }],
+  });
+  if (result.status === "available")
+    expect(result.cards[0]?.profile.benchmark).toBeUndefined();
+});
+
+it.each([
+  ["methodology", "unknown"],
+  ["gameVersion", "unknown"],
+  ["preset", "unknown"],
+  ["upscaling", undefined],
+  ["frameGeneration", undefined],
+  ["upscaling", "unknown"],
+  ["frameGeneration", "unknown"],
+] as const)(
+  "não compara candidatas com %s desconhecido nas duas medições (%s)",
+  async (condition, setting) => {
+    const catalog = createShowcaseCatalog("two-builds");
+    for (const tower of catalog.configurations) {
+      const evidence = tower.profiles[0];
+      if (!evidence?.benchmark) throw new Error("Medição ausente");
+      if (condition === "preset") evidence.benchmark.preset = "unknown";
+      else evidence.benchmark[condition] = setting;
+      if (condition === "gameVersion" || condition === "preset")
+        evidence[condition] = setting;
+    }
+
+    const result = await createShowcaseQuery(
+      async () => catalog,
+      clock,
+    )(profile);
+
+    expect(result).toMatchObject({
+      status: "available",
+      cards: [{ id: "torre-a", label: "Configuração disponível" }],
+    });
+    if (result.status === "available")
+      expect(result.cards[0]?.profile.benchmark).toBeUndefined();
   },
 );
 

@@ -7,6 +7,10 @@ import {
 import { catalogSchema, isSimulatedReference } from "../catalog/schemas";
 import { showcaseFiltersSchema, showcaseSchema } from "./schemas";
 
+function knownCondition(value?: string) {
+  return value !== undefined && value !== "unknown";
+}
+
 function highlights(towers: AvailableTower[]) {
   const [balanced] = towers;
   if (!balanced) return [];
@@ -19,6 +23,11 @@ function highlights(towers: AvailableTower[]) {
   const benchmark = balanced.profile.benchmark;
   const comparable =
     benchmark !== undefined &&
+    knownCondition(benchmark.methodology) &&
+    knownCondition(benchmark.gameVersion) &&
+    knownCondition(benchmark.preset) &&
+    knownCondition(benchmark.upscaling) &&
+    knownCondition(benchmark.frameGeneration) &&
     towers.every(
       ({ profile }) =>
         profile.benchmark?.preset === benchmark.preset &&

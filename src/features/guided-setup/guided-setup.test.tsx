@@ -540,9 +540,13 @@ test.each([
     const criteria = result.getByText("Ver critérios e fontes");
     await user.click(criteria);
     expect(result.getByText("Fonte da avaliação simulada")).toBeTruthy();
-    if (budgetCents === 500000)
+    if (budgetCents === 500000) {
       expect(result.getByText("Fonte da medição simulada")).toBeTruthy();
-    else expect(result.queryByText("Fonte da medição simulada")).toBeNull();
+      expect(
+        result.getByText("Reconstrução de imagem desativada"),
+      ).toBeTruthy();
+      expect(result.getByText("Geração de quadros inaplicável")).toBeTruthy();
+    } else expect(result.queryByText("Fonte da medição simulada")).toBeNull();
     expect(result.queryAllByRole("link")).toHaveLength(0);
 
     const [processor] = result.getAllByRole("listitem");

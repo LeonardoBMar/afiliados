@@ -450,6 +450,10 @@ it.each([
 it("publica uma medição individual mesmo quando a vitrine não pode comparar as candidatas", async () => {
   const catalog = createCatalog();
   delete required(required(catalog.configurations[0]).profiles[0]).benchmark;
+  const selectedEvidence = required(
+    required(catalog.configurations[1]).profiles[0],
+  );
+  delete required(selectedEvidence.benchmark).methodology;
   const request = { ...input, budgetCents: 500000 };
 
   const result = await query(catalog)(request);
