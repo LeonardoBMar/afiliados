@@ -4,7 +4,7 @@ import {
   overBudgetSchema,
   unavailableSchema,
   configurationSchema,
-  evidenceSchema,
+  usageEvidenceSchema,
   modelSchema,
   offerSchema,
 } from "../catalog/schemas";
@@ -27,7 +27,7 @@ export const recommendationSchema = z.discriminatedUnion("status", [
     configuration: configurationSchema
       .pick({ id: true, revision: true, name: true })
       .extend({
-        profile: evidenceSchema,
+        profile: usageEvidenceSchema,
         totalCents: centsSchema,
         items: z
           .array(

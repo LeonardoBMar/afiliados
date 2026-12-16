@@ -48,7 +48,8 @@ export function GuidedEvidence({
   profile: string;
 }) {
   const { name, revision, evidence } = configuration;
-  const { benchmark } = evidence;
+  const gameEvidence = evidence.purpose === "study-work" ? undefined : evidence;
+  const benchmark = gameEvidence?.benchmark;
 
   return (
     <div className="grid gap-gutter-md border-t border-outline-variant pt-gutter-md wrap-anywhere">
@@ -65,40 +66,42 @@ export function GuidedEvidence({
           .
         </p>
       </div>
-      <div className="grid gap-gutter-xs rounded-md bg-surface-container p-gutter-md">
-        <h3 className="text-title-md">Desempenho em jogo</h3>
-        {benchmark ? (
-          <>
-            <p className="font-mono text-mono-md tabular-nums">
-              {fpsFormat.format(benchmark.fps)} FPS médios
-            </p>
+      {gameEvidence && (
+        <div className="grid gap-gutter-xs rounded-md bg-surface-container p-gutter-md">
+          <h3 className="text-title-md">Desempenho em jogo</h3>
+          {benchmark ? (
+            <>
+              <p className="font-mono text-mono-md tabular-nums">
+                {fpsFormat.format(benchmark.fps)} FPS médios
+              </p>
+              <p className="text-body-sm text-on-surface-variant">
+                {profile} · ajuste {benchmark.preset}
+                {benchmark.reference.simulated && " · medição simulada"}
+              </p>
+              {benchmark.gameVersion && (
+                <p className="text-body-sm text-on-surface-variant">
+                  Versão do jogo {benchmark.gameVersion}
+                </p>
+              )}
+              {benchmark.upscaling && (
+                <p className="text-body-sm text-on-surface-variant">
+                  Reconstrução de imagem com {benchmark.upscaling}
+                </p>
+              )}
+              {benchmark.frameGeneration && (
+                <p className="text-body-sm text-on-surface-variant">
+                  Geração de quadros com {benchmark.frameGeneration}
+                </p>
+              )}
+            </>
+          ) : (
             <p className="text-body-sm text-on-surface-variant">
-              {profile} · ajuste {benchmark.preset}
-              {benchmark.reference.simulated && " · medição simulada"}
+              Ainda não temos uma medição comparável de FPS para esta
+              configuração.
             </p>
-            {benchmark.gameVersion && (
-              <p className="text-body-sm text-on-surface-variant">
-                Versão do jogo {benchmark.gameVersion}
-              </p>
-            )}
-            {benchmark.upscaling && (
-              <p className="text-body-sm text-on-surface-variant">
-                Reconstrução de imagem com {benchmark.upscaling}
-              </p>
-            )}
-            {benchmark.frameGeneration && (
-              <p className="text-body-sm text-on-surface-variant">
-                Geração de quadros com {benchmark.frameGeneration}
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="text-body-sm text-on-surface-variant">
-            Ainda não temos uma medição comparável de FPS para esta
-            configuração.
-          </p>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       <details>
         <summary className="min-h-11 w-fit cursor-pointer rounded-control py-3 text-label-lg text-info hover:underline">
           Ver critérios e fontes
@@ -110,10 +113,10 @@ export function GuidedEvidence({
             </p>
             <p>
               {profile}
-              {evidence.preset && ` · ajuste ${evidence.preset}`}
+              {gameEvidence?.preset && ` · ajuste ${gameEvidence.preset}`}
             </p>
-            {evidence.gameVersion && (
-              <p>Versão avaliada do jogo {evidence.gameVersion}</p>
+            {gameEvidence?.gameVersion && (
+              <p>Versão avaliada do jogo {gameEvidence.gameVersion}</p>
             )}
           </div>
           <Source kind="avaliação" evidence={evidence} />

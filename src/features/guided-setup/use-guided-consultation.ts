@@ -3,7 +3,10 @@
 import { recordMetric } from "./metrics-client";
 import type { ExitOutcome } from "./use-guided-exit";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { profileKey, type GuidedRequest } from "@/features/catalog/schemas";
+import {
+  profileKey,
+  type GamingGuidedRequest,
+} from "@/features/catalog/schemas";
 import {
   connectionFailure,
   requestGuidedConsultation,
@@ -48,7 +51,7 @@ type Outcome = {
   lastExit?: ExitOutcome;
   hasOpened?: boolean;
   attemptId: string;
-  request: GuidedRequest;
+  request: GamingGuidedRequest;
   result: GuidedConsultationResult;
   shouldFocus: boolean;
 };
@@ -59,7 +62,7 @@ function invalidResponse(): GuidedConsultationResult {
 
 async function readResult(
   read: GuidedConsultationAction,
-  submission: GuidedSubmission,
+  submission: GuidedSession["submission"],
   signal: AbortSignal,
 ): Promise<GuidedConsultationResult> {
   const { request } = submission;
@@ -97,7 +100,7 @@ export function useGuidedConsultation({
   onNavigate: (answers: GuidedAnswers) => void;
 }) {
   const [confirmation, setConfirmation] = useState<{
-    request: GuidedRequest;
+    request: GamingGuidedRequest;
     stop: () => void;
   } | null>(null);
   const [outcome, setOutcome] = useState<Outcome>();
@@ -291,7 +294,7 @@ export function useGuidedConsultation({
     void consult(read);
   }
 
-  function newAttempt(request: GuidedRequest) {
+  function newAttempt(request: GamingGuidedRequest) {
     const startedAt = Date.now();
     const submission = { attemptId: crypto.randomUUID(), request };
     pruneGuidedSessions(history.current, startedAt);
@@ -327,7 +330,7 @@ export function useGuidedConsultation({
     preserveEditingFocus() {
       if (active.current) active.current.shouldFocus = false;
     },
-    confirm(request: GuidedRequest) {
+    confirm(request: GamingGuidedRequest) {
       const previous = active.current?.session.submission.request ?? null;
       if (!sameGuidedAnswers(previous, request)) newAttempt(request);
     },

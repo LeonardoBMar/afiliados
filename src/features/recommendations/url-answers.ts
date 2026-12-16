@@ -2,11 +2,11 @@ import { readDecimalBudget } from "../../lib/brl-budget";
 import {
   gameSchema,
   prioritySchema,
-  type GuidedRequest,
+  type GamingGuidedRequest,
 } from "../catalog/schemas";
 
 export type GuidedAnswers = Partial<
-  Pick<GuidedRequest, "game" | "priority" | "budgetCents">
+  Pick<GamingGuidedRequest, "game" | "priority" | "budgetCents">
 >;
 
 export function readGuidedAnswers(params: URLSearchParams): GuidedAnswers {

@@ -9,9 +9,14 @@ it.each([
   ["jogo=valorant", { game: "valorant" }],
   ["prioridade=qualidade", { priority: "qualidade" }],
   ["orcamento=4500", { budgetCents: 450000 }],
+  ["jogo=cs2&orcamento=4420.01", { game: "cs2", budgetCents: 442001 }],
   [
     "jogo=valorant&prioridade=qualidade&orcamento=4500",
     { game: "valorant", priority: "qualidade", budgetCents: 450000 },
+  ],
+  [
+    "jogo=cs2&prioridade=fluidez&orcamento=4420.01",
+    { game: "cs2", priority: "fluidez", budgetCents: 442001 },
   ],
 ])("preenche apenas as respostas presentes em %s", (query, answers) => {
   expect(readGuidedAnswers(new URLSearchParams(query))).toStrictEqual(answers);

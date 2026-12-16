@@ -13,6 +13,19 @@ export const expiredAtBoundary = new Date(
   Date.parse(referenceTime) - 24 * 60 * 60 * 1000,
 ).toISOString();
 
+type GamingConfiguration = Omit<Configuration, "profiles"> & {
+  profiles: Extract<Configuration["profiles"][number], { game: string }>[];
+};
+type GamingCatalog = Omit<Catalog, "configurations"> & {
+  configurations: GamingConfiguration[];
+};
+
+function isGamingCatalog(catalog: Catalog): catalog is GamingCatalog {
+  return catalog.configurations.every(({ profiles }) =>
+    profiles.every((profile) => profile.purpose !== "study-work"),
+  );
+}
+
 const parts = [
   ["cpu", "Processador A · 4 núcleos", 1, 102000],
   ["motherboard", "Placa-mãe B", 1, 82000],
@@ -109,7 +122,7 @@ function profiles(
   rank: number,
   fps: number,
   tower: keyof typeof rationales,
-): Configuration["profiles"] {
+): GamingConfiguration["profiles"] {
   return gameSchema.options.flatMap((game) =>
     prioritySchema.options.map((priority) => ({
       game,
@@ -146,7 +159,7 @@ function profiles(
 
 export function createCatalog(
   variant: keyof typeof variants | "empty" | "failure" = "full",
-): Catalog {
+): GamingCatalog {
   if (variant === "failure")
     throw new Error("Falha simulada na leitura do catálogo");
   if (variant === "empty")
@@ -170,7 +183,7 @@ export function createCatalog(
     specifications: specifications[role],
     included: role === "cpu" ? ["graphics", "cooling"] : [],
   }));
-  const base: Configuration = {
+  const base: GamingConfiguration = {
     id: "torre-a",
     revision: 1,
     status: "published",
@@ -225,7 +238,7 @@ export function createCatalog(
     });
   }
 
-  return catalogSchema.parse({
+  const catalog = catalogSchema.parse({
     stores: [
       { id: "loja-a", name: "Loja A (simulação)" },
       { id: "loja-b", name: "Loja B (simulação)" },
@@ -234,6 +247,9 @@ export function createCatalog(
     configurations,
     offers,
   });
+  if (!isGamingCatalog(catalog))
+    throw new Error("A simulação atual aceita só perfis de jogo.");
+  return catalog;
 }
 
 export function createDetailedCompositionCatalog(): Catalog {

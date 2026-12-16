@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import {
   gameSchema,
-  guidedRequestSchema,
+  gamingGuidedRequestSchema,
   prioritySchema,
-  type GuidedRequest,
+  type GamingGuidedRequest,
 } from "@/features/catalog/schemas";
 import { GameScenery } from "@/features/showcase/game-scenery";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
@@ -60,7 +60,7 @@ const priorities = {
       "Priorizar detalhes visuais e efeitos gráficos, mesmo com menos quadros por segundo.",
   },
 } satisfies Record<
-  GuidedRequest["priority"],
+  GamingGuidedRequest["priority"],
   {
     label: string;
     icon: typeof Gauge;
@@ -174,7 +174,7 @@ export function GuidedForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const parsed = guidedRequestSchema.safeParse({
+    const parsed = gamingGuidedRequestSchema.safeParse({
       game,
       budgetCents,
       priority,

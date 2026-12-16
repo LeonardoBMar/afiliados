@@ -1,3 +1,4 @@
+import { profileKey } from "../catalog/schemas";
 import {
   selectedOffer,
   totalOfChoices,
@@ -71,15 +72,14 @@ export function checkedResponse(
   const response = guidedReconfirmationResultSchema.parse(raw);
   if (response.status === "error") throw new Error("Falha na reconferência.");
   const { result } = response;
-  const { budgetCents, game, priority } = request;
+  const { budgetCents } = request;
   if (result.status === "over-budget" && !matchesBudget(result, budgetCents))
     throw new Error("Diferença inválida.");
   if (result.status === "recommended") {
     const { evidence, totalCents } = result.configuration;
     if (
       totalCents > budgetCents ||
-      evidence.game !== game ||
-      evidence.priority !== priority
+      profileKey(evidence) !== profileKey(request)
     )
       throw new Error("Perfil ou teto divergente.");
   }
