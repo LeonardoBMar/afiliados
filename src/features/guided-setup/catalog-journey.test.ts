@@ -247,3 +247,33 @@ it("preserva a loja selecionada ao recuperar um mínimo menor e bloqueia a saíd
   pendingRead.resolve();
   await expect(exit).resolves.toEqual({ status: "error", reason: "rejected" });
 });
+
+it("mantém a Equilibrada no Guiado ao inverter as entradas e trocar a comissão", async () => {
+  const catalog = createCatalog();
+  const source = () => ({ load: async () => catalog, clock: catalogClock });
+  const showcase = createReadShowcase(source);
+  const consult = createGuidedConsultationAction(
+    source,
+    createGuidedQuoteStore(catalogClock),
+    catalogClock,
+  );
+  const expected = { id: "torre-b", revision: 1, totalCents: 462000 };
+  for (const reversed of [false, true]) {
+    if (reversed) {
+      catalog.configurations.reverse();
+      catalog.offers.reverse();
+      for (const offer of catalog.offers) offer.affiliate = !offer.affiliate;
+    }
+    const { scope, submission } = guidedBinding();
+    submission.request.budgetCents = 500000;
+    const home = await showcase(submission.request, new URLSearchParams());
+    if (home.status !== "available") throw new Error("Vitrine indisponível.");
+    expect(
+      home.cards.find(({ label }) => label === "Equilibrada"),
+    ).toMatchObject(expected);
+    await expect(consult(scope, submission)).resolves.toMatchObject({
+      status: "recommended",
+      configuration: expected,
+    });
+  }
+});
