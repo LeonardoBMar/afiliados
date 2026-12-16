@@ -63,7 +63,7 @@ Validar cada parâmetro com Zod. Se estiver ausente, repetido ou inválido, deix
 
 ## Confirmação e resultado
 
-Antes do primeiro envio, mostrar “Sua configuração começa aqui”, uma ilustração neutra e uma orientação breve sobre peças, total no PIX e disponibilidade de FPS. Não antecipar componentes, preços ou desempenho. Isso também vale quando todas as respostas já vierem da vitrine.
+Antes do primeiro envio, mostrar “Sua configuração começa aqui”, uma ilustração neutra e uma orientação breve sobre o PC e o total no PIX. Mencionar a disponibilidade de FPS somente na finalidade Jogar. Não antecipar componentes, preços ou desempenho. Isso também vale quando todas as respostas já vierem da vitrine.
 
 “Encontrar meu PC” confirma as escolhas. Após editar as respostas de uma tentativa, usar “Atualizar recomendação”. Apenas um envio explícito e válido gera uma tentativa. A pessoa pode revisar as respostas sem disparar uma nova consulta de recomendação.
 
@@ -85,7 +85,7 @@ Usar como referências os arquivos do Stitch `2._modo_guiado/code.html` e `2._mo
 
 Seguir a mesma composição em Obsidian e Alabaster. Preservar o fundo técnico da Home, com pontos a cada 24 px, brilho radial mais discreto, superfícies sólidas nos controles, bordas de 1 px e reflexos superiores sutis. Usar os tokens semânticos do projeto, Inter para textos, JetBrains Mono para dados e ícones Lucide. Evitar efeitos RGB e brilho animado.
 
-Alinhar a abertura à esquerda. Mostrar “MODO GUIADO · 1080p” em azul informativo, monoespaçado de 11 px, acima do único título principal “Como você quer jogar?”. Usar 36/42 px no desktop e 28/34 px no celular para tamanho e altura de linha.
+Alinhar a abertura à esquerda. No Marco A, mostrar “MODO GUIADO · 1080p” acima do título “Como você quer jogar?”. Na jornada integrada, usar “MODO GUIADO” acima do único H1 “Para que você vai usar o PC?”. Acrescentar “· 1080p” apenas ao selecionar Jogar. Usar azul informativo e fonte monoespaçada de 11 px na identificação. Usar 36/42 px no desktop e 28/34 px no celular para tamanho e altura de linha.
 
 | Largura disponível  | Organização                                                    | Margens internas |
 | ------------------- | -------------------------------------------------------------- | ---------------- |
@@ -109,7 +109,7 @@ Enquanto o Guiado for o único modo funcional, mostrar “Modo Guiado” como p�
 
 ### Perguntas e ação principal
 
-Distribuir os controles diretamente sobre o fundo da página, sem um card envolvendo todo o formulário.
+Distribuir os controles diretamente sobre o fundo da página, sem um card envolvendo todo o formulário. A sequência abaixo descreve Jogar. Em Estudar e trabalhar, substituir a escolha do jogo e a prioridade gráfica pela escolha entre uso cotidiano e multitarefa. Validar somente os campos da finalidade ativa. Manter o teto ao trocar de finalidade e a preferência de compra separada do perfil.
 
 1. **“Qual é o seu jogo principal?”** Usar um grupo de opções nativas com intervalo de 12 px entre os controles. Reutilizar as [capas da Home](vitrine-imagens.md) em 16:9, com raio de 12 px na imagem e nomes de 14 px. Manter CS2 e Valorant lado a lado inclusive no celular enquanto os nomes e indicadores couberem. Empilhar quando necessário. Toda a área da opção é acionável. Identificar a seleção por borda de alto contraste e círculo com marca de confirmação.
 2. **“Qual é seu orçamento máximo?”** Dar ao campo monetário um card próprio e valor destacado.
@@ -131,7 +131,7 @@ O botão do formulário ocupa toda a largura e mede pelo menos 48 px de altura. 
 Usar um card elevado com raio de 16 px, divisórias de 1 px e espaçamento interno de 24 a 28 px no desktop e 16 px no celular. Organizar o conteúdo em quatro áreas.
 
 1. Perfil confirmado, “Editar respostas”, título “Configuração recomendada” e identificação do PC. Na interface, usar “PC” ou “configuração” para o termo técnico “torre”.
-2. Total das peças no PIX, diferença para o teto e FPS médios quando houver medição comparável.
+2. Total das peças no PIX e diferença para o teto. Para jogos, mostrar FPS médios quando houver medição aplicável. Para estudo e trabalho, destacar RAM, armazenamento e atividades comprovadas.
 3. Peças do PC, modelos, quantidades e itens incluídos. A loja principal, o preço e “Comprar” ficam na linha do modelo quando houver espaço.
 4. Apenas as demais lojas aparecem na expansão, abaixo de todo o bloco da peça, em largura integral.
 
@@ -203,15 +203,17 @@ Cada prioridade define um perfil com justificativa e ordem de preferência edito
 
 Validar continuamente sem exibir erro em campo intocado ou interromper digitação parcial como `4500,`. Ao sair de um campo inválido ou tentar enviar, mostrar a orientação junto ao controle e associá-la de forma acessível. Preservar o texto, retirar o erro assim que corrigido e focar o primeiro campo inválido no envio. Compartilhar o tratamento monetário com a Home.
 
-| Situação                  | Mensagem                                            |
-| ------------------------- | --------------------------------------------------- |
-| Jogo ausente              | Escolha o jogo principal.                           |
-| Teto ausente              | Informe quanto você pode gastar nas peças da torre. |
-| Zero ou negativo          | Informe um valor maior que zero.                    |
-| Formato inválido          | Use um valor em reais, como 4.500,50.               |
-| Excesso de casas decimais | Use no máximo duas casas decimais.                  |
-| Limite técnico excedido   | O valor informado é alto demais.                    |
-| Prioridade ausente        | Escolha sua prioridade em 1080p.                    |
+| Situação                               | Mensagem                                   |
+| -------------------------------------- | ------------------------------------------ |
+| Finalidade ausente no piloto integrado | Escolha para que vai usar o PC.            |
+| Uso ausente em Estudar e trabalhar     | Escolha entre uso cotidiano e multitarefa. |
+| Jogo ausente em Jogar                  | Escolha o jogo principal.                  |
+| Teto ausente                           | Informe quanto você pode gastar no PC.     |
+| Zero ou negativo                       | Informe um valor maior que zero.           |
+| Formato inválido                       | Use um valor em reais, como 4.500,50.      |
+| Excesso de casas decimais              | Use no máximo duas casas decimais.         |
+| Limite técnico excedido                | O valor informado é alto demais.           |
+| Prioridade ausente em Jogar            | Escolha sua prioridade em 1080p.           |
 
 Tab e Shift+Tab percorrem grupos e controles. Setas alteram a seleção dentro de cada grupo. Espaço escolhe a opção em foco. Enter confirma o formulário quando aplicável. Os atalhos de orçamento não enviam o formulário.
 
@@ -234,6 +236,8 @@ Identificar vídeo integrado e cooler incluído junto à peça que fornece a fun
 Manter especificações e explicações no catálogo. Na linha da peça, mostrar categoria, modelo e informações de quantidade e inclusão. A expansão mostra apenas as demais lojas.
 
 ### Justificativa, fontes e FPS
+
+Em Estudar e trabalhar, omitir qualquer referência a FPS, inclusive o estado de medição indisponível. Aplicar as regras a seguir somente a Jogar.
 
 Destacar primeiro o total no PIX e os FPS médios, lado a lado quando houver espaço. Manter a justificativa no catálogo. A justificativa relaciona a configuração ao jogo e à prioridade, explica a escolha dentro do teto e pode trazer uma limitação relevante e comprovada. A avaliação e a fonte são editoriais e específicas da torre e do perfil. Diferenças monetárias vêm do catálogo atual, calculadas à parte da justificativa armazenada. Afirmações comparativas de desempenho exigem medições equivalentes.
 
@@ -297,16 +301,16 @@ Quando houver interrupção, focar o aviso e anunciar a mudança. Exigir nova es
 
 ### Navegação e edição das respostas
 
-Cada nova confirmação válida cria uma entrada no histórico com jogo, prioridade e orçamento em reais na URL, por exemplo `/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500`. Omitir a resolução fixa, identificadores da tentativa e da recomendação, lojas, preços calculados e dados pessoais. Associar a referência da tentativa à entrada do histórico da aba. Digitar, mover a barra, escolher uma oferta e trocar o tema preservam a entrada atual.
+Cada nova confirmação válida cria uma entrada no histórico com perfil de uso, preferência de compra e orçamento em reais na URL. Em Estudar e trabalhar, restaurar uso cotidiano ou multitarefa sem jogo ou prioridade gráfica. Em Jogar, preservar os endereços anteriores com jogo e prioridade, por exemplo `/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500`. Omitir a resolução fixa, identificadores da tentativa e da recomendação, lojas, preços calculados e dados pessoais. Associar a referência da tentativa à entrada do histórico da aba. Digitar, mover a barra, escolher uma oferta e trocar o tema preservam a entrada atual.
 
-| Ação                                                              | Comportamento                                                                                                                                      |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Abrir endereço em outra aba ou receber um link                    | Preencher as respostas válidas disponíveis e aguardar confirmação.                                                                                 |
-| Voltar, avançar ou recarregar uma entrada confirmada na mesma aba | Recuperar a tentativa quando possível, conferir as condições atuais e preservar as respostas exatas.                                               |
-| Retornar de produto, metodologia, Bancada ou loja                 | Recuperar rolagem e foco no componente, link, recomendação ou oferta de origem. Quando houver mudança comercial, priorizar o aviso.                |
-| Editar uma resposta                                               | Manter o resultado anterior com aviso que identifique o jogo, a prioridade e o teto a que se refere. Suspender as saídas e a cópia para a Bancada. |
-| Descartar alterações ou voltar aos valores confirmados            | Remover o aviso e recuperar as ações conforme a validade das condições.                                                                            |
-| Confirmar “Atualizar recomendação” com mudanças                   | Consultar as novas respostas e focar o título do resultado.                                                                                        |
+| Ação                                                              | Comportamento                                                                                                                                               |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Abrir endereço em outra aba ou receber um link                    | Preencher as respostas válidas disponíveis e aguardar confirmação.                                                                                          |
+| Voltar, avançar ou recarregar uma entrada confirmada na mesma aba | Recuperar a tentativa quando possível, conferir as condições atuais e preservar as respostas exatas.                                                        |
+| Retornar de produto, metodologia, Bancada ou loja                 | Recuperar rolagem e foco no componente, link, recomendação ou oferta de origem. Quando houver mudança comercial, priorizar o aviso.                         |
+| Editar uma resposta                                               | Manter o resultado anterior com aviso que identifique o perfil, a preferência de compra e o teto confirmados. Suspender as saídas e a cópia para a Bancada. |
+| Descartar alterações ou voltar aos valores confirmados            | Remover o aviso e recuperar as ações conforme a validade das condições.                                                                                     |
+| Confirmar “Atualizar recomendação” com mudanças                   | Consultar as novas respostas e focar o título do resultado.                                                                                                 |
 
 Oferecer “Limpar respostas” como ação secundária. Limpar formulário, URL atual, resultado e seleção de ofertas, preservando o tema, a Minha Build e as métricas já registradas. Oferecer “Desfazer” quando havia recomendação ou escolhas de lojas.
 
@@ -380,22 +384,22 @@ Encerrado o prazo individual, manter apenas os agregados necessários pelo perí
 
 A entrada pública do Marco B usa a Metadata API, `SITE_URL` validada no build e uma única URL canônica para `/modo-guiado`. Confirmar o domínio antes de publicar. A URL de exemplo do CI serve apenas aos testes.
 
-| Elemento                  | Conteúdo                                                                                                                                                                                                        |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Título da aba             | Monte seu PC Gamer por Jogo e Orçamento \| KuroTech BR                                                                                                                                                          |
-| Descrição                 | Escolha seu jogo e orçamento para descobrir uma configuração de PC gamer em 1080p, entender cada componente e comparar ofertas nas lojas.                                                                       |
-| H1                        | Como você quer jogar?                                                                                                                                                                                           |
-| Open Graph e Twitter Card | Imagem própria de 1200 × 630 px em Obsidian, com K, KuroTech BR, torre sob iluminação de estúdio, “Monte seu PC Gamer” e “Escolha o jogo. Defina o orçamento.” Usar JPEG ou WebP otimizado e texto alternativo. |
-| Dados estruturados        | `WebPage` vinculada às identidades `WebSite` e `Organization` da Home. Reservar `Product` e `Offer` às páginas comerciais correspondentes.                                                                      |
+| Elemento                  | Conteúdo                                                                                                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Título da aba             | Escolha seu PC por Uso e Orçamento \| KuroTech BR                                                                                                                                                                            |
+| Descrição                 | Encontre um PC para jogar, estudar ou trabalhar dentro do seu orçamento. Compare peças, PCs montados e ofertas das lojas.                                                                                                    |
+| H1                        | Para que você vai usar o PC?                                                                                                                                                                                                 |
+| Open Graph e Twitter Card | Imagem própria de 1200 × 630 px em Obsidian, com K, KuroTech BR, torre sob iluminação de estúdio, “Encontre o PC ideal para você.” e referência a jogos, estudo e trabalho. Usar JPEG ou WebP otimizado e texto alternativo. |
+| Dados estruturados        | `WebPage` vinculada às identidades `WebSite` e `Organization` da Home. Reservar `Product` e `Offer` às páginas comerciais correspondentes.                                                                                   |
 
 Manter o título e a prévia social estáveis. Omitir orçamento, preços, FPS, lojas e resultado individual dos metadados. A abertura de um endereço compartilhado segue as [regras de entrada](#entradas-e-revisão).
 
-Incluir no HTML inicial o propósito, os jogos, 1080p, o critério do teto, as prioridades e o link para `/como-funciona`. Preservar o formulário como conteúdo principal. Usar legendas e rótulos para as perguntas. No resultado, usar H2 para “Configuração recomendada”. Usar H3 para desempenho e peças do PC e H4 para os modelos.
+Incluir no HTML inicial o propósito, as finalidades, o critério do teto e o link para `/como-funciona`. Exibir os jogos, 1080p e as prioridades gráficas somente quando a finalidade Jogar estiver selecionada. Preservar o formulário como conteúdo principal. Usar legendas e rótulos para as perguntas. No resultado, usar H2 para “Configuração recomendada”. Usar H3 para desempenho e peças do PC e H4 para os modelos.
 
 | Destino                                  | Desenvolvimento com simulações   | Produção após ativação                                                               |
 | ---------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
 | Entrada limpa                            | Excluída do índice e do sitemap  | Indexável, com uma entrada no sitemap                                                |
-| URLs com jogo, prioridade ou orçamento   | Excluídas do índice e do sitemap | `noindex, follow` e canônica limpa, inclusive para parâmetros inválidos ou repetidos |
+| URLs com parâmetros de consulta          | Excluídas do índice e do sitemap | `noindex, follow` e canônica limpa, inclusive para parâmetros inválidos ou repetidos |
 | Resultados individuais e encaminhamentos | Apenas demonstração isolada      | Fora do índice e do sitemap, sem URL pública de tentativa                            |
 | Cenários e dados fictícios               | Identificados como demonstração  | Inacessíveis, inclusive por parâmetros e acesso direto às rotas de simulação         |
 
@@ -443,7 +447,7 @@ Indicar ambiente, versão, rota, aparelho ou emulação, rede e procedimento. In
 
 Adotar [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) como meta. Conferir os estados reais nos dois temas, incluindo erro, espera, foco, seleção, desabilitação e alteração comercial.
 
-- **Semântica e teclado.** Disponibilizar “Ir para o conteúdo”, uma região principal e títulos em ordem. Usar grupos de opções nativas com legenda para jogo e prioridade. Permitir compra direta em cada loja pelo teclado. Usar botões para ações, links para destinos, controles de expansão com estado acessível e diálogo com foco contido nas confirmações críticas. Garantir ordem de foco, fechamento por Escape e retorno ao acionador quando aplicável.
+- **Semântica e teclado.** Disponibilizar “Ir para o conteúdo”, uma região principal e títulos em ordem. Usar grupos de opções nativas com legenda para cada escolha aplicável. Permitir compra direta em cada loja pelo teclado. Usar botões para ações, links para destinos, controles de expansão com estado acessível e diálogo com foco contido nas confirmações críticas. Garantir ordem de foco, fechamento por Escape e retorno ao acionador quando aplicável.
 - **Orçamento.** Identificar campo e barra separadamente e comunicar o valor em reais. Permitir concluir a jornada apenas com o campo, sem exigir arraste. Testar setas, Home, End, toque e atalhos. Preservar a leitura natural do controle sem um anúncio adicional a cada passo.
 - **Leitura e toque.** Manter contraste de pelo menos 4,5 para 1 em texto normal e 3 para 1 em texto grande, limites funcionais e foco. Acompanhar cor com texto ou indicador acessível. Adotar área de toque de 44 × 44 px nos controles principais e altura mínima de 48 px para a ação principal.
 - **Adaptação.** Verificar texto ampliado, alto contraste do sistema, movimento reduzido, ausência de imagens e nomes e valores longos. A cápsula não pode esconder o foco, mensagens ou títulos. Em 320 px e sob zoom, manter tudo utilizável sem corte ou rolagem horizontal da página.

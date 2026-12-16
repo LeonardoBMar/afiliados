@@ -20,7 +20,7 @@ Unificar troca e importação em uma confirmação. Incluir mudanças de peças,
 
 ## Transferência e recuperação (Q16–Q20)
 
-Transferir identidade estável da configuração, revisão de origem, modelos, quantidades, kits, inclusões, ofertas escolhidas ainda válidas, jogo, resolução, prioridade, orçamento e referência da avaliação. Consultar novamente informações técnicas e comerciais. Excluir URLs de afiliados e preços antigos como verdade. Um identificador de tentativa não concede autorização.
+Transferir identidade estável da configuração, revisão de origem, modelos, quantidades, kits, inclusões, ofertas escolhidas ainda válidas, perfil de uso, orçamento e referência da avaliação. Em Jogar, preservar jogo, resolução e prioridade. Em Estudar e trabalhar, transferir uso cotidiano ou multitarefa sem dados de jogo. Consultar novamente informações técnicas e comerciais. Excluir URLs de afiliados e preços antigos como verdade. Um identificador de tentativa não concede autorização.
 
 | Estado                                    | Comportamento                                                                                                                                                                                   |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,7 +85,7 @@ Compartilhar a referência entre Home, Guiado, Busca, Bancada e detalhes para as
 
 Integrar à revisão técnica do painel o cadastro de fontes, medições, protocolos, equivalências, revisão, invalidação e histórico com autoria e controle de concorrência. Preço, loja, expiração comercial e afiliação não exigem revisão de desempenho.
 
-Agregar aberturas da Bancada pelo Guiado, personalizações, categorias trocadas, cancelamentos, aumentos e reduções do custo, restaurações, cobertura após alterações e saídas posteriores. Separar estas saídas da taxa do Guiado. Calcular cobertura de FPS pela proporção de recomendações exibidas com FPS válido, segmentando por jogo, prioridade e faixa de preço. Acompanhar referências aguardando revisão.
+Agregar aberturas da Bancada pelo Guiado, personalizações, categorias trocadas, cancelamentos, aumentos e reduções do custo, restaurações, cobertura após alterações e saídas posteriores. Separar estas saídas da taxa do Guiado. Calcular cobertura de FPS pela proporção de recomendações de jogos exibidas com FPS válido entre todas as recomendações de jogos exibidas, segmentando por jogo, prioridade e faixa de preço. Acompanhar referências aguardando revisão.
 
 ## Validação e entregas (Q61–Q63)
 
