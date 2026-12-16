@@ -82,7 +82,7 @@ it("rejeita mudanças de preço compensadas entre peças mesmo com total igual",
   });
 });
 
-it.each(["expired", "out-of-stock"] as const)(
+it.each(["expired", "out-of-stock", "seller-suspended"] as const)(
   "explica a substituição pelo mesmo preço em %s",
   async (reason) => {
     const { catalog, previous, input, memory } = setup();
@@ -93,7 +93,8 @@ it.each(["expired", "out-of-stock"] as const)(
       url: "https://loja-b.example/memory",
     });
     if (reason === "expired") memory.checkedAt = "2026-12-12T15:00:00Z";
-    else memory.inStock = false;
+    else if (reason === "out-of-stock") memory.inStock = false;
+    else memory.sellerSuspended = true;
     const check = createGuidedReconfirmationQuery(
       async () => catalog,
       catalogClock,
@@ -139,6 +140,22 @@ it("preserva falta de estoque quando nenhuma torre pode ser comprada", async () 
     reason: "unavailable",
     recommendation: { status: "unavailable", reason: "no-complete-offers" },
     changes: [{ partId: "memory", reason: "out-of-stock" }],
+  });
+});
+
+it("bloqueia o carrinho inteiro ao detectar um destino invalidado desde a cotação", async () => {
+  const { catalog, previous, input, memory } = setup();
+  memory.destinationBlocked = true;
+  const check = createGuidedReconfirmationQuery(
+    async () => catalog,
+    catalogClock,
+  );
+
+  expect(await check(request, input, previous)).toEqual({
+    status: "blocked",
+    reason: "unavailable",
+    recommendation: { status: "unavailable", reason: "no-complete-offers" },
+    changes: [{ partId: "memory", reason: "destination" }],
   });
 });
 

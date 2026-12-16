@@ -38,6 +38,7 @@ const guidedReconfirmationChangeSchema = z.strictObject({
     "destination",
     "expired",
     "out-of-stock",
+    "seller-suspended",
     "offer",
   ]),
 });

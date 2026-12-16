@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   compareId,
   evaluateTowers,
+  isOfferDestinationValid,
   isOfferExpired,
   isOfferValid,
   type AvailableTower,
@@ -70,6 +71,10 @@ function changesForOffer(
   if (isOfferExpired(current, now))
     unavailable.push({ partId, reason: "expired" });
   if (!current.inStock) unavailable.push({ partId, reason: "out-of-stock" });
+  if (current.sellerSuspended)
+    unavailable.push({ partId, reason: "seller-suspended" });
+  if (!isOfferDestinationValid(current))
+    unavailable.push({ partId, reason: "destination" });
   if (unavailable.length) return unavailable;
   if (!isOfferValid(current, now)) return [{ partId, reason: "offer" }];
 
