@@ -1,6 +1,6 @@
-import { z } from "zod";
+import { readCatalog, type CatalogSource } from "../catalog/read";
 import { recommendationSchema } from "./schemas";
-import { catalogSchema, guidedRequestSchema } from "../catalog/schemas";
+import { guidedRequestSchema } from "../catalog/schemas";
 import { evaluateTowers, overBudget } from "../catalog/availability";
 
 export function recommendFromAvailability(
@@ -16,21 +16,28 @@ export function recommendFromAvailability(
   return { status: "recommended", configuration: selected } as const;
 }
 
+export async function readRecommendation(
+  input: unknown,
+  source: CatalogSource,
+) {
+  const request = guidedRequestSchema.parse(input);
+  const { catalog, now } = await readCatalog(source);
+  const availability = evaluateTowers(catalog, request, now);
+  return {
+    catalog,
+    recommendation: recommendationSchema.parse(
+      recommendFromAvailability(availability, request.budgetCents),
+    ),
+  };
+}
+
 // A DAL futura fornece o mesmo contrato de leitura. A UI recebe só os dados públicos.
 export function createRecommendationQuery(
   load: () => Promise<unknown>,
   clock: () => Date,
 ) {
   return async (input: unknown) => {
-    const request = guidedRequestSchema.parse(input);
-    const catalog = catalogSchema.parse(await load());
-    const availability = evaluateTowers(
-      catalog,
-      request,
-      z.date().parse(clock()).getTime(),
-    );
-    return recommendationSchema.parse(
-      recommendFromAvailability(availability, request.budgetCents),
-    );
+    const { recommendation } = await readRecommendation(input, { load, clock });
+    return recommendation;
   };
 }

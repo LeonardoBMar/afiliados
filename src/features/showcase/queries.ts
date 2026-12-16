@@ -1,10 +1,10 @@
-import { z } from "zod";
+import { readCatalog } from "../catalog/read";
 import {
   evaluateTowers,
   overBudget,
   type AvailableTower,
 } from "../catalog/availability";
-import { catalogSchema, isSimulatedReference } from "../catalog/schemas";
+import { isSimulatedReference } from "../catalog/schemas";
 import { showcaseFiltersSchema, showcaseSchema } from "./schemas";
 
 function knownCondition(value?: string) {
@@ -83,12 +83,8 @@ export function createShowcaseQuery(
 ) {
   return async (input: unknown) => {
     const filters = showcaseFiltersSchema.parse(input);
-    const catalog = catalogSchema.parse(await load());
-    const availability = evaluateTowers(
-      catalog,
-      filters,
-      z.date().parse(clock()).getTime(),
-    );
+    const { catalog, now } = await readCatalog({ load, clock });
+    const availability = evaluateTowers(catalog, filters, now);
     if (availability.status === "unavailable")
       return showcaseSchema.parse(
         availability.reason === "empty-catalog"

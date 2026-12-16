@@ -1,3 +1,4 @@
+import { CatalogReadError } from "../catalog/read";
 import { profileKey, type GuidedRequest } from "../catalog/schemas";
 import {
   recommendationSchema,
@@ -18,6 +19,13 @@ export class GuidedReadError extends Error {
   ) {
     super(message);
   }
+}
+
+export function guidedReadFailureReason(error: unknown) {
+  if (error instanceof GuidedReadError) return error.reason;
+  return error instanceof CatalogReadError
+    ? "service-unavailable"
+    : "invalid-response";
 }
 
 type GuidedQuote = Recommendation & { revisionToken?: string };
@@ -41,6 +49,7 @@ type ReadContext = {
   signal: AbortSignal;
   readNumber: number;
   attemptId: string;
+  expiresAt: number;
 };
 
 async function waitForRead(
@@ -86,6 +95,7 @@ export function createGuidedConsultation(
             signal: controller.signal,
             readNumber,
             attemptId,
+            expiresAt: attempt.expiresAt,
           });
         })
         .then((output) => {
@@ -124,6 +134,8 @@ export function createGuidedConsultation(
       if (!attempt.pending && attempt.expiresAt <= now) attempts.delete(id);
 
     let attempt = attempts.get(attemptId);
+    if (restoring && (!attempt || attempt.expiresAt <= now))
+      throw new GuidedReadError("rejected", "Tentativa ausente ou vencida.");
     if (attempt) {
       if (
         profileKey(attempt.answers) !== profileKey(request) ||

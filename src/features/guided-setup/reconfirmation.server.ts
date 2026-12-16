@@ -1,10 +1,15 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+
+import {
+  developmentCatalog,
+  type CatalogProvider,
+} from "@/server/catalog/development-source";
 import { isDevelopment } from "@/lib/env/server";
 import { recommendationSchema } from "../recommendations/schemas";
 import { profileKey } from "../catalog/schemas";
-import { GuidedReadError } from "./consultation";
+import { guidedReadFailureReason } from "./consultation";
 import { toGuidedConsultationResult } from "./consultation-result";
 import {
   createGuidedReconfirmationQuery,
@@ -13,7 +18,7 @@ import {
 import {
   guidedDemoExitDestination,
   guidedReconfirmationResultSchema,
-  type GuidedReconfirmationInput,
+  guidedReconfirmationInputSchema,
   type GuidedReconfirmationResult,
 } from "./reconfirmation-schemas";
 import { guidedRecoveryMs, type GuidedDemoRead } from "./schemas";
@@ -77,63 +82,74 @@ export function createGuidedQuoteStore(
   };
 }
 
-const quoteStore = createGuidedQuoteStore(
+export const guidedQuoteStore = createGuidedQuoteStore(
   () => new Date(),
   (runtime.guidedDemoSnapshots ??= new Map()),
 );
 
-export const rememberGuidedQuote = quoteStore.remember;
-export async function reconfirmGuidedSetup(
-  input: GuidedReconfirmationInput,
-  signal: AbortSignal,
-): Promise<GuidedReconfirmationResult> {
-  if (!isDevelopment) return { status: "error", reason: "rejected" };
-  const previous = quoteStore.recover(input, input.revisionToken);
-  if (!previous) return { status: "error", reason: "rejected" };
-  const { scenario, submission, targetPartId, confirmedTotalCents, choices } =
-    input;
-  if (scenario === "reconfirmation-failure")
-    return { status: "error", reason: "service-unavailable" };
+export function createGuidedReconfirmationAction(
+  source: CatalogProvider,
+  quoteStore: ReturnType<typeof createGuidedQuoteStore>,
+) {
+  return async function reconfirmGuidedSetup(
+    raw: unknown,
+    signal: AbortSignal,
+  ): Promise<GuidedReconfirmationResult> {
+    if (!isDevelopment) return { status: "error", reason: "rejected" };
+    const parsed = guidedReconfirmationInputSchema.safeParse(raw);
+    if (!parsed.success) return { status: "error", reason: "rejected" };
+    const input = parsed.data;
+    const previous = quoteStore.recover(input, input.revisionToken);
+    if (!previous) return { status: "error", reason: "rejected" };
+    const { scenario, submission, targetPartId, confirmedTotalCents, choices } =
+      input;
 
-  try {
-    const { createGuidedDemoCatalog, guidedDemoClock } =
-      await import("../../mocks/guided-reconfirmation");
-    const reconfirm = createGuidedReconfirmationQuery(
-      async () => createGuidedDemoCatalog(scenario, "exit"),
-      () => guidedDemoClock(scenario, "exit"),
-    );
-    signal.throwIfAborted();
-    const outcome = await reconfirm(
-      submission.request,
-      { targetPartId, confirmedTotalCents, choices },
-      previous.tower,
-    );
-    signal.throwIfAborted();
-    const revisionToken = outcome.snapshot
-      ? rememberGuidedQuote(input, outcome.snapshot, previous.expiresAt)
-      : undefined;
-    const result = toGuidedConsultationResult(
-      recommendationSchema.parse(outcome.recommendation),
-      revisionToken,
-    );
-    if (outcome.status === "approved")
+    try {
+      signal.throwIfAborted();
+      const { load, clock } = source({
+        journey: "guided",
+        scenario,
+        stage: "exit",
+      });
+      const reconfirm = createGuidedReconfirmationQuery(load, clock);
+      const outcome = await reconfirm(
+        submission.request,
+        { targetPartId, confirmedTotalCents, choices },
+        previous.tower,
+      );
+      signal.throwIfAborted();
+      if (!quoteStore.recover(input, input.revisionToken))
+        return { status: "error", reason: "rejected" };
+      const revisionToken = outcome.snapshot
+        ? quoteStore.remember(input, outcome.snapshot, previous.expiresAt)
+        : undefined;
+      const result = toGuidedConsultationResult(
+        recommendationSchema.parse(outcome.recommendation),
+        revisionToken,
+      );
+      if (outcome.status === "approved")
+        return guidedReconfirmationResultSchema.parse({
+          status: outcome.status,
+          destination: guidedDemoExitDestination,
+          affiliate: outcome.affiliate,
+          result,
+        });
       return guidedReconfirmationResultSchema.parse({
         status: outcome.status,
-        destination: guidedDemoExitDestination,
-        affiliate: outcome.affiliate,
+        reason: outcome.reason,
         result,
+        ...("changes" in outcome && { changes: outcome.changes }),
       });
-    return guidedReconfirmationResultSchema.parse({
-      status: outcome.status,
-      reason: outcome.reason,
-      result,
-      ...("changes" in outcome && { changes: outcome.changes }),
-    });
-  } catch (error: unknown) {
-    return {
-      status: "error",
-      reason:
-        error instanceof GuidedReadError ? error.reason : "invalid-response",
-    };
-  }
+    } catch (error: unknown) {
+      return {
+        status: "error",
+        reason: guidedReadFailureReason(error),
+      };
+    }
+  };
 }
+
+export const reconfirmGuidedSetup = createGuidedReconfirmationAction(
+  developmentCatalog,
+  guidedQuoteStore,
+);

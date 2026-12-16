@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { readCatalog } from "../catalog/read";
 import {
   compareId,
   evaluateTowers,
@@ -7,11 +7,7 @@ import {
   isOfferValid,
   type AvailableTower,
 } from "../catalog/availability";
-import {
-  catalogSchema,
-  guidedRequestSchema,
-  type Catalog,
-} from "../catalog/schemas";
+import { guidedRequestSchema, type Catalog } from "../catalog/schemas";
 import { recommendFromAvailability } from "../recommendations/queries";
 import { GuidedReadError } from "./consultation";
 import {
@@ -19,7 +15,10 @@ import {
   type GuidedReconfirmationChange,
 } from "./reconfirmation-schemas";
 
-export function presentedTower(tower: AvailableTower, catalog: Catalog) {
+export function presentedTower(
+  tower: Pick<AvailableTower, "id" | "revision" | "items">,
+  catalog: Catalog,
+) {
   const urls = new Map(catalog.offers.map(({ id, url }) => [id, url]));
   const composition = JSON.stringify(
     tower.items
@@ -128,8 +127,7 @@ export function createGuidedReconfirmationQuery(
         "Seleção incompleta ou total incompatível.",
       );
 
-    const catalog = catalogSchema.parse(await load());
-    const now = z.date().parse(clock()).getTime();
+    const { catalog, now } = await readCatalog({ load, clock });
     const availability = evaluateTowers(catalog, request, now);
     const candidate =
       availability.status === "available"

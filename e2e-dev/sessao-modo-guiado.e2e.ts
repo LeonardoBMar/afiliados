@@ -339,3 +339,29 @@ test("a resposta de CS2 não substitui Valorant confirmado durante a espera", as
   ).toBeFocused();
   await expect(page).toHaveURL(start.replace("cs2", "valorant"));
 });
+
+test("ao retomar, atualiza o mínimo sem trocar a loja escolhida nem duplicar a tentativa", async ({
+  page,
+  context,
+}) => {
+  const attempts: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/modo-guiado/consulta"))
+      attempts.push(request.postDataJSON().submission.attemptId);
+  });
+  await submit(page, "&guiadoCenario=cheaper-unselected-offer");
+  const { choice, exit } = await selectStore(page);
+  await page.getByRole("button", { name: "Confirmar escolha" }).click();
+  await expect(exit).toBeEnabled();
+  const totals = page.getByRole("status", { name: "Totais da comparação" });
+  await expect(totals).toContainText(/4\.420,00.*4\.530,00/);
+
+  await page.reload();
+  await expect(totals).toContainText(/4\.400,00.*4\.530,00/);
+  await expect(choice).toBeChecked();
+  await expect(exit).toBeEnabled();
+  expect(attempts[0]).toBeTruthy();
+  expect(attempts.length).toBeGreaterThan(1);
+  expect(new Set(attempts).size).toBe(1);
+  expect(context.pages()).toHaveLength(1);
+});
