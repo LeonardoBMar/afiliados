@@ -115,7 +115,8 @@ export const guidedRecommendedSchema = z.strictObject({
   status: z.literal("recommended"),
   configuration: z
     .strictObject({
-      ...configurationSchema.pick({ name: true, revision: true }).shape,
+      ...configurationSchema.pick({ id: true, name: true, revision: true })
+        .shape,
       items: z.array(guidedPartSchema).min(1),
       revisionToken: z.uuidv4().optional(),
       totalCents: centsSchema,

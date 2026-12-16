@@ -19,6 +19,7 @@ it("devolve a composição, os valores no PIX e as referências editoriais públ
   expect(result).toMatchObject({
     status: "recommended",
     configuration: {
+      id: "torre-a",
       name: "Torre A (simulação)",
       revision: 1,
       totalCents: 442000,

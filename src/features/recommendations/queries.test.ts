@@ -11,6 +11,7 @@ import { createCatalog, referenceTime } from "../../mocks/catalog";
 import { createMockQuery } from "../../mocks/recommendations";
 import { createRecommendationQuery } from "./queries";
 import { createShowcaseQuery } from "../showcase/queries";
+import { toGuidedConsultationResult } from "../guided-setup/consultation-result";
 
 const input = {
   game: "cs2",
@@ -31,6 +32,27 @@ function memoryOffer(catalog: Catalog) {
 }
 
 describe("Modo Guiado", () => {
+  it("distingue a revisão técnica e a identidade de torres com o mesmo nome", async () => {
+    const catalog = createCatalog("single");
+    const original = required(catalog.configurations[0]);
+    original.profiles.forEach((profile) => delete profile.benchmark);
+    const recommendation = query(catalog);
+
+    for (const [id, revision] of [
+      ["torre-a", 1],
+      ["torre-a", 2],
+      ["outra-torre", 2],
+    ] as const) {
+      catalog.configurations[0] = { ...original, id, revision };
+      expect(
+        toGuidedConsultationResult(await recommendation(input)),
+      ).toMatchObject({
+        status: "recommended",
+        configuration: { id, revision, name: "Torre A (simulação)" },
+      });
+    }
+  });
+
   it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, "4500"])(
     "rejeita teto inválido %s antes de consultar",
     async (budgetCents) => {

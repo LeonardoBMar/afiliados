@@ -26,7 +26,7 @@ export function toGuidedConsultationResult(
   if (recommendation.status !== "recommended")
     return guidedConsultationResultSchema.parse(recommendation);
 
-  const { name, revision, items, totalCents, profile } =
+  const { id, name, revision, items, totalCents, profile } =
     recommendation.configuration;
   const parts = items
     .map(({ model, quantity, offers }) => {
@@ -61,6 +61,7 @@ export function toGuidedConsultationResult(
   return guidedConsultationResultSchema.parse({
     status: "recommended",
     configuration: {
+      id,
       name,
       revision,
       revisionToken,
