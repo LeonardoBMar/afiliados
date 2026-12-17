@@ -6,6 +6,7 @@
 ## Como verificar
 
 <!-- Descreva os passos, os resultados esperados e as evidências dos testes. -->
+<!-- Se houve recorrência, vincule o registro da /retro no ticket conforme docs/agents/issue-tracker.md. -->
 <!-- Em mudanças visuais, inclua capturas dos dois temas em tela estreita e ampla. -->
 
 ## Impacto

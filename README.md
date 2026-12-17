@@ -33,6 +33,8 @@ A Home e o catálogo compartilham a marca K e o seletor com ícones do `lucide-r
 
 ## Verificações
 
+Para a validação local, execute `npm run check` (tipos, ESLint, formatação, arquitetura e Vitest) e os testes da entrega. Se não executar `npm run build` na mesma revisão, rode também `npm run security:check`. O `prebuild` já verifica segurança, versões, ESLint, design e arquitetura.
+
 O `prebuild` executa `npm run versions:check` localmente e no CI. A versão principal do Node.js em execução deve coincidir com a de `.nvmrc`, `engines.node` e `@types/node`. Mantenha `tailwindcss` e `@tailwindcss/turbopack` na mesma versão exata.
 
 | Comando                        | Resultado                                                                                      |
@@ -54,9 +56,15 @@ O `prebuild` executa `npm run versions:check` localmente e no CI. A versão prin
 
 Instale o navegador com `npx playwright install --only-shell chromium`. Execute `npm run build` antes de `npm run test:e2e`. O Playwright inicia um servidor próprio em `127.0.0.1:3413` e verifica a troca de tema pelo teclado, a recarga antes da hidratação e o isolamento entre visitantes.
 
-### Controle de complexidade
+### Diagnóstico de falhas E2E
 
-Execute `npm run check` para verificar tipos, lint, formatação e testes do Vitest. No CI, o `prebuild` executa o mesmo lint antes do build.
+Antes de repetir o teste, consulte a pasta dele em `build/playwright/` (produção local) ou `build/playwright-dev/` (desenvolvimento). Copie as evidências que precisar preservar para fora da pasta da suíte. A próxima execução limpa essa pasta mesmo ao testar um único arquivo.
+
+Em falhas com uma página aberta, confira `test-failed-*.png`. Para investigar ações e respostas de rede, execute `npx playwright show-trace <caminho-do-trace.zip>`. No GitHub Actions, baixe e extraia o artefato da suíte que falhou em até três dias. Falhas antes da abertura do navegador podem deixar apenas logs.
+
+Para reproduzir a falha, execute `npm run test:e2e -- <arquivo>` ou `npm run test:e2e:dev -- <arquivo>`. Use apenas dados fictícios nas duas suítes. Rastros e capturas podem conter dados da tela e das requisições. Mantenha credenciais e dados pessoais fora dos testes e revise as evidências antes de compartilhá-las.
+
+### Controle de complexidade
 
 Em todo o código de produção JavaScript e TypeScript de `src/` e nos utilitários de `scripts/`, o ESLint exige complexidade ciclomática de até 10 por função e até 3 níveis de aninhamento. Os limites valem também para JSX, TSX e módulos ESM e CommonJS. Nesse escopo, comentários de configuração do ESLint não têm efeito. Arquivos de teste (`.test`, `.spec`, `.e2e`) e declarações de tipos ficam fora desses controles.
 
