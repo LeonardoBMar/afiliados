@@ -1,7 +1,6 @@
 import { recordMetric } from "../metrics/metrics-client";
-import type { Dispatch } from "react";
 import { requestGuidedConsultation } from "./consultation-client";
-import type { Action } from "./consultation-reducer";
+import type { Action, AttemptRecord } from "./consultation-reducer";
 import { startConsultation } from "./consultation-runner";
 import type { GuidedSession } from "../session/guided-session";
 import type { GuidedConsultationAction, GuidedSubmission } from "../schemas";
@@ -23,21 +22,24 @@ export function readerFor(
     : consultAction;
 }
 
-export type ExecutionHandle = {
-  session: GuidedSession;
+export type ActiveRunner = {
   runId: number;
-  restoring: boolean;
   shouldFocus: boolean;
   stop?: () => void;
 };
 
+type ExecutionCallbacks = {
+  send: (action: Action) => void;
+  onInterrupt: (runId: number) => void;
+};
+
 export function execute(
-  current: ExecutionHandle,
+  attempt: AttemptRecord,
+  runner: ActiveRunner,
   read: GuidedConsultationAction,
-  dispatch: Dispatch<Action>,
-  interrupt: () => void,
+  { send, onInterrupt }: ExecutionCallbacks,
 ) {
-  const { session, runId, restoring } = current;
+  const { session, runId, restoring } = attempt;
   const { submission, demo: attemptDemo } = session;
   const initialFocus = document.activeElement;
   return startConsultation({
@@ -45,10 +47,10 @@ export function execute(
     submission,
     now: () => performance.now(),
     onWait(wait) {
-      if (wait !== "initial") dispatch({ type: "waiting", runId, wait });
+      if (wait !== "initial") send({ type: "waiting", runId, wait });
     },
     onInterrupt() {
-      interrupt();
+      onInterrupt(runId);
       if (attemptDemo)
         recordMetric(attemptDemo.scope, {
           type: "interrupted",
@@ -63,7 +65,7 @@ export function execute(
           result: result.status,
         });
       const focus = document.activeElement;
-      dispatch({
+      send({
         type: "finished",
         outcome: {
           demo: attemptDemo,
@@ -75,7 +77,7 @@ export function execute(
           request: submission.request,
           result,
           shouldFocus:
-            current.shouldFocus &&
+            runner.shouldFocus &&
             (focus === initialFocus || focus === document.body),
         },
       });

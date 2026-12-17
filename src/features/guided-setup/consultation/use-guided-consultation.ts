@@ -1,30 +1,40 @@
 "use client";
+import { useEffect, useReducer, useRef, type RefObject } from "react";
+import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import { recordMetric } from "../metrics/metrics-client";
 import type { ExitOutcome } from "../offers/use-guided-exit";
-import { useEffect, useReducer, useRef } from "react";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
-import {
-  execute,
-  readerFor,
-  type ExecutionHandle,
-} from "./consultation-execution";
-import {
-  consultationReducer,
-  type ConsultationState,
-} from "./consultation-reducer";
-import type { GuidedAnswers } from "../../recommendations/url-answers";
-import { useGuidedHistory } from "../session/use-guided-history";
-import {
-  sameGuidedAnswers,
-  type GuidedDemoContext,
-  type GuidedPosition,
-  type GuidedSavedSelection,
-  type GuidedSession,
-} from "../session/guided-session";
 import type {
   GuidedConsultationAction,
   GuidedConsultationResult,
 } from "../schemas";
+import type {
+  GuidedDemoContext,
+  GuidedPosition,
+  GuidedSavedSelection,
+  GuidedSession,
+} from "../session/guided-session";
+import { useGuidedHistory } from "../session/use-guided-history";
+import {
+  decideConfirmation,
+  decideReconfirmation,
+  decideReconsult,
+  decideRecovery,
+  decideSavePosition,
+  decideSaveSelection,
+} from "./attempt-lifecycle";
+import {
+  execute,
+  readerFor,
+  type ActiveRunner,
+} from "./consultation-execution";
+import {
+  activeAttempt,
+  consultationReducer,
+  visibleOutcome,
+  type Action,
+  type AttemptRecord,
+} from "./consultation-reducer";
 
 type Options = {
   demo?: GuidedDemoContext;
@@ -32,74 +42,159 @@ type Options = {
   onNavigate: (answers: GuidedAnswers) => void;
 };
 
-function describeAttempt(
-  handle: ExecutionHandle | null,
-  outcome: ConsultationState["outcome"],
+function useExecutionCleanup(
+  runnerRef: RefObject<ActiveRunner | null>,
+  pendingRunId: number | undefined,
 ) {
-  if (!handle) return null;
-  const { runId, session, restoring } = handle;
-  const status =
-    outcome?.runId === runId ? outcome.result.status : ("pending" as const);
-  return { runId, session, restoring, status };
+  // A limpeza da montagem inicial não deve cancelar um envio feito durante a hidratação.
+  useEffect(() => {
+    const running = runnerRef.current;
+    if (pendingRunId !== undefined && running?.runId === pendingRunId)
+      return running.stop;
+  }, [runnerRef, pendingRunId]);
 }
 
-function useExecution(demo?: GuidedDemoContext) {
+function useConsultationMachine(demo?: GuidedDemoContext) {
   const [state, dispatch] = useReducer(consultationReducer, {
     phase: "idle",
     metricsScope: demo?.scope,
   });
-  const active = useRef<ExecutionHandle>(null);
+  // Espelho síncrono do estado para coordenar cliques e eventos no mesmo tick.
+  const stateRef = useRef(state);
+  const runnerRef = useRef<ActiveRunner>(null);
   const runCount = useRef(0);
-  const execution = state.phase === "pending" ? state.execution : undefined;
-  // A limpeza da montagem inicial não deve cancelar um envio feito durante a hidratação.
-  useEffect(() => {
-    const handle = active.current;
-    if (handle?.runId === execution?.runId) return handle?.stop;
-  }, [execution]);
+  useExecutionCleanup(
+    runnerRef,
+    state.phase === "pending" ? state.attempt.runId : undefined,
+  );
 
-  function reset(phase: "idle" | "expired" | "cleared") {
-    active.current?.stop?.();
-    active.current = null;
-    dispatch({ type: "reset", phase });
-  }
+  const send = (action: Action) => {
+    stateRef.current = consultationReducer(stateRef.current, action);
+    dispatch(action);
+  };
+  const stopRunner = () => {
+    runnerRef.current?.stop?.();
+    runnerRef.current = null;
+  };
+  const onInterrupt = (interruptedRunId: number) => {
+    if (runnerRef.current?.runId === interruptedRunId) runnerRef.current = null;
+    send({ type: "interrupted", runId: interruptedRunId });
+  };
 
   function start(
     session: GuidedSession,
     restoring: boolean,
     read: GuidedConsultationAction,
   ) {
-    active.current?.stop?.();
+    stopRunner();
     const runId = ++runCount.current;
-    const current: ExecutionHandle = {
-      session,
-      runId,
-      restoring,
-      shouldFocus: !restoring,
-    };
-    active.current = current;
-    current.stop = execute(current, read, dispatch, () => {
-      if (active.current === current) active.current = null;
-    });
-    dispatch({
-      type: "started",
-      execution: { runId, request: session.submission.request },
-      scope: session.demo?.scope,
-    });
+    const attempt: AttemptRecord = { runId, session, restoring };
+    const runner: ActiveRunner = { runId, shouldFocus: !restoring };
+    runnerRef.current = runner;
+    send({ type: "started", attempt });
+    runner.stop = execute(attempt, runner, read, { send, onInterrupt });
   }
 
-  function preserveEditingFocus() {
-    if (active.current) active.current.shouldFocus = false;
-  }
   return {
     state,
-    pending: execution,
-    dispatch,
-    reset,
+    send,
     start,
-    currentAttempt: () => describeAttempt(active.current, state.outcome),
-    preserveEditingFocus,
-    updateSession(session: GuidedSession) {
-      if (active.current) active.current.session = session;
+    reset: (phase: "idle" | "expired" | "cleared") => {
+      stopRunner();
+      send({ type: "reset", phase });
+    },
+    updateSession: (runId: number, session: GuidedSession) => {
+      stateRef.current = consultationReducer(stateRef.current, {
+        type: "session-updated",
+        runId,
+        session,
+      });
+    },
+    currentAttempt: () => activeAttempt(stateRef.current),
+    metricsScope: () => stateRef.current.metricsScope,
+    preserveEditingFocus: () => {
+      if (runnerRef.current) runnerRef.current.shouldFocus = false;
+    },
+  };
+}
+
+type Machine = ReturnType<typeof useConsultationMachine>;
+type History = ReturnType<typeof useGuidedHistory>;
+
+function createNewSession(
+  request: GamingGuidedRequest,
+  history: History,
+  context?: GuidedDemoContext,
+): GuidedSession {
+  const startedAt = Date.now();
+  const submission = { attemptId: crypto.randomUUID(), request };
+  const entryKey = history.push(submission, startedAt);
+  if (context)
+    recordMetric(context.scope, {
+      type: "started",
+      confirmedAt: new Date(startedAt).toISOString(),
+      attemptId: submission.attemptId,
+      game: request.game,
+      priority: request.priority,
+    });
+  return { entryKey, submission, startedAt, demo: context };
+}
+
+function createAttemptActions(
+  machine: Machine,
+  history: History,
+  run: (session: GuidedSession, restoring?: boolean) => void,
+  demo?: GuidedDemoContext,
+) {
+  const startNew = (
+    request: GamingGuidedRequest,
+    context?: GuidedDemoContext,
+  ) => run(createNewSession(request, history, context));
+
+  return {
+    confirm(request: GamingGuidedRequest) {
+      const decision = decideConfirmation(
+        machine.currentAttempt(),
+        request,
+        demo,
+        machine.metricsScope(),
+      );
+      if (decision.type === "start-new")
+        startNew(decision.request, decision.demo);
+    },
+    reconsult() {
+      const decision = decideReconsult(
+        machine.currentAttempt(),
+        demo,
+        machine.metricsScope(),
+      );
+      if (decision.type === "start-new")
+        startNew(decision.request, decision.demo);
+    },
+    recover() {
+      const decision = decideRecovery(machine.currentAttempt(), Date.now());
+      if (decision.type === "expire") history.expire(decision.session);
+      else if (decision.type === "retry")
+        run(decision.session, decision.restoring);
+    },
+    applyReconfirmation(
+      attemptId: string,
+      result: GuidedConsultationResult,
+      lastExit: ExitOutcome,
+      runId?: number,
+    ) {
+      const decision = decideReconfirmation(
+        machine.currentAttempt(),
+        attemptId,
+        runId,
+      );
+      if (decision.type === "apply")
+        machine.send({
+          type: "reconfirmed",
+          runId: decision.runId,
+          result,
+          lastExit,
+        });
     },
   };
 }
@@ -109,10 +204,10 @@ export function useGuidedConsultation({
   consultAction,
   onNavigate,
 }: Options) {
-  const execution = useExecution(demo);
+  const machine = useConsultationMachine(demo);
   const history = useGuidedHistory({
-    active: execution.currentAttempt,
-    reset: execution.reset,
+    active: machine.currentAttempt,
+    reset: machine.reset,
     onNavigate,
     onRestore: (session) => run(session, true),
   });
@@ -121,96 +216,39 @@ export function useGuidedConsultation({
     const read = readerFor(session, restoring, consultAction);
     if (!read) return;
     history.save(session);
-    execution.start(session, restoring, read);
+    machine.start(session, restoring, read);
   }
 
-  function save(session: GuidedSession) {
-    execution.updateSession(session);
+  function persistSession(runId: number, session: GuidedSession) {
+    machine.updateSession(runId, session);
     history.save(session);
   }
 
-  const { state, currentAttempt } = execution;
-  const { metricsScope, outcome } = state;
+  const { state } = machine;
   return {
-    metricsScope,
-    outcome,
+    metricsScope: state.metricsScope,
+    outcome: visibleOutcome(state),
     canUndo: state.phase === "cleared",
     expired: state.phase === "expired",
-    confirmed: execution.pending?.request ?? outcome?.request ?? null,
+    confirmed: activeAttempt(state)?.session.submission.request ?? null,
     wait: state.phase === "pending" ? state.wait : undefined,
-    preserveEditingFocus: execution.preserveEditingFocus,
+    preserveEditingFocus: machine.preserveEditingFocus,
     clear: history.clear,
     undoClear: history.undoClear,
-    ...attemptActions(execution, history, run, demo),
+    ...createAttemptActions(machine, history, run, demo),
     saveSelection(runId: number, selection: GuidedSavedSelection) {
-      const current = currentAttempt();
-      if (current?.runId === runId) save({ ...current.session, selection });
+      const decision = decideSaveSelection(
+        machine.currentAttempt(),
+        runId,
+        selection,
+      );
+      if (decision.type === "save")
+        persistSession(decision.runId, decision.session);
     },
     savePosition(position: GuidedPosition) {
-      const current = currentAttempt();
-      if (!current || current.status === "pending") return;
-      const { session } = current;
-      const focus = position.focus ?? session.position?.focus;
-      save({ ...session, position: { ...position, focus } });
+      const decision = decideSavePosition(machine.currentAttempt(), position);
+      if (decision.type === "save")
+        persistSession(decision.runId, decision.session);
     },
   };
 }
-
-function attemptActions(
-  { currentAttempt, dispatch, state }: ReturnType<typeof useExecution>,
-  history: ReturnType<typeof useGuidedHistory>,
-  run: (session: GuidedSession, restoring?: boolean) => void,
-  demo?: GuidedDemoContext,
-) {
-  function newAttempt(request: GamingGuidedRequest) {
-    const { metricsScope } = state;
-    const context =
-      currentAttempt()?.session.demo ??
-      (demo && metricsScope ? { ...demo, scope: metricsScope } : demo);
-    const startedAt = Date.now();
-    const submission = { attemptId: crypto.randomUUID(), request };
-    const entryKey = history.push(submission, startedAt);
-    if (context)
-      recordMetric(context.scope, {
-        type: "started",
-        confirmedAt: new Date(startedAt).toISOString(),
-        attemptId: submission.attemptId,
-        game: request.game,
-        priority: request.priority,
-      });
-    run({ entryKey, submission, startedAt, demo: context });
-  }
-  return {
-    confirm(request: GamingGuidedRequest) {
-      const previous = currentAttempt()?.session.submission.request ?? null;
-      if (!sameGuidedAnswers(previous, request)) newAttempt(request);
-    },
-    applyReconfirmation(
-      attemptId: string,
-      result: GuidedConsultationResult,
-      lastExit: ExitOutcome,
-      runId?: number,
-    ) {
-      const current = currentAttempt();
-      if (
-        current?.session.submission.attemptId !== attemptId ||
-        (runId !== undefined && runId !== current.runId)
-      )
-        return;
-      dispatch({ type: "reconfirmed", runId: current.runId, result, lastExit });
-    },
-    reconsult() {
-      const current = currentAttempt();
-      if (!current || !reconsultable.has(current.status)) return;
-      newAttempt(current.session.submission.request);
-    },
-    recover() {
-      const current = currentAttempt();
-      if (current?.status !== "error") return;
-      if (!history.expireIfNeeded(current.session))
-        run(current.session, current.restoring);
-    },
-  };
-}
-
-const reconsultable = new Set(["over-budget", "unavailable", "recommended"]);
