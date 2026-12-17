@@ -1,4 +1,4 @@
-import path from "node:path";
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runCanaryBuildCheck } from "./security/check-build-canary.mjs";
 import { checkEslintEnvGuards } from "./security/check-eslint-guards.mjs";
@@ -28,6 +28,6 @@ async function main() {
 
 if (
   process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 )
   await main();

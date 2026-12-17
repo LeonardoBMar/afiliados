@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  symlinkSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -112,3 +119,21 @@ describe("verificação de segurança de ambiente (caracterização)", () => {
     ).toBe(true);
   });
 });
+
+it("executa as verificações pela CLI mesmo com link para o diretório de scripts", () => {
+  withTempProject({}, (dir) => {
+    const link = path.join(dir, "scripts");
+    symlinkSync(
+      path.resolve("scripts"),
+      link,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    const result = spawnSync(
+      process.execPath,
+      [path.join(link, "check-env-security.mjs")],
+      { encoding: "utf8" },
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Segurança de ambiente verificada");
+  });
+}, 30000);
