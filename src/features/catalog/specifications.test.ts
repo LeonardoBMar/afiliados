@@ -1,0 +1,181 @@
+import { expect, it } from "vitest";
+import { ZodError } from "zod";
+import { createDetailedCompositionCatalog } from "../../mocks/catalog";
+import { catalogSchema } from "./schemas";
+import { memoryComposition } from "./specifications";
+
+const source = { kind: "manual", reference: "Manual B, p. 5" };
+
+it.each([
+  ["memory", 2, 2, 16],
+  ["memory-kit", 1, 2, 16],
+  ["memory-kit", 2, 4, 32],
+] as const)(
+  "calcula a ocupação de %s com quantidade %i",
+  (id, quantity, slots, capacityGb) => {
+    const model = createDetailedCompositionCatalog().models.find(
+      (m) => m.id === id,
+    );
+    if (model?.role !== "memory") throw new Error("Memória ausente");
+    model.name = "Memória sem descrição";
+    expect(memoryComposition(model, quantity)).toEqual({ slots, capacityGb });
+  },
+);
+
+it("preserva capacidade desconhecida e rejeita quantidades inválidas ou totais inseguros", () => {
+  const model = parseModel(memory);
+  if (model?.role !== "memory") throw new Error("Memória ausente");
+  expect(memoryComposition(model, 2)).toEqual({
+    slots: 2,
+    capacityGb: undefined,
+  });
+  for (const quantity of [0, 1.5, Number.MAX_SAFE_INTEGER]) {
+    expect(() =>
+      memoryComposition({ ...model, unitsPerKit: 2 }, quantity),
+    ).toThrow();
+  }
+});
+
+it.each([
+  { state: "present" },
+  { state: "absent", source: { kind: "seller", reference: "Loja" } },
+  { state: "absent", source: { ...source, reference: " " } },
+  { state: "present", source },
+])(
+  "rejeita evidência inválida ou divergente das funções incluídas %j",
+  (cooler) => {
+    expect(() =>
+      parseModel({
+        id: "p",
+        familyId: "f",
+        role: "cpu",
+        status: "published",
+        name: "CPU",
+        included: [],
+        technical: { cooler },
+      }),
+    ).toThrow(ZodError);
+  },
+);
+
+it("preserva o resumo e a evidência da refrigeração separada na torre detalhada", () => {
+  const cpu = createDetailedCompositionCatalog().models.find(
+    (m) => m.id === "cpu-b",
+  );
+  expect(cpu).toMatchObject({
+    specifications: { summary: "12 threads" },
+    technical: { cooler: { state: "absent", source: { kind: "manual" } } },
+  });
+});
+
+function parseModel(model: unknown) {
+  return catalogSchema.parse({
+    models: [model],
+    configurations: [],
+    offers: [],
+    stores: [],
+  }).models[0];
+}
+
+const memory = {
+  id: "ram",
+  familyId: "ddr4",
+  role: "memory",
+  status: "published",
+  name: "RAM",
+};
+const moduleCapacity = { value: 8, unit: "GB", source };
+
+it.each([
+  ["motherboard", "socket", "AM4"],
+  ["case", "boardFormat", "ATX"],
+  ["storage", "protocol", "NVMe"],
+] as const)(
+  "registra a origem do atributo textual de %s",
+  (role, key, value) => {
+    const model = createDetailedCompositionCatalog().models.find(
+      (m) => m.role === role,
+    );
+    expect(model).toMatchObject({
+      technical: { [key]: { value, source: { kind: "manufacturer" } } },
+    });
+    expect(() =>
+      parseModel({
+        ...model,
+        technical: { [key]: { value: " ", source } },
+      }),
+    ).toThrow(ZodError);
+  },
+);
+
+it.each([
+  ["powerSupply", "power", 550, "W"],
+  ["graphics", "videoMemory", 6, "GB"],
+  ["cooling", "fanDiameter", 120, "mm"],
+] as const)(
+  "valida a medida de %s e rejeita unidade incompatível",
+  (role, key, value, unit) => {
+    const model = {
+      ...memory,
+      role,
+      ...(role === "cooling" ? { subcategory: "air-cooler" } : {}),
+    };
+    const technical = { [key]: { value, unit, source } };
+    expect(parseModel({ ...model, technical })).toMatchObject({ technical });
+    expect(() =>
+      parseModel({
+        ...model,
+        technical: { [key]: { value, unit: "V", source } },
+      }),
+    ).toThrow(ZodError);
+  },
+);
+
+it("preserva medidas com unidade e fonte por categoria", () => {
+  const transferRate = { value: 3200, unit: "MT/s", source };
+  expect(
+    parseModel({ ...memory, technical: { moduleCapacity, transferRate } }),
+  ).toMatchObject({ technical: { moduleCapacity, transferRate } });
+});
+
+it.each([
+  { moduleCapacity: { ...moduleCapacity, unit: "GiB" } },
+  { moduleCapacity: { ...moduleCapacity, value: 0 } },
+  { moduleCapacity: { ...moduleCapacity, source: undefined } },
+  { moduleCapacity, transferRate: { value: 3200, unit: "MHz", source } },
+  { moduleCapacity, cooler: { state: "present", source } },
+])("rejeita dados de memória incompatíveis %j", (technical) => {
+  expect(() => parseModel({ ...memory, technical })).toThrow(ZodError);
+});
+
+it.each(["present", "absent", "unknown", "not-applicable"])(
+  "registra o estado %s da inclusão do cooler com a origem",
+  (state) => {
+    const cooler = { state, source };
+    const model = parseModel({
+      id: "p",
+      familyId: "f",
+      role: "cpu",
+      status: "published",
+      name: "CPU",
+      included: state === "present" ? ["cooling"] : [],
+      technical: { cooler },
+    });
+    expect(model).toMatchObject({ technical: { cooler } });
+  },
+);
+
+it("mantém desconhecida a inclusão omitida no manual, mesmo com cooler no título", () => {
+  const model = parseModel({
+    id: "p",
+    familyId: "f",
+    role: "cpu",
+    status: "draft",
+    name: "CPU com cooler",
+    technical: {},
+  });
+  expect(model).toMatchObject({
+    included: [],
+    technical: { cooler: { state: "unknown" } },
+  });
+});

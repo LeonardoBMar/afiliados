@@ -1,4 +1,14 @@
 import { z } from "zod";
+import {
+  caseSpecs,
+  coolingSpecs,
+  graphicsSpecs,
+  memorySpecs,
+  motherboardSpecs,
+  powerSupplySpecs,
+  processorSpecs,
+  storageSpecs,
+} from "./specifications";
 import { centsSchema } from "../../lib/brl-budget";
 import {
   hasUniqueValues,
@@ -98,21 +108,57 @@ export type Model = z.infer<typeof modelSchema>;
 const modelIdentity = modelSchema.extend({
   familyId: text,
   status: z.enum(["draft", "in-review", "published", "archived"]),
-  capacityGb: positive.optional(),
   color: text.optional(),
   hardwareRevision: text.optional(),
 });
-const catalogModelSchema = z.discriminatedUnion("role", [
-  modelIdentity.extend({ role: role.exclude(["storage", "cooling"]) }),
-  modelIdentity.extend({
-    role: z.literal("storage"),
-    subcategory: z.enum(["ssd", "hdd"]),
-  }),
-  modelIdentity.extend({
-    role: z.literal("cooling"),
-    subcategory: z.enum(["air-cooler", "liquid-cooler", "fan"]),
-  }),
-]);
+const catalogModelSchema = z
+  .discriminatedUnion("role", [
+    modelIdentity.extend({
+      role: z.literal("case"),
+      technical: caseSpecs.optional(),
+    }),
+    modelIdentity.extend({
+      role: z.literal("motherboard"),
+      technical: motherboardSpecs.optional(),
+    }),
+    modelIdentity.extend({
+      role: z.literal("powerSupply"),
+      technical: powerSupplySpecs.optional(),
+    }),
+    modelIdentity.extend({
+      role: z.literal("graphics"),
+      technical: graphicsSpecs.optional(),
+    }),
+    modelIdentity.extend({
+      role: z.literal("memory"),
+      technical: memorySpecs.optional(),
+    }),
+    modelIdentity.extend({
+      role: z.literal("cpu"),
+      technical: processorSpecs.prefault({}),
+    }),
+    modelIdentity.extend({
+      role: z.literal("storage"),
+      technical: storageSpecs.optional(),
+      capacityGb: positive.optional(),
+      subcategory: z.enum(["ssd", "hdd"]),
+    }),
+    modelIdentity.extend({
+      role: z.literal("cooling"),
+      technical: coolingSpecs.optional(),
+      subcategory: z.enum(["air-cooler", "liquid-cooler", "fan"]),
+    }),
+  ])
+  .refine(
+    (model) =>
+      model.role !== "cpu" ||
+      (model.technical.cooler.state === "present") ===
+        model.included.includes("cooling"),
+    {
+      message: "A evidência do cooler diverge das funções incluídas",
+      path: ["technical", "cooler"],
+    },
+  );
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
 const referenceSchema = z.strictObject({
   source: referenceUrlSchema,

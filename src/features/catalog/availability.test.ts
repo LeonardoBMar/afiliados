@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { createCatalog, referenceTime } from "../../mocks/catalog";
+import {
+  createCatalog,
+  createDetailedCompositionCatalog,
+  referenceTime,
+} from "../../mocks/catalog";
 import { evaluateTowers } from "./availability";
 import { catalogSchema } from "./schemas";
 
@@ -20,7 +24,8 @@ it("não substitui o SSD de 1 TB sem estoque por outro de 2 TB com mesmo nome e 
   const { catalog } = singleTower();
   const ssd = catalog.models.find((model) => model.id === "storage");
   const offer = catalog.offers.find((entry) => entry.modelId === "storage");
-  if (!ssd || !offer) throw new Error("SSD ou oferta ausente");
+  if (ssd?.role !== "storage" || ssd.subcategory !== "ssd" || !offer)
+    throw new Error("SSD ou oferta ausente");
   ssd.name = "SSD Nova";
   catalog.models.push({
     ...ssd,
@@ -150,6 +155,33 @@ it("soma a menor oferta válida por item e descarta a torre se faltar a quantida
   expect(evaluateTowers(catalog, request, now)).toEqual({
     status: "unavailable",
     reason: "no-complete-offers",
+  });
+});
+
+it("exige uma oferta para dois kits e soma o preço anunciado apenas uma vez", () => {
+  const catalog = createDetailedCompositionCatalog();
+  const item = catalog.configurations[0]?.items.find(
+    (item) => item.modelId === "memory-kit",
+  );
+  const single = catalog.offers.find((offer) => offer.modelId === "memory-kit");
+  if (!item || !single) throw new Error("Kit ausente");
+  item.quantity = 2;
+  const now = Date.parse(referenceTime);
+  expect(evaluateTowers(catalog, request, now)).toEqual({
+    status: "unavailable",
+    reason: "no-complete-offers",
+  });
+  catalog.offers.push({
+    ...single,
+    id: "two-kits",
+    quantity: 2,
+    pixCents: 20000,
+  });
+  expect(
+    evaluateTowers(catalogSchema.parse(catalog), request, now),
+  ).toMatchObject({
+    status: "available",
+    towers: [{ totalCents: 1_234_568_382_469 }],
   });
 });
 
