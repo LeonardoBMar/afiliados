@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
 import { gameSchema, prioritySchema } from "../../catalog/schemas";
 import { Button } from "@/components/ui/button";
 import {
@@ -154,8 +155,7 @@ function Report({ scope }: { scope: string }) {
             <option value="all">Todos os perfis</option>
             {profileOptions.map(({ key, game, priority }) => (
               <option key={key} value={key}>
-                {game === "cs2" ? "CS2" : "Valorant"} ·{" "}
-                {priority === "fluidez" ? "Fluidez" : "Qualidade"}
+                {gameLabels[game]} · {priorityLabels[priority]}
               </option>
             ))}
           </select>
