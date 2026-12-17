@@ -119,6 +119,85 @@ it.each(["ausente", "outro ajuste", "empate"] as const)(
   },
 );
 
+it.each([180, 200])(
+  "preserva os FPS sem repassar Desempenho quando a Essencial empata ou vence com %i FPS",
+  async (fps) => {
+    const catalog = createShowcaseCatalog("full-showcase");
+    const essential = catalog.configurations[0]?.profiles[0];
+    if (!essential?.benchmark) throw new Error("Medição ausente");
+    // A torre C (180 FPS) é avaliada antes da A, mas depois da Equilibrada.
+    essential.rank = 4;
+    essential.benchmark.fps = fps;
+
+    const query = createShowcaseQuery(async () => catalog, clock);
+    expect(await query(profile)).toMatchObject({
+      status: "available",
+      cards: [
+        { id: "torre-a", label: "Essencial", profile: { benchmark: { fps } } },
+        {
+          id: "torre-b",
+          label: "Equilibrada",
+          profile: { benchmark: { fps: 140 } },
+        },
+      ],
+    });
+  },
+);
+
+it("omite todos os FPS se a terceira torre foi medida com outro ajuste válido", async () => {
+  const catalog = createShowcaseCatalog("full-showcase");
+  const third = catalog.configurations[2]?.profiles[0];
+  if (!third?.benchmark) throw new Error("Medição ausente");
+  third.preset = "alto";
+  third.benchmark.preset = "alto";
+
+  const result = await createShowcaseQuery(async () => catalog, clock)(profile);
+  if (result.status !== "available") throw new Error("Vitrine indisponível");
+  expect(
+    result.cards.map(({ id, profile }) => [id, profile.benchmark]),
+  ).toEqual([
+    ["torre-a", undefined],
+    ["torre-b", undefined],
+  ]);
+});
+
+it("mantém o preço e a ordem sem FPS se falta a medição da Equilibrada", async () => {
+  const catalog = createShowcaseCatalog("full-showcase");
+  const balanced = catalog.configurations[1]?.profiles[0];
+  if (!balanced) throw new Error("Perfil ausente");
+  delete balanced.benchmark;
+
+  const result = await createShowcaseQuery(async () => catalog, clock)(profile);
+  if (result.status !== "available") throw new Error("Vitrine indisponível");
+  expect(
+    result.cards.map(({ label, totalCents, profile }) => [
+      label,
+      totalCents,
+      profile.benchmark,
+    ]),
+  ).toEqual([
+    ["Essencial", 442000, undefined],
+    ["Equilibrada", 462000, undefined],
+  ]);
+});
+
+it("mantém a medição no cartão neutro quando só uma torre cabe no teto", async () => {
+  const query = createShowcaseQuery(
+    async () => createShowcaseCatalog("full-showcase"),
+    clock,
+  );
+  expect(await query({ ...profile, budgetCents: 442000 })).toMatchObject({
+    status: "available",
+    cards: [
+      {
+        id: "torre-a",
+        label: "Configuração disponível",
+        profile: { benchmark: { fps: 100 } },
+      },
+    ],
+  });
+});
+
 it("mantém Equilibrada antes de Essencial e não repassa o destaque", async () => {
   const query = createShowcaseQuery(
     async () => createShowcaseCatalog("two-builds"),
