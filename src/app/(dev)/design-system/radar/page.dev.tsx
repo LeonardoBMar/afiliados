@@ -31,11 +31,12 @@ export default function RadarPreview({ searchParams }: PreviewProps) {
 async function Preview({ searchParams }: PreviewProps) {
   const params = await searchParams;
   const scenario = radarScenarioSchema.safeParse(params.cenario);
+  const previewScenario = scenario.success ? scenario.data : undefined;
   if (params.ofertas === "1") {
     return (
       <>
-        <RadarDemoLink destination="home" />
-        <RadarSection view="all" scenario={scenario.data} />
+        <RadarDemoLink destination="home" previewScenario={previewScenario} />
+        <RadarSection view="all" scenario={previewScenario} />
       </>
     );
   }
@@ -47,7 +48,10 @@ async function Preview({ searchParams }: PreviewProps) {
       <Suspense fallback={<p role="status">Carregando vitrine…</p>}>
         <ShowcaseSection searchParams={searchParams} />
       </Suspense>
-      <RadarSection scenario={scenario.success ? scenario.data : undefined} />
+      <RadarSection
+        scenario={previewScenario}
+        previewScenario={previewScenario}
+      />
     </>
   );
 }
