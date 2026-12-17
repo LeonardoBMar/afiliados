@@ -1,0 +1,114 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  buildCanaryEnv,
+  scanCanaryLeaks,
+} from "./security/check-build-canary.mjs";
+import { buildBlockedCases } from "./security/check-eslint-guards.mjs";
+import {
+  CANARY_SECRETS,
+  checkSchemaContract,
+} from "./security/check-schema.mjs";
+import { checkServerOnlyBoundaries } from "./security/check-server-only.mjs";
+
+function withTempProject(files, run) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "kurotech-security-test-"));
+  try {
+    for (const [relativePath, content] of Object.entries(files)) {
+      const target = path.join(dir, relativePath);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, content, "utf8");
+    }
+    return run(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe("verificação de segurança de ambiente (caracterização)", () => {
+  it("valida o contrato do schema de ambiente sem erros", () => {
+    expect(() => checkSchemaContract()).not.toThrow();
+  });
+
+  it("aprova as fronteiras server-only do projeto atual e rejeita omissões", () => {
+    expect(() => checkServerOnlyBoundaries()).not.toThrow();
+
+    withTempProject(
+      {
+        "src/lib/env/server.ts":
+          'import "server-only";\nexport const ok = 1;\n',
+        "src/features/demo/dal.ts": "export const leak = 1;\n",
+      },
+      (dir) => {
+        expect(() => checkServerOnlyBoundaries(dir)).toThrow(
+          /precisa declarar import "server-only"/,
+        );
+      },
+    );
+
+    withTempProject(
+      {
+        "src/server/index.ts": 'import "server-only";\nexport const ok = 1;\n',
+      },
+      (dir) => {
+        expect(() => checkServerOnlyBoundaries(dir)).toThrow(
+          /src\/lib\/env\/server\.ts precisa existir/,
+        );
+      },
+    );
+  });
+
+  it("monta o ambiente do build canário removendo NEXT_PUBLIC_ e segredos", () => {
+    const env = buildCanaryEnv(
+      {
+        PATH: "/usr/bin",
+        next_public_leak: "publico",
+        NEXT_PUBLIC_OTHER: "outro",
+        vercel: "1",
+        database_url: "secret",
+        SITE_URL: "https://original.example",
+        NODE_ENV: "development",
+      },
+      "win32",
+    );
+    expect(env).toEqual({
+      PATH: "/usr/bin",
+      NODE_ENV: "production",
+      SITE_URL: "https://kurotech.example",
+    });
+  });
+
+  it("detecta vazamento de segredos canário e da senha de DATABASE_URL", () => {
+    const clean = scanCanaryLeaks([
+      { file: "a.js", content: "console.log('ok')" },
+    ]);
+    expect(clean).toEqual([]);
+
+    const dbPassword = new URL(CANARY_SECRETS.DATABASE_URL).password;
+    const leaks = scanCanaryLeaks([
+      {
+        file: "bundle.js",
+        content: `token=${CANARY_SECRETS.KUROTECH_CANARY_SECRET};pw=${dbPassword}`,
+      },
+    ]);
+    expect(leaks).toEqual([
+      "KUROTECH_CANARY_SECRET vazou em bundle.js",
+      "senha de DATABASE_URL vazou em bundle.js",
+    ]);
+  });
+
+  it("mantém a cobertura dos casos de bloqueio do ESLint para env e fronteiras UI", () => {
+    const cases = buildBlockedCases();
+    expect(cases.length).toBeGreaterThanOrEqual(40);
+    expect(
+      cases.some(
+        (item) => item.filePath === "src/components/ui/security-probe.tsx",
+      ),
+    ).toBe(true);
+    expect(
+      cases.some((item) => item.filePath === "src/lib/env/client-probe.ts"),
+    ).toBe(true);
+  });
+});
