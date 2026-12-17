@@ -9,7 +9,8 @@ Use [LeonardoBMar/afiliados](https://github.com/LeonardoBMar/afiliados/issues). 
 3. `/to-tickets` apresenta entregas verticais com critérios observáveis de aceite. Após aprovação, crie uma sub-issue por entrega, começando pelas que desbloqueiam as demais. Registre as dependências nativas do GitHub. O vínculo com a issue mãe organiza o trabalho e não representa um bloqueio.
 4. `/implement` lê o ticket, seus comentários e a especificação antes de começar. Confira se todos os bloqueios foram resolvidos. Cubra os critérios de aceite com TDD e valide conforme [AGENTS.md](../../AGENTS.md). Ao concluir, registre o resultado e as verificações. Trate o fechamento da especificação separadamente.
 5. `/code-review` compara a mudança com a base do PR antes do merge. Resolva os bloqueadores e confira o CI do último commit.
-6. `/retro` identifica melhorias no processo ao final do trabalho.
+6. Ao concluir a entrega, use `/retro` e siga [Aprendizado entre entregas](../roadmap.md#aprendizado-entre-entregas). Procure a mesma causa em tickets, revisões, falhas de CI e relatos de QA anteriores. Para uma recorrência relevante, registre no ticket existente como reproduzir, um link para a evidência e a proteção escolhida. Evite copiar conversas ou anexar rastros brutos.
+7. Na próxima entrega comparável, recupere o registro e anote se foi preciso intervir novamente. Se a proteção foi uma skill, compare a decisão que exigiu correção antes e depois de usá-la. Sem caso comparável, deixe a eficácia em aberto.
 
 ## Operações com a CLI
 
