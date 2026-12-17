@@ -316,6 +316,17 @@ describe("limites arquiteturais — casos negativos", () => {
     ]);
   });
 
+  it("impede que regras do catálogo dependam da interface ou do ambiente via lib", () => {
+    const files = new Map([
+      ["src/features/catalog/availability.ts", 'import "@/lib/badge";'],
+      ["src/lib/badge.ts", 'import "react"; import "./env/server";'],
+      ["src/lib/env/server.ts", "export const config = {};"],
+    ]);
+    expect(
+      analyzeArchitecture(files).violations.map(({ target }) => target),
+    ).toEqual(["react", "src/lib/env/server.ts"]);
+  });
+
   it("rastreia reexportações de interface por módulos intermediários do contrato", () => {
     const files = new Map([
       ["src/components/ui/button.tsx", "export const Button = () => null;"],
