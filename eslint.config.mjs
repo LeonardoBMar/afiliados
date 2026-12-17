@@ -10,7 +10,7 @@ const envAccessMessage =
 const envSchemaMessage =
   "Importe o ambiente validado exclusivamente via @/lib/env/server.";
 const uiBoundaryMessage =
-  "Primitivas em src/components/ui não podem importar ambiente ou módulos exclusivos do servidor.";
+  "Componentes compartilhados em src/components/{ui,games} não podem importar ambiente ou módulos exclusivos do servidor.";
 
 const restrictedEnvImportPaths = [
   { name: "process", message: envAccessMessage },
@@ -233,27 +233,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/components/ui/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: restrictedEnvImportPaths,
-          patterns: [...restrictedEnvImportPatterns, uiPrivatePaths],
-        },
-      ],
-      "no-restricted-syntax": [
-        "error",
-        ...envSyntax,
-        ...restrictModuleCalls(
-          uiPrivatePaths.regex.replaceAll("/", "\\/"),
-          uiBoundaryMessage,
-        ),
-      ],
-    },
-  },
-  {
-    files: ["src/components/games/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    files: ["src/components/{ui,games}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     rules: {
       "no-restricted-imports": [
         "error",
