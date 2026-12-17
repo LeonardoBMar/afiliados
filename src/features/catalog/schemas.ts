@@ -93,6 +93,26 @@ export const modelSchema = z.strictObject({
     .refine(hasUniqueValues, "Função incluída duplicada")
     .default([]),
 });
+export type Model = z.infer<typeof modelSchema>;
+
+const modelIdentity = modelSchema.extend({
+  familyId: text,
+  status: z.enum(["draft", "in-review", "published", "archived"]),
+  capacityGb: positive.optional(),
+  color: text.optional(),
+  hardwareRevision: text.optional(),
+});
+const catalogModelSchema = z.discriminatedUnion("role", [
+  modelIdentity.extend({ role: role.exclude(["storage", "cooling"]) }),
+  modelIdentity.extend({
+    role: z.literal("storage"),
+    subcategory: z.enum(["ssd", "hdd"]),
+  }),
+  modelIdentity.extend({
+    role: z.literal("cooling"),
+    subcategory: z.enum(["air-cooler", "liquid-cooler", "fan"]),
+  }),
+]);
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
 const referenceSchema = z.strictObject({
   source: referenceUrlSchema,
@@ -197,7 +217,7 @@ export type Configuration = z.infer<typeof configurationSchema>;
 export const catalogSchema = z
   .strictObject({
     stores: z.array(z.strictObject({ id: text, name: text })),
-    models: z.array(modelSchema),
+    models: z.array(catalogModelSchema),
     configurations: z.array(configurationSchema),
     offers: z.array(offerSchema),
   })

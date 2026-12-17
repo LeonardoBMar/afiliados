@@ -181,6 +181,9 @@ export function createCatalog(
   });
   const models = parts.map(([role, name]) => ({
     id: role,
+    familyId: `series-${role}`,
+    status: "published",
+    ...(role === "storage" ? { subcategory: "ssd", capacityGb: 1000 } : {}),
     role,
     name,
     specifications: specifications[role],
@@ -229,6 +232,8 @@ function addGamingTowers(
     models.push(
       {
         id: cpu,
+        familyId: "series-cpu",
+        status: "published",
         name: `Processador ${name} · ${cpuCores} núcleos`,
         role: "cpu",
         specifications: {
@@ -239,6 +244,8 @@ function addGamingTowers(
       },
       {
         id: graphics,
+        familyId: "series-graphics",
+        status: "published",
         name: `Placa de vídeo ${name} · ${videoMemoryGb} GB`,
         role: "graphics",
         specifications: {
@@ -305,6 +312,8 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
     ),
     {
       id: "memory-kit",
+      familyId: "series-memory",
+      status: "published",
       name: "Kit DDR4 · 16 GB",
       role: "memory",
       unitsPerKit: 2,
@@ -316,8 +325,11 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
     },
     {
       id: "cooling",
+      familyId: "series-cooling",
+      status: "published",
       name: "Cooler Torre G · 120 mm",
       role: "cooling",
+      subcategory: "air-cooler",
       included: [],
       specifications: {
         summary: "Refrigeração a ar",

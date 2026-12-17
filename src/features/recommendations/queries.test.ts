@@ -504,6 +504,8 @@ it("aceita modelos distintos da mesma categoria e soma cada oferta da quantidade
   const tower = required(catalog.configurations[0]);
   catalog.models.push({
     id: "memory-b",
+    familyId: "series-memory",
+    status: "published",
     name: "Módulo DDR4 · 16 GB",
     role: "memory",
     included: [],
