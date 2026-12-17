@@ -34,10 +34,10 @@ const forbiddenTokens = new Set([
 ]);
 
 const demoPatterns = [
-  /loja-[a-d]\.example|(?:orbital|pulso)\.example\.invalid/,
+  /(?:loja-[a-d]|referencia|medicao)\.example|(?:orbital|pulso)\.example\.invalid/,
   /(?:Torre|Loja) [A-D] \(simulação\)/u,
-  /R\$(?:\s|&nbsp;)*4\.(?:420|620|920),00/,
-  /(?:total|minimum)Cents["']?\s*:\s*(?:442000|462000|492000)\b/,
+  /R\$(?:\s|&nbsp;)*4\.(?:420|530|620|920),00/,
+  /(?:total|minimum)Cents["']?\s*:\s*(?:442000|453000|462000|492000)\b/,
   /pixCents["']?\s*:\s*(?:169990|24990|39990|57990|32990|179990)\b/,
   /commercialResults["']?\s*:\s*\d+/,
 ];

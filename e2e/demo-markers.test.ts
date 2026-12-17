@@ -14,6 +14,10 @@ it.each([
   '{"commercialResults":3,"exitRate":0.5}',
   '{"pixCents":169990}',
   "R$ 4.920,00",
+  "R$ 4.530,00",
+  '{"totalCents":453000}',
+  "https://referencia.example/torre-a/cs2/fluidez",
+  "https://medicao.example/torre-a/cs2/fluidez",
   "Métricas da demonstração",
 ])("detecta a simulação pública em %s", (sample) => {
   expect(findDemoMarker(sample)).toBeDefined();

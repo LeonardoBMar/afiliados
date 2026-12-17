@@ -11,7 +11,9 @@ test("mantém as simulações fora da Home, páginas pré-renderizadas e JavaScr
 
   // Só respostas públicas pré-renderizadas, sem inspecionar código privado do servidor.
   const root = ".next/server/app";
-  for (const file of await readdir(root, { recursive: true })) {
+  const responses = await readdir(root, { recursive: true });
+  expect(responses).toContain("index.html");
+  for (const file of responses) {
     if (!/\.(html|rsc|body)$/.test(file)) continue;
     const content = await readFile(`${root}/${file}`, "utf8");
     expect(findDemoMarker(content), file).toBeUndefined();

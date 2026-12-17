@@ -167,7 +167,14 @@ test("distingue orçamento insuficiente e oferece voltar aos filtros", async ({
   await input.fill("4420");
   await input.press("Enter");
   await expect(vitrine.getByRole("article")).toHaveCount(1);
-  await expect(vitrine.getByRole("article")).toContainText(/R\$\s*4\.420,00/);
+  await expect(page).toHaveURL("/?vitrineCenario=single-build&orcamento=4420");
+  await page.reload();
+  await expect(
+    vitrine.getByText(/Teto personalizado de R\$\s*4\.420,00/),
+  ).toBeVisible();
+  await expect(
+    vitrine.getByRole("article", { name: "Torre A (simulação)" }),
+  ).toContainText(/R\$\s*4\.420,00/);
   await expect(
     vitrine.getByText("Configuração disponível", { exact: true }),
   ).toBeVisible();
