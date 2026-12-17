@@ -101,6 +101,15 @@ const envSyntax = [
   },
 ];
 
+const complexityIgnores = [
+  "**/*.{test,spec,e2e}.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+  "**/*.d.{ts,mts,cts}",
+];
+const maxLines = (max) => [
+  "error",
+  { max, skipBlankLines: true, skipComments: true },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -244,6 +253,37 @@ const eslintConfig = defineConfig([
     },
   },
   prettier,
+  {
+    files: ["src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    ignores: complexityIgnores,
+    linterOptions: { noInlineConfig: true },
+    rules: {
+      complexity: ["error", 10],
+      "max-depth": ["error", 3],
+      "max-params": ["error", 4],
+      "max-lines-per-function": maxLines(60),
+    },
+  },
+  {
+    files: ["src/**/*.{jsx,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines-per-function": maxLines(80) },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines": maxLines(400) },
+  },
+  {
+    files: ["src/{lib,server}/**/*.{ts,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines": maxLines(350) },
+  },
+  {
+    files: ["src/features/guided-setup/**/*.{ts,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines": maxLines(250) },
+  },
   globalIgnores([
     ".agents/**",
     ".claude/**",
