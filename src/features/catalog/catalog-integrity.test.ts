@@ -21,10 +21,39 @@ const schema = z
   .superRefine(validateCatalogReferences);
 
 describe("catalog-integrity", () => {
+  it("distingue SSD e HD com nome e capacidade iguais pela subcategoria", () => {
+    const drive = {
+      role: "storage",
+      name: "Nova",
+      capacityGb: 1000,
+      status: "published",
+    };
+    const input = {
+      stores: [],
+      configurations: [],
+      offers: [],
+      models: [
+        { ...drive, familyId: "flash", id: "a", subcategory: "ssd" },
+        { ...drive, familyId: "disk", id: "b", subcategory: "hdd" },
+      ],
+    };
+    expect(catalogSchema.parse(input).models).toMatchObject([
+      { id: "a", subcategory: "ssd" },
+      { id: "b", subcategory: "hdd" },
+    ]);
+    expect(
+      catalogSchema.safeParse({
+        ...input,
+        models: [{ ...input.models[0], subcategory: "fan" }],
+      }).success,
+    ).toBe(false);
+  });
+
   it("preserva os IDs da família e dos modelos ao corrigir títulos de variantes", () => {
     const base = {
       familyId: "nova",
       role: "storage",
+      subcategory: "ssd",
       name: "SSD Nova",
       status: "published",
       capacityGb: 1000,

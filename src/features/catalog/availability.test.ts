@@ -22,7 +22,12 @@ it("não substitui o SSD de 1 TB sem estoque por outro de 2 TB com mesmo nome e 
   const offer = catalog.offers.find((entry) => entry.modelId === "storage");
   if (!ssd || !offer) throw new Error("SSD ou oferta ausente");
   ssd.name = "SSD Nova";
-  catalog.models.push({ ...ssd, id: "storage-2", capacityGb: 2000 });
+  catalog.models.push({
+    ...ssd,
+    id: "storage-2",
+    capacityGb: 2000,
+    specifications: { summary: "Formato M.2" },
+  });
   catalog.offers.push({ ...offer, id: "other", modelId: "storage-2" });
   offer.inStock = false;
 

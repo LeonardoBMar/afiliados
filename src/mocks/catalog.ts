@@ -183,7 +183,7 @@ export function createCatalog(
     id: role,
     familyId: `series-${role}`,
     status: "published",
-    ...(role === "storage" ? { capacityGb: 1000 } : {}),
+    ...(role === "storage" ? { subcategory: "ssd", capacityGb: 1000 } : {}),
     role,
     name,
     specifications: specifications[role],
@@ -329,6 +329,7 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
       status: "published",
       name: "Cooler Torre G · 120 mm",
       role: "cooling",
+      subcategory: "air-cooler",
       included: [],
       specifications: {
         summary: "Refrigeração a ar",
