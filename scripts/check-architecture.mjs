@@ -3,11 +3,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-const CODE_EXT = /\.[cm]?[jt]sx?$/;
+const CODE_EXTENSIONS = /\.[cm]?[jt]sx?$/;
 const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 const TEST_FILE = /\.(test|spec|e2e)\.[cm]?[jt]sx?$/;
 const PURE_CONTRACT = /(?:^|\/)(?:[\w-]+-)?(?:schemas|scenarios)\.ts$/;
-const MODULE_EXTS = [
+const MODULE_EXTENSIONS = [
   ".ts",
   ".tsx",
   ".mts",
@@ -19,11 +19,11 @@ const MODULE_EXTS = [
 ];
 const FALLBACK_SUFFIXES = [
   "",
-  ...MODULE_EXTS,
-  ...MODULE_EXTS.map((ext) => `/index${ext}`),
+  ...MODULE_EXTENSIONS,
+  ...MODULE_EXTENSIONS.map((extension) => `/index${extension}`),
 ];
-const CATALOG_UI_PKGS = ["react", "react-dom", "lucide-react", "next"];
-const SERVER_UI_PKGS = ["react", "react-dom", "lucide-react"];
+const CATALOG_UI_PACKAGES = ["react", "react-dom", "lucide-react", "next"];
+const SERVER_UI_PACKAGES = ["react", "react-dom", "lucide-react"];
 const UI_FEATURES = new Set([
   "appearance",
   "design-system",
@@ -73,9 +73,12 @@ const RESOLVER_OPTIONS = {
   resolveJsonModule: true,
 };
 
-const toPosix = (p) => p.replaceAll("\\", "/").replace(/^\.\//, "");
-const hasPkg = (spec, pkgs) =>
-  pkgs.some((pkg) => spec === pkg || spec.startsWith(`${pkg}/`));
+const toPosix = (filePath) =>
+  filePath.replaceAll("\\", "/").replace(/^\.\//, "");
+const matchesPackage = (specifier, packages) =>
+  packages.some(
+    (name) => specifier === name || specifier.startsWith(`${name}/`),
+  );
 
 function scriptKindFor(filePath) {
   if (filePath.endsWith(".tsx")) return ts.ScriptKind.TSX;
@@ -84,22 +87,22 @@ function scriptKindFor(filePath) {
 }
 
 function stringLiteralValue(node) {
-  let cur = node;
+  let current = node;
   while (
-    cur &&
-    (ts.isParenthesizedExpression(cur) ||
-      ts.isAsExpression(cur) ||
-      ts.isTypeAssertionExpression(cur) ||
-      ts.isSatisfiesExpression(cur) ||
-      ts.isNonNullExpression(cur))
+    current &&
+    (ts.isParenthesizedExpression(current) ||
+      ts.isAsExpression(current) ||
+      ts.isTypeAssertionExpression(current) ||
+      ts.isSatisfiesExpression(current) ||
+      ts.isNonNullExpression(current))
   ) {
-    cur = cur.expression;
+    current = current.expression;
   }
   if (
-    cur &&
-    (ts.isStringLiteral(cur) || ts.isNoSubstitutionTemplateLiteral(cur))
+    current &&
+    (ts.isStringLiteral(current) || ts.isNoSubstitutionTemplateLiteral(current))
   )
-    return cur.text;
+    return current.text;
   return null;
 }
 
@@ -107,24 +110,26 @@ function allElementsTypeOnly(bindings) {
   return Boolean(
     bindings &&
     bindings.elements.length > 0 &&
-    bindings.elements.every((el) => el.isTypeOnly),
+    bindings.elements.every((element) => element.isTypeOnly),
   );
 }
 
 export function extractDependencies(filePath, content) {
-  const sf = ts.createSourceFile(
+  const sourceFile = ts.createSourceFile(
     filePath,
     content,
     ts.ScriptTarget.Latest,
     true,
     scriptKindFor(filePath),
   );
-  const deps = [];
+  const dependencies = [];
   const isDeclaration = DECLARATION_FILE.test(filePath);
   const add = (node, specifier, syntax, mode) => {
     if (!specifier) return;
-    const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
-    deps.push({
+    const { line } = sourceFile.getLineAndCharacterOfPosition(
+      node.getStart(sourceFile),
+    );
+    dependencies.push({
       specifier,
       syntax,
       mode: isDeclaration ? "type" : mode,
@@ -134,13 +139,13 @@ export function extractDependencies(filePath, content) {
 
   function visit(node) {
     if (ts.isImportDeclaration(node)) {
-      const c = node.importClause;
+      const clause = node.importClause;
       const typeOnly = Boolean(
-        c &&
-        (c.isTypeOnly ||
-          (!c.name &&
-            ts.isNamedImports(c.namedBindings ?? {}) &&
-            allElementsTypeOnly(c.namedBindings))),
+        clause &&
+        (clause.isTypeOnly ||
+          (!clause.name &&
+            ts.isNamedImports(clause.namedBindings ?? {}) &&
+            allElementsTypeOnly(clause.namedBindings))),
       );
       add(
         node,
@@ -172,14 +177,14 @@ export function extractDependencies(filePath, content) {
         node.isTypeOnly ? "type" : "runtime",
       );
     } else if (ts.isCallExpression(node)) {
-      const spec = stringLiteralValue(node.arguments[0]);
+      const specifier = stringLiteralValue(node.arguments[0]);
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword)
-        add(node, spec, "dynamic-import", "runtime");
+        add(node, specifier, "dynamic-import", "runtime");
       else if (
         ts.isIdentifier(node.expression) &&
         node.expression.text === "require"
       )
-        add(node, spec, "require", "runtime");
+        add(node, specifier, "require", "runtime");
     } else if (
       ts.isImportTypeNode(node) &&
       ts.isLiteralTypeNode(node.argument)
@@ -194,8 +199,8 @@ export function extractDependencies(filePath, content) {
     ts.forEachChild(node, visit);
   }
 
-  visit(sf);
-  return deps;
+  visit(sourceFile);
+  return dependencies;
 }
 
 const createHosts = (knownFiles) => ({
@@ -222,12 +227,12 @@ export function resolveModule(
   if (!specifier.startsWith("@/") && !specifier.startsWith("."))
     return { kind: "external", specifier };
 
-  const normalizedSpec = specifier.startsWith("@/")
+  const normalizedSpecifier = specifier.startsWith("@/")
     ? `@/${path.posix.normalize(specifier.slice(2))}`
     : specifier;
   const host = mode === "type" ? hosts.type : hosts.runtime;
   const { resolvedModule } = ts.resolveModuleName(
-    normalizedSpec,
+    normalizedSpecifier,
     toPosix(fromFile),
     RESOLVER_OPTIONS,
     host,
@@ -253,17 +258,18 @@ export function resolveModule(
   return { kind: "internal", path: fallbackBase };
 }
 
-function classifyPath(p) {
-  if (p.startsWith("src/app/")) return { layer: "app" };
-  if (p.startsWith("src/components/ui/")) return { layer: "components-ui" };
-  if (p.startsWith("src/components/"))
-    return { layer: "components-shared", group: p.split("/")[2] ?? "" };
-  if (p.startsWith("src/lib/"))
-    return { layer: "lib", env: p.startsWith("src/lib/env/") };
-  if (p.startsWith("src/server/")) return { layer: "server" };
-  if (p.startsWith("src/mocks/")) return { layer: "mocks" };
-  if (p.startsWith("src/features/"))
-    return { layer: "feature", feature: p.split("/")[2] ?? "" };
+function classifyPath(filePath) {
+  if (filePath.startsWith("src/app/")) return { layer: "app" };
+  if (filePath.startsWith("src/components/ui/"))
+    return { layer: "components-ui" };
+  if (filePath.startsWith("src/components/"))
+    return { layer: "components-shared", group: filePath.split("/")[2] ?? "" };
+  if (filePath.startsWith("src/lib/"))
+    return { layer: "lib", env: filePath.startsWith("src/lib/env/") };
+  if (filePath.startsWith("src/server/")) return { layer: "server" };
+  if (filePath.startsWith("src/mocks/")) return { layer: "mocks" };
+  if (filePath.startsWith("src/features/"))
+    return { layer: "feature", feature: filePath.split("/")[2] ?? "" };
   return { layer: "other" };
 }
 
@@ -271,44 +277,50 @@ function matchesException(from, to, mode, exceptions) {
   return exceptions.find(
     (item) =>
       item.from === from &&
-      (item.to === to || item.to.replace(CODE_EXT, "") === to) &&
+      (item.to === to || item.to.replace(CODE_EXTENSIONS, "") === to) &&
       (item.mode === mode || item.mode === "any"),
   );
 }
 
-function checkExternal(fromFile, fromInfo, dep) {
+function checkExternal(fromFile, fromInfo, dependency) {
   if (
     fromInfo.layer === "feature" &&
     fromInfo.feature === "catalog" &&
-    hasPkg(dep.specifier, CATALOG_UI_PKGS)
+    matchesPackage(dependency.specifier, CATALOG_UI_PACKAGES)
   )
     return [
       "catalog-no-ui",
-      `src/features/catalog/ não pode depender de pacote de apresentação (${dep.specifier}).`,
+      `src/features/catalog/ não pode depender de pacote de apresentação (${dependency.specifier}).`,
     ];
-  if (PURE_CONTRACT.test(fromFile) && hasPkg(dep.specifier, CATALOG_UI_PKGS))
+  if (
+    PURE_CONTRACT.test(fromFile) &&
+    matchesPackage(dependency.specifier, CATALOG_UI_PACKAGES)
+  )
     return [
       "contract-no-ui",
-      `Contrato puro (${fromFile}) não pode depender de pacote de apresentação (${dep.specifier}).`,
+      `Contrato puro (${fromFile}) não pode depender de pacote de apresentação (${dependency.specifier}).`,
     ];
   if (
     (fromInfo.layer === "components-ui" ||
       fromInfo.layer === "components-shared") &&
-    dep.specifier === "server-only"
+    dependency.specifier === "server-only"
   )
     return [
       "components-no-server",
-      `Componentes compartilhados não podem importar ${dep.specifier}.`,
+      `Componentes compartilhados não podem importar ${dependency.specifier}.`,
     ];
-  if (fromInfo.layer === "server" && hasPkg(dep.specifier, SERVER_UI_PKGS))
+  if (
+    fromInfo.layer === "server" &&
+    matchesPackage(dependency.specifier, SERVER_UI_PACKAGES)
+  )
     return [
       "server-no-ui",
-      `src/server/ não pode depender de pacote de UI (${dep.specifier}).`,
+      `src/server/ não pode depender de pacote de UI (${dependency.specifier}).`,
     ];
   return null;
 }
 
-function checkComponent(fromInfo, toPath, toInfo, dep) {
+function checkComponent(fromInfo, toPath, toInfo, dependency) {
   const isPrivate =
     toInfo.layer === "app" ||
     toInfo.layer === "server" ||
@@ -326,12 +338,12 @@ function checkComponent(fromInfo, toPath, toInfo, dep) {
   if (toInfo.layer !== "feature") return null;
   const allowedType =
     fromInfo.group === "games" &&
-    dep.mode === "type" &&
+    dependency.mode === "type" &&
     toPath.startsWith("src/features/catalog/");
   if (allowedType) return null;
   return [
     "shared-component-feature-boundary",
-    dep.mode === "runtime"
+    dependency.mode === "runtime"
       ? `src/components/${fromInfo.group}/ não pode importar código em execução de feature (${toPath}).`
       : `src/components/${fromInfo.group}/ só pode importar tipos do catálogo, não de ${toPath}.`,
   ];
@@ -355,7 +367,7 @@ function checkPureContract(fromFile, toPath, toInfo) {
   return null;
 }
 
-function checkInternal(fromFile, fromInfo, toPath, dep, exceptions) {
+function checkInternal(fromFile, fromInfo, toPath, dependency, exceptions) {
   const toInfo = classifyPath(toPath);
   if (
     toInfo.layer === "mocks" &&
@@ -379,7 +391,7 @@ function checkInternal(fromFile, fromInfo, toPath, dep, exceptions) {
     fromInfo.layer === "components-ui" ||
     fromInfo.layer === "components-shared"
   )
-    return checkComponent(fromInfo, toPath, toInfo, dep);
+    return checkComponent(fromInfo, toPath, toInfo, dependency);
   if (fromInfo.layer === "server" || fromInfo.layer === "mocks") {
     if (
       fromInfo.layer === "server" &&
@@ -388,7 +400,7 @@ function checkInternal(fromFile, fromInfo, toPath, dep, exceptions) {
       return ["server-no-ui", `src/server/ não pode depender de ${toPath}.`];
     if (
       toInfo.layer === "feature" &&
-      dep.mode === "runtime" &&
+      dependency.mode === "runtime" &&
       UI_FEATURES.has(toInfo.feature) &&
       !PURE_CONTRACT.test(toPath)
     )
@@ -421,48 +433,48 @@ function checkInternal(fromFile, fromInfo, toPath, dep, exceptions) {
     const allowed = ALLOWED_FEATURE_DEPENDENCIES[fromInfo.feature];
     if (
       (!allowed || !allowed.has(toInfo.feature)) &&
-      !matchesException(fromFile, toPath, dep.mode, exceptions)
+      !matchesException(fromFile, toPath, dependency.mode, exceptions)
     )
       return [
         "cross-feature-boundary",
-        `Dependência ${dep.mode} não autorizada entre features: ${fromInfo.feature} -> ${toInfo.feature} (${toPath}).`,
+        `Dependência ${dependency.mode} não autorizada entre features: ${fromInfo.feature} -> ${toInfo.feature} (${toPath}).`,
       ];
   }
   return null;
 }
 
 function findCycles(adjacency) {
-  const state = new Map();
+  const visitState = new Map();
   const cycles = [];
   const seen = new Set();
-  const dfs = (node, stack) => {
-    state.set(node, 1);
+  const visit = (node, stack) => {
+    visitState.set(node, 1);
     for (const next of [...(adjacency.get(node) ?? [])].sort()) {
-      const s = state.get(next) ?? 0;
-      if (s === 1) {
+      const nextState = visitState.get(next) ?? 0;
+      if (nextState === 1) {
         const cycle = [...stack.slice(stack.indexOf(next)), next];
         const key = cycle.slice(0, -1).sort().join("|");
         if (!seen.has(key)) {
           seen.add(key);
           cycles.push(cycle);
         }
-      } else if (s === 0) dfs(next, [...stack, next]);
+      } else if (nextState === 0) visit(next, [...stack, next]);
     }
-    state.set(node, 2);
+    visitState.set(node, 2);
   };
   for (const node of [...adjacency.keys()].sort())
-    if (!state.get(node)) dfs(node, [node]);
+    if (!visitState.get(node)) visit(node, [node]);
   return cycles;
 }
 
 function collectCycleViolations(runtimeGraph, allGraph, scope) {
   const label = scope === "file" ? "arquivos" : "features";
-  const fileOf = (n) => (scope === "file" ? n : `src/features/${n}`);
+  const fileOf = (node) => (scope === "file" ? node : `src/features/${node}`);
   const runtimeCycles = findCycles(runtimeGraph);
   const runtimeKeys = new Set(
-    runtimeCycles.map((c) => c.slice(0, -1).sort().join("|")),
+    runtimeCycles.map((cycle) => cycle.slice(0, -1).sort().join("|")),
   );
-  const make = (mode, cycle) => ({
+  const toViolation = (mode, cycle) => ({
     rule: `${mode}-${scope}-cycle`,
     file: fileOf(cycle[0]),
     line: 1,
@@ -472,10 +484,10 @@ function collectCycleViolations(runtimeGraph, allGraph, scope) {
     message: `Ciclo de ${mode === "runtime" ? "execução" : "tipos"} entre ${label}: ${cycle.join(" -> ")}.`,
   });
   return [
-    ...runtimeCycles.map((c) => make("runtime", c)),
+    ...runtimeCycles.map((cycle) => toViolation("runtime", cycle)),
     ...findCycles(allGraph)
-      .filter((c) => !runtimeKeys.has(c.slice(0, -1).sort().join("|")))
-      .map((c) => make("type", c)),
+      .filter((cycle) => !runtimeKeys.has(cycle.slice(0, -1).sort().join("|")))
+      .map((cycle) => toViolation("type", cycle)),
   ];
 }
 
@@ -491,120 +503,131 @@ export function analyzeArchitecture(filesMap, options = {}) {
   const knownFiles = new Set([...filesMap.keys()].map(toPosix));
   const hosts = createHosts(knownFiles);
   const violations = [];
-  const used = new Set();
-  const g = {
-    fileR: new Map(),
-    fileA: new Map(),
-    featR: new Map(),
-    featA: new Map(),
+  const usedExceptions = new Set();
+  const graphs = {
+    fileRuntime: new Map(),
+    fileAll: new Map(),
+    featureRuntime: new Map(),
+    featureAll: new Map(),
+  };
+  const recordViolation = (hit, file, dependency, target) => {
+    if (!hit) return;
+    violations.push({
+      rule: hit[0],
+      file,
+      line: dependency.line,
+      mode: dependency.mode,
+      syntax: dependency.syntax,
+      target,
+      message: hit[1],
+    });
   };
 
   for (const [rawPath, content] of filesMap.entries()) {
     const file = toPosix(rawPath);
     if (!file.startsWith("src/") || TEST_FILE.test(file)) continue;
     const fromInfo = classifyPath(file);
-    for (const dep of extractDependencies(file, content)) {
+    for (const dependency of extractDependencies(file, content)) {
       const resolved = resolveModule(
         file,
-        dep.specifier,
+        dependency.specifier,
         knownFiles,
-        dep.mode,
+        dependency.mode,
         hosts,
       );
       if (resolved.kind === "external") {
-        const hit = checkExternal(file, fromInfo, dep);
-        if (hit)
-          violations.push({
-            rule: hit[0],
-            file,
-            line: dep.line,
-            mode: dep.mode,
-            syntax: dep.syntax,
-            target: dep.specifier,
-            message: hit[1],
-          });
+        recordViolation(
+          checkExternal(file, fromInfo, dependency),
+          file,
+          dependency,
+          dependency.specifier,
+        );
         continue;
       }
-      const to = resolved.path;
-      const exc = matchesException(file, to, dep.mode, exceptions);
-      if (exc) used.add(exc);
-      const hit = checkInternal(file, fromInfo, to, dep, exceptions);
-      if (hit)
-        violations.push({
-          rule: hit[0],
-          file,
-          line: dep.line,
-          mode: dep.mode,
-          syntax: dep.syntax,
-          target: to,
-          message: hit[1],
-        });
-      if (knownFiles.has(to)) {
-        addEdge(g.fileA, file, to);
-        if (dep.mode === "runtime") addEdge(g.fileR, file, to);
+      const target = resolved.path;
+      const exception = matchesException(
+        file,
+        target,
+        dependency.mode,
+        exceptions,
+      );
+      if (exception) usedExceptions.add(exception);
+      recordViolation(
+        checkInternal(file, fromInfo, target, dependency, exceptions),
+        file,
+        dependency,
+        target,
+      );
+      if (knownFiles.has(target)) {
+        addEdge(graphs.fileAll, file, target);
+        if (dependency.mode === "runtime")
+          addEdge(graphs.fileRuntime, file, target);
       }
-      const toInfo = classifyPath(to);
+      const toInfo = classifyPath(target);
       if (
         fromInfo.layer === "feature" &&
         toInfo.layer === "feature" &&
         fromInfo.feature !== toInfo.feature
       ) {
-        addEdge(g.featA, fromInfo.feature, toInfo.feature);
-        if (dep.mode === "runtime")
-          addEdge(g.featR, fromInfo.feature, toInfo.feature);
+        addEdge(graphs.featureAll, fromInfo.feature, toInfo.feature);
+        if (dependency.mode === "runtime")
+          addEdge(graphs.featureRuntime, fromInfo.feature, toInfo.feature);
       }
     }
   }
 
   violations.push(
-    ...collectCycleViolations(g.fileR, g.fileA, "file"),
-    ...collectCycleViolations(g.featR, g.featA, "feature"),
+    ...collectCycleViolations(graphs.fileRuntime, graphs.fileAll, "file"),
+    ...collectCycleViolations(
+      graphs.featureRuntime,
+      graphs.featureAll,
+      "feature",
+    ),
   );
   if (checkStaleExceptions) {
-    for (const e of exceptions) {
-      if (!used.has(e))
+    for (const exception of exceptions) {
+      if (!usedExceptions.has(exception))
         violations.push({
           rule: "stale-exception",
-          file: e.from,
+          file: exception.from,
           line: 1,
-          mode: e.mode,
+          mode: exception.mode,
           syntax: "exception",
-          target: e.to,
-          message: `Exceção arquitetural obsoleta pode ser removida: ${e.from} -> ${e.to}.`,
+          target: exception.to,
+          message: `Exceção arquitetural obsoleta pode ser removida: ${exception.from} -> ${exception.to}.`,
         });
     }
   }
   return { violations };
 }
 
-function walkSourceFiles(dir, rootDir, out = new Map()) {
-  if (!existsSync(dir)) return out;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkSourceFiles(full, rootDir, out);
-    else if (entry.isFile() && CODE_EXT.test(entry.name)) {
-      const rel = toPosix(path.relative(rootDir, full));
-      if (!TEST_FILE.test(rel)) out.set(rel, readFileSync(full, "utf8"));
+function walkSourceFiles(directory, rootDir, files = new Map()) {
+  if (!existsSync(directory)) return files;
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) walkSourceFiles(fullPath, rootDir, files);
+    else if (entry.isFile() && CODE_EXTENSIONS.test(entry.name)) {
+      const relativePath = toPosix(path.relative(rootDir, fullPath));
+      if (!TEST_FILE.test(relativePath))
+        files.set(relativePath, readFileSync(fullPath, "utf8"));
     }
   }
-  return out;
+  return files;
 }
 
 export function checkProjectArchitecture(rootDir = process.cwd()) {
   return analyzeArchitecture(
     walkSourceFiles(path.join(rootDir, "src"), rootDir),
-    {
-      checkStaleExceptions: true,
-    },
+    { checkStaleExceptions: true },
   );
 }
 
 function main() {
   const { violations } = checkProjectArchitecture();
   if (violations.length > 0) {
-    for (const v of violations)
+    for (const violation of violations)
       console.error(
-        `[${v.rule}] ${v.file}:${v.line} (${v.syntax}/${v.mode}) — ${v.message}`,
+        `[${violation.rule}] ${violation.file}:${violation.line} (${violation.syntax}/${violation.mode}) — ${violation.message}`,
       );
     process.exit(1);
   }
