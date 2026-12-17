@@ -391,6 +391,22 @@ describe("limites arquiteturais — casos negativos", () => {
     },
   );
 
+  it.each([
+    "recommendations/queries",
+    "showcase/queries",
+    "guided-setup/consultation/attempt-lifecycle",
+    "guided-setup/offers/offer-selection",
+    "guided-setup/metrics/metric-attempt",
+  ])("protege a regra pura %s de React indireto", (module) => {
+    const files = new Map([
+      [`src/features/${module}.ts`, 'import "@/lib/helper";'],
+      ["src/lib/helper.ts", 'export { cache } from "react";'],
+    ]);
+    expect(analyzeArchitecture(files).violations).toMatchObject([
+      { rule: "contract-no-ui", target: "react" },
+    ]);
+  });
+
   it("detecta ciclos envolvendo .mjs sem extensão e arquivos .js acompanhados de .d.ts", () => {
     const mjsCycle = new Map([
       [

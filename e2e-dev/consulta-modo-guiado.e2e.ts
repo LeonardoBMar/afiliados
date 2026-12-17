@@ -70,7 +70,9 @@ test("o teto inclusivo muda o resultado por um centavo e o foco acompanha a atua
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4420");
+  await page.goto(
+    "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4420&guiadoCenario=single-build",
+  );
   const budget = page.getByRole("textbox", {
     name: "Teto do orçamento em reais",
   });
@@ -82,6 +84,10 @@ test("o teto inclusivo muda o resultado por um centavo e o foco acompanha a atua
   await expect(
     page.getByText("Torre A (simulação)", { exact: true }),
   ).toBeVisible();
+  await page.reload();
+  await expect(budget).toHaveValue("4.420,00");
+  await expect(heading).toBeVisible();
+  await expect(page.getByText("Total igual ao seu teto")).toBeVisible();
   await page.getByRole("button", { name: "Editar respostas" }).click();
   await expect(
     page.getByRole("radio", { name: "CS2 — Counter-Strike 2" }),
@@ -93,5 +99,9 @@ test("o teto inclusivo muda o resultado por um centavo e o foco acompanha a atua
   await expect(
     page.getByText("Torre A (simulação)", { exact: true }),
   ).toHaveCount(0);
+  await page.reload();
   await expect(budget).toHaveValue("4.419,99");
+  const panel = page.getByRole("region", { name: "Orçamento insuficiente" });
+  await expect(panel).toContainText(/R\$\s*4\.420,00/);
+  await expect(panel).toContainText(/Falta R\$\s*0,01/);
 });

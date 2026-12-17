@@ -138,7 +138,8 @@ test("distingue orçamento insuficiente e oferece voltar aos filtros", async ({
   page,
   vitrine,
 }) => {
-  await page.goto("/?orcamento=4419.99");
+  const url = "/?vitrineCenario=single-build&orcamento=4419.99";
+  await page.goto(url);
   await expect(
     vitrine.getByRole("heading", { name: "Orçamento insuficiente" }),
   ).toBeVisible();
@@ -154,7 +155,7 @@ test("distingue orçamento insuficiente e oferece voltar aos filtros", async ({
   await expect(
     vitrine.getByRole("button", { name: "Valorant", pressed: false }),
   ).toBeFocused();
-  await expect(page).toHaveURL("/?orcamento=4419.99");
+  await expect(page).toHaveURL(url);
 
   await vitrine
     .getByRole("button", { name: "Alterar orçamento" })
@@ -166,6 +167,14 @@ test("distingue orçamento insuficiente e oferece voltar aos filtros", async ({
   await input.fill("4420");
   await input.press("Enter");
   await expect(vitrine.getByRole("article")).toHaveCount(1);
+  await expect(page).toHaveURL("/?vitrineCenario=single-build&orcamento=4420");
+  await page.reload();
+  await expect(
+    vitrine.getByText(/Teto personalizado de R\$\s*4\.420,00/),
+  ).toBeVisible();
+  await expect(
+    vitrine.getByRole("article", { name: "Torre A (simulação)" }),
+  ).toContainText(/R\$\s*4\.420,00/);
   await expect(
     vitrine.getByText("Configuração disponível", { exact: true }),
   ).toBeVisible();

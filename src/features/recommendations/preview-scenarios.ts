@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const recommendationPreviewScenarioSchema = z.enum([
   "available",
+  "single-build",
   "empty",
   "expired",
   "out-of-stock",

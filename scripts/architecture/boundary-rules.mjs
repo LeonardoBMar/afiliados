@@ -1,6 +1,22 @@
 export const CODE_EXTENSIONS = /\.[cm]?[jt]sx?$/;
 export const PURE_CONTRACT = /(?:^|\/)(?:[\w-]+-)?(?:schemas|scenarios)\.ts$/;
 
+const PURE_DOMAIN_MODULES = new Set([
+  "src/features/recommendations/queries.ts",
+  "src/features/showcase/queries.ts",
+  "src/features/guided-setup/consultation/attempt-lifecycle.ts",
+  "src/features/guided-setup/offers/offer-selection.ts",
+  "src/features/guided-setup/metrics/metric-attempt.ts",
+]);
+
+export function isPureModule(file) {
+  return (
+    PURE_CONTRACT.test(file) ||
+    file.startsWith("src/features/catalog/") ||
+    PURE_DOMAIN_MODULES.has(file)
+  );
+}
+
 const CATALOG_UI_PACKAGES = ["react", "react-dom", "lucide-react", "next"];
 export const CONTRACT_RESTRICTED_PACKAGES = [
   ...CATALOG_UI_PACKAGES,

@@ -1,4 +1,4 @@
-import { isBlockedContractTarget, PURE_CONTRACT } from "./boundary-rules.mjs";
+import { isBlockedContractTarget, isPureModule } from "./boundary-rules.mjs";
 
 function cycleKey(cycle) {
   return cycle.slice(0, -1).sort().join("|");
@@ -55,8 +55,7 @@ export function collectCycleViolations(runtimeGraph, allGraph, scope) {
 export function contractPaths(files, graph) {
   const paths = new Map();
   for (const file of files) {
-    if (PURE_CONTRACT.test(file) || file.startsWith("src/features/catalog/"))
-      paths.set(file, file);
+    if (isPureModule(file)) paths.set(file, file);
   }
   // A iteração de Map inclui as novas entradas. Visite cada módulo uma única vez.
   for (const [file, chain] of paths) {

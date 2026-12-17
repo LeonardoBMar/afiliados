@@ -1,3 +1,4 @@
+import { createShowcaseCatalog } from "./showcase";
 import { createRecommendationQuery } from "../features/recommendations/queries";
 import {
   createCatalog,
@@ -17,6 +18,7 @@ const outOfStockModels: Partial<Record<Scenario, string>> = {
 export function createMockRecommendationCatalog(
   scenario: Scenario = "available",
 ) {
+  if (scenario === "single-build") return createShowcaseCatalog(scenario);
   if (scenario === "empty" || scenario === "failure")
     return createCatalog(scenario);
   if (scenario === "composicao-detalhada")
