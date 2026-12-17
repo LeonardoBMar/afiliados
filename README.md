@@ -58,11 +58,11 @@ Instale o navegador com `npx playwright install --only-shell chromium`. Execute 
 
 ### Diagnóstico de falhas E2E
 
-Reproduza a falha com `npm run test:e2e -- <arquivo>` ou `npm run test:e2e:dev -- <arquivo>`. Antes de repetir a suíte, consulte a pasta do teste em `build/playwright/` (produção local) ou `build/playwright-dev/` (desenvolvimento). A próxima execução limpa a saída da suíte.
+Antes de repetir o teste, consulte a pasta dele em `build/playwright/` (produção local) ou `build/playwright-dev/` (desenvolvimento). Copie as evidências que precisar preservar para fora da pasta da suíte. A próxima execução limpa essa pasta mesmo ao testar um único arquivo.
 
 Em falhas com uma página aberta, confira `test-failed-*.png`. Para investigar ações e respostas de rede, execute `npx playwright show-trace <caminho-do-trace.zip>`. No GitHub Actions, baixe e extraia o artefato da suíte que falhou em até três dias. Falhas antes da abertura do navegador podem deixar apenas logs.
 
-Use apenas dados fictícios nas duas suítes. Rastros e capturas podem conter dados da tela e das requisições. Mantenha credenciais e dados pessoais fora dos testes e revise as evidências antes de compartilhá-las.
+Para reproduzir a falha, execute `npm run test:e2e -- <arquivo>` ou `npm run test:e2e:dev -- <arquivo>`. Use apenas dados fictícios nas duas suítes. Rastros e capturas podem conter dados da tela e das requisições. Mantenha credenciais e dados pessoais fora dos testes e revise as evidências antes de compartilhá-las.
 
 ### Controle de complexidade
 
