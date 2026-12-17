@@ -101,6 +101,18 @@ describe("limites arquiteturais — casos positivos", () => {
     );
   });
 
+  it("permite que o schema use auxiliares puros da própria feature", () => {
+    const files = new Map([
+      ["src/features/radar/limits.ts", "export const maxOffers = 4;"],
+      [
+        "src/features/radar/schemas.ts",
+        'export { maxOffers } from "./limits";',
+      ],
+      ["src/server/source.ts", 'export * from "@/features/radar/schemas";'],
+    ]);
+    expect(analyzeArchitecture(files).violations).toEqual([]);
+  });
+
   it("permite dependências autorizadas entre features (alias e relativo)", () => {
     const files = new Map([
       ["src/features/catalog/schemas.ts", "export const x = 1;"],
@@ -271,7 +283,7 @@ describe("limites arquiteturais — casos negativos", () => {
       ],
       [
         "src/features/radar/ui-helper.ts",
-        "export const formatUi = () => 'ok';",
+        'export { createElement as formatUi } from "react";',
       ],
       [
         "src/features/radar/schemas.ts",
@@ -303,6 +315,67 @@ describe("limites arquiteturais — casos negativos", () => {
       "contract-no-ui",
     ]);
   });
+
+  it("rastreia reexportações de interface por módulos intermediários do contrato", () => {
+    const files = new Map([
+      ["src/components/ui/button.tsx", "export const Button = () => null;"],
+      [
+        "src/features/recommendations/index.ts",
+        'export { Button } from "@/components/ui/button";',
+      ],
+      [
+        "src/features/showcase/schemas.ts",
+        'export * from "../recommendations";',
+      ],
+      ["src/server/source.ts", 'export * from "@/features/showcase/schemas";'],
+      [
+        "src/features/radar/preview-scenarios.ts",
+        'export * from "@/lib/icons";',
+      ],
+      ["src/lib/icons.ts", 'export { Radar } from "lucide-react";'],
+    ]);
+    const { violations } = analyzeArchitecture(files);
+    expect(violations).toHaveLength(2);
+    expect(violations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          rule: "contract-no-ui",
+          target: "src/components/ui/button.tsx",
+          message: expect.stringContaining(
+            "src/features/showcase/schemas.ts -> src/features/recommendations/index.ts",
+          ),
+        }),
+        expect.objectContaining({
+          rule: "contract-no-ui",
+          target: "lucide-react",
+          message: expect.stringContaining(
+            "src/features/radar/preview-scenarios.ts -> src/lib/icons.ts",
+          ),
+        }),
+      ]),
+    );
+  });
+
+  it.each([
+    '"use client";',
+    '"use server";',
+    'import "server-only";',
+    'import "client-only";',
+  ])(
+    "bloqueia auxiliares de contrato restritos ao runtime com %s",
+    (boundary) => {
+      const files = new Map([
+        ["src/features/radar/schemas.ts", 'export * from "./runtime";'],
+        [
+          "src/features/radar/runtime.ts",
+          `${boundary} export async function read() {}`,
+        ],
+      ]);
+      expect(
+        analyzeArchitecture(files).violations.map(({ rule }) => rule),
+      ).toEqual(["contract-no-ui"]);
+    },
+  );
 
   it("detecta ciclos envolvendo .mjs sem extensão e arquivos .js acompanhados de .d.ts", () => {
     const mjsCycle = new Map([

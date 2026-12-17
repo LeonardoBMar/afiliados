@@ -23,6 +23,11 @@ const FALLBACK_SUFFIXES = [
   ...MODULE_EXTENSIONS.map((extension) => `/index${extension}`),
 ];
 const CATALOG_UI_PACKAGES = ["react", "react-dom", "lucide-react", "next"];
+const CONTRACT_RESTRICTED_PACKAGES = [
+  ...CATALOG_UI_PACKAGES,
+  "client-only",
+  "server-only",
+];
 const SERVER_UI_PACKAGES = ["react", "react-dom", "lucide-react"];
 const UI_FEATURES = new Set([
   "appearance",
@@ -199,6 +204,16 @@ export function extractDependencies(filePath, content) {
     ts.forEachChild(node, visit);
   }
 
+  for (const statement of sourceFile.statements) {
+    if (
+      !ts.isExpressionStatement(statement) ||
+      !ts.isStringLiteral(statement.expression)
+    )
+      break;
+    const directive = statement.expression.text;
+    if (directive === "use client" || directive === "use server")
+      add(statement, directive, "directive", "runtime");
+  }
   visit(sourceFile);
   return dependencies;
 }
@@ -282,7 +297,7 @@ function matchesException(from, to, mode, exceptions) {
   );
 }
 
-function checkExternal(fromFile, fromInfo, dependency) {
+function checkExternal(fromInfo, dependency) {
   if (
     fromInfo.layer === "feature" &&
     fromInfo.feature === "catalog" &&
@@ -291,14 +306,6 @@ function checkExternal(fromFile, fromInfo, dependency) {
     return [
       "catalog-no-ui",
       `src/features/catalog/ não pode depender de pacote de apresentação (${dependency.specifier}).`,
-    ];
-  if (
-    PURE_CONTRACT.test(fromFile) &&
-    matchesPackage(dependency.specifier, CATALOG_UI_PACKAGES)
-  )
-    return [
-      "contract-no-ui",
-      `Contrato puro (${fromFile}) não pode depender de pacote de apresentação (${dependency.specifier}).`,
     ];
   if (
     (fromInfo.layer === "components-ui" ||
@@ -349,22 +356,29 @@ function checkComponent(fromInfo, toPath, toInfo, dependency) {
   ];
 }
 
-function checkPureContract(fromFile, toPath, toInfo) {
+function isBlockedContractTarget(toPath) {
+  const toInfo = classifyPath(toPath);
   const blockedLayer =
     ["app", "components-ui", "components-shared", "server"].includes(
       toInfo.layer,
     ) ||
     (toInfo.layer === "lib" && toInfo.env);
-  const blockedFeatureFile =
-    toInfo.layer === "feature" &&
-    UI_FEATURES.has(toInfo.feature) &&
-    !PURE_CONTRACT.test(toPath);
-  if (blockedLayer || /\.[jt]sx$/.test(toPath) || blockedFeatureFile)
-    return [
-      "contract-no-ui",
-      `Contrato puro (${fromFile}) não pode importar ou reexportar módulos de interface (${toPath}).`,
-    ];
-  return null;
+  return blockedLayer || /\.[jt]sx$/.test(toPath);
+}
+
+function contractPaths(files, graph) {
+  const paths = new Map();
+  for (const file of files) {
+    if (PURE_CONTRACT.test(file)) paths.set(file, file);
+  }
+  // A iteração de Map inclui as novas entradas. Visite cada módulo uma única vez.
+  for (const [file, chain] of paths) {
+    for (const target of graph.get(file) ?? []) {
+      if (!paths.has(target) && !isBlockedContractTarget(target))
+        paths.set(target, `${chain} -> ${target}`);
+    }
+  }
+  return paths;
 }
 
 function checkInternal(fromFile, fromInfo, toPath, dependency, exceptions) {
@@ -411,10 +425,6 @@ function checkInternal(fromFile, fromInfo, toPath, dependency, exceptions) {
     return null;
   }
   if (fromInfo.layer !== "feature") return null;
-  if (PURE_CONTRACT.test(fromFile)) {
-    const contractIssue = checkPureContract(fromFile, toPath, toInfo);
-    if (contractIssue) return contractIssue;
-  }
   if (toInfo.layer === "app")
     return [
       "feature-no-app-import",
@@ -443,6 +453,10 @@ function checkInternal(fromFile, fromInfo, toPath, dependency, exceptions) {
   return null;
 }
 
+function cycleKey(cycle) {
+  return cycle.slice(0, -1).sort().join("|");
+}
+
 function findCycles(adjacency) {
   const visitState = new Map();
   const cycles = [];
@@ -453,7 +467,7 @@ function findCycles(adjacency) {
       const nextState = visitState.get(next) ?? 0;
       if (nextState === 1) {
         const cycle = [...stack.slice(stack.indexOf(next)), next];
-        const key = cycle.slice(0, -1).sort().join("|");
+        const key = cycleKey(cycle);
         if (!seen.has(key)) {
           seen.add(key);
           cycles.push(cycle);
@@ -471,9 +485,7 @@ function collectCycleViolations(runtimeGraph, allGraph, scope) {
   const label = scope === "file" ? "arquivos" : "features";
   const fileOf = (node) => (scope === "file" ? node : `src/features/${node}`);
   const runtimeCycles = findCycles(runtimeGraph);
-  const runtimeKeys = new Set(
-    runtimeCycles.map((cycle) => cycle.slice(0, -1).sort().join("|")),
-  );
+  const runtimeKeys = new Set(runtimeCycles.map(cycleKey));
   const toViolation = (mode, cycle) => ({
     rule: `${mode}-${scope}-cycle`,
     file: fileOf(cycle[0]),
@@ -486,7 +498,7 @@ function collectCycleViolations(runtimeGraph, allGraph, scope) {
   return [
     ...runtimeCycles.map((cycle) => toViolation("runtime", cycle)),
     ...findCycles(allGraph)
-      .filter((cycle) => !runtimeKeys.has(cycle.slice(0, -1).sort().join("|")))
+      .filter((cycle) => !runtimeKeys.has(cycleKey(cycle)))
       .map((cycle) => toViolation("type", cycle)),
   ];
 }
@@ -503,6 +515,7 @@ export function analyzeArchitecture(filesMap, options = {}) {
   const knownFiles = new Set([...filesMap.keys()].map(toPosix));
   const hosts = createHosts(knownFiles);
   const violations = [];
+  const restrictedImports = [];
   const usedExceptions = new Set();
   const graphs = {
     fileRuntime: new Map(),
@@ -536,12 +549,15 @@ export function analyzeArchitecture(filesMap, options = {}) {
         hosts,
       );
       if (resolved.kind === "external") {
-        recordViolation(
-          checkExternal(file, fromInfo, dependency),
-          file,
-          dependency,
-          dependency.specifier,
-        );
+        const target = dependency.specifier;
+        const hit = checkExternal(fromInfo, dependency);
+        if (
+          !hit &&
+          (dependency.syntax === "directive" ||
+            matchesPackage(target, CONTRACT_RESTRICTED_PACKAGES))
+        )
+          restrictedImports.push({ file, dependency, target });
+        recordViolation(hit, file, dependency, target);
         continue;
       }
       const target = resolved.path;
@@ -552,12 +568,10 @@ export function analyzeArchitecture(filesMap, options = {}) {
         exceptions,
       );
       if (exception) usedExceptions.add(exception);
-      recordViolation(
-        checkInternal(file, fromInfo, target, dependency, exceptions),
-        file,
-        dependency,
-        target,
-      );
+      const hit = checkInternal(file, fromInfo, target, dependency, exceptions);
+      if (!hit && isBlockedContractTarget(target))
+        restrictedImports.push({ file, dependency, target });
+      recordViolation(hit, file, dependency, target);
       if (knownFiles.has(target)) {
         addEdge(graphs.fileAll, file, target);
         if (dependency.mode === "runtime")
@@ -576,6 +590,20 @@ export function analyzeArchitecture(filesMap, options = {}) {
     }
   }
 
+  const paths = contractPaths(knownFiles, graphs.fileAll);
+  for (const { file, dependency, target } of restrictedImports) {
+    const chain = paths.get(file);
+    if (chain)
+      recordViolation(
+        [
+          "contract-no-ui",
+          `Contrato puro depende de interface ou infraestrutura: ${chain} -> ${target}.`,
+        ],
+        file,
+        dependency,
+        target,
+      );
+  }
   violations.push(
     ...collectCycleViolations(graphs.fileRuntime, graphs.fileAll, "file"),
     ...collectCycleViolations(
