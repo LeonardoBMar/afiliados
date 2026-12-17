@@ -54,10 +54,25 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
 
       - name: Testar a Home no build de produção
+        id: production
         run: npm run test:e2e
 
       - name: Testar as demonstrações do catálogo de desenvolvimento
+        id: development
         run: npm run test:e2e:dev
+
+      - name: Preservar evidências da suíte E2E que falhou
+        if: failure() && (steps.production.outcome == 'failure' || steps.development.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        env:
+          RESULTS: ${{ steps.production.outcome == 'failure' && 'playwright' || 'playwright-dev' }}
+        with:
+          name: ${{ env.RESULTS }}-falhas-${{ github.run_attempt }}
+          path: |
+            build/${{ env.RESULTS }}/*/trace.zip
+            build/${{ env.RESULTS }}/*/test-failed-*.png
+          retention-days: 3
+          if-no-files-found: warn
 
       - name: Verificar build canário isolado
         run: npm run security:build-check
