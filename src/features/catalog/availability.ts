@@ -49,6 +49,8 @@ export function isOfferDestinationValid(offer: Offer) {
   );
 }
 
+const benchmarkFields = ["game", "priority", "resolution", "preset"] as const;
+
 function comparableBenchmark(
   tower: Configuration,
   profile: Extract<Configuration["profiles"][number], { game: string }>,
@@ -58,11 +60,8 @@ function comparableBenchmark(
     benchmark?.metric !== "average-fps" ||
     benchmark.configurationId !== tower.id ||
     benchmark.revision !== tower.revision ||
-    benchmark.game !== profile.game ||
-    benchmark.priority !== profile.priority ||
-    benchmark.resolution !== profile.resolution ||
     benchmark.preset === "unknown" ||
-    benchmark.preset !== profile.preset ||
+    benchmarkFields.some((field) => benchmark[field] !== profile[field]) ||
     (profile.gameVersion !== undefined &&
       benchmark.gameVersion !== profile.gameVersion)
   )
@@ -98,50 +97,10 @@ export function evaluateTowers(
   if (!reviewed.length)
     return { status: "unavailable", reason: "no-profile-evidence" } as const;
 
-  const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
-  const models = new Map(catalog.models.map((model) => [model.id, model]));
-  const valid = catalog.offers
-    .filter((offer) => isOfferValid(offer, now))
-    .sort(compareOffers);
-
-  const candidates = reviewed.flatMap(({ tower, profile }) => {
-    const items = [];
-    let totalCents = 0;
-    for (const item of tower.items) {
-      const model = models.get(item.modelId);
-      const offers = valid
-        .filter(
-          (o) => o.modelId === item.modelId && o.quantity === item.quantity,
-        )
-        .map(({ id, storeId, pixCents, checkedAt, affiliate }) => ({
-          id,
-          storeId,
-          store: stores.get(storeId),
-          pixCents,
-          checkedAt,
-          affiliate,
-        }));
-      const best = offers[0];
-      if (!best || !model) return [];
-      totalCents += best.pixCents;
-      if (!Number.isSafeInteger(totalCents))
-        throw new RangeError("Total fora do intervalo seguro");
-      items.push({ model, quantity: item.quantity, offers });
-    }
-    return [
-      {
-        id: tower.id,
-        revision: tower.revision,
-        name: tower.name,
-        profile:
-          profile.purpose === "study-work"
-            ? profile
-            : { ...profile, benchmark: comparableBenchmark(tower, profile) },
-        items,
-        totalCents,
-      },
-    ];
-  });
+  const pricing = towerPricing(catalog, now);
+  const candidates = reviewed.flatMap(({ tower, profile }) =>
+    buildTowerCandidate(tower, profile, pricing),
+  );
   if (!candidates.length)
     return { status: "unavailable", reason: "no-complete-offers" } as const;
 
@@ -153,6 +112,61 @@ export function evaluateTowers(
   );
   return { status: "available", towers: candidates } as const;
 }
+
+function towerPricing(catalog: Catalog, now: number) {
+  const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
+  const models = new Map(catalog.models.map((model) => [model.id, model]));
+  const valid = catalog.offers
+    .filter((offer) => isOfferValid(offer, now))
+    .sort(compareOffers);
+
+  return { stores, models, valid };
+}
+
+function buildTowerCandidate(
+  tower: Configuration,
+  profile: Configuration["profiles"][number],
+  { stores, models, valid }: ReturnType<typeof towerPricing>,
+) {
+  const items = [];
+  let totalCents = 0;
+  for (const item of tower.items) {
+    const model = models.get(item.modelId);
+    const offers = valid
+      .filter(
+        (entry) =>
+          entry.modelId === item.modelId && entry.quantity === item.quantity,
+      )
+      .map(({ id, storeId, pixCents, checkedAt, affiliate }) => ({
+        id,
+        storeId,
+        store: stores.get(storeId),
+        pixCents,
+        checkedAt,
+        affiliate,
+      }));
+    const best = offers[0];
+    if (!best || !model) return [];
+    totalCents += best.pixCents;
+    if (!Number.isSafeInteger(totalCents))
+      throw new RangeError("Total fora do intervalo seguro");
+    items.push({ model, quantity: item.quantity, offers });
+  }
+  return [
+    {
+      id: tower.id,
+      revision: tower.revision,
+      name: tower.name,
+      profile:
+        profile.purpose === "study-work"
+          ? profile
+          : { ...profile, benchmark: comparableBenchmark(tower, profile) },
+      items,
+      totalCents,
+    },
+  ];
+}
+
 export type AvailableTower = Extract<
   ReturnType<typeof evaluateTowers>,
   { status: "available" }
