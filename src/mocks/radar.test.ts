@@ -39,3 +39,9 @@ it("vincula cada referência à mesma loja e preserva a segunda oferta sem comis
   });
   expect(offers[5]).toMatchObject({ affiliate: false, pixCents: 179990 });
 });
+
+it("aplica código contínuo longo ao primeiro modelo no cenário long-title", () => {
+  const catalog = createRadarCatalog("long-title", "initial");
+  expect(catalog.models[0]?.name).toBe("RX8900XTREMEOCEDITIONDUALFAN40960");
+  expect(catalog.models[1]?.name).toBe("Nova X4 NVMe 1 TB");
+});

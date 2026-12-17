@@ -93,48 +93,56 @@ const offers: RadarCatalog["offers"] = [
   offer("quartz-g8", 179_990, "2026-12-14T12:17:00-03:00", "pulso"),
 ];
 
+const longTitleCode = "RX8900XTREMEOCEDITIONDUALFAN40960";
+
+const scenarioTransforms: Partial<
+  Record<
+    RadarScenario,
+    (data: RadarCatalog, phase: "initial" | "retry" | "verify") => RadarCatalog
+  >
+> = {
+  failure(data, phase) {
+    if (phase === "initial") throw new Error("Falha simulada do Radar");
+    return data;
+  },
+  "empty-radar": () => ({ models: [], offers: [], stores: [] }),
+  "partial-radar": (data) => ({
+    ...data,
+    offers: data.offers.filter(({ modelId }) => modelId !== "axis-k75"),
+  }),
+  expired: (data) => ({
+    ...data,
+    offers: data.offers.map((item) => ({
+      ...item,
+      checkedAt: "2026-12-13T14:00:00-03:00",
+    })),
+  }),
+  "missing-image": (data) => ({
+    ...data,
+    models: data.models.map((model) => ({ ...model, illustration: undefined })),
+  }),
+  "long-title": (data) => ({
+    ...data,
+    models: data.models.map((model, index) =>
+      index === 0 ? { ...model, name: longTitleCode } : model,
+    ),
+  }),
+  "price-change": (data, phase) =>
+    phase === "verify"
+      ? {
+          ...data,
+          offers: data.offers.map((item) =>
+            item.id === graphics.id ? { ...item, pixCents: 202_990 } : item,
+          ),
+        }
+      : data,
+};
+
 export function createRadarCatalog(
   scenario: RadarScenario,
   phase: "initial" | "retry" | "verify",
 ) {
   const data: RadarCatalog = structuredClone({ models, offers, stores });
-  switch (scenario) {
-    case "failure":
-      if (phase === "initial") throw new Error("Falha simulada do Radar");
-      return data;
-    case "empty-radar":
-      return { models: [], offers: [], stores: [] };
-    case "partial-radar":
-      return {
-        ...data,
-        offers: data.offers.filter(({ modelId }) => modelId !== "axis-k75"),
-      };
-    case "expired":
-      return {
-        ...data,
-        offers: data.offers.map((item) => ({
-          ...item,
-          checkedAt: "2026-12-13T14:00:00-03:00",
-        })),
-      };
-    case "missing-image":
-      return {
-        ...data,
-        models: data.models.map((model) => ({
-          ...model,
-          illustration: undefined,
-        })),
-      };
-    case "price-change":
-      if (phase === "verify")
-        return {
-          ...data,
-          offers: data.offers.map((item) =>
-            item.id === graphics.id ? { ...item, pixCents: 202_990 } : item,
-          ),
-        };
-      return data;
-    default:
-      return data;
-  }
+  const transform = scenarioTransforms[scenario];
+  return transform ? transform(data, phase) : data;
 }

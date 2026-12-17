@@ -8,6 +8,7 @@ export const radarScenarioSchema = z.enum([
   "failure",
   "slow-response",
   "missing-image",
+  "long-title",
   "price-change",
 ]);
 export type RadarScenario = z.infer<typeof radarScenarioSchema>;

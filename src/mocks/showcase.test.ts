@@ -130,4 +130,14 @@ describe("catálogo simulado da vitrine", () => {
       [4, 4, 4],
     );
   });
+
+  it("aplica código contínuo longo no cenário long-title preservando as ofertas", () => {
+    const catalog = createShowcaseCatalog("long-title");
+    expect(catalog.configurations.map((tower) => tower.name)).toEqual([
+      "RX8900XTREMEOCEDITIONDUALFAN40960",
+      "RX8900XTREMEOCEDITIONDUALFAN40960",
+      "RX8900XTREMEOCEDITIONDUALFAN40960",
+    ]);
+    expect(catalog.offers).toHaveLength(11);
+  });
 });
