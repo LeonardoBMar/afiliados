@@ -7,6 +7,7 @@ import {
   readShowcaseFilters,
   writeShowcaseFilters,
 } from "@/features/showcase/filters";
+import type { RadarScenario } from "./preview-scenarios";
 
 const previewPath = "/design-system/radar";
 
@@ -15,7 +16,7 @@ export function RadarDemoLink({
   previewScenario,
 }: {
   destination: "home" | "offers";
-  previewScenario?: string;
+  previewScenario?: RadarScenario;
 }) {
   const params = useSearchParams();
   const filters = readShowcaseFilters(params);

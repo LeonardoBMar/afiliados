@@ -1,8 +1,17 @@
+import { readdir } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { radarScenarioSchema } from "../src/features/radar/preview-scenarios";
 import { showcaseScenarioSchema } from "../src/features/showcase/preview-scenarios";
 
 const publicStatuses = new Set(["over-budget", "unavailable", "empty"]);
+
+function scenarioTokens(scenario: string) {
+  return [
+    JSON.stringify(scenario),
+    `'${scenario}'`,
+    ...(scenario.includes("-") ? [scenario] : []),
+  ];
+}
 
 test("mantém a Home pública livre de ofertas fictícias e de destinos de busca ainda indisponíveis", async ({
   page,
@@ -21,53 +30,30 @@ test("mantém a Home pública livre de ofertas fictícias e de destinos de busca
 });
 
 test("não expõe RadarDemoLink nem identificadores de cenários no JavaScript público", async ({
-  page,
   request,
 }) => {
-  const scriptUrls = new Set<string>();
-  page.on("response", (response) => {
-    const { pathname } = new URL(response.url());
-    if (pathname.startsWith("/_next/static/") && pathname.endsWith(".js"))
-      scriptUrls.add(pathname);
-  });
-
-  await page.goto("/", { waitUntil: "networkidle" });
-  const referenced = await page.evaluate(() =>
-    Array.from(
-      document.querySelectorAll(
-        'script[src^="/_next/static/"], link[as="script"][href^="/_next/static/"]',
-      ),
-    )
-      .map((el) => el.getAttribute("src") ?? el.getAttribute("href"))
-      .filter((url): url is string => Boolean(url && url.endsWith(".js"))),
+  // Inclui outras rotas e módulos sob demanda, mesmo sem requisição pela Home.
+  const scripts = (await readdir(".next/static", { recursive: true })).filter(
+    (file) => file.endsWith(".js"),
   );
-  for (const url of referenced) scriptUrls.add(url);
-  expect(scriptUrls.size).toBeGreaterThan(0);
+  expect(scripts.length).toBeGreaterThan(0);
 
-  const forbiddenTokens = [
+  const forbiddenTokens = new Set([
     "RadarDemoLink",
-    "/design-system/radar",
     "design-system/radar",
-    ...radarScenarioSchema.options.flatMap((scenario) => [
-      JSON.stringify(scenario),
-      `'${scenario}'`,
-      ...(scenario.includes("-") ? [scenario] : []),
-    ]),
+    ...radarScenarioSchema.options.flatMap(scenarioTokens),
     ...showcaseScenarioSchema.options
       .filter((scenario) => !publicStatuses.has(scenario))
-      .flatMap((scenario) => [
-        JSON.stringify(scenario),
-        `'${scenario}'`,
-        ...(scenario.includes("-") ? [scenario] : []),
-      ]),
-  ];
+      .flatMap(scenarioTokens),
+  ]);
 
   const homeHtml = await (await request.get("/")).text();
   for (const token of forbiddenTokens) {
     expect(homeHtml, `HTML público vazou ${token}`).not.toContain(token);
   }
 
-  for (const url of scriptUrls) {
+  for (const file of scripts) {
+    const url = `/_next/static/${file.replaceAll("\\", "/")}`;
     const response = await request.get(url);
     expect(response.ok(), `Falha ao baixar ${url}`).toBe(true);
     const body = await response.text();
