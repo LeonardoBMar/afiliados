@@ -22,7 +22,8 @@ const nextConfig: NextConfig = {
 };
 
 export default function config(phase: string): NextConfig {
-  if (phase === PHASE_DEVELOPMENT_SERVER) {
+  const development = phase === PHASE_DEVELOPMENT_SERVER;
+  if (development) {
     process.env.KUROTECH_DESIGN_TOKENS_FILE = join(
       __dirname,
       "src/styles/tokens.css",
@@ -31,8 +32,19 @@ export default function config(phase: string): NextConfig {
 
   return {
     ...nextConfig,
+    turbopack: {
+      ...nextConfig.turbopack,
+      ...(development
+        ? {}
+        : {
+            resolveAlias: {
+              "@/features/radar/radar-demo-link":
+                "./src/features/radar/radar-demo-link.prod.ts",
+            },
+          }),
+    },
     headers() {
-      if (phase === PHASE_DEVELOPMENT_SERVER) return [];
+      if (development) return [];
 
       return ["jogo", "prioridade", "orcamento", "vitrineCenario"].map(
         (key) => ({
@@ -42,9 +54,8 @@ export default function config(phase: string): NextConfig {
         }),
       );
     },
-    pageExtensions:
-      phase === PHASE_DEVELOPMENT_SERVER
-        ? ["dev.tsx", "dev.ts", "tsx", "ts", "jsx", "js"]
-        : ["tsx", "ts", "jsx", "js"],
+    pageExtensions: development
+      ? ["dev.tsx", "dev.ts", "tsx", "ts", "jsx", "js"]
+      : ["tsx", "ts", "jsx", "js"],
   };
 }

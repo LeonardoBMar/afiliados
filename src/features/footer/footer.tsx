@@ -1,18 +1,15 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Brand } from "@/features/appearance/brand";
+import { formatBrasiliaYear } from "@/lib/format-date";
 import { FooterLink } from "./footer-link";
 import { HomeSectionLink } from "./home-section-link";
 
-const calendarYear = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  year: "numeric",
-});
-const initialYear = calendarYear.format(new Date());
+const initialYear = formatBrasiliaYear(new Date());
 
 async function CurrentYear() {
   await connection();
-  return calendarYear.format(new Date());
+  return formatBrasiliaYear(new Date());
 }
 
 function Copyright() {
@@ -29,6 +26,47 @@ function Copyright() {
 
 const footerSurfaceClasses =
   "border-t border-outline-variant bg-secondary text-on-secondary";
+
+const layoutClasses = {
+  regular: "space-y-gutter-sm lg:col-span-2",
+  wide: "space-y-gutter-sm lg:col-span-3",
+};
+
+const linkGroups = [
+  {
+    title: "Plataforma",
+    layout: "regular",
+    links: [
+      ["/", "Página inicial"],
+      ["#radar-titulo", "Radar de Ofertas"],
+      ["#vitrine-titulo", "Explorar por jogo"],
+    ],
+  },
+  {
+    title: "Transparência",
+    layout: "regular",
+    links: [
+      ["/como-funciona#como-escolhemos", "Como escolhemos"],
+      ["/como-funciona#precos", "Como comparamos preços"],
+      ["/transparencia#afiliados", "Links de afiliados"],
+      ["/transparencia#lojas-monitoradas", "Lojas monitoradas"],
+    ],
+  },
+  {
+    title: "Institucional",
+    layout: "wide",
+    links: [
+      ["/sobre", "Sobre nós"],
+      ["/privacidade", "Privacidade"],
+      ["/termos", "Termos de uso"],
+    ],
+  },
+] as const;
+
+function isHomeSection(href: string): href is `#${string}` {
+  return href.startsWith("#");
+}
+
 export function FullFooter({
   heading: Heading = "h2",
 }: {
@@ -47,69 +85,22 @@ export function FullFooter({
               confiança.
             </p>
           </div>
-          <div className="space-y-gutter-sm lg:col-span-2">
-            <Heading className="text-label-md font-semibold">
-              Plataforma
-            </Heading>
-            <ul className="space-y-gutter-xs">
-              <li>
-                <FooterLink href="/">Página inicial</FooterLink>
-              </li>
-              <li>
-                <HomeSectionLink fragment="#radar-titulo">
-                  Radar de Ofertas
-                </HomeSectionLink>
-              </li>
-              <li>
-                <HomeSectionLink fragment="#vitrine-titulo">
-                  Explorar por jogo
-                </HomeSectionLink>
-              </li>
-            </ul>
-          </div>
-          <div className="space-y-gutter-sm lg:col-span-2">
-            <Heading className="text-label-md font-semibold">
-              Transparência
-            </Heading>
-            <ul className="space-y-gutter-xs">
-              <li>
-                <FooterLink href="/como-funciona#como-escolhemos">
-                  Como escolhemos
-                </FooterLink>
-              </li>
-              <li>
-                <FooterLink href="/como-funciona#precos">
-                  Como comparamos preços
-                </FooterLink>
-              </li>
-              <li>
-                <FooterLink href="/transparencia#afiliados">
-                  Links de afiliados
-                </FooterLink>
-              </li>
-              <li>
-                <FooterLink href="/transparencia#lojas-monitoradas">
-                  Lojas monitoradas
-                </FooterLink>
-              </li>
-            </ul>
-          </div>
-          <div className="space-y-gutter-sm lg:col-span-3">
-            <Heading className="text-label-md font-semibold">
-              Institucional
-            </Heading>
-            <ul className="space-y-gutter-xs">
-              <li>
-                <FooterLink href="/sobre">Sobre nós</FooterLink>
-              </li>
-              <li>
-                <FooterLink href="/privacidade">Privacidade</FooterLink>
-              </li>
-              <li>
-                <FooterLink href="/termos">Termos de uso</FooterLink>
-              </li>
-            </ul>
-          </div>
+          {linkGroups.map(({ title, layout, links }) => (
+            <div className={layoutClasses[layout]} key={title}>
+              <Heading className="text-label-md font-semibold">{title}</Heading>
+              <ul className="space-y-gutter-xs">
+                {links.map(([href, label]) => (
+                  <li key={href}>
+                    {isHomeSection(href) ? (
+                      <HomeSectionLink fragment={href}>{label}</HomeSectionLink>
+                    ) : (
+                      <FooterLink href={href}>{label}</FooterLink>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
         <div className="space-y-gutter-sm border-l-2 border-outline pl-gutter-md">
           <Heading

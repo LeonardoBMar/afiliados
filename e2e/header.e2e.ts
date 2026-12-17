@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const sections = [
   ["Jogos", "Qual jogo você quer rodar?"],
@@ -9,8 +9,12 @@ const sections = [
 test("os atalhos levam ao título visível sem perder os filtros", async ({
   page,
 }) => {
-  for (const width of [1366, 320]) {
-    await page.setViewportSize({ width, height: 720 });
+  for (const [width, height] of [
+    [1366, 720],
+    [320, 720],
+    [320, 168],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     await page.goto("/?jogo=valorant");
     const nav = page.getByRole("navigation", { name: "Navegação principal" });
     for (const [label, name] of sections) {
@@ -22,11 +26,86 @@ test("os atalhos levam ao título visível sem perder os filtros", async ({
       await page.keyboard.press("Enter");
       const title = page.getByRole("heading", { name, level: 2, exact: true });
       await expect(title).toBeFocused();
-      await expect(title).toBeInViewport();
+      await expect(title).toBeInViewport({ ratio: 1 });
       expect((await title.boundingBox())?.y).toBeGreaterThanOrEqual(80);
       expect(new URL(page.url()).searchParams.get("jogo")).toBe("valorant");
     }
   }
+});
+
+async function waitForPaint(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
+async function openRadarWhileShowcaseResizes(page: Page) {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/?jogo=valorant");
+  await expect(page.getByText("Vitrine em preparação")).toBeVisible();
+  // Reproduz a altura extra dos cartões de carregamento sem depender do tempo da rede.
+  await page.addStyleTag({ content: "html { overflow-anchor: none }" });
+  const placeholder = await page.addStyleTag({
+    content: "#vitrine { padding-bottom: 1100px }",
+  });
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  const link = page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Radar de Ofertas" });
+  await link.press("Enter");
+  const heading = page.getByRole("heading", { name: "Radar de Ofertas" });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await waitForPaint(page);
+  const finishLoading = () =>
+    placeholder.evaluate((style) => {
+      style.parentNode?.removeChild(style);
+    });
+  return { heading, finishLoading };
+}
+
+test("mantém o Radar visível e focado quando a vitrine encolhe após o atalho móvel", async ({
+  page,
+}) => {
+  const { heading, finishLoading } = await openRadarWhileShowcaseResizes(page);
+  await finishLoading();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  expect((await heading.boundingBox())?.y).toBeGreaterThanOrEqual(80);
+  await expect(heading).toBeFocused();
+  await expect(page).toHaveURL("/?jogo=valorant#radar-titulo");
+});
+
+test("mantém o Radar visível ao repetir o mesmo atalho antes do fim da carga", async ({
+  page,
+}) => {
+  const { heading, finishLoading } = await openRadarWhileShowcaseResizes(page);
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Radar de Ofertas" })
+    .press("Enter");
+  await expect(heading).toBeFocused();
+  await waitForPaint(page);
+  await finishLoading();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(heading).toBeFocused();
+  await expect(page).toHaveURL("/?jogo=valorant#radar-titulo");
+});
+
+test("respeita a rolagem manual depois do atalho móvel para o Radar", async ({
+  page,
+}) => {
+  const { heading, finishLoading } = await openRadarWhileShowcaseResizes(page);
+  await page.mouse.wheel(0, 300);
+  await expect(heading).not.toBeInViewport();
+  await expect(heading).toBeFocused();
+  const position = await page.evaluate(() => window.scrollY);
+  await finishLoading();
+  await waitForPaint(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
 });
 
 test("a Home oferece a marca, o tema e somente destinos disponíveis no cabeçalho", async ({

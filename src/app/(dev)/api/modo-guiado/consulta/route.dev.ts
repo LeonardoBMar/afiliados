@@ -1,4 +1,4 @@
-import { consultGuidedSetup } from "@/features/guided-setup/actions";
+import { consultGuidedSetup } from "@/features/guided-setup/consultation/actions";
 import { guidedDemoConsultationSchema } from "@/features/guided-setup/schemas";
 import { isDevelopment } from "@/lib/env/server";
 
@@ -11,13 +11,10 @@ export async function POST(request: Request) {
   if (!input.success) return new Response(null, { status: 400, headers });
 
   const { scope, scenario, submission, restoring } = input.data;
-  const result = await consultGuidedSetup(
-    scope,
-    submission,
-    scenario,
-    request.signal,
-    restoring,
-  );
+  const result = await consultGuidedSetup(scope, submission, scenario, {
+    signal: request.signal,
+    restoring: restoring,
+  });
   if (result.status === "error") {
     if (result.reason === "service-unavailable")
       return Response.json(result, { status: 503, headers });

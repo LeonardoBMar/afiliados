@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatBrlFromCents } from "./format-currency";
 
 export const centsSchema = z.int().positive();
 
@@ -32,6 +33,18 @@ export function parseBrlBudget(input: string) {
   return { cents };
 }
 
+export type BrlBudgetError = NonNullable<
+  ReturnType<typeof parseBrlBudget>["error"]
+>;
+
+export const brlBudgetErrors = {
+  empty: "Informe um valor em reais.",
+  nonpositive: "Informe um valor maior que zero.",
+  format: "Use um valor em reais, como 4.500,50.",
+  precision: "Use no máximo duas casas decimais.",
+  limit: "O valor informado é alto demais.",
+} satisfies Record<BrlBudgetError, string>;
+
 export function readBrlBudget(input: string) {
   return parseBrlBudget(input).cents;
 }
@@ -46,4 +59,14 @@ export function formatDecimalBudget(cents: number) {
 export function formatBrlBudget(cents: number) {
   const [whole = "", fraction] = formatDecimalBudget(cents).split(".");
   return fraction ? `${whole},${fraction.padEnd(2, "0")}` : whole;
+}
+
+export const brlBudgetShortcuts = [
+  { cents: 300_000, shortLabel: "R$ 3 mil" },
+  { cents: 400_000, shortLabel: "R$ 4 mil" },
+  { cents: 500_000, shortLabel: "R$ 5 mil" },
+] as const;
+
+export function formatGroupedBrlBudget(cents: number) {
+  return formatBrlFromCents(cents).slice(2).trimStart();
 }

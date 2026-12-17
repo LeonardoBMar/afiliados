@@ -1,5 +1,5 @@
-import { guidedReconfirmationInputSchema } from "@/features/guided-setup/reconfirmation-schemas";
-import { reconfirmGuidedSetup } from "@/features/guided-setup/reconfirmation.server";
+import { guidedReconfirmationInputSchema } from "@/features/guided-setup/reconfirmation/reconfirmation-schemas";
+import { reconfirmGuidedSetup } from "@/features/guided-setup/reconfirmation/reconfirmation.server";
 import { isDevelopment } from "@/lib/env/server";
 
 export async function POST(request: Request) {

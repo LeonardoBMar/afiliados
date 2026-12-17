@@ -1,0 +1,107 @@
+import { isSimulatedReference } from "../../catalog/schemas";
+import type { Recommendation } from "../../recommendations/schemas";
+import { guidedConsultationResultSchema } from "../schemas";
+
+const roleOrder = [
+  "cpu",
+  "graphics",
+  "motherboard",
+  "memory",
+  "storage",
+  "powerSupply",
+  "case",
+  "cooling",
+] as const;
+
+function publicReference(reference: { source: string; simulated?: boolean }) {
+  return isSimulatedReference(reference)
+    ? { simulated: true as const }
+    : { simulated: false as const, url: reference.source };
+}
+
+export function toGuidedConsultationResult(
+  recommendation: Recommendation,
+  revisionToken?: string,
+) {
+  if (recommendation.status !== "recommended")
+    return guidedConsultationResultSchema.parse(recommendation);
+
+  const { id, name, revision, items, totalCents, profile } =
+    recommendation.configuration;
+  const parts = publicParts(items);
+  return guidedConsultationResultSchema.parse({
+    status: "recommended",
+    configuration: {
+      id,
+      name,
+      revision,
+      revisionToken,
+      items: parts,
+      totalCents,
+      evidence: {
+        rationale: profile.rationale,
+        date: profile.date,
+        methodology: profile.methodology,
+        reference: publicReference(profile),
+        ...(profile.purpose === "study-work"
+          ? { purpose: profile.purpose, workload: profile.workload }
+          : {
+              ...(profile.purpose && { purpose: profile.purpose }),
+              game: profile.game,
+              priority: profile.priority,
+              resolution: profile.resolution,
+              preset: profile.preset,
+              gameVersion: profile.gameVersion,
+              benchmark: profile.benchmark && {
+                fps: profile.benchmark.fps,
+                metric: profile.benchmark.metric,
+                preset: profile.benchmark.preset,
+                date: profile.benchmark.date,
+                methodology: profile.benchmark.methodology,
+                gameVersion: profile.benchmark.gameVersion,
+                upscaling: profile.benchmark.upscaling,
+                frameGeneration: profile.benchmark.frameGeneration,
+                reference: publicReference(profile.benchmark),
+              },
+            }),
+      },
+    },
+  });
+}
+
+function publicParts(
+  items: Extract<
+    Recommendation,
+    { status: "recommended" }
+  >["configuration"]["items"],
+) {
+  return items
+    .map(({ model, quantity, offers }) => {
+      const [cheapest] = offers;
+      if (!cheapest)
+        throw new Error("Peça sem oferta para a quantidade exigida.");
+      return {
+        id: model.id,
+        name: model.name,
+        role: model.role,
+        included: model.included,
+        ...(model.unitsPerKit === undefined
+          ? {}
+          : { unitsPerKit: model.unitsPerKit }),
+        ...(model.specifications && { specifications: model.specifications }),
+        quantity,
+        subtotalCents: cheapest.pixCents,
+        offers: offers.map(
+          ({ id, storeId, store, pixCents, affiliate, checkedAt }) => ({
+            id,
+            storeId,
+            store,
+            pixCents,
+            affiliate,
+            checkedAt,
+          }),
+        ),
+      };
+    })
+    .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role));
+}

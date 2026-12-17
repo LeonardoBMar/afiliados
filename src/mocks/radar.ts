@@ -48,7 +48,6 @@ function offer(
   pixCents: number,
   checkedAt: string,
   storeId = "orbital",
-  affiliate = false,
 ) {
   return {
     id: `${modelId}-${storeId}`,
@@ -61,95 +60,89 @@ function offer(
     active: true,
     inStock: true,
     conditional: false,
-    affiliate,
+    affiliate: false,
   };
 }
 
-const graphics = offer(
-  "quartz-g8",
-  169_990,
-  "2026-12-14T11:42:00-03:00",
-  "orbital",
-  true,
-);
-const mouse = offer(
-  "vector-m2",
-  24_990,
-  "2026-12-14T12:10:00-03:00",
-  "pulso",
-  true,
-);
+function withReference(
+  current: ReturnType<typeof offer>,
+  pixCents: number,
+  checkedAt: string,
+) {
+  const { modelId, storeId, quantity, conditional } = current;
+  return {
+    ...current,
+    reference: { modelId, storeId, quantity, pixCents, checkedAt, conditional },
+  };
+}
+
+const graphics = {
+  ...offer("quartz-g8", 169_990, "2026-12-14T11:42:00-03:00"),
+  affiliate: true,
+};
+const mouse = {
+  ...offer("vector-m2", 24_990, "2026-12-14T12:10:00-03:00", "pulso"),
+  affiliate: true,
+};
 const offers: RadarCatalog["offers"] = [
-  {
-    ...graphics,
-    reference: {
-      modelId: graphics.modelId,
-      storeId: graphics.storeId,
-      quantity: 1,
-      pixCents: 199_990,
-      checkedAt: "2026-12-09T11:20:00-03:00",
-      conditional: false,
-    },
-  },
+  withReference(graphics, 199_990, "2026-12-09T11:20:00-03:00"),
   offer("nova-x4", 39_990, "2026-12-14T10:37:00-03:00", "pulso"),
-  {
-    ...mouse,
-    reference: {
-      modelId: mouse.modelId,
-      storeId: mouse.storeId,
-      quantity: 1,
-      pixCents: 29_990,
-      checkedAt: "2026-12-09T09:44:00-03:00",
-      conditional: false,
-    },
-  },
+  withReference(mouse, 29_990, "2026-12-09T09:44:00-03:00"),
   offer("axis-k75", 57_990, "2026-12-14T09:15:00-03:00"),
   offer("flux-d16", 32_990, "2026-12-14T08:15:00-03:00", "pulso"),
   offer("quartz-g8", 179_990, "2026-12-14T12:17:00-03:00", "pulso"),
 ];
+
+const longTitleCode = "RX8900XTREMEOCEDITIONDUALFAN40960";
+
+const scenarioTransforms: Partial<
+  Record<
+    RadarScenario,
+    (data: RadarCatalog, phase: "initial" | "retry" | "verify") => RadarCatalog
+  >
+> = {
+  failure(data, phase) {
+    if (phase === "initial") throw new Error("Falha simulada do Radar");
+    return data;
+  },
+  "empty-radar": () => ({ models: [], offers: [], stores: [] }),
+  "partial-radar": (data) => ({
+    ...data,
+    offers: data.offers.filter(({ modelId }) => modelId !== "axis-k75"),
+  }),
+  expired: (data) => ({
+    ...data,
+    offers: data.offers.map((item) => ({
+      ...item,
+      checkedAt: "2026-12-13T14:00:00-03:00",
+    })),
+  }),
+  "missing-image": (data) => ({
+    ...data,
+    models: data.models.map((model) => ({ ...model, illustration: undefined })),
+  }),
+  "long-title": (data) => ({
+    ...data,
+    models: data.models.map((model, index) =>
+      index === 0 ? { ...model, name: longTitleCode } : model,
+    ),
+  }),
+  "price-change": (data, phase) =>
+    phase === "verify"
+      ? {
+          ...data,
+          offers: data.offers.map((item) =>
+            item.id === graphics.id ? { ...item, pixCents: 202_990 } : item,
+          ),
+        }
+      : data,
+};
 
 export function createRadarCatalog(
   scenario: RadarScenario,
   phase: "initial" | "retry" | "verify",
 ) {
   const data: RadarCatalog = structuredClone({ models, offers, stores });
-  switch (scenario) {
-    case "failure":
-      if (phase === "initial") throw new Error("Falha simulada do Radar");
-      return data;
-    case "empty-radar":
-      return { models: [], offers: [], stores: [] };
-    case "partial-radar":
-      return {
-        ...data,
-        offers: data.offers.filter(({ modelId }) => modelId !== "axis-k75"),
-      };
-    case "expired":
-      return {
-        ...data,
-        offers: data.offers.map((item) => ({
-          ...item,
-          checkedAt: "2026-12-13T14:00:00-03:00",
-        })),
-      };
-    case "missing-image":
-      return {
-        ...data,
-        models: data.models.map((model) => ({
-          ...model,
-          illustration: undefined,
-        })),
-      };
-    case "price-change":
-      if (phase === "verify")
-        return {
-          ...data,
-          offers: data.offers.map((item) =>
-            item.id === graphics.id ? { ...item, pixCents: 202_990 } : item,
-          ),
-        };
-      return data;
-    default:
-      return data;
-  }
+  const transform = scenarioTransforms[scenario];
+  return transform ? transform(data, phase) : data;
 }

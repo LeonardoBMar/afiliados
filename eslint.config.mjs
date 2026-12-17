@@ -10,7 +10,7 @@ const envAccessMessage =
 const envSchemaMessage =
   "Importe o ambiente validado exclusivamente via @/lib/env/server.";
 const uiBoundaryMessage =
-  "Primitivas em src/components/ui não podem importar ambiente ou módulos exclusivos do servidor.";
+  "Componentes compartilhados em src/components/{ui,games} não podem importar ambiente ou módulos exclusivos do servidor.";
 
 const restrictedEnvImportPaths = [
   { name: "process", message: envAccessMessage },
@@ -99,6 +99,15 @@ const envSyntax = [
       'CallExpression[arguments.0.name=/^(globalThis|global|window|self)$/]:matches([arguments.1.value="process"], [arguments.1.quasis.length=1][arguments.1.quasis.0.value.cooked="process"])',
     message: envAccessMessage,
   },
+];
+
+const complexityIgnores = [
+  "**/*.{test,spec,e2e}.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+  "**/*.d.{ts,mts,cts}",
+];
+const maxLines = (max) => [
+  "error",
+  { max, skipBlankLines: true, skipComments: true },
 ];
 
 const eslintConfig = defineConfig([
@@ -224,7 +233,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/components/ui/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    files: ["src/components/{ui,games}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -244,6 +253,37 @@ const eslintConfig = defineConfig([
     },
   },
   prettier,
+  {
+    files: ["src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    ignores: complexityIgnores,
+    linterOptions: { noInlineConfig: true },
+    rules: {
+      complexity: ["error", 10],
+      "max-depth": ["error", 3],
+      "max-params": ["error", 4],
+      "max-lines-per-function": maxLines(60),
+    },
+  },
+  {
+    files: ["src/**/*.{jsx,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines-per-function": maxLines(80) },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines": maxLines(400) },
+  },
+  {
+    files: ["src/{lib,server}/**/*.{ts,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines": maxLines(350) },
+  },
+  {
+    files: ["src/features/guided-setup/**/*.{ts,tsx}"],
+    ignores: complexityIgnores,
+    rules: { "max-lines": maxLines(250) },
+  },
   globalIgnores([
     ".agents/**",
     ".claude/**",

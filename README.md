@@ -43,6 +43,7 @@ O `prebuild` executa `npm run versions:check` localmente e no CI. A versão prin
 | `npm run format`               | Aplica o lint com correções e formata com Prettier.                                            |
 | `npm run format:check`         | Confere a formatação sem alterar arquivos.                                                     |
 | `npm run design:lint`          | Verifica contraste e sincronização bidirecional dos tokens documentados com o CSS.             |
+| `npm run architecture:check`   | Verifica fronteiras entre camadas e features, tipos vs. execução e ausência de ciclos.         |
 | `npm run security:check`       | Valida o schema de ambiente, bloqueios do ESLint contra bypass e fronteiras server-only.       |
 | `npm run security:build-check` | Executa o build canário em uma cópia temporária em `build/` e preserva o `.next` da aplicação. |
 | `npm test`                     | Executa a suíte Vitest uma vez, como no CI.                                                    |
@@ -52,6 +53,16 @@ O `prebuild` executa `npm run versions:check` localmente e no CI. A versão prin
 | `npm run test:e2e`             | Testa a Home com Playwright Test no Chromium usando o build de produção.                       |
 
 Instale o navegador com `npx playwright install --only-shell chromium`. Execute `npm run build` antes de `npm run test:e2e`. O Playwright inicia um servidor próprio em `127.0.0.1:3413` e verifica a troca de tema pelo teclado, a recarga antes da hidratação e o isolamento entre visitantes.
+
+### Controle de complexidade
+
+Execute `npm run check` para verificar tipos, lint, formatação e testes do Vitest. No CI, o `prebuild` executa o mesmo lint antes do build.
+
+Em todo o código de produção JavaScript e TypeScript de `src/`, o ESLint exige complexidade ciclomática de até 10 por função e até 3 níveis de aninhamento. Os limites valem também para JSX, TSX e módulos ESM e CommonJS. Nesse escopo, comentários de configuração do ESLint não têm efeito. Arquivos de teste (`.test`, `.spec`, `.e2e`) e declarações de tipos ficam fora desses controles.
+
+Em todo esse escopo, cada função pode ter até 4 parâmetros e 60 linhas efetivas em TS e JS, incluindo módulos ESM e CommonJS, ou 80 linhas efetivas em TSX e JSX. Linhas em branco e comentários não contam.
+
+Nos arquivos de produção `.ts` e `.tsx`, o teto é de 400 linhas efetivas por arquivo, 350 em `src/lib/` e `src/server/` e 250 no Modo Guiado (`src/features/guided-setup/`). Nas refatorações CX, acompanhe também as decisões e o volume agregado por responsabilidade.
 
 ### Dependências conhecidas (ESLint 10)
 

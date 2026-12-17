@@ -8,9 +8,9 @@ import type {
   GuidedConsultationAction,
   GuidedConsultationResult,
 } from "./schemas";
-import { toGuidedConsultationResult } from "./consultation-result";
+import { toGuidedConsultationResult } from "./consultation/consultation-result";
 import type { GuidedRequest } from "../catalog/schemas";
-import { GuidedForm as SetupForm } from "./guided-form";
+import { GuidedForm as SetupForm } from "./form/guided-form";
 import {
   StrictMode,
   useLayoutEffect,
@@ -1038,3 +1038,61 @@ test("pede confirmação de um acréscimo dentro do teto e suspende escolhas dur
     /Total com suas escolhas no PIX\s*R\$\s*4\.420,00/,
   );
 });
+
+test.each([9_999, 10_000])(
+  "falha transitória em %i ms respeita o prazo original de 10 segundos",
+  async (elapsed) => {
+    vi.useFakeTimers();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+    try {
+      const first = Promise.withResolvers<unknown>();
+      const retry = Promise.withResolvers<unknown>();
+      const consultAction = vi
+        .fn<GuidedConsultationAction>()
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(retry.promise);
+      const answers = {
+        game: "cs2",
+        priority: "fluidez",
+        budgetCents: 500000,
+      } as const;
+      render(
+        <GuidedForm initialAnswers={answers} consultAction={consultAction} />,
+      );
+      await act(async () =>
+        screen.getByRole("button", { name: "Encontrar meu PC" }).click(),
+      );
+      await act(() => vi.advanceTimersByTimeAsync(9_999));
+      // A resposta pode chegar no limite antes de o navegador executar o temporizador.
+      clock.mockReturnValue(elapsed);
+      await act(async () =>
+        first.resolve({ status: "error", reason: "service-unavailable" }),
+      );
+      const reads = elapsed < 10_000 ? 2 : 1;
+      expect(consultAction).toHaveBeenCalledTimes(reads);
+      if (reads === 2) {
+        expect(consultAction.mock.calls[1]?.[0]).toEqual(
+          consultAction.mock.calls[0]?.[0],
+        );
+        expect(
+          screen.queryByRole("button", { name: "Tentar novamente" }),
+        ).toBeNull();
+      }
+      clock.mockReturnValue(10_000);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(screen.getByText(/A consulta demorou mais/)).toBeTruthy();
+      await act(async () =>
+        retry.resolve(
+          await consultFixture({ ...answers, resolution: "1080p" }),
+        ),
+      );
+      expect(
+        screen.getByRole("button", { name: "Tentar novamente" }),
+      ).toBeTruthy();
+      expect(consultAction).toHaveBeenCalledTimes(reads);
+    } finally {
+      clock.mockRestore();
+      vi.useRealTimers();
+    }
+  },
+);

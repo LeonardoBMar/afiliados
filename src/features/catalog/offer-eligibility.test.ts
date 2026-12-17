@@ -137,6 +137,9 @@ it.each([
   ["instante futuro", { checkedAt: "2026-12-13T16:00:00.001Z" }],
   ["preço ausente", { pixCents: undefined }],
   ["fonte sem autorização", { authorized: false }],
+  ["outra oferta", { id: "outra-oferta" }],
+  ["outro vendedor", { storeId: "loja-b" }],
+  ["mesmo instante em outro fuso", { checkedAt: "2026-12-12T16:00:00Z" }],
   ["outra variante", { modelId: "memoria-diferente" }],
   ["outra quantidade", { quantity: 1 }],
 ] as const)("a validade original expira mesmo após %s", (_, change) => {
@@ -186,4 +189,59 @@ it("não renova um arquivo já confirmado antes da observação atual", () => {
       now,
     ),
   ).toEqual(b);
+});
+
+it("renova o preço sem perder bloqueios ou o histórico de observações", () => {
+  const current = offerSchema.parse({
+    ...offer,
+    active: false,
+    destinationBlocked: true,
+    sellerSuspended: true,
+    previousObservationIds: ["a"],
+    observationId: "b",
+  });
+  const next = confirmOfferObservation(
+    current,
+    {
+      ...conditions,
+      observationId: "c",
+      authorized: true,
+      origin: "manual",
+      confirmedBy: "editor-1",
+      checkedAt: "2026-12-12T16:00:00.001Z",
+      pixCents: 54000,
+    },
+    Date.parse("2026-12-12T16:00:00.001Z"),
+  );
+
+  expect(next).toMatchObject({
+    observationId: "c",
+    previousObservationIds: ["a", "b"],
+    active: false,
+    sellerSuspended: true,
+    destinationBlocked: true,
+    pixCents: 54000,
+  });
+  expect(next).not.toHaveProperty("authorized");
+  expect(current.previousObservationIds).toEqual(["a"]);
+});
+
+it("aceita a primeira confirmação sem inventar um identificador anterior", () => {
+  const current = offerSchema.parse(offer);
+  const confirmedAt = "2026-12-12T17:00:00Z";
+  const next = confirmOfferObservation(
+    current,
+    {
+      ...conditions,
+      observationId: "primeira",
+      authorized: true,
+      origin: "manual",
+      confirmedBy: "editor-1",
+      checkedAt: confirmedAt,
+    },
+    Date.parse(confirmedAt),
+  );
+
+  expect(next.observationId).toBe("primeira");
+  expect(next.previousObservationIds).toBeUndefined();
 });

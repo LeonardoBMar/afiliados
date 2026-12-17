@@ -4,18 +4,11 @@ import { ExternalLink, Store } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { formatBrasiliaDateAtTime } from "@/lib/format-date";
 import { verifyRadarSelection } from "./actions";
 import type { RadarScenario } from "./preview-scenarios";
 import type { RadarCard } from "./schemas";
 
-const day = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  dateStyle: "short",
-});
-const time = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  timeStyle: "short",
-});
 const feedback = {
   changed:
     "As condições da oferta mudaram. Confira o valor e escolha novamente.",
@@ -23,6 +16,37 @@ const feedback = {
   unavailable: "Esta oferta ficou indisponível.",
   error: "Não foi possível conferir a oferta. Tente novamente.",
 };
+
+function OfferPrice({
+  offer,
+  unavailable,
+}: {
+  offer: RadarCard["offer"];
+  unavailable: boolean;
+}) {
+  return (
+    <div className="mt-auto grid gap-gutter-xs">
+      {!unavailable && (
+        <p className="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
+          <span className="font-mono text-mono-md font-semibold tabular-nums">
+            {formatBrlFromCents(offer.pixCents)}
+          </span>
+          <span className="text-label-sm text-on-surface-variant">no PIX</span>
+        </p>
+      )}
+      <p className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+        <Store size={13} aria-hidden="true" className="shrink-0" />{" "}
+        {offer.store}
+      </p>
+      <p className="text-body-sm text-on-surface-variant">
+        Conferida{" "}
+        <time dateTime={offer.checkedAt}>
+          {formatBrasiliaDateAtTime(offer.checkedAt)}
+        </time>
+      </p>
+    </div>
+  );
+}
 
 export function OfferTerms({
   initial,
@@ -40,7 +64,6 @@ export function OfferTerms({
   const { offer, model, selection } = card;
   const unavailable = status === "unavailable";
   const blocked = unavailable || status === "confirmed";
-  const checked = new Date(offer.checkedAt);
   const label =
     status === "changed" ? "Escolher oferta atualizada" : "Ver oferta";
 
@@ -73,28 +96,7 @@ export function OfferTerms({
         </p>
         <h3 className="text-title-lg">{model.name}</h3>
       </div>
-      <div className="mt-auto grid gap-gutter-xs">
-        {!unavailable && (
-          <p className="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
-            <span className="font-mono text-mono-md font-semibold tabular-nums">
-              {formatBrlFromCents(offer.pixCents)}
-            </span>
-            <span className="text-label-sm text-on-surface-variant">
-              no PIX
-            </span>
-          </p>
-        )}
-        <p className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
-          <Store size={13} aria-hidden="true" className="shrink-0" />{" "}
-          {offer.store}
-        </p>
-        <p className="text-body-sm text-on-surface-variant">
-          Conferida{" "}
-          <time dateTime={offer.checkedAt}>
-            {day.format(checked)} às {time.format(checked)}
-          </time>
-        </p>
-      </div>
+      <OfferPrice offer={offer} unavailable={unavailable} />
       <div className="grid gap-gutter-xs border-t border-outline-variant pt-gutter-sm">
         <Button
           tone="neutral"

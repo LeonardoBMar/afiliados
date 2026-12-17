@@ -26,6 +26,46 @@ const modes = [
 
 type ModeId = (typeof modes)[number]["id"];
 
+function ModeCard({
+  mode,
+  enabled,
+  ModeTitle,
+}: {
+  mode: (typeof modes)[number];
+  enabled: boolean;
+  ModeTitle: "p" | "h3";
+}) {
+  return (
+    <Card
+      tone={mode.id === "guided" ? "highlight" : "default"}
+      className="h-full"
+    >
+      <CardBody>
+        <div className="grid gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <span className="grid size-11 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
+              <mode.Icon aria-hidden="true" size={22} />
+            </span>
+            <span className="rounded-sm border border-outline-variant bg-surface-container px-3 py-1 text-label-md text-on-surface-variant">
+              {mode.audience}
+            </span>
+          </div>
+          <ModeTitle className="text-headline-md">{mode.name}</ModeTitle>
+        </div>
+        <p className="mt-gutter-sm text-body-md text-pretty text-on-surface-variant">
+          {mode.description}
+        </p>
+      </CardBody>
+      {enabled && (
+        <p className="flex items-center gap-gutter-sm text-label-lg underline underline-offset-4">
+          {mode.action}
+          <ArrowRight aria-hidden="true" size={16} />
+        </p>
+      )}
+    </Card>
+  );
+}
+
 export function MountingModes({
   demonstration,
   guidedAvailable = false,
@@ -55,57 +95,32 @@ export function MountingModes({
         )}
       </div>
       <div className="grid gap-gutter-lg sm:grid-cols-2">
-        {modes.map(
-          ({ id: mode, name, description, action, audience, Icon }) => {
-            const href =
-              demonstration?.[mode] ??
-              (guidedAvailable && mode === "guided"
-                ? "/modo-guiado"
-                : undefined);
-            const card = (
-              <Card
-                tone={mode === "guided" ? "highlight" : "default"}
-                className="h-full"
-              >
-                <CardBody>
-                  <div className="grid gap-gutter-md">
-                    <div className="flex items-center justify-between gap-gutter-sm">
-                      <span className="grid size-11 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
-                        <Icon aria-hidden="true" size={22} />
-                      </span>
-                      <span className="rounded-sm border border-outline-variant bg-surface-container px-3 py-1 text-label-md text-on-surface-variant">
-                        {audience}
-                      </span>
-                    </div>
-                    <ModeTitle className="text-headline-md">{name}</ModeTitle>
-                  </div>
-                  <p className="mt-gutter-sm text-body-md text-pretty text-on-surface-variant">
-                    {description}
-                  </p>
-                </CardBody>
-                {href && (
-                  <p className="flex items-center gap-gutter-sm text-label-lg underline underline-offset-4">
-                    {action}
-                    <ArrowRight aria-hidden="true" size={16} />
-                  </p>
-                )}
-              </Card>
-            );
+        {modes.map((mode) => {
+          const href =
+            demonstration?.[mode.id] ??
+            (guidedAvailable && mode.id === "guided"
+              ? "/modo-guiado"
+              : undefined);
+          const card = (
+            <ModeCard
+              mode={mode}
+              enabled={Boolean(href)}
+              ModeTitle={ModeTitle}
+            />
+          );
+          if (!href) return <div key={mode.id}>{card}</div>;
 
-            if (!href) return <div key={mode}>{card}</div>;
-
-            const ModeLink = navigationLinkFor(href);
-            return (
-              <ModeLink
-                key={mode}
-                href={href}
-                className="block rounded-lg hover:ring-1 hover:ring-outline-control motion-safe:transition-shadow motion-safe:duration-state-change motion-safe:ease-ui"
-              >
-                {card}
-              </ModeLink>
-            );
-          },
-        )}
+          const ModeLink = navigationLinkFor(href);
+          return (
+            <ModeLink
+              key={mode.id}
+              href={href}
+              className="block rounded-lg hover:ring-1 hover:ring-outline-control motion-safe:transition-shadow motion-safe:duration-state-change motion-safe:ease-ui"
+            >
+              {card}
+            </ModeLink>
+          );
+        })}
       </div>
     </section>
   );

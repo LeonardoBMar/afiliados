@@ -267,6 +267,48 @@ test("restaura foco e posição da oferta ao voltar de outro documento", async (
   await expect(privacy).toBeInViewport({ ratio: 1, timeout: 2000 });
 });
 
+test("o timeout da restauração preserva a escolha e permite repetir a conferência", async ({
+  page,
+  context,
+}) => {
+  await submit(page);
+  const { choice, exit } = await selectStore(page);
+  await page.getByRole("button", { name: "Confirmar escolha" }).click();
+  await expect(exit).toBeEnabled();
+  const release = Promise.withResolvers<void>();
+  const late = Promise.withResolvers<void>();
+  await page.route(
+    "**/api/modo-guiado/reconferencia",
+    async (route) => {
+      await release.promise;
+      await route.fulfill({ status: 503 });
+      late.resolve();
+    },
+    { times: 1 },
+  );
+  try {
+    await page.reload();
+    await expect(
+      page.getByText(/Conferindo as ofertas da consulta anterior/),
+    ).toBeVisible();
+    await expect(exit).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", {
+        name: "Não conseguimos recuperar as ofertas",
+      }),
+    ).toBeFocused({ timeout: 15_000 });
+    await expect(exit).toHaveCount(0);
+    await page.getByRole("button", { name: "Conferir novamente" }).click();
+    await expect(exit).toBeEnabled();
+  } finally {
+    release.resolve();
+  }
+  await late.promise;
+  await expect(choice).toBeChecked();
+  await expect(exit).toBeEnabled();
+  expect(context.pages()).toHaveLength(1);
+});
+
 test("uma falha na reconferência não libera a saída ao restaurar", async ({
   page,
   context,

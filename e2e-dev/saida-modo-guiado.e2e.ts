@@ -177,6 +177,37 @@ test("aceita a loja afiliada somente depois de confirmar o excesso", async ({
   await expect(offers).toContainText("4.530,00");
 });
 
+test("o prazo da reconferência interrompe a saída e permite conferir sem abrir aba", async ({
+  page,
+  context,
+}) => {
+  const { exit, offers } = await compare(page, "available");
+  const release = Promise.withResolvers<void>();
+  const endpoint = "**/api/modo-guiado/reconferencia";
+  await page.route(
+    endpoint,
+    async (route) => {
+      await release.promise;
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  try {
+    await exit.click();
+    await expect(offers.getByText(/Conferindo as ofertas/)).toBeVisible();
+    await expect(
+      offers.getByRole("heading", { name: "Saída interrompida" }),
+    ).toBeFocused({ timeout: 15_000 });
+    await expect(exit).toBeDisabled();
+  } finally {
+    release.resolve();
+  }
+  await offers.getByRole("button", { name: "Conferir novamente" }).click();
+  await expect(offers.getByText(/Condições conferidas/)).toBeVisible();
+  await expect(exit).toBeFocused();
+  expect(context.pages()).toHaveLength(1);
+});
+
 test("editar respostas cancela uma saída em andamento", async ({
   page,
   context,

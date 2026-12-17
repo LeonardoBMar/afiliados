@@ -1,0 +1,183 @@
+import { collectOfferChanges } from "./offer-changes";
+import { readCatalog } from "../../catalog/read";
+import {
+  compareId,
+  evaluateTowers,
+  type AvailableTower,
+} from "../../catalog/availability";
+import { guidedRequestSchema, type Catalog } from "../../catalog/schemas";
+import { recommendFromAvailability } from "../../recommendations/queries";
+import { GuidedReadError } from "../consultation/consultation";
+import {
+  guidedReconfirmationSelectionSchema,
+  type GuidedReconfirmationChange,
+} from "./reconfirmation-schemas";
+
+export function presentedTower(
+  tower: Pick<AvailableTower, "id" | "revision" | "items">,
+  catalog: Catalog,
+) {
+  const urls = new Map(catalog.offers.map(({ id, url }) => [id, url]));
+  const composition = JSON.stringify(
+    tower.items
+      .map(({ model, quantity }) => ({
+        modelId: model.id,
+        quantity,
+        role: model.role,
+        unitsPerKit: model.unitsPerKit,
+        included: [...model.included].sort(),
+      }))
+      .sort((a, b) => compareId(a.modelId, b.modelId)),
+  );
+  const offersByPart = new Map(
+    tower.items.map(({ model, quantity, offers }) => [
+      model.id,
+      new Map(
+        offers.map((offer) => {
+          const url = urls.get(offer.id);
+          if (!url) throw new Error("Destino da oferta ausente.");
+          return [offer.id, { ...offer, quantity, url }] as const;
+        }),
+      ),
+    ]),
+  );
+  return { composition, id: tower.id, revision: tower.revision, offersByPart };
+}
+
+type PresentedTower = ReturnType<typeof presentedTower>;
+function validateSelection(selection: unknown, previous: PresentedTower) {
+  const { choices, targetPartId, confirmedTotalCents } =
+    guidedReconfirmationSelectionSchema.parse(selection);
+  const selectedParts = new Set<string>();
+  const selected = choices.map(({ partId, offerId }) => {
+    const offer = previous.offersByPart.get(partId)?.get(offerId);
+    if (!offer || selectedParts.has(partId))
+      throw new GuidedReadError(
+        "rejected",
+        "Escolha incompatível com a torre apresentada.",
+      );
+    selectedParts.add(partId);
+    return { partId, offer };
+  });
+  const target = selected.find(({ partId }) => partId === targetPartId);
+  if (
+    selectedParts.size !== previous.offersByPart.size ||
+    !target ||
+    selected.reduce((sum, { offer }) => sum + offer.pixCents, 0) !==
+      confirmedTotalCents
+  )
+    throw new GuidedReadError(
+      "rejected",
+      "Seleção incompleta ou total incompatível.",
+    );
+
+  return { selected, target };
+}
+
+function findMatchingTower(
+  availability: ReturnType<typeof evaluateTowers>,
+  previous: PresentedTower,
+  budgetCents: number,
+) {
+  return availability.status === "available"
+    ? availability.towers.find(
+        ({ id, revision, totalCents }) =>
+          id === previous.id &&
+          revision === previous.revision &&
+          totalCents <= budgetCents,
+      )
+    : undefined;
+}
+
+function resolveReconfirmationOutcome({
+  recommendation,
+  matched,
+  previous,
+  catalog,
+  changes,
+  target,
+}: {
+  recommendation: ReturnType<typeof recommendFromAvailability>;
+  matched: boolean;
+  previous: PresentedTower;
+  catalog: Catalog;
+  changes: GuidedReconfirmationChange[];
+  target: ReturnType<typeof validateSelection>["target"];
+}) {
+  if (recommendation.status !== "recommended") {
+    const removed = catalog.configurations.some(
+      ({ id, revision, status }) =>
+        id === previous.id &&
+        revision === previous.revision &&
+        status === "archived",
+    );
+    const diagnostics = removed
+      ? [...changes, { reason: "tower-replaced" as const }]
+      : changes;
+    return {
+      status: "blocked",
+      reason: recommendation.status,
+      recommendation,
+      ...(diagnostics.length > 0 && { changes: diagnostics }),
+    } as const;
+  }
+
+  const snapshot = presentedTower(recommendation.configuration, catalog);
+  if (!matched || snapshot.composition !== previous.composition)
+    return {
+      status: "blocked",
+      reason: "tower-replaced",
+      recommendation,
+      snapshot,
+      ...(changes.length > 0 && { changes }),
+    } as const;
+
+  if (changes.length)
+    return {
+      status: "blocked",
+      reason: "conditions-changed",
+      recommendation,
+      changes,
+      snapshot,
+    } as const;
+
+  return {
+    status: "approved",
+    affiliate: target.offer.affiliate,
+    recommendation,
+    snapshot,
+  } as const;
+}
+
+export function createGuidedReconfirmationQuery(
+  load: () => Promise<unknown>,
+  clock: () => Date,
+) {
+  return async (
+    answers: unknown,
+    selection: unknown,
+    previous: PresentedTower,
+  ) => {
+    const request = guidedRequestSchema.parse(answers);
+    const { selected, target } = validateSelection(selection, previous);
+    const { catalog, now } = await readCatalog({ load, clock });
+    const availability = evaluateTowers(catalog, request, now);
+    const candidate = findMatchingTower(
+      availability,
+      previous,
+      request.budgetCents,
+    );
+    const recommendation = candidate
+      ? { status: "recommended" as const, configuration: candidate }
+      : recommendFromAvailability(availability, request.budgetCents);
+
+    return resolveReconfirmationOutcome({
+      recommendation,
+      matched: Boolean(candidate),
+      previous,
+      catalog,
+      changes: collectOfferChanges(selected, catalog, now),
+      target,
+    });
+  };
+}

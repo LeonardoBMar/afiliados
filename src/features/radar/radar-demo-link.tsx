@@ -2,32 +2,31 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   readShowcaseFilters,
   writeShowcaseFilters,
 } from "@/features/showcase/filters";
-
-import { radarScenarioSchema } from "./preview-scenarios";
+import type { RadarScenario } from "./preview-scenarios";
 
 const previewPath = "/design-system/radar";
 
 export function RadarDemoLink({
   destination,
+  previewScenario,
 }: {
   destination: "home" | "offers";
+  previewScenario?: RadarScenario;
 }) {
   const params = useSearchParams();
   const filters = readShowcaseFilters(params);
-  const scenario = radarScenarioSchema.safeParse(params.get("cenario"));
   const query = writeShowcaseFilters(
     filters,
     new URLSearchParams(destination === "offers" ? "ofertas=1" : ""),
   );
-  const preview = usePathname() === previewPath && scenario.success;
-  if (preview) query.set("cenario", scenario.data);
+  if (previewScenario) query.set("cenario", previewScenario);
   if (destination === "home") {
-    const path = preview ? previewPath : "/";
+    const path = previewScenario ? previewPath : "/";
     return (
       <Link
         href={`${path}${query.size ? "?" + query : ""}#radar-de-ofertas`}

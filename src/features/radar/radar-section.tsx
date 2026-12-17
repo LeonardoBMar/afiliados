@@ -15,9 +15,11 @@ import type { RadarRequest } from "./schemas";
 
 export function RadarSection({
   scenario = "full-radar",
+  previewScenario,
   view = "highlights",
 }: {
   scenario?: RadarScenario;
+  previewScenario?: RadarScenario;
   view?: RadarRequest["view"];
 } = {}) {
   const highlights = view === "highlights";
@@ -58,7 +60,10 @@ export function RadarSection({
         </div>
         {highlights && isDevelopment && (
           <Suspense fallback={null}>
-            <RadarDemoLink destination="offers" />
+            <RadarDemoLink
+              destination="offers"
+              previewScenario={previewScenario}
+            />
           </Suspense>
         )}
       </header>

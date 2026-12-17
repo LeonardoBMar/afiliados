@@ -2,13 +2,16 @@ import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "@/mocks/catalog";
 import { previewRecommendation } from "../recommendations/preview.server";
 import { createReadShowcase } from "../showcase/read-showcase.server";
-import { consultGuidedSetup, createGuidedConsultationAction } from "./actions";
+import {
+  consultGuidedSetup,
+  createGuidedConsultationAction,
+} from "./consultation/actions";
 import {
   createGuidedQuoteStore,
   createGuidedReconfirmationAction,
-} from "./reconfirmation.server";
-import { restoreOffers, saveOffers } from "./restore-offers";
-import { selectedConditions } from "./offer-recheck";
+} from "./reconfirmation/reconfirmation.server";
+import { restoreOffers, saveOffers } from "./offers/restore-offers";
+import { selectedConditions } from "./offers/offer-recheck";
 import type { GuidedDemoRead } from "./schemas";
 
 vi.mock("server-only", () => ({}));
@@ -99,10 +102,16 @@ it("usa a mesma fonte e o mesmo instante da vitrine até a recuperação", async
     reason: "unavailable",
     changes: [{ partId: "memory", reason: "expired" }],
   });
-  const previous = await consult(scope, submission, scenario, signal, true);
+  const previous = await consult(scope, submission, scenario, {
+    signal,
+    restoring: true,
+  });
   expect(previous).toEqual(quote);
   await expect(
-    restoreOffers(binding, quote.configuration, undefined, reconfirm, signal),
+    restoreOffers(binding, quote.configuration, undefined, {
+      read: reconfirm,
+      signal,
+    }),
   ).resolves.toMatchObject({
     result: { status: "unavailable", reason: "no-complete-offers" },
     selection: undefined,
@@ -134,7 +143,10 @@ it("recupera uma falha com a mesma tentativa e conserva o prazo original da cota
   });
   readingFails = false;
   attemptTime += 60_000;
-  const result = await consult(scope, submission, scenario, signal, true);
+  const result = await consult(scope, submission, scenario, {
+    signal,
+    restoring: true,
+  });
   if (result.status !== "recommended" || !result.configuration.revisionToken)
     throw new Error("Cotação de teste ausente.");
   await expect(consult(scope, submission, scenario)).resolves.toEqual(result);
@@ -220,13 +232,10 @@ it("preserva a loja selecionada ao recuperar um mínimo menor e bloqueia a saíd
     storeId: "loja-b",
     pixCents: 54000,
   });
-  const restored = await restoreOffers(
-    binding,
-    previous,
-    saved,
-    reconfirm,
+  const restored = await restoreOffers(binding, previous, saved, {
+    read: reconfirm,
     signal,
-  );
+  });
   expect(restored.result).toMatchObject({
     configuration: { id: "torre-a", revision: 1, totalCents: 440000 },
   });
@@ -301,7 +310,7 @@ it.each([false, true])(
     time = start + 24 * 60 * 60 * 1000;
     load.mockClear();
     await expect(
-      consult(scope, submission, scenario, undefined, true),
+      consult(scope, submission, scenario, { restoring: true }),
     ).resolves.toEqual({ status: "error", reason: "rejected" });
     expect(load).not.toHaveBeenCalled();
   },

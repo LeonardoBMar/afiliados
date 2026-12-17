@@ -7,6 +7,14 @@ import {
 import { isSimulatedReference } from "../catalog/schemas";
 import { showcaseFiltersSchema, showcaseSchema } from "./schemas";
 
+const comparisonFields = [
+  "methodology",
+  "gameVersion",
+  "preset",
+  "upscaling",
+  "frameGeneration",
+] as const;
+
 function knownCondition(value?: string) {
   return value !== undefined && value !== "unknown";
 }
@@ -27,20 +35,12 @@ function highlights(towers: GamingTower[]) {
   const benchmark = balanced.profile.benchmark;
   const comparable =
     benchmark !== undefined &&
-    knownCondition(benchmark.methodology) &&
-    knownCondition(benchmark.gameVersion) &&
-    knownCondition(benchmark.preset) &&
-    knownCondition(benchmark.upscaling) &&
-    knownCondition(benchmark.frameGeneration) &&
+    comparisonFields.every((field) => knownCondition(benchmark[field])) &&
     towers.every(
-      ({ profile }) =>
-        profile.benchmark?.preset === benchmark.preset &&
-        profile.benchmark.gameVersion === benchmark.gameVersion &&
-        profile.benchmark.upscaling === benchmark.upscaling &&
-        profile.benchmark.frameGeneration === benchmark.frameGeneration &&
-        isSimulatedReference(profile.benchmark) ===
-          isSimulatedReference(benchmark) &&
-        profile.benchmark.methodology === benchmark.methodology,
+      ({ profile: { benchmark: other } }) =>
+        other !== undefined &&
+        isSimulatedReference(other) === isSimulatedReference(benchmark) &&
+        comparisonFields.every((field) => other[field] === benchmark[field]),
     );
   const cards = [card(balanced, "Equilibrada", comparable)];
   if (cheapest.id !== balanced.id)

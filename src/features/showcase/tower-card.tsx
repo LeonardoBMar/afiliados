@@ -20,6 +20,35 @@ const reasons = {
   "Configuração disponível": "",
 };
 
+function TowerParts({ items }: { items: Tower["items"] }) {
+  return (
+    <dl className="grid">
+      {components.map(({ role, label, Icon }) => {
+        const item = items.find(({ model }) => model.role === role);
+        const value = item
+          ? `${item.quantity > 1 ? `${item.quantity} × ` : ""}${item.model.name}`
+          : "Integrado ao processador";
+        return (
+          <div
+            key={role}
+            className="grid grid-cols-2 items-start gap-2 border-b border-outline-variant py-2.5 text-body-sm"
+          >
+            <dt className="flex items-start gap-2 text-on-surface-variant">
+              <Icon
+                size={16}
+                aria-hidden="true"
+                className="mt-0.5 hidden shrink-0 sm:block"
+              />
+              <span className="wrap-anywhere">{label}</span>
+            </dt>
+            <dd className="text-right wrap-anywhere">{value}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 export function TowerCard({
   tower,
   imageSizes,
@@ -62,30 +91,7 @@ export function TowerCard({
             key={tower.illustration}
             illustration={tower.illustration}
           />
-          <dl className="grid">
-            {components.map(({ role, label, Icon }) => {
-              const item = items.find(({ model }) => model.role === role);
-              const value = item
-                ? `${item.quantity > 1 ? `${item.quantity} × ` : ""}${item.model.name}`
-                : "Integrado ao processador";
-              return (
-                <div
-                  key={role}
-                  className="grid grid-cols-2 items-start gap-2 border-b border-outline-variant py-2.5 text-body-sm"
-                >
-                  <dt className="flex items-start gap-2 text-on-surface-variant">
-                    <Icon
-                      size={16}
-                      aria-hidden="true"
-                      className="mt-0.5 hidden shrink-0 sm:block"
-                    />
-                    <span className="wrap-anywhere">{label}</span>
-                  </dt>
-                  <dd className="text-right wrap-anywhere">{value}</dd>
-                </div>
-              );
-            })}
-          </dl>
+          <TowerParts items={items} />
           {benchmark && (
             <div className="grid gap-1 rounded-md bg-surface-container p-3">
               <p className="flex items-center justify-end gap-2 font-mono text-mono-md tabular-nums">

@@ -47,33 +47,93 @@ function subscribeToHash(onChange: () => void) {
   return () => window.removeEventListener("hashchange", syncLocation);
 }
 
-export function HeaderDemoNavigation() {
+function DesktopNavigation({ active }: { active: string }) {
   const [open, setOpen] = useState(false);
   const disclosure = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+  const mountingActive = mountingDestinations.some(({ id }) => id === active);
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !disclosure.current?.contains(event.target)
+      )
+        setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
+
+  return (
+    <div className="hidden items-center gap-1 lg:flex">
+      <div
+        ref={disclosure}
+        className="relative"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget))
+            setOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (!open || event.key !== "Escape") return;
+          event.preventDefault();
+          setOpen(false);
+          trigger.current?.focus();
+        }}
+      >
+        <button
+          ref={trigger}
+          type="button"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-current={!open && mountingActive ? "location" : undefined}
+          className={navigationControlClasses}
+          onClick={() => setOpen(!open)}
+        >
+          Montar PC
+          <ChevronDown aria-hidden="true" size={16} />
+        </button>
+        <ul
+          id={menuId}
+          hidden={!open}
+          className="absolute top-full left-0 mt-2 w-max min-w-full rounded-lg border border-outline bg-surface-container p-2 inset-shadow-specular motion-safe:transition-opacity motion-safe:duration-surface-enter motion-safe:ease-ui motion-safe:starting:opacity-0"
+        >
+          {mountingDestinations.map(({ id, name }) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                aria-current={active === id ? "location" : undefined}
+                className="flex min-h-10 items-center rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface"
+                onClick={() => setOpen(false)}
+              >
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {sectionDestinations.map(({ id, name }) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          aria-current={active === id ? "location" : undefined}
+          className={navigationControlClasses}
+        >
+          {name}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+export function HeaderDemoNavigation() {
   const active = useSyncExternalStore(
     subscribeToHash,
     () => window.location.hash.slice(1) || start,
     () => start,
   );
-  const mountingActive = mountingDestinations.some(({ id }) => id === active);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function closeOutside(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
-        !disclosure.current?.contains(event.target)
-      ) {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
-  }, [open]);
 
   return (
     <HeaderCapsule>
@@ -84,63 +144,7 @@ export function HeaderDemoNavigation() {
           current={active === start ? "location" : undefined}
         />
       </div>
-      <div className="hidden items-center gap-1 lg:flex">
-        <div
-          ref={disclosure}
-          className="relative"
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              setOpen(false);
-          }}
-          onKeyDown={(event) => {
-            if (!open || event.key !== "Escape") return;
-            event.preventDefault();
-            setOpen(false);
-            trigger.current?.focus();
-          }}
-        >
-          <button
-            ref={trigger}
-            type="button"
-            aria-expanded={open}
-            aria-controls={menuId}
-            aria-current={!open && mountingActive ? "location" : undefined}
-            className={navigationControlClasses}
-            onClick={() => setOpen(!open)}
-          >
-            Montar PC
-            <ChevronDown aria-hidden="true" size={16} />
-          </button>
-          <ul
-            id={menuId}
-            hidden={!open}
-            className="absolute top-full left-0 mt-2 w-max min-w-full rounded-lg border border-outline bg-surface-container p-2 inset-shadow-specular motion-safe:transition-opacity motion-safe:duration-surface-enter motion-safe:ease-ui motion-safe:starting:opacity-0"
-          >
-            {mountingDestinations.map(({ id, name }) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  aria-current={active === id ? "location" : undefined}
-                  className="flex min-h-10 items-center rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface"
-                  onClick={() => setOpen(false)}
-                >
-                  {name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-        {sectionDestinations.map(({ id, name }) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            aria-current={active === id ? "location" : undefined}
-            className={navigationControlClasses}
-          >
-            {name}
-          </a>
-        ))}
-      </div>
+      <DesktopNavigation active={active} />
       <div className="flex shrink-0 items-center gap-1 md:gap-2">
         <a
           href={`#${searchDestination.id}`}

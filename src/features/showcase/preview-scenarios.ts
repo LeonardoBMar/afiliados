@@ -10,6 +10,7 @@ export const showcaseScenarioSchema = z.enum([
   "expired",
   "empty",
   "missing-image",
+  "long-title",
   "slow-response",
   "failure",
 ]);

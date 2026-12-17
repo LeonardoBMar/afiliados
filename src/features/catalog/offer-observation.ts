@@ -15,6 +15,8 @@ const offerObservationSchema = observedConditions.extend({
   authorized: z.literal(true),
 });
 
+const offerIdentity = ["id", "storeId", "modelId", "quantity"] as const;
+
 export function confirmOfferObservation(
   current: Offer,
   input: unknown,
@@ -23,24 +25,19 @@ export function confirmOfferObservation(
   const observation = offerObservationSchema.safeParse(input);
   if (!observation.success) return current;
 
-  const confirmed = observedConditions.strip().parse(observation.data);
+  const confirmed = observation.data;
   const checkedAt = Date.parse(confirmed.checkedAt);
   if (
-    confirmed.id !== current.id ||
-    confirmed.storeId !== current.storeId ||
-    confirmed.modelId !== current.modelId ||
-    confirmed.quantity !== current.quantity ||
+    offerIdentity.some((field) => confirmed[field] !== current[field]) ||
     confirmed.observationId === current.observationId ||
-    (current.previousObservationIds ?? []).some(
-      (id) => id === confirmed.observationId,
-    ) ||
+    current.previousObservationIds?.includes(confirmed.observationId) ||
     checkedAt <= Date.parse(current.checkedAt) ||
     checkedAt > now
   )
     return current;
 
   return {
-    ...confirmed,
+    ...observedConditions.strip().parse(confirmed),
     previousObservationIds: current.observationId
       ? [...(current.previousObservationIds ?? []), current.observationId]
       : current.previousObservationIds,
