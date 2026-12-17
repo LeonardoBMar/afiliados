@@ -671,3 +671,30 @@ describe("limites arquiteturais — casos negativos", () => {
     expect(Array.isArray(TEMPORARY_EXCEPTIONS)).toBe(true);
   });
 });
+
+it("respeita os hosts opcionais de resolução de tipos e execução", () => {
+  const virtual = {
+    fileExists: (name) => name === "src/lib/virtual.ts",
+    readFile: () => "",
+  };
+  const empty = { fileExists: () => false, readFile: () => "" };
+  const hosts = { type: virtual, runtime: empty };
+  expect(
+    resolveModule(
+      "src/app/page.tsx",
+      "@/lib/virtual",
+      new Set(),
+      "type",
+      hosts,
+    ),
+  ).toEqual({ kind: "internal", path: "src/lib/virtual.ts" });
+  expect(
+    resolveModule(
+      "src/app/page.tsx",
+      "@/lib/virtual",
+      new Set(),
+      "runtime",
+      hosts,
+    ),
+  ).toEqual({ kind: "internal", path: "src/lib/virtual" });
+});

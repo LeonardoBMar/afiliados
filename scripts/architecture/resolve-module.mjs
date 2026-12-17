@@ -65,8 +65,10 @@ function resolveFallback(fallbackBase, knownFiles, mode) {
   return { kind: "internal", path: fallbackBase };
 }
 
-export function createModuleResolver(knownFiles) {
-  const hosts = createHosts(knownFiles);
+export function createModuleResolver(
+  knownFiles,
+  hosts = createHosts(knownFiles),
+) {
   return function resolve(fromFile, specifier, mode = "runtime") {
     if (!specifier.startsWith("@/") && !specifier.startsWith("."))
       return { kind: "external", specifier };
@@ -99,7 +101,7 @@ export function resolveModule(
   fromFile,
   specifier,
   knownFiles,
-  mode = "runtime",
+  ...[mode = "runtime", hosts]
 ) {
-  return createModuleResolver(knownFiles)(fromFile, specifier, mode);
+  return createModuleResolver(knownFiles, hosts)(fromFile, specifier, mode);
 }
