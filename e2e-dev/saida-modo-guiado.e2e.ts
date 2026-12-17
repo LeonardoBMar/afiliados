@@ -1,28 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-async function compare(page: Page, scenario: string) {
-  await page.goto(
-    "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500&guiadoCenario=" +
-      scenario,
-  );
-  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
-  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
-  const offers = page.getByRole("region", { name: "Ofertas das peças" });
-  return {
-    offers,
-    exit: offers
-      .getByRole("article", { name: /SSD NVMe/ })
-      .getByRole("button", { name: /Ir para Loja A.*nova aba/ }),
-  };
-}
+import { compare } from "./guided-comparison";
 
 test("E10 confere a memória ao sair pelo SSD e exige nova escolha", async ({
   page,
   context,
 }) => {
   const { offers, exit } = await compare(page, "price-increases-on-exit");
+  const totals = offers.getByRole("status", { name: "Totais da comparação" });
+  await expect(totals).toHaveAttribute("aria-atomic", "true");
+  await expect(totals).toHaveAttribute("aria-relevant", "additions");
   await exit.press("Enter");
+  await expect(totals).toContainText(/4\.430,00.*70,00 abaixo/);
   const warning = page.getByRole("heading", { name: "As condições mudaram" });
   await expect(warning).toBeFocused();
   await expect(warning).toHaveAccessibleDescription(

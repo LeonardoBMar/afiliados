@@ -34,31 +34,37 @@ export function OfferTotals({
       <div
         role="status"
         aria-atomic="true"
+        aria-relevant="additions"
         aria-labelledby={totals.id}
-        className="grid gap-gutter-xs"
       >
-        <dl className="grid gap-gutter-xs text-body-sm">
-          <div className="flex flex-wrap justify-between gap-x-gutter-sm">
-            <dt>Menor total disponível no PIX</dt>
-            <dd className="ml-auto font-mono tabular-nums">
-              {formatBrlFromCents(totalCents)}
-            </dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-x-gutter-sm font-semibold">
-            <dt>Total com suas escolhas no PIX</dt>
-            <dd className="ml-auto font-mono tabular-nums">
-              {formatBrlFromCents(selectedTotal)}
-            </dd>
-          </div>
-        </dl>
-        <p className={`text-body-sm ${tone}`}>
-          {difference === 0
-            ? "Total igual ao seu teto"
-            : `${formatBrlFromCents(Math.abs(difference))} ${difference < 0 ? "acima" : "abaixo"} do seu teto`}
-        </p>
-        {confirmation && (
-          <p className="text-body-sm">{confirmationText[confirmation]}</p>
-        )}
+        {/* Entrega valores e saldo juntos ao leitor de tela em uma única adição. */}
+        <div
+          key={`${totalCents}:${selectedTotal}:${budgetCents}:${confirmation}`}
+          className="grid gap-gutter-xs"
+        >
+          <dl className="grid gap-gutter-xs text-body-sm">
+            <div className="flex flex-wrap justify-between gap-x-gutter-sm">
+              <dt>Menor total disponível no PIX</dt>
+              <dd className="ml-auto font-mono tabular-nums">
+                {formatBrlFromCents(totalCents)}
+              </dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-gutter-sm font-semibold">
+              <dt>Total com suas escolhas no PIX</dt>
+              <dd className="ml-auto font-mono tabular-nums">
+                {formatBrlFromCents(selectedTotal)}
+              </dd>
+            </div>
+          </dl>
+          <p className={`text-body-sm ${tone}`}>
+            {difference === 0
+              ? "Total igual ao seu teto"
+              : `${formatBrlFromCents(Math.abs(difference))} ${difference < 0 ? "acima" : "abaixo"} do seu teto`}
+          </p>
+          {confirmation && (
+            <p className="text-body-sm">{confirmationText[confirmation]}</p>
+          )}
+        </div>
       </div>
       <p className="text-body-sm text-on-surface-variant">
         O orçamento não inclui frete, montagem, sistema operacional ou
