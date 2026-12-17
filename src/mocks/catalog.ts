@@ -194,17 +194,39 @@ export function createCatalog(
     items: parts.map(([modelId, , quantity]) => ({ modelId, quantity })),
     profiles: profiles(ranks.a, 100, "a"),
   };
-  const configurations = [base];
-  const additionalModels = [];
+  const additions = addGamingTowers(ranks, base);
+  offers.push(...additions.offers);
+
+  const catalog = catalogSchema.parse({
+    stores: [
+      { id: "loja-a", name: "Loja A (simulação)" },
+      { id: "loja-b", name: "Loja B (simulação)" },
+    ],
+    models: [...models, ...additions.models],
+    configurations: [base, ...additions.configurations],
+    offers,
+  });
+  if (!isGamingCatalog(catalog))
+    throw new Error("A simulação atual aceita só perfis de jogo.");
+  return catalog;
+}
+
+function addGamingTowers(
+  ranks: (typeof variants)[keyof typeof variants],
+  base: GamingConfiguration,
+) {
+  const configurations: GamingConfiguration[] = [];
+  const models = [];
+  const offers: Offer[] = [];
   for (const id of ["b", "c"] as const) {
     const rank = ranks[id];
     if (rank === undefined) continue;
     const { cpuCores, videoMemoryGb, cpuPrice, videoPrice, fps } =
       dedicated[id];
-    const cpu = "cpu-" + id;
-    const graphics = "video-" + id;
+    const cpu = `cpu-${id}`;
+    const graphics = `video-${id}`;
     const name = id.toUpperCase();
-    additionalModels.push(
+    models.push(
       {
         id: cpu,
         name: `Processador ${name} · ${cpuCores} núcleos`,
@@ -229,7 +251,7 @@ export function createCatalog(
     offers.push(offer(cpu, 1, cpuPrice), offer(graphics, 1, videoPrice));
     configurations.push({
       ...base,
-      id: "torre-" + id,
+      id: `torre-${id}`,
       name: `Torre ${name} (simulação)`,
       items: [
         ...base.items.map((item) =>
@@ -240,85 +262,83 @@ export function createCatalog(
       profiles: profiles(rank, fps, id),
     });
   }
-
-  const catalog = catalogSchema.parse({
-    stores: [
-      { id: "loja-a", name: "Loja A (simulação)" },
-      { id: "loja-b", name: "Loja B (simulação)" },
-    ],
-    models: [...models, ...additionalModels],
-    configurations,
-    offers,
-  });
-  if (!isGamingCatalog(catalog))
-    throw new Error("A simulação atual aceita só perfis de jogo.");
-  return catalog;
+  return { configurations, models, offers };
 }
 
 export function createDetailedCompositionCatalog(): Catalog {
   const catalog = createCatalog("two");
-  const additionalItems = [
-    { modelId: "memory-kit", quantity: 1 },
-    { modelId: "cooling", quantity: 1 },
-  ];
-
   return catalogSchema.parse({
     ...catalog,
     configurations: catalog.configurations
       .filter(({ id }) => id === "torre-b")
       .map((tower) => ({
         ...tower,
-        items: [...tower.items, ...additionalItems],
+        items: [
+          ...tower.items,
+          { modelId: "memory-kit", quantity: 1 },
+          { modelId: "cooling", quantity: 1 },
+        ],
         profiles: tower.profiles.map((profile) => ({
           ...profile,
           benchmark: undefined,
         })),
       })),
-    models: [
-      ...catalog.models.map((model) =>
-        model.id === "cpu-b"
-          ? {
-              ...model,
-              name: "Processador Série Edição Especial de Alto Desempenho · Revisão de Catálogo 2026 para Bancadas Compactas",
-              specifications: {
-                summary: "12 threads",
-                detail: "6 núcleos com refrigeração comprada à parte.",
-              },
-              included: [],
-            }
-          : model,
-      ),
-      {
-        id: "memory-kit",
-        name: "Kit DDR4 · 16 GB",
-        role: "memory",
-        unitsPerKit: 2,
-        specifications: {
-          summary: "3.200 MT/s",
-          detail: "DDR4 de 8 GB por módulo.",
-        },
-      },
-      {
-        id: "cooling",
-        name: "Cooler Torre G · 120 mm",
-        role: "cooling",
-        specifications: {
-          summary: "Refrigeração a ar",
-          detail: "Dissipador em torre com ventoinha de 120 mm.",
-        },
-      },
-    ],
-    offers: [
-      ...catalog.offers.map((entry) => {
-        if (entry.modelId === "cpu-b")
-          return { ...entry, pixCents: 1234567890012 };
-        if (entry.modelId === "video-b") return { ...entry, pixCents: 123456 };
-        return entry;
-      }),
-      offer("memory-kit", 1, 12345),
-      offer("cooling", 1, 9001),
-    ],
+    models: detailedModels(catalog),
+    offers: detailedOffers(catalog),
   });
+}
+
+function detailedModels(catalog: Catalog): Catalog["models"] {
+  return [
+    ...catalog.models.map((model) =>
+      model.id === "cpu-b"
+        ? {
+            ...model,
+            name: "Processador Série Edição Especial de Alto Desempenho · Revisão de Catálogo 2026 para Bancadas Compactas",
+            specifications: {
+              summary: "12 threads",
+              detail: "6 núcleos com refrigeração comprada à parte.",
+            },
+            included: [],
+          }
+        : model,
+    ),
+    {
+      id: "memory-kit",
+      name: "Kit DDR4 · 16 GB",
+      role: "memory",
+      unitsPerKit: 2,
+      included: [],
+      specifications: {
+        summary: "3.200 MT/s",
+        detail: "DDR4 de 8 GB por módulo.",
+      },
+    },
+    {
+      id: "cooling",
+      name: "Cooler Torre G · 120 mm",
+      role: "cooling",
+      included: [],
+      specifications: {
+        summary: "Refrigeração a ar",
+        detail: "Dissipador em torre com ventoinha de 120 mm.",
+      },
+    },
+  ];
+}
+
+function detailedOffers(catalog: Catalog): Offer[] {
+  return [
+    ...catalog.offers.map((entry) =>
+      entry.modelId === "cpu-b"
+        ? { ...entry, pixCents: 1234567890012 }
+        : entry.modelId === "video-b"
+          ? { ...entry, pixCents: 123456 }
+          : entry,
+    ),
+    offer("memory-kit", 1, 12345),
+    offer("cooling", 1, 9001),
+  ];
 }
 
 export function createOfferComparisonCatalog(): Catalog {

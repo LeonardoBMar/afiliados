@@ -9,6 +9,11 @@ import {
 
 import type { Scenario } from "../features/recommendations/preview-scenarios";
 
+const outOfStockModels: Partial<Record<Scenario, string>> = {
+  "torre-a-sem-estoque": "cpu",
+  "out-of-stock": "memory",
+};
+
 export function createMockRecommendationCatalog(
   scenario: Scenario = "available",
 ) {
@@ -18,26 +23,21 @@ export function createMockRecommendationCatalog(
     return createDetailedCompositionCatalog();
   if (scenario === "comparacao-ofertas") return createOfferComparisonCatalog();
   const catalog = createCatalog();
-  if (scenario === "evidencias") {
-    for (const tower of catalog.configurations) {
-      for (const profile of tower.profiles) {
-        if (tower.id === "torre-a" && profile.benchmark) {
-          profile.benchmark.fps = 140;
-          delete profile.benchmark.metric;
-        }
-        if (tower.id === "torre-c") delete profile.benchmark;
+  if (scenario === "evidencias")
+    catalog.configurations.forEach(({ id, profiles }) => {
+      for (const profile of profiles) {
+        if (id === "torre-c") delete profile.benchmark;
+        if (id !== "torre-a" || !profile.benchmark) continue;
+        profile.benchmark.fps = 140;
+        delete profile.benchmark.metric;
       }
-    }
-  }
-  for (const offer of catalog.offers) {
+    });
+  catalog.offers.forEach((offer) => {
     if (scenario === "expired") offer.checkedAt = expiredAtBoundary;
-    if (scenario === "torre-a-sem-estoque" && offer.modelId === "cpu")
-      offer.inStock = false;
-    if (scenario === "out-of-stock" && offer.modelId === "memory")
-      offer.inStock = false;
+    if (offer.modelId === outOfStockModels[scenario]) offer.inStock = false;
     if (scenario === "price-change" && offer.id === "oferta-cpu")
       offer.active = false;
-  }
+  });
   if (scenario === "withdrawn")
     for (const tower of catalog.configurations) tower.status = "archived";
   return catalog;
