@@ -1,5 +1,7 @@
 import {
   guidedMetricsEventSchema,
+  type Counts,
+  type ProfileKey,
   type GuidedMetricsPeriod,
 } from "./metrics-schemas";
 import {
@@ -62,7 +64,7 @@ function createRetention(now: () => Date) {
       const expiration = expirationDay(day);
       if (today >= expiration) continue;
 
-      const profiles = aggregates.get(day) ?? new Map();
+      const profiles = aggregates.get(day) ?? new Map<ProfileKey, Counts>();
       countAttempt(profiles, attempt, timestamp);
       aggregates.set(day, profiles);
       nextExpiryDay = Math.min(nextExpiryDay, expiration);
