@@ -53,6 +53,11 @@ for (const theme of ["dark", "light"]) {
     for (const state of Object.keys(results) as State[]) {
       const name = `guided-${theme}-${viewport.width}-${state}`;
       test(name, async ({ page, baseURL }) => {
+        const errors: string[] = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        page.on("console", (message) => {
+          if (message.type() === "error") errors.push(message.text());
+        });
         if (!baseURL) throw new Error("Missing development URL");
         await page.setViewportSize(viewport);
         await page
@@ -71,6 +76,7 @@ for (const theme of ["dark", "light"]) {
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
         ).toBe(viewport.width);
+        // Exclui a interface de desenvolvimento da imagem, mantendo a verificação dos erros.
         await page.addStyleTag({
           content: "nextjs-portal { display:none !important }",
         });
@@ -87,6 +93,7 @@ for (const theme of ["dark", "light"]) {
             nodes.map((node) => node.target),
           ]),
         ).toEqual([]);
+        expect(errors).toEqual([]);
       });
     }
   }

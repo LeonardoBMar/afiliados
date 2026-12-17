@@ -6,11 +6,36 @@ async function tabTo(page: Page, target: Locator) {
     if (await target.evaluate((element) => element.matches(":focus-visible")))
       break;
   }
+  await expectVisibleFocus(target);
+}
+
+async function expectVisibleFocus(target: Locator) {
   await expect(target).toBeFocused();
-  const indicator = page.locator(
-    "label:has(input[type=radio]:focus-visible), :focus-visible:not(input[type=radio])",
-  );
-  await expect(indicator).toBeInViewport();
+  await expect
+    .poll(() =>
+      target.evaluate((control) => {
+        if (!control.matches(":focus-visible")) return false;
+        const labels =
+          control instanceof HTMLInputElement ? control.labels : null;
+        return [control, ...Array.from(labels ?? [])].some((element) => {
+          const style = getComputedStyle(element);
+          const box = element.getBoundingClientRect();
+          if (
+            box.width <= 1 ||
+            box.height <= 1 ||
+            parseFloat(style.outlineWidth) < 1 ||
+            style.outlineColor === "rgba(0, 0, 0, 0)"
+          )
+            return false;
+          return [box.top + 4, box.bottom - 4].every((y) =>
+            element.contains(
+              document.elementFromPoint(box.left + box.width / 2, y),
+            ),
+          );
+        });
+      }),
+    )
+    .toBe(true);
 }
 
 test("E14 muda o tema, recupera o foco do menu e chega à saída simulada pelo teclado", async ({
@@ -27,8 +52,7 @@ test("E14 muda o tema, recupera o foco do menu e chega à saída simulada pelo t
   await page.keyboard.press("Space");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
-  await expect(menu).toHaveCSS("outline-style", "solid");
+  await expectVisibleFocus(menu);
 
   await tabTo(page, page.getByRole("radio", { name: /CS2/ }));
   await page.keyboard.press("Space");
@@ -58,5 +82,5 @@ test("E14 muda o tema, recupera o foco do menu e chega à saída simulada pelo t
   const destination = await popup;
   await expect(destination).toHaveURL("/modo-guiado/saida");
   await destination.close();
-  await expect(exit).toBeFocused();
+  await expectVisibleFocus(exit);
 });
