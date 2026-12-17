@@ -6,7 +6,7 @@ import {
 } from "./check-architecture.mjs";
 
 describe("extração AST de dependências (tipos vs. execução)", () => {
-  it("diferencia imports de tipo, execução, reexportações, import dinâmico e require", () => {
+  it("diferencia imports de tipo, execução, reexportações, import dinâmico (com asserções) e require", () => {
     const code = `
       import type { A } from "@/features/catalog/schemas";
       import { type B, type C } from "../catalog/schemas";
@@ -20,7 +20,9 @@ describe("extração AST de dependências (tipos vs. execução)", () => {
       async function load() {
         await import("@/mocks/catalog");
         await import(\`../../mocks/radar\`);
-        return require("../server/secret");
+        await import("@/mocks/catalog" as const);
+        await import(("@/mocks/catalog" satisfies string));
+        return require("../server/secret" as const);
       }
     `;
     const deps = extractDependencies("src/features/demo/sample.ts", code);
@@ -38,6 +40,8 @@ describe("extração AST de dependências (tipos vs. execução)", () => {
       ["@/features/catalog/schemas", "import-type", "type"],
       ["@/mocks/catalog", "dynamic-import", "runtime"],
       ["../../mocks/radar", "dynamic-import", "runtime"],
+      ["@/mocks/catalog", "dynamic-import", "runtime"],
+      ["@/mocks/catalog", "dynamic-import", "runtime"],
       ["../server/secret", "require", "runtime"],
     ]);
   });
@@ -65,16 +69,31 @@ describe("limites arquiteturais — casos positivos", () => {
     );
   });
 
-  it("permite importação apenas de tipos de features em src/server/ e src/mocks/", () => {
+  it("permite tipos e schemas/cenários puros de features em src/server/ e src/mocks/", () => {
     const files = new Map([
-      ["src/features/showcase/schemas.ts", "export type Filter = string;"],
       [
-        "src/server/catalog/source.ts",
-        'import type { Filter } from "@/features/showcase/schemas"; export type S = Filter;',
+        "src/features/radar/schemas.ts",
+        "export const radarCatalogSchema = {}; export type RadarCatalog = {};",
       ],
       [
-        "src/mocks/showcase.ts",
-        'import { type Filter } from "../features/showcase/schemas"; export type M = Filter;',
+        "src/features/radar/preview-scenarios.ts",
+        "export const radarScenarioSchema = {};",
+      ],
+      [
+        "src/features/showcase/schemas.ts",
+        "export type Filter = string; export const showcaseSchema = {};",
+      ],
+      [
+        "src/mocks/radar.ts",
+        'import { radarCatalogSchema } from "../features/radar/schemas"; export const x = radarCatalogSchema;',
+      ],
+      [
+        "src/server/catalog/source.ts",
+        `
+        import type { Filter } from "@/features/showcase/schemas";
+        import { radarScenarioSchema } from "@/features/radar/preview-scenarios";
+        export const s: Filter = String(radarScenarioSchema);
+        `,
       ],
     ]);
     expect(analyzeArchitecture(files, { exceptions: [] }).violations).toEqual(
@@ -101,6 +120,24 @@ describe("limites arquiteturais — casos positivos", () => {
 });
 
 describe("limites arquiteturais — casos negativos", () => {
+  it("bloqueia bypass por travessia em alias (@/lib/../mocks/...) e imports dinâmicos com asserção TS", () => {
+    const cases = [
+      'import { createCatalog } from "@/lib/../mocks/catalog";',
+      'export { createCatalog } from "@/lib/../mocks/catalog";',
+      'export const load = () => import("@/mocks/catalog" as const);',
+      'export const loadParen = () => import(("@/lib/../mocks/catalog" satisfies string));',
+      'export const loadReq = () => require("@/mocks/catalog" as const);',
+    ];
+    for (const code of cases) {
+      const files = new Map([
+        ["src/mocks/catalog.ts", "export const createCatalog = () => 1;"],
+        ["src/features/showcase/queries.ts", code],
+      ]);
+      const { violations } = analyzeArchitecture(files, { exceptions: [] });
+      expect(violations.map((v) => v.rule)).toContain("no-mocks-in-production");
+    }
+  });
+
   it("bloqueia runtime de feature em src/components/games/ via alias, relativo, reexportação e import dinâmico", () => {
     const cases = [
       'import { gameSchema } from "@/features/catalog/schemas";',
@@ -150,46 +187,29 @@ describe("limites arquiteturais — casos negativos", () => {
     }
   });
 
-  it("bloqueia apresentação e outras features dentro de src/features/catalog/", () => {
+  it("bloqueia subpaths de pacotes de UI e outras features dentro de src/features/catalog/", () => {
     const files = new Map([
       ["src/components/ui/button.tsx", "export const Button = () => null;"],
       [
         "src/features/catalog/bad.tsx",
         `
-        import { useState } from "react";
+        import { jsx } from "react/jsx-runtime";
+        import { hydrateRoot } from "react-dom/client";
+        import Image from "next/image";
         import { Button } from "@/components/ui/button";
         import type { RadarCard } from "../radar/schemas";
-        export const x = [useState, Button] as unknown as RadarCard;
+        export const x = [jsx, hydrateRoot, Image, Button] as unknown as RadarCard;
         `,
       ],
     ]);
     const { violations } = analyzeArchitecture(files, { exceptions: [] });
     expect(violations.map((v) => v.rule)).toEqual([
       "catalog-no-ui",
+      "catalog-no-ui",
+      "catalog-no-ui",
       "catalog-pure-domain",
       "catalog-pure-domain",
     ]);
-  });
-
-  it("bloqueia imports de src/mocks/ em produção via alias, relativo, reexportação e import dinâmico", () => {
-    const cases = [
-      'import { createCatalog } from "@/mocks/catalog";',
-      'import { createCatalog } from "../../mocks/catalog";',
-      'export { createCatalog } from "@/mocks/catalog";',
-      'export const load = () => import("../../mocks/catalog");',
-      'import type { MockData } from "@/mocks/catalog";',
-    ];
-    for (const code of cases) {
-      const files = new Map([
-        [
-          "src/mocks/catalog.ts",
-          "export type MockData = number; export const createCatalog = () => 1;",
-        ],
-        ["src/features/showcase/queries.ts", code],
-      ]);
-      const { violations } = analyzeArchitecture(files, { exceptions: [] });
-      expect(violations.map((v) => v.rule)).toContain("no-mocks-in-production");
-    }
   });
 
   it("bloqueia importação ascendente em src/lib/ e violação de fronteira em src/components/ui/", () => {
@@ -212,11 +232,15 @@ describe("limites arquiteturais — casos negativos", () => {
     ]);
   });
 
-  it("bloqueia runtime de features de UI em src/server/ e src/mocks/", () => {
+  it("bloqueia runtime de interface (mas não schemas puros) de features de UI em src/server/ e src/mocks/", () => {
     const files = new Map([
       [
         "src/features/showcase/controls.tsx",
         "export const Controls = () => null;",
+      ],
+      [
+        "src/features/radar/offer-terms.tsx",
+        "export const OfferTerms = () => null;",
       ],
       [
         "src/server/bad.ts",
@@ -224,7 +248,7 @@ describe("limites arquiteturais — casos negativos", () => {
       ],
       [
         "src/mocks/bad.ts",
-        'import { Controls } from "../features/showcase/controls"; export const x = Controls;',
+        'import { OfferTerms } from "../features/radar/offer-terms"; export const x = OfferTerms;',
       ],
     ]);
     const { violations } = analyzeArchitecture(files, { exceptions: [] });
@@ -234,35 +258,35 @@ describe("limites arquiteturais — casos negativos", () => {
     ]);
   });
 
-  it("diferencia ciclos de execução e ciclos exclusivamente de tipo entre arquivos", () => {
-    const runtimeCycleFiles = new Map([
+  it("detecta ciclos de execução e de tipo mesmo usando extensão .js para arquivos .ts", () => {
+    const runtimeJsExtCycle = new Map([
       [
         "src/features/catalog/a.ts",
-        'import { b } from "./b"; export const a = b;',
+        'import { b } from "./b.js"; export const a = b;',
       ],
       [
         "src/features/catalog/b.ts",
-        'import { a } from "./a"; export const b = a;',
+        'import { a } from "./a.js"; export const b = a;',
       ],
     ]);
     expect(
-      analyzeArchitecture(runtimeCycleFiles, { exceptions: [] }).violations.map(
+      analyzeArchitecture(runtimeJsExtCycle, { exceptions: [] }).violations.map(
         (v) => [v.rule, v.mode],
       ),
     ).toEqual([["runtime-file-cycle", "runtime"]]);
 
-    const typeCycleFiles = new Map([
+    const typeJsExtCycle = new Map([
       [
         "src/features/catalog/a.ts",
-        'import type { B } from "./b"; export type A = B;',
+        'import type { B } from "./b.js"; export type A = B;',
       ],
       [
         "src/features/catalog/b.ts",
-        'import type { A } from "./a"; export type B = A;',
+        'import type { A } from "./a.js"; export type B = A;',
       ],
     ]);
     expect(
-      analyzeArchitecture(typeCycleFiles, { exceptions: [] }).violations.map(
+      analyzeArchitecture(typeJsExtCycle, { exceptions: [] }).violations.map(
         (v) => [v.rule, v.mode],
       ),
     ).toEqual([["type-file-cycle", "type"]]);
