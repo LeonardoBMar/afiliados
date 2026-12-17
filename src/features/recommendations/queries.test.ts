@@ -11,7 +11,7 @@ import { createCatalog, referenceTime } from "../../mocks/catalog";
 import { createMockQuery } from "../../mocks/recommendations";
 import { createRecommendationQuery } from "./queries";
 import { createShowcaseQuery } from "../showcase/queries";
-import { toGuidedConsultationResult } from "../guided-setup/consultation-result";
+import { toGuidedConsultationResult } from "../guided-setup/consultation/consultation-result";
 import { guidedConsultationResultSchema } from "../guided-setup/schemas";
 import { recommendationSchema } from "./schemas";
 

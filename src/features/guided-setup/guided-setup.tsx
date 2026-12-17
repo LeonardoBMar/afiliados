@@ -7,8 +7,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
 import { guidedDemoScenarioSchema } from "./schemas";
-import { GuidedForm } from "./guided-form";
-import { InitialRecommendation } from "./initial-recommendation";
+import { GuidedForm } from "./form/guided-form";
+import { InitialRecommendation } from "./result/initial-recommendation";
 
 type SearchParams = Promise<PageSearchParams>;
 

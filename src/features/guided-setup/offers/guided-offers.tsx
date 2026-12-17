@@ -1,0 +1,169 @@
+import { useId } from "react";
+import { Button } from "@/components/ui/button";
+import { OfferTotals } from "./offer-totals";
+import { PartOffers } from "./part-offers";
+import { selectedOffer } from "./offer-selection";
+import {
+  useOffers,
+  useOfferHeading,
+  focusAndReveal,
+  isApproval,
+  type Props,
+} from "./use-offers";
+function ExitFeedback({
+  notice,
+  checking,
+  leave,
+  retryDisabled,
+}: Pick<
+  ReturnType<typeof useOffers>,
+  "notice" | "checking" | "leave" | "retryDisabled"
+>) {
+  const changeId = useId();
+  const detailsId = useId();
+  if (checking)
+    return (
+      <p key="checking" role="status">
+        Conferindo as ofertas da torre inteira…
+      </p>
+    );
+  if (!notice) return null;
+  if (isApproval(notice))
+    return (
+      <p role="status">
+        {notice.kind === "opened"
+          ? `Saída simulada para ${notice.store} em nova aba.`
+          : "Condições conferidas. Acione a oferta para sair em nova aba."}
+      </p>
+    );
+  const needsReview = notice.kind === "review";
+  return (
+    <div
+      key={notice.kind}
+      className="grid gap-gutter-sm rounded-md border border-outline p-gutter-sm"
+    >
+      <div
+        role="region"
+        aria-labelledby={changeId}
+        className="grid gap-gutter-xs"
+      >
+        <h3
+          data-guided-change
+          id={changeId}
+          aria-describedby={detailsId}
+          ref={focusAndReveal}
+          tabIndex={-1}
+          className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
+        >
+          {needsReview ? notice.title : "Saída interrompida"}
+        </h3>
+        <div id={detailsId} className="grid gap-gutter-xs">
+          {needsReview ? (
+            <>
+              {notice.details.map((detail) => (
+                <p key={detail}>{detail}</p>
+              ))}
+              <p>
+                Confira as peças e as lojas. Confirme sua escolha para liberar
+                uma nova conferência.
+              </p>
+            </>
+          ) : (
+            <p>
+              {notice.popupBlocked
+                ? "Permita a abertura de uma nova aba e confira novamente."
+                : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências. Confira novamente antes de sair."}
+            </p>
+          )}
+        </div>
+      </div>
+      {notice.kind === "failed" && (
+        <Button
+          onClick={() => leave(notice.target, true)}
+          disabled={retryDisabled}
+        >
+          Conferir novamente
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function GuidedOffers(props: Props) {
+  const model = useOffers(props);
+  const { visible, expanded, choices } = model.state;
+  const { dispatch, frozen, pending, items, exitFor } = model;
+  const { disabled: editing, budgetCents } = props;
+  const sectionId = useId(),
+    noticeId = useId();
+  const heading = useOfferHeading(),
+    totals = useOfferHeading();
+  const reviewTotal = { total: model.selectedTotal, onReview: totals.reveal };
+
+  return (
+    <>
+      <div>
+        <Button
+          tone="neutral"
+          data-guided-focus="ofertas"
+          aria-controls={sectionId}
+          aria-expanded={visible}
+          onClick={() =>
+            heading.updateAndReveal(() => dispatch({ type: "show" }))
+          }
+        >
+          Ver ofertas das peças
+        </Button>
+      </div>
+      <section id={sectionId} aria-labelledby={heading.id} hidden={!visible}>
+        {visible && (
+          <div className="grid gap-gutter-md border-t border-outline-variant pt-gutter-md wrap-anywhere">
+            <h2
+              {...heading.props}
+              className="scroll-mt-28 rounded-control text-title-lg [@media(max-height:300px)]:scroll-mt-21"
+            >
+              Ofertas das peças
+            </h2>
+            <p id={noticeId} className="text-body-sm text-on-surface-variant">
+              Podemos receber comissão por compras realizadas através de alguns
+              links. Isso não influencia nossa recomendação nem a ordem das
+              ofertas.
+            </p>
+            {editing && (
+              <p className="text-body-sm">
+                As ofertas correspondem às respostas confirmadas acima. Atualize
+                a recomendação para escolher lojas para as novas respostas.
+              </p>
+            )}
+            <ExitFeedback {...model} />
+            <OfferTotals
+              model={model}
+              totals={totals}
+              budgetCents={budgetCents}
+            />
+            <div className="grid gap-gutter-sm">
+              {items.map((part) => (
+                <PartOffers
+                  key={part.id}
+                  part={part}
+                  expanded={expanded.includes(part.id)}
+                  onExpand={() => dispatch({ type: "toggle", id: part.id })}
+                  selection={selectedOffer(part, choices)}
+                  noticeId={noticeId}
+                  disabled={frozen}
+                  leave={exitFor(part.id)}
+                  onChoose={(offer) =>
+                    dispatch({ type: "choose", items, part, offer })
+                  }
+                  review={
+                    pending && choices.has(part.id) ? reviewTotal : undefined
+                  }
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { guidedReconfirmationScenarios } from "./reconfirmation-scenarios";
+import { guidedReconfirmationScenarios } from "./reconfirmation/reconfirmation-scenarios";
 import { publicOfferSchema } from "../recommendations/schemas";
 import { recommendationPreviewScenarioSchema } from "../recommendations/preview-scenarios";
 import {
