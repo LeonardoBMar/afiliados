@@ -254,7 +254,7 @@ const eslintConfig = defineConfig([
   },
   prettier,
   {
-    files: ["src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    files: ["{src,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     ignores: complexityIgnores,
     linterOptions: { noInlineConfig: true },
     rules: {
@@ -270,7 +270,7 @@ const eslintConfig = defineConfig([
     rules: { "max-lines-per-function": maxLines(80) },
   },
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.{js,mjs,cjs,ts,mts,cts}"],
     ignores: complexityIgnores,
     rules: { "max-lines": maxLines(400) },
   },
