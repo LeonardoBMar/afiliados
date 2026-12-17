@@ -61,26 +61,10 @@ export function CustomBudget({
   );
 }
 
-function BudgetEditor({
-  id,
-  initialValue,
-  onApply,
-  onClose,
-}: {
-  id: string;
-  initialValue: number | undefined;
-  onApply: (cents: number) => void;
-  onClose: () => void;
-}) {
+function useBudgetDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-  const [draft, setDraft] = useState(
-    initialValue === undefined ? "" : formatBrlBudget(initialValue),
-  );
-  const [edited, setEdited] = useState(false);
-  const cents = readBrlBudget(draft);
-
   useEffect(() => {
     const panel = dialog.current;
     if (!panel) return;
@@ -101,6 +85,48 @@ function BudgetEditor({
       panel.close();
     };
   }, []);
+
+  return { dialog, input, cancel };
+}
+
+function keepFocusInDialog(
+  event: React.KeyboardEvent<HTMLDialogElement>,
+  input: React.RefObject<HTMLInputElement | null>,
+  cancel: React.RefObject<HTMLButtonElement | null>,
+  close: () => void,
+) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    close();
+    return;
+  }
+  if (event.key !== "Tab" || !event.currentTarget.matches(":modal")) return;
+  const [from, to] = event.shiftKey
+    ? [input.current, cancel.current]
+    : [cancel.current, input.current];
+  if (event.target === from && to) {
+    event.preventDefault();
+    to.focus();
+  }
+}
+
+function BudgetEditor({
+  id,
+  initialValue,
+  onApply,
+  onClose,
+}: {
+  id: string;
+  initialValue: number | undefined;
+  onApply: (cents: number) => void;
+  onClose: () => void;
+}) {
+  const { dialog, input, cancel } = useBudgetDialog();
+  const [draft, setDraft] = useState(
+    initialValue === undefined ? "" : formatBrlBudget(initialValue),
+  );
+  const [edited, setEdited] = useState(false);
+  const cents = readBrlBudget(draft);
 
   function closeEditor() {
     dialog.current?.close();
@@ -129,22 +155,9 @@ function BudgetEditor({
         event.preventDefault();
         closeEditor();
       }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          closeEditor();
-        }
-        if (event.key !== "Tab" || !event.currentTarget.matches(":modal"))
-          return;
-
-        const [from, to] = event.shiftKey
-          ? [input.current, cancel.current]
-          : [cancel.current, input.current];
-        if (event.target === from && to) {
-          event.preventDefault();
-          to.focus();
-        }
-      }}
+      onKeyDown={(event) =>
+        keepFocusInDialog(event, input, cancel, closeEditor)
+      }
     >
       <form onSubmit={submit} className="grid gap-gutter-md p-gutter-md">
         <h4 id={`${id}-title`} className="text-headline-md">
