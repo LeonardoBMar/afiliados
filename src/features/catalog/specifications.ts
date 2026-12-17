@@ -1,40 +1,50 @@
 import { z } from "zod";
 
-const source = z.strictObject({
+export const technicalSource = z.strictObject({
   kind: z.enum(["manufacturer", "manual"]),
   reference: z.string().trim().min(1),
 });
 
-const inclusion = z.discriminatedUnion("state", [
+const unavailableFact = z.discriminatedUnion("state", [
   z.strictObject({
-    state: z.enum(["present", "absent", "not-applicable"]),
-    source,
+    state: z.enum(["absent", "not-applicable"]),
+    source: technicalSource,
   }),
-  z.strictObject({ state: z.literal("unknown"), source: source.optional() }),
+  z.strictObject({
+    state: z.literal("unknown"),
+    source: technicalSource.optional(),
+  }),
 ]);
 
 export const processorSpecs = z.strictObject({
-  cooler: inclusion.default({ state: "unknown" }),
+  cooler: z
+    .strictObject({ state: z.literal("present"), source: technicalSource })
+    .or(unavailableFact)
+    .default({ state: "unknown" }),
 });
 
 function measurement<const Unit extends string>(unit: Unit) {
-  return z.strictObject({
-    value: z.int().positive(),
-    unit: z.literal(unit),
-    source,
-  });
+  return z
+    .strictObject({
+      value: z.int().positive(),
+      unit: z.literal(unit),
+      source: technicalSource,
+    })
+    .or(unavailableFact);
 }
 
-const textFact = z.strictObject({ value: z.string().trim().min(1), source });
+const textFact = z
+  .strictObject({ value: z.string().trim().min(1), source: technicalSource })
+  .or(unavailableFact);
 export const motherboardSpecs = z.strictObject({ socket: textFact });
 export const caseSpecs = z.strictObject({ boardFormat: textFact });
-export const storageSpecs = z.strictObject({ protocol: textFact });
+export const storageSpecs = z.strictObject({ protocol: textFact.optional() });
 export const powerSupplySpecs = z.strictObject({ power: measurement("W") });
 export const graphicsSpecs = z.strictObject({ videoMemory: measurement("GB") });
 export const coolingSpecs = z.strictObject({ fanDiameter: measurement("mm") });
 
 export const memorySpecs = z.strictObject({
-  moduleCapacity: measurement("GB"),
+  moduleCapacity: measurement("GB").optional(),
   transferRate: measurement("MT/s").optional(),
 });
 
@@ -50,12 +60,12 @@ export function memoryComposition(
   const slots = positiveInteger.parse(
     positiveInteger.parse(quantity) * (model.unitsPerKit ?? 1),
   );
-  const moduleGb = model.technical?.moduleCapacity.value;
+  const capacity = model.technical?.moduleCapacity;
   return {
     slots,
     capacityGb:
-      moduleGb === undefined
-        ? undefined
-        : positiveInteger.parse(slots * moduleGb),
+      capacity && "value" in capacity
+        ? positiveInteger.parse(slots * capacity.value)
+        : undefined,
   };
 }

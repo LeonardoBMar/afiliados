@@ -1,16 +1,19 @@
-export function processorSpecsFor(id: string, state: "present" | "absent") {
+export function processorSpecsFor(
+  manualLabel: string,
+  state: "present" | "absent",
+) {
   return {
     cooler: {
       state,
       source: {
         kind: "manual" as const,
-        reference: `Manual simulado de ${id}`,
+        reference: `Manual simulado de ${manualLabel}`,
       },
     },
   };
 }
 
-function dataSheet(id: string) {
+export function dataSheet(id: string) {
   return {
     kind: "manufacturer",
     reference: `Ficha simulada de ${id}`,

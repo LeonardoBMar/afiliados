@@ -26,6 +26,7 @@ describe("catalog-integrity", () => {
       role: "storage",
       name: "Nova",
       capacityGb: 1000,
+      capacitySource: { kind: "manufacturer", reference: "Ficha Nova" },
       status: "published",
     };
     const input = {
@@ -57,6 +58,7 @@ describe("catalog-integrity", () => {
       name: "SSD Nova",
       status: "published",
       capacityGb: 1000,
+      capacitySource: { kind: "manufacturer", reference: "Ficha Nova" },
       color: "black",
       hardwareRevision: "A",
     };

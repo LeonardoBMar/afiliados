@@ -87,6 +87,42 @@ const memory = {
 const moduleCapacity = { value: 8, unit: "GB", source };
 
 it.each([
+  { ...memory, unitsPerKit: 2 },
+  { ...memory, role: "storage", subcategory: "ssd", capacityGb: 1000 },
+  { ...memory, role: "storage", subcategory: "hdd", capacityGb: 2000 },
+])(
+  "exige origem da quantidade física ou da capacidade comercial %j",
+  (model) => {
+    expect(() => parseModel(model)).toThrow(ZodError);
+    const evidence =
+      "unitsPerKit" in model
+        ? { kitSource: source }
+        : { capacitySource: source };
+    expect(parseModel({ ...model, ...evidence })).toMatchObject(evidence);
+  },
+);
+
+it.each(["unknown", "absent", "not-applicable"])(
+  "preserva a taxa com capacidade em estado %s",
+  (state) => {
+    const technical = {
+      moduleCapacity: { state, source },
+      transferRate: { value: 3200, unit: "MT/s", source },
+    };
+    const model = parseModel({ ...memory, technical });
+    if (model?.role !== "memory") throw new Error("Memória ausente");
+    expect(model.technical).toMatchObject(technical);
+    expect(memoryComposition(model, 2).capacityGb).toBeUndefined();
+  },
+);
+it("aceita a taxa isolada quando a capacidade não consta da ficha", () => {
+  const transferRate = { value: 3200, unit: "MT/s", source };
+  expect(parseModel({ ...memory, technical: { transferRate } })).toMatchObject({
+    technical: { transferRate },
+  });
+});
+
+it.each([
   ["motherboard", "socket", "AM4"],
   ["case", "boardFormat", "ATX"],
   ["storage", "protocol", "NVMe"],

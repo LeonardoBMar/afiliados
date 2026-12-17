@@ -31,6 +31,7 @@ it("não substitui o SSD de 1 TB sem estoque por outro de 2 TB com mesmo nome e 
     ...ssd,
     id: "storage-2",
     capacityGb: 2000,
+    capacitySource: { kind: "manufacturer", reference: "Ficha Nova 2 TB" },
     specifications: { summary: "Formato M.2" },
   });
   catalog.offers.push({ ...offer, id: "other", modelId: "storage-2" });

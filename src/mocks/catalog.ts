@@ -4,6 +4,7 @@ import {
   graphicsSpecsFor,
   baseSpecs,
   coolerSpecs,
+  dataSheet,
   specifications,
 } from "./catalog-specifications";
 import {
@@ -183,7 +184,13 @@ export function createCatalog(
     id: role,
     familyId: `series-${role}`,
     status: "published",
-    ...(role === "storage" ? { subcategory: "ssd", capacityGb: 1000 } : {}),
+    ...(role === "storage"
+      ? {
+          subcategory: "ssd",
+          capacityGb: 1000,
+          capacitySource: dataSheet(role),
+        }
+      : {}),
     technical: technical[role],
     role,
     name,
@@ -321,6 +328,7 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
       name: "Kit DDR4 · 16 GB",
       role: "memory",
       unitsPerKit: 2,
+      kitSource: dataSheet("memory-kit"),
       technical: memorySpecsFor("memory-kit"),
       included: [],
       specifications: {

@@ -8,6 +8,7 @@ import {
   powerSupplySpecs,
   processorSpecs,
   storageSpecs,
+  technicalSource,
 } from "./specifications";
 import { centsSchema } from "../../lib/brl-budget";
 import {
@@ -106,6 +107,7 @@ export const modelSchema = z.strictObject({
 export type Model = z.infer<typeof modelSchema>;
 
 const modelIdentity = modelSchema.extend({
+  kitSource: technicalSource.optional(),
   familyId: text,
   status: z.enum(["draft", "in-review", "published", "archived"]),
   color: text.optional(),
@@ -141,6 +143,7 @@ const catalogModelSchema = z
       role: z.literal("storage"),
       technical: storageSpecs.optional(),
       capacityGb: positive.optional(),
+      capacitySource: technicalSource.optional(),
       subcategory: z.enum(["ssd", "hdd"]),
     }),
     modelIdentity.extend({
@@ -149,6 +152,23 @@ const catalogModelSchema = z
       subcategory: z.enum(["air-cooler", "liquid-cooler", "fan"]),
     }),
   ])
+  .refine(
+    (model) =>
+      (model.unitsPerKit === undefined) === (model.kitSource === undefined),
+    {
+      message: "Informe a quantidade do kit e sua origem juntas",
+      path: ["kitSource"],
+    },
+  )
+  .refine(
+    (model) =>
+      model.role !== "storage" ||
+      (model.capacityGb === undefined) === (model.capacitySource === undefined),
+    {
+      message: "Informe a capacidade e sua origem juntas",
+      path: ["capacitySource"],
+    },
+  )
   .refine(
     (model) =>
       model.role !== "cpu" ||
