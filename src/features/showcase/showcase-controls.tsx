@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { GameScenery } from "@/components/games/game-scenery";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { gameLabels, priorityLabels } from "../catalog/profile-labels";
@@ -17,7 +18,6 @@ import {
   readShowcaseFilters,
   writeShowcaseFilters,
 } from "./filters";
-import { GameScenery } from "./game-scenery";
 import type { ShowcaseFilters } from "./schemas";
 import {
   type InitialShowcase,
@@ -96,7 +96,11 @@ function GamePicker({
             aria-pressed={selected}
             onClick={() => applyFilters({ game })}
           >
-            <GameScenery game={game} />
+            <GameScenery
+              game={game}
+              selected={selected}
+              loading={game === "cs2" ? "eager" : "lazy"}
+            />
             <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
               {gameLabels[game]}
               <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">

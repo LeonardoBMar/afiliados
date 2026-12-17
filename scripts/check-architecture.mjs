@@ -57,12 +57,6 @@ const ALLOWED_MOCK_ADAPTERS = new Set([
 
 export const TEMPORARY_EXCEPTIONS = [
   {
-    from: "src/features/guided-setup/form/guided-preferences.tsx",
-    to: "src/features/showcase/game-scenery.tsx",
-    mode: "runtime",
-    reason: "Temporário até mover GameScenery para src/components/games/.",
-  },
-  {
     from: "src/features/radar/radar-demo-link.tsx",
     to: "src/features/showcase/filters.ts",
     mode: "runtime",

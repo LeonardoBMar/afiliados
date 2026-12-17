@@ -1,8 +1,8 @@
 import { Check, Gauge, Image as ImageIcon } from "lucide-react";
 import { useId, useState } from "react";
+import { GameScenery } from "@/components/games/game-scenery";
 import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
 import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
-import { GameScenery } from "@/features/showcase/game-scenery";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 export const games = {
@@ -93,8 +93,13 @@ export function GameGroup({ draft }: GroupProps) {
               aria-label={games[option].accessibleName}
               className="sr-only scroll-mt-28"
             />
-            <span className="block overflow-hidden rounded-md group-has-checked:[&_img]:opacity-100">
-              <GameScenery game={option} sizes={gameSizes} />
+            <span className="block overflow-hidden rounded-md">
+              <GameScenery
+                game={option}
+                sizes={gameSizes}
+                selected={draft.answers.game === option}
+                loading={option === "cs2" ? "eager" : "lazy"}
+              />
             </span>
             <span className="flex flex-wrap items-center justify-between gap-x-2 px-3 py-2.5 text-label-lg">
               {games[option].label}

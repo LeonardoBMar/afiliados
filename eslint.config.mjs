@@ -252,6 +252,26 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["src/components/games/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: restrictedEnvImportPaths,
+          patterns: [...restrictedEnvImportPatterns, uiPrivatePaths],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        ...envSyntax,
+        ...restrictModuleCalls(
+          uiPrivatePaths.regex.replaceAll("/", "\\/"),
+          uiBoundaryMessage,
+        ),
+      ],
+    },
+  },
   prettier,
   {
     files: ["src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
