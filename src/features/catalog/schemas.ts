@@ -31,6 +31,8 @@ export const unavailableSchema = z.strictObject({
 });
 export const gameSchema = z.enum(["cs2", "valorant"]);
 export const prioritySchema = z.enum(["fluidez", "qualidade"]);
+export type Game = z.infer<typeof gameSchema>;
+export type Priority = z.infer<typeof prioritySchema>;
 export const profileSchema = z.strictObject({
   game: gameSchema,
   priority: prioritySchema,

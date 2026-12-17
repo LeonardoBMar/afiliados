@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { gameLabels, priorityLabels } from "../catalog/profile-labels";
 import { gameSchema, prioritySchema } from "../catalog/schemas";
 import { CustomBudget } from "./custom-budget";
 import {
@@ -22,8 +23,6 @@ import {
   ShowcaseResultPanel,
 } from "./showcase-result-panel";
 
-const games = { cs2: "CS2", valorant: "Valorant" };
-const priorities = { fluidez: "Fluidez", qualidade: "Qualidade de imagem" };
 const quickBudgets = [
   { value: undefined, label: "Qualquer orçamento" },
   { value: 300000, label: "Até R$ 3 mil" },
@@ -97,7 +96,7 @@ function GamePicker({
           >
             <GameScenery game={game} />
             <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
-              {games[game]}
+              {gameLabels[game]}
               <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
                 {selected && <Check size={16} aria-hidden="true" />}
               </span>
@@ -178,7 +177,7 @@ function FilterPanel({
               aria-pressed={filters.priority === priority}
               onClick={() => applyFilters({ priority })}
             >
-              {priorities[priority]}
+              {priorityLabels[priority]}
             </Button>
           ))}
         </div>
@@ -253,7 +252,7 @@ export function ShowcaseControls({
           tabIndex={-1}
           className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
         >
-          Configurações para {games[filters.game]} em 1080p
+          Configurações para {gameLabels[filters.game]} em 1080p
         </h2>
         {simulation && (
           <p className="text-body-sm text-on-surface-variant">

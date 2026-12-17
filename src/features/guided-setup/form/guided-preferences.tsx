@@ -1,12 +1,13 @@
 import { Check, Gauge, Image as ImageIcon } from "lucide-react";
 import { useId, useState } from "react";
+import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
 import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
 import { GameScenery } from "@/features/showcase/game-scenery";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 export const games = {
-  cs2: { label: "CS2", accessibleName: "CS2 — Counter-Strike 2" },
-  valorant: { label: "Valorant", accessibleName: "Valorant" },
+  cs2: { label: gameLabels.cs2, accessibleName: "CS2 — Counter-Strike 2" },
+  valorant: { label: gameLabels.valorant, accessibleName: "Valorant" },
 };
 
 const gameSizes =
@@ -14,13 +15,13 @@ const gameSizes =
 
 export const priorities = {
   fluidez: {
-    label: "Fluidez",
+    label: priorityLabels.fluidez,
     icon: Gauge,
     description:
       "Priorizar movimentos mais suaves e respostas rápidas durante as partidas.",
   },
   qualidade: {
-    label: "Qualidade de imagem",
+    label: priorityLabels.qualidade,
     icon: ImageIcon,
     description:
       "Priorizar detalhes visuais e efeitos gráficos, mesmo com menos quadros por segundo.",
