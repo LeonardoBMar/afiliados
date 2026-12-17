@@ -68,6 +68,18 @@ export function visibleOutcome(state: ConsultationState): Outcome | undefined {
   return undefined;
 }
 
+export function consultationView(state: ConsultationState) {
+  return {
+    metricsScope: state.metricsScope,
+    outcome: visibleOutcome(state),
+    canUndo: state.phase === "cleared",
+    expired: state.phase === "expired",
+    confirmed: state.attempt?.session.submission.request ?? null,
+    wait: state.phase === "pending" ? state.wait : undefined,
+    pendingRunId: state.phase === "pending" ? state.attempt.runId : undefined,
+  };
+}
+
 function isPending(
   state: ConsultationState,
   runId: number,
@@ -88,7 +100,7 @@ function updateSession(
   state: ConsultationState,
   { runId, session }: Extract<Action, { type: "session-updated" }>,
 ): ConsultationState {
-  if (state.phase === "pending" && state.attempt.runId === runId)
+  if (isPending(state, runId))
     return { ...state, attempt: { ...state.attempt, session } };
   if (state.phase === "settled" && state.attempt.runId === runId)
     return { ...state, attempt: { ...state.attempt, session } };

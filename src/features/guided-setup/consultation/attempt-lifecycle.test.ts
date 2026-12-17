@@ -8,6 +8,7 @@ import {
   decideClear,
   decideConfirmation,
   decideNavigation,
+  shouldReadEntry,
   decideReconfirmation,
   decideReconsult,
   decideRecovery,
@@ -28,7 +29,7 @@ const baseRequest = {
 } as const;
 
 const demoContext: GuidedDemoContext = {
-  scope: "scope-inicial",
+  scope: "00000000-0000-4000-8000-000000000000",
   scenario: "available",
 };
 
@@ -66,23 +67,35 @@ function makeAttempt(overrides: Partial<ActiveAttempt> = {}): ActiveAttempt {
 describe("decideConfirmation", () => {
   it("inicia nova tentativa quando não há tentativa ativa ou quando respostas mudam", () => {
     expect(
-      decideConfirmation(null, baseRequest, demoContext, "scope-ativo"),
+      decideConfirmation(
+        null,
+        baseRequest,
+        demoContext,
+        "00000000-0000-4000-8000-000000000001",
+      ),
     ).toEqual({
       type: "start-new",
       request: baseRequest,
-      demo: { ...demoContext, scope: "scope-ativo" },
+      demo: { ...demoContext, scope: "00000000-0000-4000-8000-000000000001" },
     });
 
     const current = makeAttempt({
-      session: makeSession({ demo: { ...demoContext, scope: "scope-sessao" } }),
+      session: makeSession({
+        demo: { ...demoContext, scope: "00000000-0000-4000-8000-000000000002" },
+      }),
     });
     const nextRequest = { ...baseRequest, budgetCents: 460000 };
     expect(
-      decideConfirmation(current, nextRequest, demoContext, "scope-outro"),
+      decideConfirmation(
+        current,
+        nextRequest,
+        demoContext,
+        "00000000-0000-4000-8000-000000000003",
+      ),
     ).toEqual({
       type: "start-new",
       request: nextRequest,
-      demo: { ...demoContext, scope: "scope-sessao" },
+      demo: { ...demoContext, scope: "00000000-0000-4000-8000-000000000002" },
     });
   });
 
@@ -99,10 +112,16 @@ describe("decideReconsult", () => {
     "permite nova tentativa quando o status atual é %s",
     (status) => {
       const current = makeAttempt({ status });
-      expect(decideReconsult(current, demoContext, "scope-novo")).toEqual({
+      expect(
+        decideReconsult(
+          current,
+          demoContext,
+          "00000000-0000-4000-8000-000000000004",
+        ),
+      ).toEqual({
         type: "start-new",
         request: baseRequest,
-        demo: { ...demoContext, scope: "scope-novo" },
+        demo: { ...demoContext, scope: "00000000-0000-4000-8000-000000000004" },
       });
     },
   );
@@ -193,14 +212,8 @@ describe("decideClear e decideUndoClear", () => {
 
 describe("decideNavigation", () => {
   it("ignora carga inicial quando já há tentativa ativa ou quando a entrada é vazia", () => {
-    const session = makeSession();
-    expect(
-      decideNavigation(
-        "initial",
-        { answers: baseRequest, session },
-        makeAttempt(),
-      ),
-    ).toEqual({ type: "ignore" });
+    expect(shouldReadEntry("initial", makeAttempt())).toBe(false);
+    expect(shouldReadEntry("initial", null)).toBe(true);
     expect(decideNavigation("initial", { answers: baseRequest }, null)).toEqual(
       { type: "ignore" },
     );

@@ -3,6 +3,7 @@ import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import {
   decideClear,
   decideNavigation,
+  shouldReadEntry,
   decideUndoClear,
   type ActiveAttempt,
   type NavigationSource,
@@ -40,7 +41,7 @@ export function useGuidedHistory({
 
   useNavigation((source: NavigationSource) => {
     const current = active();
-    if (source === "initial" && current) return;
+    if (!shouldReadEntry(source, current)) return;
     const entry = readGuidedEntry(memory.current, Date.now());
     const decision = decideNavigation(source, entry, current);
     if (decision.type === "ignore") return;

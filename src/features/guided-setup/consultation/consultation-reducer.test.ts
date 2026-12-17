@@ -55,10 +55,13 @@ describe("consultationReducer", () => {
     expect(visibleOutcome(initial)).toBeUndefined();
 
     const attempt = makeAttempt(1, {
-      demo: { scope: "scope-1", scenario: "available" },
+      demo: {
+        scope: "00000000-0000-4000-8000-000000000001",
+        scenario: "available",
+      },
     });
     const pending = consultationReducer(initial, { type: "started", attempt });
-    expect(pending.metricsScope).toBe("scope-1");
+    expect(pending.metricsScope).toBe("00000000-0000-4000-8000-000000000001");
     expect(activeAttempt(pending)).toEqual({ ...attempt, status: "pending" });
     expect(visibleOutcome(pending)).toBeUndefined();
 
@@ -158,6 +161,18 @@ describe("consultationReducer", () => {
         session: updatedSession,
       }),
     ).toBe(settled);
+
+    const interrupted = consultationReducer(
+      consultationReducer({ phase: "idle" }, { type: "started", attempt }),
+      { type: "interrupted", runId: 1 },
+    );
+    expect(
+      consultationReducer(interrupted, {
+        type: "session-updated",
+        runId: 1,
+        session: updatedSession,
+      }),
+    ).toBe(interrupted);
 
     const updated = consultationReducer(settled, {
       type: "session-updated",

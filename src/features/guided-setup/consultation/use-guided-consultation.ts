@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useReducer, useRef, type RefObject } from "react";
+import { useEffect, useState, useRef, type RefObject } from "react";
 import type { GamingGuidedRequest } from "@/features/catalog/schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import { recordMetric } from "../metrics/metrics-client";
@@ -31,7 +31,8 @@ import {
 import {
   activeAttempt,
   consultationReducer,
-  visibleOutcome,
+  consultationView,
+  type ConsultationState,
   type Action,
   type AttemptRecord,
 } from "./consultation-reducer";
@@ -55,22 +56,24 @@ function useExecutionCleanup(
 }
 
 function useConsultationMachine(demo?: GuidedDemoContext) {
-  const [state, dispatch] = useReducer(consultationReducer, {
+  // Eventos consecutivos consultam a mesma tentativa antes da próxima renderização.
+  const initial: ConsultationState = {
     phase: "idle",
     metricsScope: demo?.scope,
-  });
-  // Espelho síncrono do estado para coordenar cliques e eventos no mesmo tick.
-  const stateRef = useRef(state);
+  };
+  const stateRef = useRef<ConsultationState>(initial);
+  const [view, setView] = useState(() => consultationView(initial));
   const runnerRef = useRef<ActiveRunner>(null);
   const runCount = useRef(0);
-  useExecutionCleanup(
-    runnerRef,
-    state.phase === "pending" ? state.attempt.runId : undefined,
-  );
+  const { pendingRunId, ...presentation } = view;
+  useExecutionCleanup(runnerRef, pendingRunId);
 
   const send = (action: Action) => {
-    stateRef.current = consultationReducer(stateRef.current, action);
-    dispatch(action);
+    const next = consultationReducer(stateRef.current, action);
+    if (next === stateRef.current) return;
+    stateRef.current = next;
+    // Seleção e rolagem só serão usadas na próxima restauração.
+    if (action.type !== "session-updated") setView(consultationView(next));
   };
   const stopRunner = () => {
     runnerRef.current?.stop?.();
@@ -96,19 +99,12 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
   }
 
   return {
-    state,
+    view: presentation,
     send,
     start,
     reset: (phase: "idle" | "expired" | "cleared") => {
       stopRunner();
       send({ type: "reset", phase });
-    },
-    updateSession: (runId: number, session: GuidedSession) => {
-      stateRef.current = consultationReducer(stateRef.current, {
-        type: "session-updated",
-        runId,
-        session,
-      });
     },
     currentAttempt: () => activeAttempt(stateRef.current),
     metricsScope: () => stateRef.current.metricsScope,
@@ -220,18 +216,12 @@ export function useGuidedConsultation({
   }
 
   function persistSession(runId: number, session: GuidedSession) {
-    machine.updateSession(runId, session);
+    machine.send({ type: "session-updated", runId, session });
     history.save(session);
   }
 
-  const { state } = machine;
   return {
-    metricsScope: state.metricsScope,
-    outcome: visibleOutcome(state),
-    canUndo: state.phase === "cleared",
-    expired: state.phase === "expired",
-    confirmed: state.attempt?.session.submission.request ?? null,
-    wait: state.phase === "pending" ? state.wait : undefined,
+    ...machine.view,
     preserveEditingFocus: machine.preserveEditingFocus,
     clear: history.clear,
     undoClear: history.undoClear,

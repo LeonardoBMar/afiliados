@@ -159,12 +159,18 @@ function isAlreadyActiveEntry(
   );
 }
 
+export function shouldReadEntry(
+  source: NavigationSource,
+  current: ActiveAttempt | null,
+) {
+  return source !== "initial" || !current;
+}
+
 export function decideNavigation(
   source: NavigationSource,
   entry: GuidedNavigationEntry,
   current: ActiveAttempt | null,
 ): NavigationDecision {
-  if (source === "initial" && current) return { type: "ignore" };
   if (source === "initial" && !entry.session && !entry.expired)
     return { type: "ignore" };
   if (entry.session && isAlreadyActiveEntry(source, entry.session, current))
