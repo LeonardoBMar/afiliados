@@ -525,6 +525,10 @@ Verificar também um pixel abaixo, no limite e um pixel acima de 640, 768, 1024 
 
 Manter **32 referências visuais** no Playwright. Cruzar 390 × 844 e 1440 × 900 com os dois temas e oito estados — formulário inicial, formulário preenchido, recomendação completa, comparação de ofertas, orçamento insuficiente, indisponibilidade, preço alterado e falha técnica. Fixar ambiente, fontes carregadas, dados e relógio. Estabilizar animações para capturar e revisar toda alteração de referência explicitamente. Nunca atualizar imagens esperadas automaticamente após uma falha.
 
+Para repetir a [matriz com Axe](../e2e-dev/modo-guiado.visual.ts), use Windows, as versões do lockfile e o Chromium do Playwright (`npx playwright install --only-shell chromium`). Encerre o servidor de desenvolvimento deste checkout e execute `npx playwright test -c playwright.visual.config.ts`. A configuração reutiliza o servidor de desenvolvimento e compara as [referências do Windows](../e2e-dev/references/win32/) com escala 1, pt-BR, fuso de Brasília e relógio do catálogo. Apenas o indicador de desenvolvimento do Next.js fica oculto. A suíte funcional continua em `npm run test:e2e:dev` em todas as plataformas.
+
+Em caso de diferença, examine as imagens em `build/playwright-visual/` antes de repetir a execução. Após aprovação explícita da mudança, substitua somente a imagem revisada, registre o motivo no PR e rode a comparação novamente sem atualizar as referências.
+
 Exigir jornada por teclado, ausência de erros de hidratação, erros inesperados de console, links internos quebrados e sobreposições que impeçam o uso. Registrar evidências, gravidade e limitações conforme a [skill de QA](../.agents/skills/qa-review/SKILL.md). Falhas críticas ou altas e critérios obrigatórios pendentes bloqueiam o merge. Avaliar as médias pelo impacto e registrar desvios cosméticos no PR. Repetir os passos originais e cenários adjacentes após correções.
 
 ## Plano das 16 entregas
