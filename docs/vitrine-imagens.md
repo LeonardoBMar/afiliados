@@ -18,7 +18,7 @@ A prévia do Modo Guiado em `src/features/guided-setup/compartilhamento.jpg` usa
 
 Na Home, todas as capas ocupam a mesma área **16:9** em cada largura, inclusive quando empilhadas no celular. Use a arte horizontal com `next/image`, preenchimento proporcional e recorte central. Mantenha os logotipos e rostos visíveis. O espaço reservado deve permanecer igual durante o carregamento e em caso de falha.
 
-As duas artes em `src/features/showcase/covers/` foram fornecidas pelo responsável pelo projeto em 14/12/2026. As importações estáticas permitem ao Next.js gerar uma URL nova quando o conteúdo muda e entregar versões responsivas de cada capa.
+As duas artes em `src/components/games/covers/` foram fornecidas pelo responsável pelo projeto em 14/12/2026. As importações estáticas permitem ao Next.js gerar uma URL nova quando o conteúdo muda e entregar versões responsivas de cada capa.
 
 | Jogo     | Arquivo local  | Original recebido                                                          | Resolução original |
 | -------- | -------------- | -------------------------------------------------------------------------- | ------------------ |
