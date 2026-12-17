@@ -4,8 +4,24 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const CODE_EXT = /\.[cm]?[jt]sx?$/;
+const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 const TEST_FILE = /\.(test|spec|e2e)\.[cm]?[jt]sx?$/;
 const PURE_CONTRACT = /(?:^|\/)(?:[\w-]+-)?(?:schemas|scenarios)\.ts$/;
+const MODULE_EXTS = [
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+];
+const FALLBACK_SUFFIXES = [
+  "",
+  ...MODULE_EXTS,
+  ...MODULE_EXTS.map((ext) => `/index${ext}`),
+];
 const CATALOG_UI_PKGS = ["react", "react-dom", "lucide-react", "next"];
 const SERVER_UI_PKGS = ["react", "react-dom", "lucide-react"];
 const UI_FEATURES = new Set([
@@ -104,10 +120,16 @@ export function extractDependencies(filePath, content) {
     scriptKindFor(filePath),
   );
   const deps = [];
+  const isDeclaration = DECLARATION_FILE.test(filePath);
   const add = (node, specifier, syntax, mode) => {
     if (!specifier) return;
     const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
-    deps.push({ specifier, syntax, mode, line: line + 1 });
+    deps.push({
+      specifier,
+      syntax,
+      mode: isDeclaration ? "type" : mode,
+      line: line + 1,
+    });
   };
 
   function visit(node) {
@@ -176,33 +198,59 @@ export function extractDependencies(filePath, content) {
   return deps;
 }
 
-const createHost = (knownFiles) => ({
-  fileExists: (fileName) => knownFiles.has(toPosix(fileName)),
-  readFile: () => "",
+const createHosts = (knownFiles) => ({
+  type: {
+    fileExists: (name) => knownFiles.has(toPosix(name)),
+    readFile: () => "",
+  },
+  runtime: {
+    fileExists: (name) => {
+      const normalized = toPosix(name);
+      return !DECLARATION_FILE.test(normalized) && knownFiles.has(normalized);
+    },
+    readFile: () => "",
+  },
 });
 
-export function resolveModule(fromFile, specifier, knownFiles, host) {
+export function resolveModule(
+  fromFile,
+  specifier,
+  knownFiles,
+  mode = "runtime",
+  hosts = createHosts(knownFiles),
+) {
   if (!specifier.startsWith("@/") && !specifier.startsWith("."))
     return { kind: "external", specifier };
 
   const normalizedSpec = specifier.startsWith("@/")
     ? `@/${path.posix.normalize(specifier.slice(2))}`
     : specifier;
+  const host = mode === "type" ? hosts.type : hosts.runtime;
   const { resolvedModule } = ts.resolveModuleName(
     normalizedSpec,
     toPosix(fromFile),
     RESOLVER_OPTIONS,
-    host ?? createHost(knownFiles),
+    host,
   );
   if (resolvedModule)
     return { kind: "internal", path: toPosix(resolvedModule.resolvedFileName) };
 
-  const fallback = specifier.startsWith("@/")
-    ? path.posix.normalize(`src/${specifier.slice(2)}`)
-    : path.posix.normalize(
-        path.posix.join(path.posix.dirname(toPosix(fromFile)), specifier),
-      );
-  return { kind: "internal", path: toPosix(fallback) };
+  const fallbackBase = toPosix(
+    specifier.startsWith("@/")
+      ? path.posix.normalize(`src/${specifier.slice(2)}`)
+      : path.posix.normalize(
+          path.posix.join(path.posix.dirname(toPosix(fromFile)), specifier),
+        ),
+  );
+  for (const suffix of FALLBACK_SUFFIXES) {
+    const candidate = `${fallbackBase}${suffix}`;
+    if (
+      knownFiles.has(candidate) &&
+      (mode === "type" || !DECLARATION_FILE.test(candidate))
+    )
+      return { kind: "internal", path: candidate };
+  }
+  return { kind: "internal", path: fallbackBase };
 }
 
 function classifyPath(p) {
@@ -441,7 +489,7 @@ export function analyzeArchitecture(filesMap, options = {}) {
   const { exceptions = TEMPORARY_EXCEPTIONS, checkStaleExceptions = false } =
     options;
   const knownFiles = new Set([...filesMap.keys()].map(toPosix));
-  const host = createHost(knownFiles);
+  const hosts = createHosts(knownFiles);
   const violations = [];
   const used = new Set();
   const g = {
@@ -456,7 +504,13 @@ export function analyzeArchitecture(filesMap, options = {}) {
     if (!file.startsWith("src/") || TEST_FILE.test(file)) continue;
     const fromInfo = classifyPath(file);
     for (const dep of extractDependencies(file, content)) {
-      const resolved = resolveModule(file, dep.specifier, knownFiles, host);
+      const resolved = resolveModule(
+        file,
+        dep.specifier,
+        knownFiles,
+        dep.mode,
+        hosts,
+      );
       if (resolved.kind === "external") {
         const hit = checkExternal(file, fromInfo, dep);
         if (hit)

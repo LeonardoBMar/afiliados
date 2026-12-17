@@ -304,6 +304,52 @@ describe("limites arquiteturais — casos negativos", () => {
     ]);
   });
 
+  it("detecta ciclos envolvendo .mjs sem extensão e arquivos .js acompanhados de .d.ts", () => {
+    const mjsCycle = new Map([
+      [
+        "src/features/catalog/a.mjs",
+        'import { b } from "./b"; export const a = b;',
+      ],
+      [
+        "src/features/catalog/b.mjs",
+        'import { a } from "@/features/catalog/a"; export const b = a;',
+      ],
+    ]);
+    expect(
+      analyzeArchitecture(mjsCycle, { exceptions: [] }).violations.map((v) => [
+        v.rule,
+        v.mode,
+      ]),
+    ).toEqual([["runtime-file-cycle", "runtime"]]);
+
+    const jsWithDeclarationCycle = new Map([
+      [
+        "src/features/catalog/a.js",
+        'import { b } from "./b"; export const a = b;',
+      ],
+      [
+        "src/features/catalog/a.d.ts",
+        'import { b } from "./b"; export declare const a: typeof b;',
+      ],
+      [
+        "src/features/catalog/b.js",
+        'import { a } from "./a.js"; export const b = a;',
+      ],
+      [
+        "src/features/catalog/b.d.ts",
+        'import { a } from "./a"; export declare const b: typeof a;',
+      ],
+    ]);
+    expect(
+      analyzeArchitecture(jsWithDeclarationCycle, {
+        exceptions: [],
+      }).violations.map((v) => [v.rule, v.mode]),
+    ).toEqual([
+      ["runtime-file-cycle", "runtime"],
+      ["type-file-cycle", "type"],
+    ]);
+  });
+
   it("detecta ciclos de execução e de tipo mesmo usando extensão .js para arquivos .ts", () => {
     const runtimeJsExtCycle = new Map([
       [
