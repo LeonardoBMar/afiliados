@@ -3,8 +3,11 @@ import { focusAndScroll } from "@/lib/focus";
 import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { BudgetSlider } from "./budget-slider";
 import { Button } from "@/components/ui/button";
-import { parseBrlBudget } from "@/lib/brl-budget";
-import { formatBrlFromCents } from "@/lib/format-currency";
+import {
+  brlBudgetErrors,
+  formatGroupedBrlBudget,
+  parseBrlBudget,
+} from "@/lib/brl-budget";
 
 const shortcuts = [
   { cents: 300_000, label: "R$ 3 mil" },
@@ -13,19 +16,9 @@ const shortcuts = [
 ];
 
 const budgetErrors = {
+  ...brlBudgetErrors,
   empty: "Informe quanto você pode gastar nas peças da torre.",
-  nonpositive: "Informe um valor maior que zero.",
-  format: "Use um valor em reais, como 4.500,50.",
-  precision: "Use no máximo duas casas decimais.",
-  limit: "O valor informado é alto demais.",
-} satisfies Record<
-  NonNullable<ReturnType<typeof parseBrlBudget>["error"]>,
-  string
->;
-
-function formatBudgetField(cents: number) {
-  return formatBrlFromCents(cents).slice(2).trimStart();
-}
+};
 
 export type BudgetEditorHandle = { edit: (suggestedCents?: number) => void };
 
@@ -44,7 +37,7 @@ function useBudgetEditor({
   const input = useRef<HTMLInputElement>(null);
   const [touched, setTouched] = useState(false);
   const [draft, setDraft] = useState(() =>
-    defaultCents === undefined ? "" : formatBudgetField(defaultCents),
+    defaultCents === undefined ? "" : formatGroupedBrlBudget(defaultCents),
   );
   const { cents, error } = parseBrlBudget(draft);
   const message =
@@ -52,7 +45,7 @@ function useBudgetEditor({
   const hasCurrencyPrefix = draft.trimStart().startsWith("R$");
 
   function applyBudget(value: number) {
-    setDraft(formatBudgetField(value));
+    setDraft(formatGroupedBrlBudget(value));
     onBudgetChange?.(value);
   }
 

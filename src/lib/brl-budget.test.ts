@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
 import {
+  brlBudgetErrors,
   formatBrlBudget,
   formatDecimalBudget,
+  formatGroupedBrlBudget,
   parseBrlBudget,
   readBrlBudget,
   readDecimalBudget,
@@ -81,4 +83,22 @@ it.each([
   ["90.071.992.547.409,92", "limit"],
 ])("classifica o erro monetário de %j como %s", (input, error) => {
   expect(parseBrlBudget(input)).toEqual({ error });
+});
+
+it("preserva os quatro formatos de orçamento entre domínio, URL, Vitrine e Guiado", () => {
+  expect(formatDecimalBudget(441999)).toBe("4419.99");
+  expect(formatBrlBudget(441999)).toBe("4419,99");
+  expect(formatGroupedBrlBudget(441999)).toBe("4.419,99");
+  expect(formatGroupedBrlBudget(400000)).toBe("4.000,00");
+  expect(readBrlBudget(formatGroupedBrlBudget(441999))).toBe(441999);
+});
+
+it("fornece mensagens padrão para cada código de erro monetário", () => {
+  expect(Object.keys(brlBudgetErrors)).toEqual([
+    "empty",
+    "nonpositive",
+    "format",
+    "precision",
+    "limit",
+  ]);
 });
