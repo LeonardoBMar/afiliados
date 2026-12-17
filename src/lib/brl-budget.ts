@@ -61,6 +61,12 @@ export function formatBrlBudget(cents: number) {
   return fraction ? `${whole},${fraction.padEnd(2, "0")}` : whole;
 }
 
+export const brlBudgetShortcuts = [
+  { cents: 300_000, shortLabel: "R$ 3 mil" },
+  { cents: 400_000, shortLabel: "R$ 4 mil" },
+  { cents: 500_000, shortLabel: "R$ 5 mil" },
+] as const;
+
 export function formatGroupedBrlBudget(cents: number) {
   return formatBrlFromCents(cents).slice(2).trimStart();
 }

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   brlBudgetErrors,
+  brlBudgetShortcuts,
   formatBrlBudget,
   formatDecimalBudget,
   formatGroupedBrlBudget,
@@ -100,5 +101,8 @@ it("fornece mensagens padrão para cada código de erro monetário", () => {
     "format",
     "precision",
     "limit",
+  ]);
+  expect(brlBudgetShortcuts.map((item) => item.cents)).toEqual([
+    300_000, 400_000, 500_000,
   ]);
 });

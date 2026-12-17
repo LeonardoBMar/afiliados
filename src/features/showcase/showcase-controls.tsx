@@ -1,5 +1,6 @@
 "use client";
 
+import { brlBudgetShortcuts } from "@/lib/brl-budget";
 import { focusWithinViewport } from "@/lib/focus";
 import { Check } from "lucide-react";
 import Link from "next/link";
@@ -25,9 +26,10 @@ import {
 
 const quickBudgets = [
   { value: undefined, label: "Qualquer orçamento" },
-  { value: 300000, label: "Até R$ 3 mil" },
-  { value: 400000, label: "Até R$ 4 mil" },
-  { value: 500000, label: "Até R$ 5 mil" },
+  ...brlBudgetShortcuts.map(({ cents, shortLabel }) => ({
+    value: cents,
+    label: `Até ${shortLabel}`,
+  })),
 ];
 
 function selectionUrl(patch: Partial<ShowcaseFilters> = {}) {

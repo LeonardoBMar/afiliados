@@ -5,15 +5,10 @@ import { BudgetSlider } from "./budget-slider";
 import { Button } from "@/components/ui/button";
 import {
   brlBudgetErrors,
+  brlBudgetShortcuts,
   formatGroupedBrlBudget,
   parseBrlBudget,
 } from "@/lib/brl-budget";
-
-const shortcuts = [
-  { cents: 300_000, label: "R$ 3 mil" },
-  { cents: 400_000, label: "R$ 4 mil" },
-  { cents: 500_000, label: "R$ 5 mil" },
-];
 
 const budgetErrors = {
   ...brlBudgetErrors,
@@ -127,7 +122,7 @@ export function BudgetEditor(props: Parameters<typeof useBudgetEditor>[0]) {
       </p>
       <BudgetSlider cents={cents} onAdjust={applyBudget} />
       <div className="flex flex-wrap gap-gutter-xs">
-        {shortcuts.map((shortcut) => (
+        {brlBudgetShortcuts.map((shortcut) => (
           <Button
             key={shortcut.cents}
             tone={cents === shortcut.cents ? "primary" : "neutral"}
@@ -136,7 +131,7 @@ export function BudgetEditor(props: Parameters<typeof useBudgetEditor>[0]) {
             aria-pressed={cents === shortcut.cents}
             onClick={() => applyBudget(shortcut.cents)}
           >
-            {shortcut.label}
+            {shortcut.shortLabel}
           </Button>
         ))}
       </div>
