@@ -27,18 +27,14 @@ export type AttemptRecord = {
   restoring: boolean;
 };
 
-type SettledSnapshot = {
-  attempt: AttemptRecord;
-  outcome: Outcome;
-};
-
 export type ConsultationState = { metricsScope?: string } & (
   | { phase: EmptyPhase; attempt?: never; outcome?: never; previous?: never }
   | {
       phase: "pending";
       attempt: AttemptRecord;
       wait: WaitStage;
-      previous?: SettledSnapshot;
+      previous?: Outcome;
+      interrupted?: boolean;
       outcome?: never;
     }
   | { phase: "settled"; attempt: AttemptRecord; outcome: Outcome }
@@ -59,7 +55,8 @@ export type Action =
     };
 
 export function activeAttempt(state: ConsultationState): ActiveAttempt | null {
-  if (state.phase === "pending") return { ...state.attempt, status: "pending" };
+  if (state.phase === "pending" && !state.interrupted)
+    return { ...state.attempt, status: "pending" };
   if (state.phase === "settled")
     return { ...state.attempt, status: state.outcome.result.status };
   return null;
@@ -67,7 +64,7 @@ export function activeAttempt(state: ConsultationState): ActiveAttempt | null {
 
 export function visibleOutcome(state: ConsultationState): Outcome | undefined {
   if (state.phase === "settled") return state.outcome;
-  if (state.phase === "pending") return state.previous?.outcome;
+  if (state.phase === "pending") return state.previous;
   return undefined;
 }
 
@@ -75,24 +72,16 @@ function isPending(
   state: ConsultationState,
   runId: number,
 ): state is Extract<ConsultationState, { phase: "pending" }> {
-  return state.phase === "pending" && state.attempt.runId === runId;
-}
-
-function previousSnapshot(
-  state: ConsultationState,
-): SettledSnapshot | undefined {
-  if (state.phase === "settled")
-    return { attempt: state.attempt, outcome: state.outcome };
-  if (state.phase === "pending") return state.previous;
-  return undefined;
+  return (
+    state.phase === "pending" &&
+    !state.interrupted &&
+    state.attempt.runId === runId
+  );
 }
 
 function interrupt(state: ConsultationState, runId: number): ConsultationState {
-  if (!isPending(state, runId)) return state;
-  const { metricsScope, previous } = state;
-  return previous
-    ? { phase: "settled", metricsScope, ...previous }
-    : { phase: "idle", metricsScope };
+  // A entrada do histórico continua sendo a nova consulta até a restauração.
+  return isPending(state, runId) ? { ...state, interrupted: true } : state;
 }
 
 function updateSession(
@@ -139,7 +128,7 @@ function start(
     wait: "initial",
     metricsScope: attempt.session.demo?.scope ?? state.metricsScope,
     // O painel anterior permanece montado e inerte durante a atualização.
-    previous: previousSnapshot(state),
+    previous: visibleOutcome(state),
   };
 }
 

@@ -97,7 +97,7 @@ describe("consultationReducer", () => {
     expect(visibleOutcome(settled)).toEqual(outcome);
   });
 
-  it("preserva o painel anterior durante substituições e restaura o snapshot ao interromper", () => {
+  it("preserva o painel anterior durante substituições e não reativa o resultado anterior ao interromper", () => {
     const first = makeAttempt(1);
     const firstOutcome = makeOutcome(first);
     const settled = consultationReducer(
@@ -125,26 +125,19 @@ describe("consultationReducer", () => {
     expect(activeAttempt(replacing)).toEqual({ ...third, status: "pending" });
     expect(visibleOutcome(replacing)).toEqual(firstOutcome);
 
-    // Interromper a terceira execução devolve o estado para a tentativa concluída anterior.
-    const rolledBack = consultationReducer(replacing, {
+    const interrupted = consultationReducer(replacing, {
       type: "interrupted",
       runId: 3,
     });
-    expect(rolledBack.phase).toBe("settled");
-    expect(activeAttempt(rolledBack)).toEqual({
-      ...first,
-      status: "unavailable",
-    });
-    expect(visibleOutcome(rolledBack)).toEqual(firstOutcome);
-
-    // Interromper sem painel anterior retorna para idle.
-    const firstPending = consultationReducer(
-      { phase: "idle", metricsScope: "s" },
-      { type: "started", attempt: first },
-    );
+    expect(interrupted.phase).toBe("pending");
+    expect(activeAttempt(interrupted)).toBeNull();
+    expect(visibleOutcome(interrupted)).toEqual(firstOutcome);
     expect(
-      consultationReducer(firstPending, { type: "interrupted", runId: 1 }),
-    ).toEqual({ phase: "idle", metricsScope: "s" });
+      consultationReducer(interrupted, {
+        type: "finished",
+        outcome: makeOutcome(third),
+      }),
+    ).toBe(interrupted);
   });
 
   it("atualiza a sessão apenas para a execução correspondente e rejeita reset/stale", () => {

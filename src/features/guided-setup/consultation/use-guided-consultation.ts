@@ -230,7 +230,7 @@ export function useGuidedConsultation({
     outcome: visibleOutcome(state),
     canUndo: state.phase === "cleared",
     expired: state.phase === "expired",
-    confirmed: activeAttempt(state)?.session.submission.request ?? null,
+    confirmed: state.attempt?.session.submission.request ?? null,
     wait: state.phase === "pending" ? state.wait : undefined,
     preserveEditingFocus: machine.preserveEditingFocus,
     clear: history.clear,
