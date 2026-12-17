@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const guided = "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=";
 
-test("um centavo abaixo do mínimo, permite alterar o teto sem confirmar pelo visitante", async ({
+test("E06 um centavo abaixo do mínimo, permite alterar o teto sem confirmar pelo visitante", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
@@ -65,7 +65,7 @@ for (const [scenario, explanation] of [
   ["expired", /peça sem oferta válida/i],
   ["out-of-stock", /peça sem oferta válida/i],
 ] as const) {
-  test(`indisponibilidade sem apresentar preço parcial ou sugerir novo teto (${scenario})`, async ({
+  test(`E07 indisponibilidade sem apresentar preço parcial ou sugerir novo teto (${scenario})`, async ({
     page,
   }) => {
     await page.goto(guided + "5000&guiadoCenario=" + scenario);
@@ -91,7 +91,7 @@ for (const [scenario, explanation] of [
 
 const endpoint = "**/api/modo-guiado/consulta";
 
-test("interrompe a espera no prazo e recupera a mesma solicitação sem criar outra tentativa", async ({
+test("E12 interrompe a espera no prazo e recupera a mesma solicitação sem criar outra tentativa", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
