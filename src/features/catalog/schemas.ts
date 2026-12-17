@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { centsSchema } from "../../lib/brl-budget";
+import {
+  hasUniqueValues,
+  validateCatalogReferences,
+} from "./catalog-integrity";
 
 export { centsSchema };
 
@@ -71,9 +75,6 @@ const role = z.enum([
   "graphics",
   "cooling",
 ]);
-function unique(values: string[]) {
-  return new Set(values).size === values.length;
-}
 export const modelSchema = z.strictObject({
   id: text,
   name: text,
@@ -87,7 +88,7 @@ export const modelSchema = z.strictObject({
   unitsPerKit: z.int().min(2).optional(),
   included: z
     .array(z.enum(["graphics", "cooling"]))
-    .refine(unique, "Função incluída duplicada")
+    .refine(hasUniqueValues, "Função incluída duplicada")
     .default([]),
 });
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
@@ -202,16 +203,8 @@ export const catalogSchema = z
     function invalid(path: (string | number)[], message: string) {
       ctx.addIssue({ code: "custom", path, message });
     }
-    for (const [name, records] of Object.entries({ stores, models, offers })) {
-      if (!unique(records.map((row) => row.id)))
-        invalid([name], "Identificador duplicado");
-    }
-    const storeIds = new Set(stores.map((s) => s.id));
+    validateCatalogReferences({ stores, models, offers }, ctx);
     const byModel = new Map(models.map((m) => [m.id, m]));
-    offers.forEach((offer, i) => {
-      if (!storeIds.has(offer.storeId) || !byModel.has(offer.modelId))
-        invalid(["offers", i], "Loja ou modelo inexistente");
-    });
     const published = new Set<string>();
     const revisions = new Set<string>();
     configurations.forEach((tower, i) => {
@@ -230,11 +223,11 @@ export const catalogSchema = z
         invalid(path, "Mais de uma versão publicada");
       published.add(tower.id);
       if (
-        !unique(tower.items.map((item) => item.modelId)) ||
+        !hasUniqueValues(tower.items.map((item) => item.modelId)) ||
         !role.options.every((r) => roles.includes(r))
       )
         invalid(path, "Torre incompleta ou com modelos duplicados");
-      if (!unique(tower.profiles.map(profileKey)))
+      if (!hasUniqueValues(tower.profiles.map(profileKey)))
         invalid(path, "Perfil duplicado");
     });
   });

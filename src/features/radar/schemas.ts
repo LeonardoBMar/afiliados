@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateCatalogReferences } from "../catalog/catalog-integrity";
 import { centsSchema, modelSchema, offerSchema } from "../catalog/schemas";
 
 const id = z.string().trim().min(1);
@@ -37,26 +38,7 @@ export const radarCatalogSchema = z
     models: z.array(radarModelSchema),
     offers: z.array(radarOfferSchema),
   })
-  .superRefine(({ stores, models, offers }, ctx) => {
-    for (const [name, records] of Object.entries({ stores, models, offers })) {
-      if (new Set(records.map((row) => row.id)).size !== records.length)
-        ctx.addIssue({
-          code: "custom",
-          path: [name],
-          message: "Identificador duplicado",
-        });
-    }
-    const storeIds = new Set(stores.map(({ id }) => id));
-    const modelIds = new Set(models.map(({ id }) => id));
-    offers.forEach((offer, index) => {
-      if (!storeIds.has(offer.storeId) || !modelIds.has(offer.modelId))
-        ctx.addIssue({
-          code: "custom",
-          path: ["offers", index],
-          message: "Loja ou modelo inexistente",
-        });
-    });
-  });
+  .superRefine(validateCatalogReferences);
 
 export const radarRequestSchema = z.strictObject({
   view: z.enum(["highlights", "all"]),
