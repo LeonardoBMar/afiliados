@@ -265,12 +265,15 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/**/*.{jsx,tsx}"],
+    files: ["{src,scripts}/**/*.{jsx,tsx}"],
     ignores: complexityIgnores,
     rules: { "max-lines-per-function": maxLines(80) },
   },
   {
-    files: ["src/**/*.{ts,tsx}", "scripts/**/*.{js,mjs,cjs,ts,mts,cts}"],
+    files: [
+      "src/**/*.{ts,tsx}",
+      "scripts/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}",
+    ],
     ignores: complexityIgnores,
     rules: { "max-lines": maxLines(400) },
   },
