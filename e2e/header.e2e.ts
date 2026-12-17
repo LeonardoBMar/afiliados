@@ -78,6 +78,23 @@ test("mantém o Radar visível e focado quando a vitrine encolhe após o atalho 
   await expect(page).toHaveURL("/?jogo=valorant#radar-titulo");
 });
 
+test("mantém o Radar visível ao repetir o mesmo atalho antes do fim da carga", async ({
+  page,
+}) => {
+  const { heading, finishLoading } = await openRadarWhileShowcaseResizes(page);
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Radar de Ofertas" })
+    .press("Enter");
+  await expect(heading).toBeFocused();
+  await waitForPaint(page);
+  await finishLoading();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(heading).toBeFocused();
+  await expect(page).toHaveURL("/?jogo=valorant#radar-titulo");
+});
+
 test("respeita a rolagem manual depois do atalho móvel para o Radar", async ({
   page,
 }) => {

@@ -39,6 +39,19 @@ function keepShortcutVisible(title: HTMLElement) {
 
 function subscribeToHash(notify: () => void) {
   let stopTracking: (() => void) | undefined;
+  // Repetir o mesmo atalho devolve o foco ao título sem emitir hashchange.
+  function trackFocusedShortcut() {
+    const title = document.activeElement;
+    if (!(title instanceof HTMLHeadingElement)) return;
+    const active = currentSection();
+    if (
+      `#${title.id}` !== active ||
+      !shortcuts.some(({ href }) => href === active)
+    )
+      return;
+    stopTracking?.();
+    stopTracking = keepShortcutVisible(title);
+  }
   function syncSection() {
     stopTracking?.();
     notify();
@@ -48,18 +61,20 @@ function subscribeToHash(notify: () => void) {
     const title = document.getElementById(active.slice(1));
     if (!title) return;
     // O hashchange pode chegar depois de Tab. Não interrompa a próxima interação.
-    if (
+    if (document.activeElement === title) {
+      trackFocusedShortcut();
+    } else if (
       document.activeElement === document.body ||
       document.activeElement?.matches("h2[tabindex]")
     ) {
       title.focus({ preventScroll: true });
     }
-    if (document.activeElement === title)
-      stopTracking = keepShortcutVisible(title);
   }
+  document.addEventListener("focusin", trackFocusedShortcut);
   window.addEventListener("hashchange", syncSection);
   return () => {
     stopTracking?.();
+    document.removeEventListener("focusin", trackFocusedShortcut);
     window.removeEventListener("hashchange", syncSection);
   };
 }
