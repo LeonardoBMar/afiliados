@@ -293,3 +293,43 @@ test("limpa referências vencidas sem perder a sessão atual nem dados de outra 
   expect(storage.getItem(firstKey)).toBe("expired");
   expect(storage.getItem("outra-jornada")).toBe("preservada");
 });
+
+test("ocultar durante uma atualização mantém o resultado anterior inerte e retoma a última tentativa", async () => {
+  const user = userEvent.setup();
+  const pending = Promise.withResolvers<unknown>();
+  const consultAction = vi.fn<GuidedConsultationAction>(async ({ request }) =>
+    toGuidedConsultationResult(await createMockQuery()(request)),
+  );
+  render(<GuidedForm initialAnswers={answers} consultAction={consultAction} />);
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  const previous = await screen.findByRole("heading", {
+    name: "Configuração recomendada",
+  });
+  await user.click(screen.getByRole("radio", { name: "Valorant" }));
+  consultAction.mockReturnValueOnce(pending.promise);
+  await user.click(
+    screen.getByRole("button", { name: "Atualizar recomendação" }),
+  );
+  const focus = document.activeElement;
+  act(() => {
+    window.dispatchEvent(
+      new PageTransitionEvent("pagehide", { persisted: true }),
+    );
+  });
+  expect(previous.closest("[inert]")).not.toBeNull();
+  expect(document.activeElement).toBe(focus);
+  expect(consultAction.mock.calls[1]?.[1].aborted).toBe(true);
+  await act(async () => {
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+    pending.resolve({ status: "error", reason: "offline" });
+  });
+  expect(consultAction.mock.calls[2]?.[0]).toEqual(
+    consultAction.mock.calls[1]?.[0],
+  );
+  expect(consultAction.mock.calls[2]?.[0].request.game).toBe("valorant");
+  expect(document.body.textContent).not.toContain(
+    "Esta recomendação é para CS2",
+  );
+});

@@ -1,38 +1,22 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import type { GuidedAnswers } from "../../recommendations/url-answers";
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+import {
+  decideClear,
+  decideNavigation,
+  shouldReadEntry,
+  decideUndoClear,
+  type ActiveAttempt,
+  type NavigationSource,
+} from "../consultation/attempt-lifecycle";
 import {
   expireGuidedSession,
   forgetGuidedSession,
-  guidedSessionExpired,
   pruneGuidedSessions,
   readGuidedEntry,
   saveGuidedSession,
   writeGuidedEntry,
   type GuidedSession,
 } from "./guided-session";
-import type { GuidedConsultationResult } from "../schemas";
-
-type NavigationSource = "initial" | "navigate" | "push";
-type ActiveAttempt = {
-  session: GuidedSession;
-  restoring: boolean;
-  status: "pending" | GuidedConsultationResult["status"];
-};
-
-function alreadyActive(
-  source: NavigationSource,
-  session: GuidedSession,
-  current: ActiveAttempt | null,
-) {
-  if (!current) return false;
-  if (source === "push" && session.entryKey === current.session.entryKey)
-    return true;
-  return (
-    current.restoring &&
-    current.status === "pending" &&
-    current.session.submission.attemptId === session.submission.attemptId
-  );
-}
 
 type HistoryOptions = {
   active: () => ActiveAttempt | null;
@@ -50,25 +34,23 @@ export function useGuidedHistory({
   const memory = useRef(new Map<string, GuidedSession>());
   const undo = useRef<GuidedSession>(undefined);
 
-  useNavigation((source: NavigationSource) => {
-    const current = active();
-    if (source === "initial" && current) return;
-    const entry = readGuidedEntry(memory.current, Date.now());
-    if (source === "initial" && !entry.session && !entry.expired) return;
-    if (entry.session && alreadyActive(source, entry.session, current)) return;
-
-    undo.current = undefined;
-    reset(entry.expired ? "expired" : "idle");
-    onNavigate(entry.answers);
-    if (entry.session) onRestore(entry.session);
-  });
-
-  function expireIfNeeded(session: GuidedSession) {
-    if (!guidedSessionExpired(session, Date.now())) return false;
+  function expire(session: GuidedSession) {
     expireGuidedSession(memory.current, session);
     reset("expired");
-    return true;
   }
+
+  useNavigation((source: NavigationSource) => {
+    const current = active();
+    if (!shouldReadEntry(source, current)) return;
+    const entry = readGuidedEntry(memory.current, Date.now());
+    const decision = decideNavigation(source, entry, current);
+    if (decision.type === "ignore") return;
+
+    undo.current = undefined;
+    reset(decision.type === "reset" ? decision.phase : "idle");
+    onNavigate(decision.answers);
+    if (decision.type === "restore") onRestore(decision.session);
+  });
 
   return {
     push(submission: GuidedSession["submission"], startedAt: number) {
@@ -79,16 +61,13 @@ export function useGuidedHistory({
     save(session: GuidedSession) {
       saveGuidedSession(memory.current, session, Date.now());
     },
-    expireIfNeeded,
+    expire,
     clear() {
-      const current = active();
-      undo.current =
-        current &&
-        (current.status === "recommended" || current.session.selection)
-          ? current.session
-          : undefined;
-      reset(undo.current ? "cleared" : "idle");
-      if (current) forgetGuidedSession(memory.current, current.session);
+      const decision = decideClear(active());
+      undo.current = decision.undoSession;
+      reset(decision.phase);
+      if (decision.forgetSession)
+        forgetGuidedSession(memory.current, decision.forgetSession);
       writeGuidedEntry("replaceState");
     },
     undoClear() {
@@ -97,8 +76,9 @@ export function useGuidedHistory({
       undo.current = undefined;
       onNavigate(session.submission.request);
       const entryKey = writeGuidedEntry("replaceState", session.submission);
-      const restored = { ...session, entryKey };
-      if (!expireIfNeeded(restored)) onRestore(restored);
+      const decision = decideUndoClear(session, entryKey, Date.now());
+      if (decision.type === "expire") expire(decision.session);
+      else if (decision.type === "restore") onRestore(decision.session);
     },
   };
 }

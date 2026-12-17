@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALLOWED_FEATURE_DEPENDENCIES,
+  TEMPORARY_EXCEPTIONS,
   analyzeArchitecture,
   checkProjectArchitecture,
   extractDependencies,
+  resolveModule,
 } from "./check-architecture.mjs";
 
 describe("extração AST de dependências (tipos vs. execução)", () => {
@@ -514,4 +517,184 @@ describe("limites arquiteturais — casos negativos", () => {
     });
     expect(violations.map((v) => v.rule)).toEqual(["stale-exception"]);
   });
+
+  it("extrai diretivas use client/use server e import = require (runtime e tipo)", () => {
+    const code = `
+      "use client";
+      import legacy = require("./legacy");
+      import type legacyType = require("./legacy-type");
+      export const value = legacy;
+      export type ValueType = typeof legacyType;
+    `;
+    const deps = extractDependencies("src/features/demo/client.ts", code);
+    expect(
+      deps.map(({ specifier, syntax, mode }) => [specifier, syntax, mode]),
+    ).toEqual([
+      ["use client", "directive", "runtime"],
+      ["./legacy", "require", "runtime"],
+      ["./legacy-type", "require", "type"],
+    ]);
+  });
+
+  it("resolve módulos internos, diretórios index, declarações .d.ts e pacotes externos", () => {
+    const known = new Set([
+      "src/lib/helper.ts",
+      "src/features/catalog/index.ts",
+      "src/features/catalog/types.d.ts",
+      "src/features/catalog/types.js",
+    ]);
+    expect(
+      resolveModule("src/app/page.tsx", "react", known, "runtime"),
+    ).toEqual({ kind: "external", specifier: "react" });
+    expect(
+      resolveModule("src/app/page.tsx", "@/lib/helper", known, "runtime"),
+    ).toEqual({ kind: "internal", path: "src/lib/helper.ts" });
+    expect(
+      resolveModule(
+        "src/features/showcase/q.ts",
+        "../catalog",
+        known,
+        "runtime",
+      ),
+    ).toEqual({ kind: "internal", path: "src/features/catalog/index.ts" });
+    expect(
+      resolveModule(
+        "src/features/showcase/q.ts",
+        "../catalog/types",
+        known,
+        "runtime",
+      ),
+    ).toEqual({ kind: "internal", path: "src/features/catalog/types.js" });
+    expect(
+      resolveModule(
+        "src/features/showcase/q.ts",
+        "../catalog/types",
+        known,
+        "type",
+      ),
+    ).toEqual({ kind: "internal", path: "src/features/catalog/types.d.ts" });
+  });
+
+  it("bloqueia pacotes e camadas de UI em src/server/ e importação de src/app/ em features", () => {
+    const files = new Map([
+      ["src/app/layout.tsx", "export const Layout = () => null;"],
+      ["src/components/ui/button.tsx", "export const Button = () => null;"],
+      [
+        "src/server/bad-ui.ts",
+        `
+        import "react";
+        import "lucide-react";
+        import { Layout } from "@/app/layout";
+        import { Button } from "@/components/ui/button";
+        export const leaked = [Layout, Button];
+        `,
+      ],
+      [
+        "src/features/home/bad-app.ts",
+        'import { Layout } from "@/app/layout"; export const x = Layout;',
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, { exceptions: [] });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "server-no-ui",
+      "server-no-ui",
+      "server-no-ui",
+      "server-no-ui",
+      "feature-no-app-import",
+    ]);
+  });
+
+  it("bloqueia camadas privadas em src/components/games/ e libera mocks nos adaptadores autorizados", () => {
+    const files = new Map([
+      ["src/mocks/catalog.ts", "export const catalog = {};"],
+      ["src/server/secret.ts", "export const secret = 1;"],
+      ["src/lib/env/server.ts", "export const env = {};"],
+      [
+        "src/server/catalog/development-source.ts",
+        'export { catalog } from "@/mocks/catalog";',
+      ],
+      [
+        "src/features/radar/dal.ts",
+        'export { catalog } from "@/mocks/catalog";',
+      ],
+      [
+        "src/components/games/bad.tsx",
+        `
+        import { catalog } from "@/mocks/catalog";
+        import { secret } from "@/server/secret";
+        import { env } from "@/lib/env/server";
+        export const leaked = [catalog, secret, env];
+        `,
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, { exceptions: [] });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "no-mocks-in-production",
+      "shared-component-boundary",
+      "shared-component-boundary",
+    ]);
+  });
+
+  it("aplica exceções arquiteturais sem extensão e detecta ciclos de execução entre features", () => {
+    const files = new Map([
+      [
+        "src/features/radar/a.ts",
+        'import { b } from "@/features/showcase/b"; export const a = b;',
+      ],
+      [
+        "src/features/showcase/b.ts",
+        'import { a } from "@/features/radar/a"; export const b = a;',
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, {
+      exceptions: [
+        {
+          from: "src/features/radar/a.ts",
+          to: "src/features/showcase/b.ts",
+          mode: "any",
+          reason: "Teste",
+        },
+        {
+          from: "src/features/showcase/b.ts",
+          to: "src/features/radar/a.ts",
+          mode: "runtime",
+          reason: "Teste",
+        },
+      ],
+      checkStaleExceptions: true,
+    });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "runtime-file-cycle",
+      "runtime-feature-cycle",
+    ]);
+    expect(ALLOWED_FEATURE_DEPENDENCIES.catalog.size).toBe(0);
+    expect(Array.isArray(TEMPORARY_EXCEPTIONS)).toBe(true);
+  });
+});
+
+it("respeita os hosts opcionais de resolução de tipos e execução", () => {
+  const virtual = {
+    fileExists: (name) => name === "src/lib/virtual.ts",
+    readFile: () => "",
+  };
+  const empty = { fileExists: () => false, readFile: () => "" };
+  const hosts = { type: virtual, runtime: empty };
+  expect(
+    resolveModule(
+      "src/app/page.tsx",
+      "@/lib/virtual",
+      new Set(),
+      "type",
+      hosts,
+    ),
+  ).toEqual({ kind: "internal", path: "src/lib/virtual.ts" });
+  expect(
+    resolveModule(
+      "src/app/page.tsx",
+      "@/lib/virtual",
+      new Set(),
+      "runtime",
+      hosts,
+    ),
+  ).toEqual({ kind: "internal", path: "src/lib/virtual" });
 });

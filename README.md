@@ -58,11 +58,11 @@ Instale o navegador com `npx playwright install --only-shell chromium`. Execute 
 
 Execute `npm run check` para verificar tipos, lint, formatação e testes do Vitest. No CI, o `prebuild` executa o mesmo lint antes do build.
 
-Em todo o código de produção JavaScript e TypeScript de `src/`, o ESLint exige complexidade ciclomática de até 10 por função e até 3 níveis de aninhamento. Os limites valem também para JSX, TSX e módulos ESM e CommonJS. Nesse escopo, comentários de configuração do ESLint não têm efeito. Arquivos de teste (`.test`, `.spec`, `.e2e`) e declarações de tipos ficam fora desses controles.
+Em todo o código de produção JavaScript e TypeScript de `src/` e nos utilitários de `scripts/`, o ESLint exige complexidade ciclomática de até 10 por função e até 3 níveis de aninhamento. Os limites valem também para JSX, TSX e módulos ESM e CommonJS. Nesse escopo, comentários de configuração do ESLint não têm efeito. Arquivos de teste (`.test`, `.spec`, `.e2e`) e declarações de tipos ficam fora desses controles.
 
 Em todo esse escopo, cada função pode ter até 4 parâmetros e 60 linhas efetivas em TS e JS, incluindo módulos ESM e CommonJS, ou 80 linhas efetivas em TSX e JSX. Linhas em branco e comentários não contam.
 
-Nos arquivos de produção `.ts` e `.tsx`, o teto é de 400 linhas efetivas por arquivo, 350 em `src/lib/` e `src/server/` e 250 no Modo Guiado (`src/features/guided-setup/`). Nas refatorações CX, acompanhe também as decisões e o volume agregado por responsabilidade.
+Nos arquivos de produção `.ts` e `.tsx` de `src/` e nos scripts de `scripts/`, o teto é de 400 linhas efetivas por arquivo, 350 em `src/lib/` e `src/server/` e 250 no Modo Guiado (`src/features/guided-setup/`). Nas refatorações CX, acompanhe também as decisões e o volume agregado por responsabilidade.
 
 ### Dependências conhecidas (ESLint 10)
 

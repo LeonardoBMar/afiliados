@@ -295,3 +295,126 @@ test("remontar com a sessão válida recupera a tentativa uma vez mesmo em Stric
   expect(onNavigate).toHaveBeenCalledTimes(1);
   expect(consultAction).toHaveBeenCalledTimes(2);
 });
+
+test("reconsultar cria nova tentativa após orçamento insuficiente ou indisponível e ignora enquanto pendente ou inativo", async () => {
+  const { result, consultAction } = await setup();
+  act(() => result.current.reconsult());
+  expect(consultAction).not.toHaveBeenCalled();
+
+  const pending = Promise.withResolvers<unknown>();
+  consultAction.mockReturnValueOnce(pending.promise);
+  act(() => result.current.confirm(request));
+  act(() => result.current.reconsult());
+  expect(consultAction).toHaveBeenCalledTimes(1);
+
+  await act(async () =>
+    pending.resolve({
+      status: "over-budget",
+      minimumCents: 500000,
+      missingCents: 50000,
+    }),
+  );
+  const firstId = result.current.outcome?.attemptId;
+  expect(firstId).toBeTruthy();
+
+  consultAction.mockResolvedValueOnce({ status: "unavailable" });
+  await act(async () => result.current.reconsult());
+  const secondId = result.current.outcome?.attemptId;
+  expect(secondId).toBeTruthy();
+  expect(secondId).not.toBe(firstId);
+
+  await act(async () => result.current.reconsult());
+  const thirdId = result.current.outcome?.attemptId;
+  expect(thirdId).toBeTruthy();
+  expect(thirdId).not.toBe(secondId);
+  expect(consultAction).toHaveBeenCalledTimes(3);
+});
+
+test("mantém o resultado anterior visível durante substituições consecutivas e recupera 1ms antes de 24h", async () => {
+  const { result, consultAction, recommended } = await setup();
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+
+  await act(async () => result.current.confirm(request));
+  const initialOutcome = result.current.outcome;
+  expect(initialOutcome?.result.status).toBe("recommended");
+
+  const second = Promise.withResolvers<unknown>();
+  const third = Promise.withResolvers<unknown>();
+  consultAction
+    .mockReturnValueOnce(second.promise)
+    .mockReturnValueOnce(third.promise);
+
+  act(() => {
+    result.current.confirm({ ...request, budgetCents: 460000 });
+  });
+  expect(result.current.outcome).toEqual(initialOutcome);
+  expect(result.current.wait).toBe("initial");
+
+  act(() => {
+    result.current.confirm({ ...request, budgetCents: 470000 });
+  });
+  expect(consultAction.mock.calls[1]?.[1].aborted).toBe(true);
+  expect(result.current.outcome).toEqual(initialOutcome);
+
+  await act(async () => third.resolve({ status: "error", reason: "offline" }));
+  const failedId = result.current.outcome?.attemptId;
+  expect(result.current.outcome?.result.status).toBe("error");
+
+  clock.mockReturnValue(now + 86_399_999);
+  consultAction.mockResolvedValueOnce(recommended);
+  await act(async () => result.current.recover());
+  expect(result.current.outcome?.attemptId).toBe(failedId);
+  expect(result.current.outcome?.result.status).toBe("recommended");
+});
+
+test("aplica reconferência válida preservando hasOpened e permite desfazer limpeza com seleção salva", async () => {
+  const { result, consultAction, recommended } = await setup();
+  await act(async () => result.current.confirm(request));
+  const initial = result.current.outcome;
+  if (!initial) throw new Error("Consulta ausente");
+
+  const selection = {
+    revisionToken: crypto.randomUUID(),
+    visible: true,
+    expanded: ["cpu"],
+    needsReview: false,
+    confirmedTotalCents: 442000,
+    choices: [{ partId: "cpu", offerId: "cpu" }],
+  };
+  act(() => {
+    result.current.saveSelection(initial.runId, selection);
+    result.current.applyReconfirmation(
+      initial.attemptId,
+      recommended,
+      { status: "opened" },
+      initial.runId,
+    );
+  });
+  expect(result.current.outcome).toMatchObject({
+    hasOpened: true,
+    shouldFocus: false,
+    lastExit: { status: "opened" },
+  });
+
+  act(() => {
+    result.current.applyReconfirmation(
+      initial.attemptId,
+      { status: "unavailable" },
+      { status: "blocked", reasons: ["unavailable"] },
+      initial.runId,
+    );
+  });
+  expect(result.current.outcome).toMatchObject({
+    hasOpened: true,
+    shouldFocus: true,
+    result: { status: "unavailable" },
+    lastExit: { status: "blocked", reasons: ["unavailable"] },
+  });
+
+  act(() => result.current.clear());
+  expect(result.current.canUndo).toBe(true);
+  await act(async () => result.current.undoClear());
+  expect(result.current.outcome?.attemptId).toBe(initial.attemptId);
+  expect(consultAction).toHaveBeenCalledTimes(2);
+});

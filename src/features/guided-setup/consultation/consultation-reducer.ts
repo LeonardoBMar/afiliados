@@ -1,4 +1,5 @@
 import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { ActiveAttempt } from "./attempt-lifecycle";
 import type { WaitStage } from "./consultation-runner";
 import type {
   GuidedDemoContext,
@@ -7,7 +8,7 @@ import type {
 import type { GuidedConsultationResult } from "../schemas";
 import type { ExitOutcome } from "../offers/use-guided-exit";
 
-type Outcome = {
+export type Outcome = {
   demo?: GuidedDemoContext;
   restore?: Pick<GuidedSession, "selection" | "position">;
   runId: number;
@@ -20,27 +21,32 @@ type Outcome = {
 };
 
 type EmptyPhase = "idle" | "cleared" | "expired";
-type Execution = {
+export type AttemptRecord = {
   runId: number;
-  request: GamingGuidedRequest;
+  session: GuidedSession;
+  restoring: boolean;
 };
 
 export type ConsultationState = { metricsScope?: string } & (
-  | { phase: EmptyPhase; outcome?: never }
+  | { phase: EmptyPhase; attempt?: never; outcome?: never; previous?: never }
   | {
       phase: "pending";
-      execution: Execution;
+      attempt: AttemptRecord;
       wait: WaitStage;
-      outcome?: Outcome;
+      previous?: Outcome;
+      interrupted?: boolean;
+      outcome?: never;
     }
-  | { phase: "settled"; outcome: Outcome }
+  | { phase: "settled"; attempt: AttemptRecord; outcome: Outcome }
 );
 
 export type Action =
   | { type: "reset"; phase: EmptyPhase }
-  | { type: "started"; execution: Execution; scope?: string }
+  | { type: "started"; attempt: AttemptRecord }
   | { type: "waiting"; runId: number; wait: WaitStage }
+  | { type: "interrupted"; runId: number }
   | { type: "finished"; outcome: Outcome }
+  | { type: "session-updated"; runId: number; session: GuidedSession }
   | {
       type: "reconfirmed";
       runId: number;
@@ -48,11 +54,57 @@ export type Action =
       lastExit: ExitOutcome;
     };
 
+export function activeAttempt(state: ConsultationState): ActiveAttempt | null {
+  if (state.phase === "pending" && !state.interrupted)
+    return { ...state.attempt, status: "pending" };
+  if (state.phase === "settled")
+    return { ...state.attempt, status: state.outcome.result.status };
+  return null;
+}
+
+export function visibleOutcome(state: ConsultationState): Outcome | undefined {
+  if (state.phase === "settled") return state.outcome;
+  if (state.phase === "pending") return state.previous;
+  return undefined;
+}
+
+export function consultationView(state: ConsultationState) {
+  return {
+    metricsScope: state.metricsScope,
+    outcome: visibleOutcome(state),
+    canUndo: state.phase === "cleared",
+    expired: state.phase === "expired",
+    confirmed: state.attempt?.session.submission.request ?? null,
+    wait: state.phase === "pending" ? state.wait : undefined,
+    pendingRunId: state.phase === "pending" ? state.attempt.runId : undefined,
+  };
+}
+
 function isPending(
   state: ConsultationState,
   runId: number,
 ): state is Extract<ConsultationState, { phase: "pending" }> {
-  return state.phase === "pending" && state.execution.runId === runId;
+  return (
+    state.phase === "pending" &&
+    !state.interrupted &&
+    state.attempt.runId === runId
+  );
+}
+
+function interrupt(state: ConsultationState, runId: number): ConsultationState {
+  // A entrada do histórico continua sendo a nova consulta até a restauração.
+  return isPending(state, runId) ? { ...state, interrupted: true } : state;
+}
+
+function updateSession(
+  state: ConsultationState,
+  { runId, session }: Extract<Action, { type: "session-updated" }>,
+): ConsultationState {
+  if (isPending(state, runId))
+    return { ...state, attempt: { ...state.attempt, session } };
+  if (state.phase === "settled" && state.attempt.runId === runId)
+    return { ...state, attempt: { ...state.attempt, session } };
+  return state;
 }
 
 function reconfirm(
@@ -78,31 +130,54 @@ function reconfirm(
   };
 }
 
+function start(
+  state: ConsultationState,
+  attempt: AttemptRecord,
+): ConsultationState {
+  return {
+    phase: "pending",
+    attempt,
+    wait: "initial",
+    metricsScope: attempt.session.demo?.scope ?? state.metricsScope,
+    // O painel anterior permanece montado e inerte durante a atualização.
+    previous: visibleOutcome(state),
+  };
+}
+
+function finish(state: ConsultationState, outcome: Outcome): ConsultationState {
+  if (!isPending(state, outcome.runId)) return state;
+  return {
+    phase: "settled",
+    metricsScope: state.metricsScope,
+    attempt: state.attempt,
+    outcome,
+  };
+}
+
+function setWait(
+  state: ConsultationState,
+  { runId, wait }: Extract<Action, { type: "waiting" }>,
+): ConsultationState {
+  return isPending(state, runId) ? { ...state, wait } : state;
+}
+
 export function consultationReducer(
   state: ConsultationState,
   action: Action,
 ): ConsultationState {
-  const { metricsScope } = state;
   switch (action.type) {
     case "reset":
-      return { phase: action.phase, metricsScope };
+      return { phase: action.phase, metricsScope: state.metricsScope };
     case "started":
-      return {
-        phase: "pending",
-        execution: action.execution,
-        wait: "initial",
-        metricsScope: action.scope ?? metricsScope,
-        // O painel anterior permanece montado e inerte durante a atualização.
-        outcome: state.outcome,
-      };
+      return start(state, action.attempt);
     case "waiting":
-      return isPending(state, action.runId)
-        ? { ...state, wait: action.wait }
-        : state;
+      return setWait(state, action);
+    case "interrupted":
+      return interrupt(state, action.runId);
     case "finished":
-      return isPending(state, action.outcome.runId)
-        ? { phase: "settled", metricsScope, outcome: action.outcome }
-        : state;
+      return finish(state, action.outcome);
+    case "session-updated":
+      return updateSession(state, action);
     case "reconfirmed":
       return reconfirm(state, action);
   }
