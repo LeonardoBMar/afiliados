@@ -43,6 +43,7 @@ O `prebuild` executa `npm run versions:check` localmente e no CI. A versão prin
 | `npm run format`               | Aplica o lint com correções e formata com Prettier.                                            |
 | `npm run format:check`         | Confere a formatação sem alterar arquivos.                                                     |
 | `npm run design:lint`          | Verifica contraste e sincronização bidirecional dos tokens documentados com o CSS.             |
+| `npm run architecture:check`   | Verifica fronteiras entre camadas e features, tipos vs. execução e ausência de ciclos.         |
 | `npm run security:check`       | Valida o schema de ambiente, bloqueios do ESLint contra bypass e fronteiras server-only.       |
 | `npm run security:build-check` | Executa o build canário em uma cópia temporária em `build/` e preserva o `.next` da aplicação. |
 | `npm test`                     | Executa a suíte Vitest uma vez, como no CI.                                                    |
