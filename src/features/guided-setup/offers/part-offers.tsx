@@ -2,14 +2,9 @@ import { useId, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { formatBrasiliaDateTime } from "@/lib/format-date";
 import { formatPartQuantity } from "../result/guided-parts";
 import type { GuidedPart, GuidedOffer } from "./offer-selection";
-
-const checkedAt = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  dateStyle: "short",
-  timeStyle: "short",
-});
 
 function OfferDetails({ offer, id }: { offer: GuidedOffer; id: string }) {
   return (
@@ -29,7 +24,7 @@ function OfferDetails({ offer, id }: { offer: GuidedOffer; id: string }) {
       <p id={`${id}-hora`} className="text-body-sm text-on-surface-variant">
         Conferida{" "}
         <time dateTime={offer.checkedAt}>
-          {checkedAt.format(new Date(offer.checkedAt))}
+          {formatBrasiliaDateTime(offer.checkedAt)}
         </time>{" "}
         (Brasília)
       </p>

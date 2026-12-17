@@ -4,18 +4,11 @@ import { ExternalLink, Store } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { formatBrasiliaDateAtTime } from "@/lib/format-date";
 import { verifyRadarSelection } from "./actions";
 import type { RadarScenario } from "./preview-scenarios";
 import type { RadarCard } from "./schemas";
 
-const day = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  dateStyle: "short",
-});
-const time = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  timeStyle: "short",
-});
 const feedback = {
   changed:
     "As condições da oferta mudaram. Confira o valor e escolha novamente.",
@@ -31,7 +24,6 @@ function OfferPrice({
   offer: RadarCard["offer"];
   unavailable: boolean;
 }) {
-  const checked = new Date(offer.checkedAt);
   return (
     <div className="mt-auto grid gap-gutter-xs">
       {!unavailable && (
@@ -49,7 +41,7 @@ function OfferPrice({
       <p className="text-body-sm text-on-surface-variant">
         Conferida{" "}
         <time dateTime={offer.checkedAt}>
-          {day.format(checked)} às {time.format(checked)}
+          {formatBrasiliaDateAtTime(offer.checkedAt)}
         </time>
       </p>
     </div>

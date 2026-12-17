@@ -1,11 +1,11 @@
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { formatUtcCalendarDate } from "@/lib/format-date";
 import type { Configuration } from "../offers/offer-recheck";
 
 type Evidence = Configuration["evidence"];
 type Benchmark = Extract<Evidence, { game: string }>["benchmark"];
 type SourceData = Pick<Evidence, "reference" | "date" | "methodology">;
 
-const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 const fpsFormat = new Intl.NumberFormat("pt-BR");
 
 function knownText(value?: string) {
@@ -77,7 +77,7 @@ function EvidenceSource({
           {label}
         </a>
       )}
-      {date && <time dateTime={date}>{dateFormat.format(new Date(date))}</time>}
+      {date && <time dateTime={date}>{formatUtcCalendarDate(date)}</time>}
       {knownText(methodology) && <p>{methodology}</p>}
     </div>
   );

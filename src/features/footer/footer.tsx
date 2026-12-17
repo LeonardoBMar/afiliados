@@ -1,18 +1,15 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Brand } from "@/features/appearance/brand";
+import { formatBrasiliaYear } from "@/lib/format-date";
 import { FooterLink } from "./footer-link";
 import { HomeSectionLink } from "./home-section-link";
 
-const calendarYear = new Intl.DateTimeFormat("pt-BR", {
-  timeZone: "America/Sao_Paulo",
-  year: "numeric",
-});
-const initialYear = calendarYear.format(new Date());
+const initialYear = formatBrasiliaYear(new Date());
 
 async function CurrentYear() {
   await connection();
-  return calendarYear.format(new Date());
+  return formatBrasiliaYear(new Date());
 }
 
 function Copyright() {

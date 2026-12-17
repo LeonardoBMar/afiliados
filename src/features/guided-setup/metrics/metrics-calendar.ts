@@ -1,9 +1,10 @@
+import { brasiliaTimeZone } from "@/lib/format-date";
 import { guidedRecoveryMs } from "../schemas";
 const dayMs = 24 * 60 * 60 * 1_000;
 export const individualRetentionMs = 30 * dayMs;
 const aggregateRetentionMonths = 24;
 const brasiliaDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Sao_Paulo",
+  timeZone: brasiliaTimeZone,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
