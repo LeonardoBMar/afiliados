@@ -12,13 +12,15 @@ describe("GameScenery", () => {
     );
     const image = container.querySelector("img");
     expect(image?.getAttribute("loading")).toBe("eager");
-    expect(image?.className).toContain("opacity-80");
+    expect(image?.classList.contains("opacity-80")).toBe(true);
+    expect(image?.classList.contains("opacity-100")).toBe(false);
     expect(image?.className).not.toContain("aria-pressed");
 
     rerender(<GameScenery game="valorant" selected loading="lazy" />);
     const selectedImage = container.querySelector("img");
     expect(selectedImage?.getAttribute("loading")).toBe("lazy");
-    expect(selectedImage?.className).toContain("opacity-100");
+    expect(selectedImage?.classList.contains("opacity-100")).toBe(true);
+    expect(selectedImage?.classList.contains("opacity-80")).toBe(false);
   });
 
   it("exibe o ícone substituto quando a capa falha ao carregar", () => {

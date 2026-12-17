@@ -8,6 +8,10 @@ import cs2 from "./covers/cs2.jpg";
 import valorant from "./covers/valorant.jpg";
 
 const covers = { cs2, valorant } satisfies Record<Game, typeof cs2>;
+const opacityClasses = {
+  selected: "opacity-100",
+  idle: "opacity-80",
+};
 
 export function GameScenery({
   game,
@@ -21,7 +25,7 @@ export function GameScenery({
   loading?: "eager" | "lazy";
 }) {
   const [failed, setFailed] = useState(false);
-  const opacity = selected ? "opacity-100" : "opacity-80";
+  const opacity = opacityClasses[selected ? "selected" : "idle"];
   return (
     <span
       className="relative grid aspect-video place-items-center overflow-hidden bg-surface-container text-on-surface-variant"
