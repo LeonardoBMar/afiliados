@@ -8,19 +8,30 @@ import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
 import { isDevelopment } from "@/lib/env/server";
 import { catalogClock, guidedDemoClock } from "../../mocks/catalog-clock";
 
+type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
+  | { stage: "initial"; signal: AbortSignal; readNumber: number }
+  | { stage: "exit" }
+);
 type CatalogContext =
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
   | { journey: "recommendation"; scenario: Scenario }
-  | {
-      journey: "guided";
-      scenario: GuidedDemoScenario;
-      stage: "initial";
-      signal: AbortSignal;
-      readNumber: number;
-    }
-  | { journey: "guided"; scenario: GuidedDemoScenario; stage: "exit" };
+  | GuidedContext;
 
 export type CatalogProvider = (context: CatalogContext) => CatalogSource;
+
+function showcaseScenario(scenario: ShowcaseScenario, retry: boolean) {
+  return scenario === "failure" && retry ? "full-showcase" : scenario;
+}
+
+function serviceUnavailable(context: GuidedContext) {
+  const { scenario } = context;
+  if (context.stage === "exit") return scenario === "reconfirmation-failure";
+  return (
+    scenario === "servico-indisponivel" ||
+    (scenario === "falha-transitoria" && context.readNumber === 1) ||
+    (scenario === "recuperacao-manual" && context.readNumber <= 2)
+  );
+}
 
 export const developmentCatalog: CatalogProvider = (context) => {
   if (!isDevelopment)
@@ -32,9 +43,7 @@ export const developmentCatalog: CatalogProvider = (context) => {
       if (journey === "showcase") {
         if (scenario === "slow-response") await delay(2500);
         const { createShowcaseCatalog } = await import("../../mocks/showcase");
-        return createShowcaseCatalog(
-          scenario === "failure" && context.retry ? "full-showcase" : scenario,
-        );
+        return createShowcaseCatalog(showcaseScenario(scenario, context.retry));
       }
       if (journey === "recommendation") {
         const { createMockRecommendationCatalog } =
@@ -46,25 +55,16 @@ export const developmentCatalog: CatalogProvider = (context) => {
       if (scenario === "failure") return null;
 
       const { stage } = context;
-      if (stage === "initial") {
-        const { readNumber, signal } = context;
-        if (
-          scenario === "servico-indisponivel" ||
-          (scenario === "falha-transitoria" && readNumber === 1) ||
-          (scenario === "recuperacao-manual" && readNumber <= 2)
-        )
-          throw new Error("Serviço indisponível na simulação.");
-        if (readNumber === 1) {
-          if (scenario === "demora") await delay(4000, undefined, { signal });
-          if (scenario === "timeout") {
-            await delay(10_000, undefined, { signal });
-            throw new Error("Tempo excedido na simulação.");
-          }
-        }
-      } else if (scenario === "reconfirmation-failure") {
+      if (serviceUnavailable(context))
         throw new Error("Serviço indisponível na simulação.");
+      if (stage === "initial" && context.readNumber === 1) {
+        const { signal } = context;
+        if (scenario === "demora") await delay(4000, undefined, { signal });
+        if (scenario === "timeout") {
+          await delay(10_000, undefined, { signal });
+          throw new Error("Tempo excedido na simulação.");
+        }
       }
-
       const { createGuidedDemoCatalog } =
         await import("../../mocks/guided-reconfirmation");
       return createGuidedDemoCatalog(scenario, stage);
