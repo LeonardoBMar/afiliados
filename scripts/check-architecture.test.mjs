@@ -1,0 +1,317 @@
+import { describe, expect, it } from "vitest";
+import {
+  analyzeArchitecture,
+  checkProjectArchitecture,
+  extractDependencies,
+} from "./check-architecture.mjs";
+
+describe("extração AST de dependências (tipos vs. execução)", () => {
+  it("diferencia imports de tipo, execução, reexportações, import dinâmico e require", () => {
+    const code = `
+      import type { A } from "@/features/catalog/schemas";
+      import { type B, type C } from "../catalog/schemas";
+      import { runtimeValue, type Mixed } from "./helper";
+      export type { D } from "@/features/catalog/schemas";
+      export { type E } from "../catalog/schemas";
+      export { liveExport } from "./other";
+      export * from "./star";
+      export type * from "./type-star";
+      type Lazy = import("@/features/catalog/schemas").Profile;
+      async function load() {
+        await import("@/mocks/catalog");
+        await import(\`../../mocks/radar\`);
+        return require("../server/secret");
+      }
+    `;
+    const deps = extractDependencies("src/features/demo/sample.ts", code);
+    expect(
+      deps.map(({ specifier, syntax, mode }) => [specifier, syntax, mode]),
+    ).toEqual([
+      ["@/features/catalog/schemas", "import", "type"],
+      ["../catalog/schemas", "import", "type"],
+      ["./helper", "import", "runtime"],
+      ["@/features/catalog/schemas", "reexport", "type"],
+      ["../catalog/schemas", "reexport", "type"],
+      ["./other", "reexport", "runtime"],
+      ["./star", "reexport", "runtime"],
+      ["./type-star", "reexport", "type"],
+      ["@/features/catalog/schemas", "import-type", "type"],
+      ["@/mocks/catalog", "dynamic-import", "runtime"],
+      ["../../mocks/radar", "dynamic-import", "runtime"],
+      ["../server/secret", "require", "runtime"],
+    ]);
+  });
+});
+
+describe("limites arquiteturais — casos positivos", () => {
+  it("aprova o repositório atual sem violações nem exceções obsoletas", () => {
+    expect(checkProjectArchitecture().violations).toEqual([]);
+  });
+
+  it("permite importação apenas de tipos em src/components/games/ vindos do catálogo", () => {
+    const files = new Map([
+      ["src/features/catalog/schemas.ts", "export type Game = 'cs2';"],
+      [
+        "src/components/games/game-scenery.tsx",
+        `
+        import type { Game } from "@/features/catalog/schemas";
+        import { type Game as RelGame } from "../../features/catalog/schemas";
+        export type SharedGame = Game | RelGame;
+        `,
+      ],
+    ]);
+    expect(analyzeArchitecture(files, { exceptions: [] }).violations).toEqual(
+      [],
+    );
+  });
+
+  it("permite importação apenas de tipos de features em src/server/ e src/mocks/", () => {
+    const files = new Map([
+      ["src/features/showcase/schemas.ts", "export type Filter = string;"],
+      [
+        "src/server/catalog/source.ts",
+        'import type { Filter } from "@/features/showcase/schemas"; export type S = Filter;',
+      ],
+      [
+        "src/mocks/showcase.ts",
+        'import { type Filter } from "../features/showcase/schemas"; export type M = Filter;',
+      ],
+    ]);
+    expect(analyzeArchitecture(files, { exceptions: [] }).violations).toEqual(
+      [],
+    );
+  });
+
+  it("permite dependências autorizadas entre features (alias e relativo)", () => {
+    const files = new Map([
+      ["src/features/catalog/schemas.ts", "export const x = 1;"],
+      [
+        "src/features/recommendations/queries.ts",
+        'export { x } from "../catalog/schemas";',
+      ],
+      [
+        "src/features/guided-setup/use-case.ts",
+        'import { x } from "@/features/recommendations/queries"; export const y = x;',
+      ],
+    ]);
+    expect(analyzeArchitecture(files, { exceptions: [] }).violations).toEqual(
+      [],
+    );
+  });
+});
+
+describe("limites arquiteturais — casos negativos", () => {
+  it("bloqueia runtime de feature em src/components/games/ via alias, relativo, reexportação e import dinâmico", () => {
+    const cases = [
+      'import { gameSchema } from "@/features/catalog/schemas";',
+      'import { gameSchema } from "../../features/catalog/schemas";',
+      'export { gameSchema } from "@/features/catalog/schemas";',
+      'export const load = () => import("@/features/catalog/schemas");',
+      'import type { Filter } from "@/features/showcase/schemas";',
+    ];
+    for (const code of cases) {
+      const files = new Map([
+        ["src/features/catalog/schemas.ts", "export const gameSchema = {};"],
+        ["src/features/showcase/schemas.ts", "export type Filter = string;"],
+        ["src/components/games/game-scenery.tsx", code],
+      ]);
+      const { violations } = analyzeArchitecture(files, { exceptions: [] });
+      expect(violations.map((v) => v.rule)).toContain(
+        "shared-component-feature-boundary",
+      );
+    }
+  });
+
+  it("bloqueia acoplamento entre features não autorizadas via alias, relativo, reexportação e import dinâmico", () => {
+    const cases = [
+      'import { GameScenery } from "@/features/showcase/game-scenery";',
+      'import { GameScenery } from "../../showcase/game-scenery";',
+      'export { GameScenery } from "@/features/showcase/game-scenery";',
+      'export * from "../../showcase/game-scenery";',
+      'export const load = () => import("@/features/showcase/game-scenery");',
+      'export const loadRel = () => import("../../showcase/game-scenery");',
+      'import type { ShowcaseFilters } from "@/features/showcase/schemas";',
+      'export type { ShowcaseFilters } from "../../showcase/schemas";',
+    ];
+    for (const code of cases) {
+      const files = new Map([
+        [
+          "src/features/showcase/game-scenery.tsx",
+          "export function GameScenery() { return null; }",
+        ],
+        [
+          "src/features/showcase/schemas.ts",
+          "export type ShowcaseFilters = {};",
+        ],
+        ["src/features/guided-setup/form/view.tsx", code],
+      ]);
+      const { violations } = analyzeArchitecture(files, { exceptions: [] });
+      expect(violations.map((v) => v.rule)).toContain("cross-feature-boundary");
+    }
+  });
+
+  it("bloqueia apresentação e outras features dentro de src/features/catalog/", () => {
+    const files = new Map([
+      ["src/components/ui/button.tsx", "export const Button = () => null;"],
+      [
+        "src/features/catalog/bad.tsx",
+        `
+        import { useState } from "react";
+        import { Button } from "@/components/ui/button";
+        import type { RadarCard } from "../radar/schemas";
+        export const x = [useState, Button] as unknown as RadarCard;
+        `,
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, { exceptions: [] });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "catalog-no-ui",
+      "catalog-pure-domain",
+      "catalog-pure-domain",
+    ]);
+  });
+
+  it("bloqueia imports de src/mocks/ em produção via alias, relativo, reexportação e import dinâmico", () => {
+    const cases = [
+      'import { createCatalog } from "@/mocks/catalog";',
+      'import { createCatalog } from "../../mocks/catalog";',
+      'export { createCatalog } from "@/mocks/catalog";',
+      'export const load = () => import("../../mocks/catalog");',
+      'import type { MockData } from "@/mocks/catalog";',
+    ];
+    for (const code of cases) {
+      const files = new Map([
+        [
+          "src/mocks/catalog.ts",
+          "export type MockData = number; export const createCatalog = () => 1;",
+        ],
+        ["src/features/showcase/queries.ts", code],
+      ]);
+      const { violations } = analyzeArchitecture(files, { exceptions: [] });
+      expect(violations.map((v) => v.rule)).toContain("no-mocks-in-production");
+    }
+  });
+
+  it("bloqueia importação ascendente em src/lib/ e violação de fronteira em src/components/ui/", () => {
+    const files = new Map([
+      ["src/features/catalog/schemas.ts", "export type X = number;"],
+      [
+        "src/lib/bad.ts",
+        'import type { X } from "@/features/catalog/schemas"; export type Y = X;',
+      ],
+      [
+        "src/components/ui/bad.tsx",
+        'import "server-only"; export * from "@/features/catalog/schemas";',
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, { exceptions: [] });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "lib-no-upward-dependency",
+      "components-no-server",
+      "ui-boundary",
+    ]);
+  });
+
+  it("bloqueia runtime de features de UI em src/server/ e src/mocks/", () => {
+    const files = new Map([
+      [
+        "src/features/showcase/controls.tsx",
+        "export const Controls = () => null;",
+      ],
+      [
+        "src/server/bad.ts",
+        'export const load = () => import("@/features/showcase/controls");',
+      ],
+      [
+        "src/mocks/bad.ts",
+        'import { Controls } from "../features/showcase/controls"; export const x = Controls;',
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, { exceptions: [] });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "server-no-ui-feature-runtime",
+      "mocks-no-ui-feature-runtime",
+    ]);
+  });
+
+  it("diferencia ciclos de execução e ciclos exclusivamente de tipo entre arquivos", () => {
+    const runtimeCycleFiles = new Map([
+      [
+        "src/features/catalog/a.ts",
+        'import { b } from "./b"; export const a = b;',
+      ],
+      [
+        "src/features/catalog/b.ts",
+        'import { a } from "./a"; export const b = a;',
+      ],
+    ]);
+    expect(
+      analyzeArchitecture(runtimeCycleFiles, { exceptions: [] }).violations.map(
+        (v) => [v.rule, v.mode],
+      ),
+    ).toEqual([["runtime-file-cycle", "runtime"]]);
+
+    const typeCycleFiles = new Map([
+      [
+        "src/features/catalog/a.ts",
+        'import type { B } from "./b"; export type A = B;',
+      ],
+      [
+        "src/features/catalog/b.ts",
+        'import type { A } from "./a"; export type B = A;',
+      ],
+    ]);
+    expect(
+      analyzeArchitecture(typeCycleFiles, { exceptions: [] }).violations.map(
+        (v) => [v.rule, v.mode],
+      ),
+    ).toEqual([["type-file-cycle", "type"]]);
+
+    const featureTypeCycleFiles = new Map([
+      [
+        "src/features/appearance/a.ts",
+        'import type { B } from "@/features/navigation/b"; export type A = B;',
+      ],
+      [
+        "src/features/navigation/b.ts",
+        'import type { A } from "@/features/appearance/a"; export type B = A;',
+      ],
+    ]);
+    expect(
+      analyzeArchitecture(featureTypeCycleFiles, {
+        exceptions: [
+          {
+            from: "src/features/appearance/a.ts",
+            to: "src/features/navigation/b.ts",
+            mode: "type",
+            reason: "Teste de ciclo entre features",
+          },
+        ],
+      }).violations.map((v) => [v.rule, v.mode]),
+    ).toEqual([
+      ["type-file-cycle", "type"],
+      ["type-feature-cycle", "type"],
+    ]);
+  });
+
+  it("detecta exceções temporárias obsoletas quando a dependência já foi removida", () => {
+    const files = new Map([
+      [
+        "src/features/guided-setup/form/guided-preferences.tsx",
+        "export const X = 1;",
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, {
+      checkStaleExceptions: true,
+      exceptions: [
+        {
+          from: "src/features/guided-setup/form/guided-preferences.tsx",
+          to: "src/features/showcase/game-scenery.tsx",
+          mode: "runtime",
+          reason: "Temporário",
+        },
+      ],
+    });
+    expect(violations.map((v) => v.rule)).toEqual(["stale-exception"]);
+  });
+});
