@@ -53,6 +53,16 @@ O `prebuild` executa `npm run versions:check` localmente e no CI. A versão prin
 
 Instale o navegador com `npx playwright install --only-shell chromium`. Execute `npm run build` antes de `npm run test:e2e`. O Playwright inicia um servidor próprio em `127.0.0.1:3413` e verifica a troca de tema pelo teclado, a recarga antes da hidratação e o isolamento entre visitantes.
 
+### Controle de complexidade
+
+Execute `npm run check` para verificar tipos, lint, formatação e testes do Vitest. No CI, o `prebuild` executa o mesmo lint antes do build.
+
+Em todo o código de produção JavaScript e TypeScript de `src/`, o ESLint exige complexidade ciclomática de até 10 por função e até 3 níveis de aninhamento. Os limites valem também para JSX, TSX e módulos ESM e CommonJS. Nesse escopo, comentários de configuração do ESLint não têm efeito. Arquivos de teste (`.test`, `.spec`, `.e2e`) e declarações de tipos ficam fora desses controles.
+
+Em todo esse escopo, cada função pode ter até 4 parâmetros e 60 linhas efetivas em TS e JS, incluindo módulos ESM e CommonJS, ou 80 linhas efetivas em TSX e JSX. Linhas em branco e comentários não contam.
+
+Nos arquivos de produção `.ts` e `.tsx`, o teto é de 400 linhas efetivas por arquivo, 350 em `src/lib/` e `src/server/` e 250 no Modo Guiado (`src/features/guided-setup/`). Nas refatorações CX, acompanhe também as decisões e o volume agregado por responsabilidade.
+
 ### Dependências conhecidas (ESLint 10)
 
 O projeto mantém `eslint@^10.17.0` porque a linha 9 encerrou o [suporte oficial do ESLint](https://eslint.org/version-support/) em 6 de agosto de 2026. Os plugins transitivos `eslint-plugin-import@2.32.0`, `eslint-plugin-jsx-a11y@6.10.2` e `eslint-plugin-react@7.37.5` (via `eslint-config-next@16.5.1`) ainda declaram peer dependency até `^9`, o que gera avisos em `npm ci` e faz `npm ci --strict-peer-deps` e `npm ls eslint` reportarem conflito, embora `npm run lint` funcione normalmente. Preserve essa visibilidade — não use `--legacy-peer-deps` nem `overrides` forçados — e revise as versões assim que os plugins e o `eslint-config-next` publicarem releases compatíveis com ESLint 10.
