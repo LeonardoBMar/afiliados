@@ -1,4 +1,13 @@
 import {
+  processorSpecsFor,
+  memorySpecsFor,
+  graphicsSpecsFor,
+  baseSpecs,
+  coolerSpecs,
+  dataSheet,
+  specifications,
+} from "./catalog-specifications";
+import {
   catalogSchema,
   gameSchema,
   prioritySchema,
@@ -35,15 +44,6 @@ const parts = [
   ["powerSupply", "Fonte E", 1, 76000],
   ["case", "Gabinete F", 1, 61000],
 ] as const;
-
-const specifications = {
-  cpu: { summary: "8 threads", detail: "4 núcleos e vídeo integrado." },
-  motherboard: { summary: "Micro-ATX", detail: "Chipset B550 e soquete AM4." },
-  memory: { summary: "3.200 MT/s", detail: "DDR4 de 8 GB por módulo." },
-  storage: { summary: "Formato M.2", detail: "1 TB com interface PCIe NVMe." },
-  powerSupply: { summary: "550 W", detail: "Certificação 80 PLUS Bronze." },
-  case: { summary: "Mid tower", detail: "Aceita placas-mãe ATX e Micro-ATX." },
-};
 
 const dedicated = {
   b: {
@@ -179,11 +179,19 @@ export function createCatalog(
     affiliate: true,
     url: "https://loja-b.example/cpu",
   });
+  const technical = baseSpecs();
   const models = parts.map(([role, name]) => ({
     id: role,
     familyId: `series-${role}`,
     status: "published",
-    ...(role === "storage" ? { subcategory: "ssd", capacityGb: 1000 } : {}),
+    ...(role === "storage"
+      ? {
+          subcategory: "ssd",
+          capacityGb: 1000,
+          capacitySource: dataSheet(role),
+        }
+      : {}),
+    technical: technical[role],
     role,
     name,
     specifications: specifications[role],
@@ -233,6 +241,7 @@ function addGamingTowers(
       {
         id: cpu,
         familyId: "series-cpu",
+        technical: processorSpecsFor(cpu, "present"),
         status: "published",
         name: `Processador ${name} · ${cpuCores} núcleos`,
         role: "cpu",
@@ -245,6 +254,7 @@ function addGamingTowers(
       {
         id: graphics,
         familyId: "series-graphics",
+        technical: graphicsSpecsFor(graphics, videoMemoryGb),
         status: "published",
         name: `Placa de vídeo ${name} · ${videoMemoryGb} GB`,
         role: "graphics",
@@ -298,9 +308,10 @@ export function createDetailedCompositionCatalog(): Catalog {
 function detailedModels(catalog: Catalog): Catalog["models"] {
   return [
     ...catalog.models.map((model) =>
-      model.id === "cpu-b"
+      model.role === "cpu" && model.id === "cpu-b"
         ? {
             ...model,
+            technical: processorSpecsFor("cpu-b sem cooler", "absent"),
             name: "Processador Série Edição Especial de Alto Desempenho · Revisão de Catálogo 2026 para Bancadas Compactas",
             specifications: {
               summary: "12 threads",
@@ -317,6 +328,8 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
       name: "Kit DDR4 · 16 GB",
       role: "memory",
       unitsPerKit: 2,
+      kitSource: dataSheet("memory-kit"),
+      technical: memorySpecsFor("memory-kit"),
       included: [],
       specifications: {
         summary: "3.200 MT/s",
@@ -326,6 +339,7 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
     {
       id: "cooling",
       familyId: "series-cooling",
+      technical: coolerSpecs,
       status: "published",
       name: "Cooler Torre G · 120 mm",
       role: "cooling",
