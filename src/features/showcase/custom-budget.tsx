@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
+import { cycleFocusEdges } from "@/lib/focus";
 
 export function CustomBudget({
   budgetCents,
@@ -100,14 +101,8 @@ function keepFocusInDialog(
     close();
     return;
   }
-  if (event.key !== "Tab" || !event.currentTarget.matches(":modal")) return;
-  const [from, to] = event.shiftKey
-    ? [input.current, cancel.current]
-    : [cancel.current, input.current];
-  if (event.target === from && to) {
-    event.preventDefault();
-    to.focus();
-  }
+  if (!event.currentTarget.matches(":modal")) return;
+  cycleFocusEdges(event, input.current, cancel.current);
 }
 
 function BudgetEditor({

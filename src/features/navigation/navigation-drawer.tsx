@@ -3,6 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { cycleFocusEdges } from "@/lib/focus";
 import { navigationLinkFor, type NavigationLink } from "./navigation-link";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
 
@@ -110,19 +111,15 @@ export function NavigationDrawer({
         aria-labelledby={titleId}
         className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none max-w-90 overflow-y-auto overscroll-contain border-l border-outline-variant bg-surface-container text-on-surface inset-shadow-specular motion-safe:transition-transform motion-safe:duration-surface-enter motion-safe:ease-ui motion-safe:starting:translate-x-full"
         onKeyDown={(event) => {
-          if (event.key !== "Tab") return;
-
           // Nos extremos, o navegador pode enviar o foco para sua barra de ferramentas.
           const controls = event.currentTarget.querySelectorAll<HTMLElement>(
             "button:enabled, a[href]",
           );
-          const first = controls.item(0);
-          const last = controls.item(controls.length - 1);
-          const [from, to] = event.shiftKey ? [first, last] : [last, first];
-          if (event.target === from && to) {
-            event.preventDefault();
-            to.focus();
-          }
+          cycleFocusEdges(
+            event,
+            controls.item(0),
+            controls.item(controls.length - 1),
+          );
         }}
         onPointerDown={(event) => {
           pointerOnBackdrop.current = event.target === event.currentTarget;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { focusAndScroll, focusWithinViewport } from "./focus";
+import { cycleFocusEdges, focusAndScroll, focusWithinViewport } from "./focus";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -122,5 +122,74 @@ describe("focusWithinViewport", () => {
     focusWithinViewport(heading);
 
     expect(scrollHeading).toHaveBeenCalledExactlyOnceWith({ block: "start" });
+  });
+});
+
+describe("cycleFocusEdges", () => {
+  it("retorna ao primeiro elemento ao avançar com Tab a partir do último", () => {
+    const first = document.createElement("button");
+    const last = document.createElement("button");
+    document.body.append(first, last);
+    const focusFirst = vi.spyOn(first, "focus");
+    const preventDefault = vi.fn();
+
+    const handled = cycleFocusEdges(
+      { key: "Tab", shiftKey: false, target: last, preventDefault },
+      first,
+      last,
+    );
+
+    expect(handled).toBe(true);
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(focusFirst).toHaveBeenCalledTimes(1);
+  });
+
+  it("vai para o último elemento ao recuar com Shift+Tab a partir do primeiro", () => {
+    const first = document.createElement("button");
+    const last = document.createElement("button");
+    document.body.append(first, last);
+    const focusLast = vi.spyOn(last, "focus");
+    const preventDefault = vi.fn();
+
+    const handled = cycleFocusEdges(
+      { key: "Tab", shiftKey: true, target: first, preventDefault },
+      first,
+      last,
+    );
+
+    expect(handled).toBe(true);
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(focusLast).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignora teclas diferentes de Tab, elementos intermediários ou extremos ausentes", () => {
+    const first = document.createElement("button");
+    const middle = document.createElement("button");
+    const last = document.createElement("button");
+    document.body.append(first, middle, last);
+    const preventDefault = vi.fn();
+
+    expect(
+      cycleFocusEdges(
+        { key: "Escape", shiftKey: false, target: last, preventDefault },
+        first,
+        last,
+      ),
+    ).toBe(false);
+    expect(
+      cycleFocusEdges(
+        { key: "Tab", shiftKey: false, target: middle, preventDefault },
+        first,
+        last,
+      ),
+    ).toBe(false);
+    expect(
+      cycleFocusEdges(
+        { key: "Tab", shiftKey: false, target: last, preventDefault },
+        first,
+        null,
+      ),
+    ).toBe(false);
+    expect(preventDefault).not.toHaveBeenCalled();
   });
 });
