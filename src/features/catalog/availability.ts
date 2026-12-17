@@ -1,3 +1,4 @@
+import { sellerDirectory } from "./sellers";
 import {
   profileKey,
   offerDestinationSchema,
@@ -114,12 +115,23 @@ export function evaluateTowers(
   return { status: "available", towers: candidates } as const;
 }
 
+export function eligibleOffers<T extends Offer>(
+  catalog: { stores: Catalog["stores"]; offers: T[] },
+  now: number,
+) {
+  const seller = sellerDirectory(catalog.stores);
+  return catalog.offers
+    .filter(
+      (offer) =>
+        seller(offer)?.status === "approved" && isOfferValid(offer, now),
+    )
+    .sort(compareOffers);
+}
+
 function towerPricing(catalog: Catalog, now: number) {
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   const models = new Map(catalog.models.map((model) => [model.id, model]));
-  const valid = catalog.offers
-    .filter((offer) => isOfferValid(offer, now))
-    .sort(compareOffers);
+  const valid = eligibleOffers(catalog, now);
 
   return { stores, models, valid };
 }

@@ -17,6 +17,7 @@ import {
 } from "../features/catalog/schemas";
 
 import { referenceTime } from "./catalog-clock";
+import { directStore } from "./stores";
 export { catalogClock, referenceTime } from "./catalog-clock";
 
 export const expiredAtBoundary = new Date(
@@ -75,6 +76,8 @@ function offer(modelId: string, quantity: number, pixCents: number): Offer {
     quantity,
     pixCents,
     storeId: "loja-a",
+    sellerId: "direct",
+    fulfilledBy: "seller",
     url: "https://loja-a.example/" + modelId,
     affiliate: false,
     active: true,
@@ -210,8 +213,8 @@ export function createCatalog(
 
   const catalog = catalogSchema.parse({
     stores: [
-      { id: "loja-a", name: "Loja A (simulação)" },
-      { id: "loja-b", name: "Loja B (simulação)" },
+      directStore("loja-a", "Loja A (simulação)"),
+      directStore("loja-b", "Loja B (simulação)"),
     ],
     models: [...models, ...additions.models],
     configurations: [base, ...additions.configurations],
@@ -374,8 +377,8 @@ export function createOfferComparisonCatalog(): Catalog {
     ...catalog,
     stores: [
       ...catalog.stores,
-      { id: "loja-c", name: "Loja C (simulação)" },
-      { id: "loja-d", name: "Loja D (simulação)" },
+      directStore("loja-c", "Loja C (simulação)"),
+      directStore("loja-d", "Loja D (simulação)"),
     ],
     offers: [
       ...catalog.offers,

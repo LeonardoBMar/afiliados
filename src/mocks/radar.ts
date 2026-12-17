@@ -1,10 +1,11 @@
 import type { RadarCatalog } from "../features/radar/schemas";
+import { directStore } from "./stores";
 import type { RadarScenario } from "../features/radar/preview-scenarios";
 
 export const radarTime = "2026-12-14T14:00:00-03:00";
 const stores = [
-  { id: "orbital", name: "Orbital Hardware" },
-  { id: "pulso", name: "Pulso Digital" },
+  directStore("orbital", "Orbital Hardware"),
+  directStore("pulso", "Pulso Digital"),
 ];
 const models = [
   {
@@ -53,6 +54,8 @@ function offer(
     id: `${modelId}-${storeId}`,
     modelId,
     storeId,
+    sellerId: "direct",
+    fulfilledBy: "seller" as const,
     quantity: 1,
     url: `https://${storeId}.example.invalid/${modelId}`,
     pixCents,
@@ -72,7 +75,15 @@ function withReference(
   const { modelId, storeId, quantity, conditional } = current;
   return {
     ...current,
-    reference: { modelId, storeId, quantity, pixCents, checkedAt, conditional },
+    reference: {
+      modelId,
+      storeId,
+      sellerId: current.sellerId,
+      quantity,
+      pixCents,
+      checkedAt,
+      conditional,
+    },
   };
 }
 

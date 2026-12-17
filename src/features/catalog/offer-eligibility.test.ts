@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
-import { isOfferValid } from "./availability";
+import { createCatalog } from "../../mocks/catalog";
+import { readCatalog } from "./read";
+import { eligibleOffers, isOfferValid } from "./availability";
 import { confirmOfferObservation } from "./offer-observation";
 import { offerSchema } from "./schemas";
 
@@ -8,6 +10,8 @@ const conditions = {
   id: "oferta-memoria",
   modelId: "memoria",
   storeId: "loja-a",
+  sellerId: "direct",
+  fulfilledBy: "seller" as const,
   quantity: 2,
   url: "https://loja-a.example/memoria",
   affiliate: false,
@@ -19,6 +23,35 @@ const conditions = {
 };
 
 const offer = { ...conditions, active: true };
+
+it("reler o catálogo preserva a observação e não prolonga o PIX do vendedor", async () => {
+  const source = createCatalog("single");
+  const listing = source.offers[0];
+  if (!listing) throw new Error("Oferta ausente");
+  const observation = {
+    observationId: "manual-1",
+    origin: "manual",
+    confirmedBy: "editor-1",
+    checkedAt: "2026-12-13T14:00:00Z",
+    sourceExpiresAt: "2026-12-13T16:00:00Z",
+  };
+  Object.assign(listing, observation);
+  const deadline = Date.parse(observation.sourceExpiresAt);
+  for (const time of [deadline - 1, deadline]) {
+    const { catalog, now } = await readCatalog({
+      load: async () => source,
+      clock: () => new Date(time),
+    });
+    expect(catalog.offers[0]).toMatchObject({
+      id: "oferta-cpu",
+      sellerId: "direct",
+      ...observation,
+    });
+    expect(eligibleOffers(catalog, now).some((o) => o.id === listing.id)).toBe(
+      time < deadline,
+    );
+  }
+});
 it.each([
   [
     "fonte",
@@ -138,7 +171,8 @@ it.each([
   ["preço ausente", { pixCents: undefined }],
   ["fonte sem autorização", { authorized: false }],
   ["outra oferta", { id: "outra-oferta" }],
-  ["outro vendedor", { storeId: "loja-b" }],
+  ["outra plataforma", { storeId: "loja-b" }],
+  ["outro vendedor da plataforma", { sellerId: "partner" }],
   ["mesmo instante em outro fuso", { checkedAt: "2026-12-12T16:00:00Z" }],
   ["outra variante", { modelId: "memoria-diferente" }],
   ["outra quantidade", { quantity: 1 }],

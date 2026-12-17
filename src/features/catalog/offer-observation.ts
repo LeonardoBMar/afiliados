@@ -15,7 +15,13 @@ const offerObservationSchema = observedConditions.extend({
   authorized: z.literal(true),
 });
 
-const offerIdentity = ["id", "storeId", "modelId", "quantity"] as const;
+const offerIdentity = [
+  "id",
+  "storeId",
+  "sellerId",
+  "modelId",
+  "quantity",
+] as const;
 
 export function confirmOfferObservation(
   current: Offer,

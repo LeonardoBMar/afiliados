@@ -1,10 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import {
-  compareId,
-  compareOffers,
-  isOfferValid,
-} from "../catalog/availability";
+import { compareId, eligibleOffers } from "../catalog/availability";
 import {
   radarCatalogSchema,
   radarRequestSchema,
@@ -18,11 +14,9 @@ import {
 const radarQuantity = 1;
 
 function bestOffers(catalog: RadarCatalog, now: number) {
-  const eligible = catalog.offers
-    .filter(
-      (offer) => offer.quantity === radarQuantity && isOfferValid(offer, now),
-    )
-    .sort(compareOffers);
+  const eligible = eligibleOffers(catalog, now).filter(
+    (offer) => offer.quantity === radarQuantity,
+  );
 
   const byModel = new Map<string, (typeof eligible)[number]>();
   for (const offer of eligible) {
@@ -43,6 +37,7 @@ function toCard(
     reference &&
     reference.modelId === offer.modelId &&
     reference.storeId === offer.storeId &&
+    reference.sellerId === offer.sellerId &&
     reference.quantity === radarQuantity &&
     !reference.conditional &&
     reference.pixCents > pixCents &&
@@ -57,6 +52,8 @@ function toCard(
           model.name,
           id,
           offer.storeId,
+          offer.sellerId,
+          offer.fulfilledBy,
           store,
           offer.quantity,
           pixCents,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { catalogSchema } from "./schemas";
+import { createCatalog } from "../../mocks/catalog";
 import {
   hasUniqueValues,
   validateCatalogReferences,
@@ -21,6 +22,45 @@ const schema = z
   .superRefine(validateCatalogReferences);
 
 describe("catalog-integrity", () => {
+  it("valida o vendedor na plataforma da oferta e identifica o responsável pela entrega", () => {
+    const catalog = createCatalog("single");
+    const offer = catalog.offers[0];
+    const store = catalog.stores[0];
+    if (!store || !offer) throw new Error("Loja sem oferta");
+    const vendor = {
+      id: "partner",
+      name: "Vendedor parceiro",
+      status: "approved",
+    };
+    const input = {
+      ...catalog,
+      offers: [
+        {
+          ...offer,
+          sellerId: "partner",
+          fulfilledBy: "platform",
+          affiliate: true,
+        },
+      ],
+    };
+    const parse = (sellers: unknown[]) =>
+      catalogSchema.safeParse({
+        ...input,
+        stores: [
+          { ...store, sellers },
+          { ...catalog.stores[1], sellers: [vendor] },
+        ],
+      });
+    expect(parse([]).success).toBe(false);
+    expect(parse([vendor, vendor]).success).toBe(false);
+    expect(parse([vendor]).data?.offers[0]).toMatchObject({
+      storeId: "loja-a",
+      sellerId: "partner",
+      fulfilledBy: "platform",
+      affiliate: true,
+    });
+  });
+
   it("distingue SSD e HD com nome e capacidade iguais pela subcategoria", () => {
     const drive = {
       role: "storage",
