@@ -1,5 +1,6 @@
 "use client";
 
+import { focusWithinViewport } from "@/lib/focus";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -41,27 +42,9 @@ function selectionUrl(patch: Partial<ShowcaseFilters> = {}) {
   return url;
 }
 
-export function ShowcaseControls({
-  initialKey,
-  initialResult,
-  initialScenario,
-  simulation,
-  guidedAvailable,
-}: {
-  initialKey: string;
-  initialResult: InitialShowcase;
-  initialScenario: string | null;
-  simulation: boolean;
-  guidedAvailable: boolean;
-}) {
-  const params = useSearchParams();
+function useShowcaseFilters(params: URLSearchParams) {
   const filters = readShowcaseFilters(params);
-  const selectionKey = writeShowcaseFilters(filters).toString();
-  const scenario = simulation ? params.get("vitrineCenario") : null;
   const [editingBudget, setEditingBudget] = useState(false);
-  const resultHeading = useRef<HTMLHeadingElement>(null);
-  const otherGame = useRef<HTMLButtonElement>(null);
-
   useEffect(() => {
     const url = selectionUrl();
     if (url.href !== window.location.href)
@@ -76,10 +59,6 @@ export function ShowcaseControls({
     return () => window.removeEventListener("popstate", resetBudgetEditor);
   }, []);
 
-  const useInitial =
-    !simulation ||
-    (selectionKey === initialKey && scenario === initialScenario);
-
   function applyFilters(patch: Partial<ShowcaseFilters>) {
     setEditingBudget(false);
     const url = selectionUrl(patch);
@@ -87,126 +66,187 @@ export function ShowcaseControls({
       window.history.pushState(null, "", url);
   }
 
-  function focusResults() {
-    const heading = resultHeading.current;
-    if (!heading) return;
+  return { filters, editingBudget, setEditingBudget, applyFilters };
+}
 
-    const { top, bottom } = heading.getBoundingClientRect();
-    const safeTop = Number.parseFloat(
-      getComputedStyle(heading).scrollMarginTop,
-    );
-    if (top < safeTop || bottom > window.innerHeight)
-      heading.scrollIntoView({ block: "start" });
-    heading.focus({ preventScroll: true });
+type FilterControls = ReturnType<typeof useShowcaseFilters>;
+
+function GamePicker({
+  filters,
+  applyFilters,
+  otherGame,
+}: Pick<FilterControls, "filters" | "applyFilters"> & {
+  otherGame: React.RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <div
+      role="group"
+      aria-labelledby="vitrine-titulo"
+      className="grid gap-gutter-lg sm:grid-cols-2"
+    >
+      {gameSchema.options.map((game) => {
+        const selected = filters.game === game;
+        return (
+          <button
+            key={game}
+            ref={selected ? undefined : otherGame}
+            type="button"
+            className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+            aria-pressed={selected}
+            onClick={() => applyFilters({ game })}
+          >
+            <GameScenery game={game} />
+            <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
+              {games[game]}
+              <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
+                {selected && <Check size={16} aria-hidden="true" />}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function BudgetFilters({
+  filters,
+  editingBudget,
+  setEditingBudget,
+  applyFilters,
+}: FilterControls) {
+  return (
+    <div
+      role="group"
+      aria-labelledby="vitrine-orcamento"
+      className="grid min-w-0 flex-1 gap-gutter-sm"
+    >
+      <h3 id="vitrine-orcamento" className="text-label-lg">
+        Orçamento
+      </h3>
+      <div className="flex flex-wrap gap-gutter-sm">
+        {quickBudgets.map(({ value, label }) => (
+          <Button
+            size="sm"
+            key={label}
+            tone={filters.budgetCents === value ? "primary" : "neutral"}
+            aria-pressed={filters.budgetCents === value}
+            onClick={() => applyFilters({ budgetCents: value })}
+          >
+            {label}
+          </Button>
+        ))}
+        <CustomBudget
+          editing={editingBudget}
+          onOpen={() => setEditingBudget(true)}
+          onClose={() => setEditingBudget(false)}
+          budgetCents={filters.budgetCents}
+          selected={
+            !quickBudgets.some(({ value }) => value === filters.budgetCents)
+          }
+          onApply={(budgetCents) => applyFilters({ budgetCents })}
+        />
+      </div>
+    </div>
+  );
+}
+
+function FilterPanel({
+  controls,
+  guidedAvailable,
+}: {
+  controls: FilterControls;
+  guidedAvailable: boolean;
+}) {
+  const { filters, applyFilters } = controls;
+  return (
+    <Card className="xl:flex-row xl:items-start">
+      <div
+        role="group"
+        aria-labelledby="vitrine-prioridade"
+        className="grid gap-gutter-sm xl:shrink-0"
+      >
+        <h3 id="vitrine-prioridade" className="text-label-lg">
+          Prioridade em 1080p
+        </h3>
+        <div className="flex flex-wrap gap-gutter-sm">
+          {prioritySchema.options.map((priority) => (
+            <Button
+              size="sm"
+              key={priority}
+              tone={filters.priority === priority ? "primary" : "neutral"}
+              aria-pressed={filters.priority === priority}
+              onClick={() => applyFilters({ priority })}
+            >
+              {priorities[priority]}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <BudgetFilters {...controls} />
+      <div className="flex flex-wrap items-center gap-gutter-sm xl:self-end">
+        <Button
+          size="sm"
+          tone="neutral"
+          onClick={() =>
+            applyFilters({
+              ...defaultShowcaseFilters,
+              budgetCents: undefined,
+            })
+          }
+        >
+          Limpar filtros
+        </Button>
+        {guidedAvailable && (
+          <Link
+            href={guidedReviewHref(filters)}
+            className="text-label-lg underline"
+          >
+            Revisar no Modo Guiado
+          </Link>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+export function ShowcaseControls({
+  initialKey,
+  initialResult,
+  initialScenario,
+  simulation,
+  guidedAvailable,
+}: {
+  initialKey: string;
+  initialResult: InitialShowcase;
+  initialScenario: string | null;
+  simulation: boolean;
+  guidedAvailable: boolean;
+}) {
+  const params = useSearchParams();
+  const controls = useShowcaseFilters(params);
+  const { filters, setEditingBudget, applyFilters } = controls;
+  const selectionKey = writeShowcaseFilters(filters).toString();
+  const scenario = simulation ? params.get("vitrineCenario") : null;
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const otherGame = useRef<HTMLButtonElement>(null);
+
+  const useInitial =
+    !simulation ||
+    (selectionKey === initialKey && scenario === initialScenario);
+
+  function focusResults() {
+    focusWithinViewport(resultHeading.current);
   }
 
   return (
     <>
-      <div
-        role="group"
-        aria-labelledby="vitrine-titulo"
-        className="grid gap-gutter-lg sm:grid-cols-2"
-      >
-        {gameSchema.options.map((game) => {
-          const selected = filters.game === game;
-          return (
-            <button
-              key={game}
-              ref={selected ? undefined : otherGame}
-              type="button"
-              className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
-              aria-pressed={selected}
-              onClick={() => applyFilters({ game })}
-            >
-              <GameScenery game={game} />
-              <span className="flex min-h-14 items-center justify-between gap-gutter-sm px-gutter-md text-title-md">
-                {games[game]}
-                <span className="grid size-6 place-items-center rounded-full border border-outline-control group-aria-pressed:border-primary group-aria-pressed:bg-primary group-aria-pressed:text-on-primary">
-                  {selected && <Check size={16} aria-hidden="true" />}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <Card className="xl:flex-row xl:items-start">
-        <div
-          role="group"
-          aria-labelledby="vitrine-prioridade"
-          className="grid gap-gutter-sm xl:shrink-0"
-        >
-          <h3 id="vitrine-prioridade" className="text-label-lg">
-            Prioridade em 1080p
-          </h3>
-          <div className="flex flex-wrap gap-gutter-sm">
-            {prioritySchema.options.map((priority) => (
-              <Button
-                size="sm"
-                key={priority}
-                tone={filters.priority === priority ? "primary" : "neutral"}
-                aria-pressed={filters.priority === priority}
-                onClick={() => applyFilters({ priority })}
-              >
-                {priorities[priority]}
-              </Button>
-            ))}
-          </div>
-        </div>
-        <div
-          role="group"
-          aria-labelledby="vitrine-orcamento"
-          className="grid min-w-0 flex-1 gap-gutter-sm"
-        >
-          <h3 id="vitrine-orcamento" className="text-label-lg">
-            Orçamento
-          </h3>
-          <div className="flex flex-wrap gap-gutter-sm">
-            {quickBudgets.map(({ value, label }) => (
-              <Button
-                size="sm"
-                key={label}
-                tone={filters.budgetCents === value ? "primary" : "neutral"}
-                aria-pressed={filters.budgetCents === value}
-                onClick={() => applyFilters({ budgetCents: value })}
-              >
-                {label}
-              </Button>
-            ))}
-            <CustomBudget
-              editing={editingBudget}
-              onOpen={() => setEditingBudget(true)}
-              onClose={() => setEditingBudget(false)}
-              budgetCents={filters.budgetCents}
-              selected={
-                !quickBudgets.some(({ value }) => value === filters.budgetCents)
-              }
-              onApply={(budgetCents) => applyFilters({ budgetCents })}
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-gutter-sm xl:self-end">
-          <Button
-            size="sm"
-            tone="neutral"
-            onClick={() =>
-              applyFilters({
-                ...defaultShowcaseFilters,
-                budgetCents: undefined,
-              })
-            }
-          >
-            Limpar filtros
-          </Button>
-          {guidedAvailable && (
-            <Link
-              href={guidedReviewHref(filters)}
-              className="text-label-lg underline"
-            >
-              Revisar no Modo Guiado
-            </Link>
-          )}
-        </div>
-      </Card>
+      <GamePicker
+        filters={filters}
+        applyFilters={applyFilters}
+        otherGame={otherGame}
+      />
+      <FilterPanel controls={controls} guidedAvailable={guidedAvailable} />
       <div className="grid gap-gutter-md">
         <h2
           ref={resultHeading}
