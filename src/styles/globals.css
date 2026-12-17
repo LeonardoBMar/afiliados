@@ -79,6 +79,15 @@
   }
 }
 
+@layer utilities {
+  /* Com zoom alto, deixe espaço para duas linhas de título abaixo da cápsula. */
+  @media (height < 12rem) {
+    main[data-home] h2:target {
+      scroll-margin-top: 5.5rem;
+    }
+  }
+}
+
 @utility guided-blueprint {
   background-image:
     linear-gradient(to right, var(--outline-variant) 1px, transparent 1px),

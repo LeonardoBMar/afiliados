@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { focusWithinViewport } from "@/lib/focus";
 import { navigationLinkFor, type NavigationLink } from "./navigation-link";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
 import { NavigationDrawer } from "./navigation-drawer";
@@ -17,8 +18,29 @@ function currentSection() {
   return hash === "#radar-de-ofertas" ? "#radar-titulo" : hash;
 }
 
+function keepShortcutVisible(title: HTMLElement) {
+  // O conteúdo acima do destino pode mudar de altura após a navegação.
+  const observer = new ResizeObserver(() => {
+    if (document.activeElement === title) focusWithinViewport(title);
+  });
+  const controller = new AbortController();
+  const { signal } = controller;
+  function stop() {
+    observer.disconnect();
+    controller.abort();
+  }
+  title.addEventListener("blur", stop, { signal });
+  for (const event of ["keydown", "pointerdown", "wheel"]) {
+    window.addEventListener(event, stop, { signal, passive: true });
+  }
+  observer.observe(title.closest("main") ?? document.body);
+  return stop;
+}
+
 function subscribeToHash(notify: () => void) {
+  let stopTracking: (() => void) | undefined;
   function syncSection() {
+    stopTracking?.();
     notify();
     const active = currentSection();
     // Voltar e Avançar restauram a rolagem, mas podem deixar o foco na seção anterior.
@@ -32,18 +54,14 @@ function subscribeToHash(notify: () => void) {
     ) {
       title.focus({ preventScroll: true });
     }
-    // Após uma mudança de largura, a posição salva pode apontar para fora da tela.
-    requestAnimationFrame(() => {
-      if (document.activeElement !== title) return;
-      const { top, bottom } = title.getBoundingClientRect();
-      const margin = Number.parseFloat(getComputedStyle(title).scrollMarginTop);
-      if (top < margin || bottom > window.innerHeight) {
-        title.scrollIntoView({ block: "start" });
-      }
-    });
+    if (document.activeElement === title)
+      stopTracking = keepShortcutVisible(title);
   }
   window.addEventListener("hashchange", syncSection);
-  return () => window.removeEventListener("hashchange", syncSection);
+  return () => {
+    stopTracking?.();
+    window.removeEventListener("hashchange", syncSection);
+  };
 }
 
 export function HeaderControls({

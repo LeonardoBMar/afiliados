@@ -16,6 +16,8 @@ Referências visuais do arquivo `stitch_obsidian_pc_studio.zip` — `1._home_vit
 
 A entrega original usou “Explorar por jogo” no espaço da busca, cards informativos e atalhos para Jogos, Radar de Ofertas e Como funciona. Ao ativar os destinos, seguir os contratos de busca e navegação abaixo.
 
+Ao usar um atalho, manter os filtros da URL e o título de destino focado e visível abaixo do cabeçalho, inclusive quando a vitrine termina de carregar. Respeitar a rolagem manual e as mudanças de foco posteriores. Em telas baixas, reservar espaço para títulos de duas linhas.
+
 As referências de ambos os temas orientam a grade pontilhada, o brilho no topo, o alinhamento da cápsula com os cards, os ícones dos modos e a barra de filtros. Manter ícones consistentes, preços monoespaçados e iluminação discreta. A Home preserva as capas dos dois jogos, as informações sobre preços e a curadoria antes do rodapé. As [ilustrações dos jogos e das torres](vitrine-imagens.md) e as [imagens do Radar](imagens-radar.md) têm origem documentada.
 
 ## Apresentação e modos (Q26–Q32)
