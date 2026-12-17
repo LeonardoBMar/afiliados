@@ -3,6 +3,7 @@ import {
   offerDestinationSchema,
   type Catalog,
   type Configuration,
+  type Model,
   type Offer,
   type UsageProfile,
 } from "./schemas";
@@ -123,6 +124,11 @@ function towerPricing(catalog: Catalog, now: number) {
   return { stores, models, valid };
 }
 
+function toTowerModel(model: Model): Model {
+  const { id, name, role, included, specifications, unitsPerKit } = model;
+  return { id, name, role, included, specifications, unitsPerKit };
+}
+
 function buildTowerCandidate(
   tower: Configuration,
   profile: Configuration["profiles"][number],
@@ -132,6 +138,7 @@ function buildTowerCandidate(
   let totalCents = 0;
   for (const item of tower.items) {
     const model = models.get(item.modelId);
+    if (model?.status !== "published") return [];
     const offers = valid
       .filter(
         (entry) =>
@@ -146,11 +153,15 @@ function buildTowerCandidate(
         affiliate,
       }));
     const best = offers[0];
-    if (!best || !model) return [];
+    if (!best) return [];
     totalCents += best.pixCents;
     if (!Number.isSafeInteger(totalCents))
       throw new RangeError("Total fora do intervalo seguro");
-    items.push({ model, quantity: item.quantity, offers });
+    items.push({
+      model: toTowerModel(model),
+      quantity: item.quantity,
+      offers,
+    });
   }
   return [
     {

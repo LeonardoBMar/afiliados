@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { catalogSchema } from "./schemas";
 import {
   hasUniqueValues,
   validateCatalogReferences,
@@ -20,6 +21,42 @@ const schema = z
   .superRefine(validateCatalogReferences);
 
 describe("catalog-integrity", () => {
+  it("preserva os IDs da família e dos modelos ao corrigir títulos de variantes", () => {
+    const base = {
+      familyId: "nova",
+      role: "storage",
+      name: "SSD Nova",
+      status: "published",
+      capacityGb: 1000,
+      color: "black",
+      hardwareRevision: "A",
+    };
+    const catalog = catalogSchema.parse({
+      stores: [],
+      configurations: [],
+      offers: [],
+      models: [
+        { ...base, id: "m1" },
+        { ...base, id: "m2", capacityGb: 2000 },
+        { ...base, id: "m3", color: "white" },
+        { ...base, id: "m4", hardwareRevision: "B" },
+      ],
+    });
+    const renamed = catalogSchema.parse({
+      ...catalog,
+      models: catalog.models.map((model) => ({
+        ...model,
+        name: "SSD Nova NVMe",
+      })),
+    });
+    expect(renamed.models).toMatchObject([
+      { id: "m1", familyId: "nova", capacityGb: 1000 },
+      { id: "m2", familyId: "nova", capacityGb: 2000 },
+      { id: "m3", familyId: "nova", color: "white" },
+      { id: "m4", familyId: "nova", hardwareRevision: "B" },
+    ]);
+  });
+
   it("aceita identificadores únicos e referências válidas de loja e modelo", () => {
     const parsed = schema.safeParse({
       stores: [{ id: "loja-a" }],

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { createCatalog, referenceTime } from "../../mocks/catalog";
 import { evaluateTowers } from "./availability";
+import { catalogSchema } from "./schemas";
 
 const request = {
   game: "cs2",
@@ -14,6 +15,64 @@ function singleTower() {
   if (!profile?.benchmark) throw new Error("Medição ausente");
   return { catalog, profile, benchmark: profile.benchmark };
 }
+
+it("não substitui o SSD de 1 TB sem estoque por outro de 2 TB com mesmo nome e preço", () => {
+  const { catalog } = singleTower();
+  const ssd = catalog.models.find((model) => model.id === "storage");
+  const offer = catalog.offers.find((entry) => entry.modelId === "storage");
+  if (!ssd || !offer) throw new Error("SSD ou oferta ausente");
+  ssd.name = "SSD Nova";
+  catalog.models.push({ ...ssd, id: "storage-2", capacityGb: 2000 });
+  catalog.offers.push({ ...offer, id: "other", modelId: "storage-2" });
+  offer.inStock = false;
+
+  const parsed = catalogSchema.parse(catalog);
+  const now = Date.parse(referenceTime);
+  expect(parsed.models.find((model) => model.id === "storage")).toMatchObject({
+    status: "published",
+    capacityGb: 1000,
+  });
+  expect(evaluateTowers(parsed, request, now)).toEqual({
+    status: "unavailable",
+    reason: "no-complete-offers",
+  });
+  offer.inStock = true;
+  const result = evaluateTowers(catalog, request, now);
+  expect(result.status).toBe("available");
+  if (result.status === "available") {
+    const item = result.towers[0]?.items.find(
+      (item) => item.model.id === "storage",
+    );
+    expect(item?.offers.map((entry) => entry.id)).toEqual([offer.id]);
+  }
+});
+
+it.each(["archived", "draft", "in-review"] as const)(
+  "preserva a referência ao modelo %s sem permitir uma nova seleção",
+  (status) => {
+    const { catalog } = singleTower();
+    const historical = catalogSchema.parse({
+      ...catalog,
+      models: catalog.models.map((model) =>
+        model.id === "storage" ? { ...model, status } : model,
+      ),
+    });
+    expect(historical.configurations[0]?.items).toContainEqual({
+      modelId: "storage",
+      quantity: 1,
+    });
+    expect(
+      historical.models.find((model) => model.id === "storage"),
+    ).toMatchObject({
+      familyId: "series-storage",
+      capacityGb: 1000,
+      status,
+    });
+    expect(
+      evaluateTowers(historical, request, Date.parse(referenceTime)).status,
+    ).toBe("unavailable");
+  },
+);
 
 it.each([
   ["métrica", { metric: "minimum-fps" }],

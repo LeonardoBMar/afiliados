@@ -93,6 +93,15 @@ export const modelSchema = z.strictObject({
     .refine(hasUniqueValues, "Função incluída duplicada")
     .default([]),
 });
+export type Model = z.infer<typeof modelSchema>;
+
+const catalogModelSchema = modelSchema.extend({
+  familyId: text,
+  status: z.enum(["draft", "in-review", "published", "archived"]),
+  capacityGb: positive.optional(),
+  color: text.optional(),
+  hardwareRevision: text.optional(),
+});
 const itemSchema = z.strictObject({ modelId: text, quantity: positive });
 const referenceSchema = z.strictObject({
   source: referenceUrlSchema,
@@ -197,7 +206,7 @@ export type Configuration = z.infer<typeof configurationSchema>;
 export const catalogSchema = z
   .strictObject({
     stores: z.array(z.strictObject({ id: text, name: text })),
-    models: z.array(modelSchema),
+    models: z.array(catalogModelSchema),
     configurations: z.array(configurationSchema),
     offers: z.array(offerSchema),
   })
