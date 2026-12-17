@@ -258,6 +258,52 @@ describe("limites arquiteturais — casos negativos", () => {
     ]);
   });
 
+  it("impede que schemas e cenários autorizados reexportem ou dependam de componentes de interface", () => {
+    const files = new Map([
+      ["src/components/ui/button.tsx", "export const Button = () => null;"],
+      [
+        "src/components/games/game-scenery.tsx",
+        "export const GameScenery = () => null;",
+      ],
+      [
+        "src/features/radar/offer-terms.tsx",
+        "export const OfferTerms = () => null;",
+      ],
+      [
+        "src/features/radar/ui-helper.ts",
+        "export const formatUi = () => 'ok';",
+      ],
+      [
+        "src/features/radar/schemas.ts",
+        `
+        import type { ComponentProps } from "react";
+        import Link from "next/link";
+        import { Button } from "@/components/ui/button";
+        export { GameScenery } from "@/components/games/game-scenery";
+        export * from "./offer-terms";
+        export { formatUi } from "./ui-helper";
+        export const load = () => import("./offer-terms");
+        export const leak = [Link, Button] as unknown as ComponentProps<"a">;
+        `,
+      ],
+      [
+        "src/features/radar/preview-scenarios.ts",
+        'export { OfferTerms } from "./offer-terms";',
+      ],
+    ]);
+    const { violations } = analyzeArchitecture(files, { exceptions: [] });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "contract-no-ui",
+      "contract-no-ui",
+      "contract-no-ui",
+      "contract-no-ui",
+      "contract-no-ui",
+      "contract-no-ui",
+      "contract-no-ui",
+      "contract-no-ui",
+    ]);
+  });
+
   it("detecta ciclos de execução e de tipo mesmo usando extensão .js para arquivos .ts", () => {
     const runtimeJsExtCycle = new Map([
       [

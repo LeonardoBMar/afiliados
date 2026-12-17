@@ -228,7 +228,7 @@ function matchesException(from, to, mode, exceptions) {
   );
 }
 
-function checkExternal(fromInfo, dep) {
+function checkExternal(fromFile, fromInfo, dep) {
   if (
     fromInfo.layer === "feature" &&
     fromInfo.feature === "catalog" &&
@@ -237,6 +237,11 @@ function checkExternal(fromInfo, dep) {
     return [
       "catalog-no-ui",
       `src/features/catalog/ não pode depender de pacote de apresentação (${dep.specifier}).`,
+    ];
+  if (PURE_CONTRACT.test(fromFile) && hasPkg(dep.specifier, CATALOG_UI_PKGS))
+    return [
+      "contract-no-ui",
+      `Contrato puro (${fromFile}) não pode depender de pacote de apresentação (${dep.specifier}).`,
     ];
   if (
     (fromInfo.layer === "components-ui" ||
@@ -284,6 +289,24 @@ function checkComponent(fromInfo, toPath, toInfo, dep) {
   ];
 }
 
+function checkPureContract(fromFile, toPath, toInfo) {
+  const blockedLayer =
+    ["app", "components-ui", "components-shared", "server"].includes(
+      toInfo.layer,
+    ) ||
+    (toInfo.layer === "lib" && toInfo.env);
+  const blockedFeatureFile =
+    toInfo.layer === "feature" &&
+    UI_FEATURES.has(toInfo.feature) &&
+    !PURE_CONTRACT.test(toPath);
+  if (blockedLayer || /\.[jt]sx$/.test(toPath) || blockedFeatureFile)
+    return [
+      "contract-no-ui",
+      `Contrato puro (${fromFile}) não pode importar ou reexportar módulos de interface (${toPath}).`,
+    ];
+  return null;
+}
+
 function checkInternal(fromFile, fromInfo, toPath, dep, exceptions) {
   const toInfo = classifyPath(toPath);
   if (
@@ -328,6 +351,10 @@ function checkInternal(fromFile, fromInfo, toPath, dep, exceptions) {
     return null;
   }
   if (fromInfo.layer !== "feature") return null;
+  if (PURE_CONTRACT.test(fromFile)) {
+    const contractIssue = checkPureContract(fromFile, toPath, toInfo);
+    if (contractIssue) return contractIssue;
+  }
   if (toInfo.layer === "app")
     return [
       "feature-no-app-import",
@@ -431,7 +458,7 @@ export function analyzeArchitecture(filesMap, options = {}) {
     for (const dep of extractDependencies(file, content)) {
       const resolved = resolveModule(file, dep.specifier, knownFiles, host);
       if (resolved.kind === "external") {
-        const hit = checkExternal(fromInfo, dep);
+        const hit = checkExternal(file, fromInfo, dep);
         if (hit)
           violations.push({
             rule: hit[0],
