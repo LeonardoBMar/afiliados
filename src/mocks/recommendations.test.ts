@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 
+import { createShowcaseCatalog } from "./showcase";
 import { createMockRecommendationCatalog } from "./recommendations";
 
 describe("catálogo simulado de recomendações", () => {
+  it("usa a mesma torre única da vitrine em uma simulação independente", () => {
+    const showcase = createShowcaseCatalog("single-build");
+    const guided = createMockRecommendationCatalog("single-build");
+    expect(guided.configurations).toHaveLength(1);
+    expect(guided).toEqual(showcase);
+    expect(guided.configurations[0]).not.toBe(showcase.configurations[0]);
+  });
+
   it.each([
     ["torre-a-sem-estoque", ["oferta-cpu", "alternativa"]],
     ["out-of-stock", ["oferta-memory"]],
