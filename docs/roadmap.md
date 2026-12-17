@@ -70,7 +70,7 @@ Preservar as jornadas de Home e Guiado da primeira entrega. Atacar as [divergên
 | M01.4 Consultas e cotação     | M01.1, M01.2, M01.3 | Substituir a fonte e o relógio do teste muda vitrine, recomendação, cotação e recuperação pelo caminho da interface. Sem importação direta de fixture pela jornada. Preservar desempate e paridade com Equilibrada.          |
 | M01.5 Regressão da base       | M01.4               | Com a mesma simulação, R$ 4.420 cabem e R$ 4.419,99 deixam R$ 0,01 de diferença. Testar dependências proibidas nos módulos alterados, isolamento da demonstração e ausência de regressão nos fluxos existentes.              |
 
-**Verificação de M01.5.** Para o [ticket #81](https://github.com/LeonardoBMar/afiliados/issues/81), aproveitar os [limites de complexidade](../README.md#controle-de-complexidade) e o `architecture:check` já incluído em `npm run check` e no `prebuild`. Demonstrar com os [casos negativos](../scripts/check-architecture.test.mjs) quais importações e ciclos são detectados. Acrescentar casos apenas para as lacunas encontradas.
+**Verificação de M01.5.** Para o [ticket #81](https://github.com/LeonardoBMar/afiliados/issues/81), aproveitar os [limites de complexidade](../README.md#controle-de-complexidade) e o `architecture:check` já incluído em `npm run check` e no `prebuild`. Demonstrar com os [casos negativos](../scripts/check-architecture.test.mjs) quais importações e ciclos são detectados. Revisar os testes de centavos e paridade. Cada jornada deve ser comparada com os valores da tabela para detectar até um erro de cálculo comum à vitrine e ao Guiado. Acrescentar casos apenas para as lacunas encontradas.
 
 ## M02 — Catálogo unificado e simulações
 
@@ -113,7 +113,7 @@ Seguir a [tela 6](busca.md). Testar o contrato de seleção com uma origem simul
 | M04.3 Comparação e seleção       | M04.2      | Comparar até quatro modelos da mesma categoria sem alterar a montagem. Diferenciar busca livre e posição contextual. Sem contexto recuperável, abrir busca livre. Com origem simulada, cancelar mantém a referência original. |
 | M04.4 Integração global          | M04.3, M03 | Ctrl+K ou ⌘K leva ao campo apropriado. Adicionar mantém filtros e rolagem, atualiza o contador e permite desfazer. Busca livre inclui modelos sem preço. `ofertas=1` exige oferta válida e distingue promoção de destaque.    |
 
-**Desempenho em M04.1 e M04.2.** Medir sugestões e filtros com a amostra de M02, separando a espera de digitação do tempo de consulta. Testar uma otimização por vez e comparar latência p95 e erros antes e depois. Preservar relevância e acessibilidade. Encerrar ao atingir a [meta](architecture.md#metas-iniciais-de-engenharia) ou o limite de tentativas definido para o ensaio.
+**Desempenho em M04.1 e M04.2.** Medir sugestões e filtros com a amostra de M02, separando a espera de digitação do tempo de consulta. Ao detectar regressão, repetir automaticamente a medição nas mesmas condições e registrar a diferença de latência p95 e erros em relação à referência. Testar uma otimização por vez, preservando relevância e acessibilidade. Encerrar ao atingir a [meta](architecture.md#metas-iniciais-de-engenharia) ou o limite de tentativas do ensaio.
 
 ## M05 — Produto e ofertas
 
@@ -218,7 +218,7 @@ Aplicar [permissões e estratégia comercial](ofertas.md), [validade](adr/0012-r
 | M12.3 Primeira fonte automática | M12.2      | Com acesso autorizado, agendar uma fonte, repetir e atrasar observações, simular arquivo parcial, conflito manual, indisponibilidade e parcela confundida com total. Não publicar duplicatas, regressões ou alteração em massa suspeita.                                |
 | M12.4 Monitoramento e retomada  | M12.3      | Medir última execução válida, atraso, falhas, cobertura e custo. Suspender e reativar a fonte sob revisão, provar bloqueio das saídas afetadas e manutenção manual. Liberar histórico e selos apenas com evidência e permissão.                                         |
 
-**Triagem em M12.2 e M12.4.** Cruzar relatos do piloto com erros de reconferência e condições da oferta no instante da falha. Reproduzir com dados de teste e destino controlado. Quando houver fonte automática, agrupar alertas por origem e causa provável, vinculando-os à investigação correspondente.
+**Triagem em M12.2 e M12.4.** No piloto manual, cruzar relatos com erros de reconferência e condições da oferta no instante da falha. Reproduzir com dados de teste e destino controlado. Em M12.4, automatizar a triagem inicial agrupando relatos e alertas por jornada e causa provável. Para cada grupo, reunir falhas de CI, evidências de QA e possíveis issues relacionadas. Publicar no GitHub somente após aprovação humana.
 
 **Abertura e expansão são decisões distintas.** M12.1 condiciona a entrada no piloto manual. M12.3 e M12.4 dependem de uma fonte autorizada e não bloqueiam o piloto manual. Não exigir simultaneamente dois formatos de compra ou três parceiros para cada perfil. Se faltar autorização, registrar a dependência externa e manter a capacidade desligada. Adiar otimização de frete, alertas, expansão de lojas e previsões até cumprir os requisitos de dados de cada recurso.
 
