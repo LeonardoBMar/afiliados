@@ -204,6 +204,8 @@ describe("classificação e diagnósticos", () => {
     block("expired");
     block("over-budget");
     block("reconfirmation");
+    block("seller");
+    block("delivery");
     block("popup");
     expect(metrics.summarize("all").total).toMatchObject({
       exits: 0,
@@ -213,6 +215,8 @@ describe("classificação e diagnósticos", () => {
         expired: 1,
         "over-budget": 1,
         reconfirmation: 1,
+        seller: 1,
+        delivery: 1,
         popup: 1,
       },
     });

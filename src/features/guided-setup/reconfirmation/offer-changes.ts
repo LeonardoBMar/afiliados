@@ -1,4 +1,5 @@
 import type { Catalog, Offer } from "../../catalog/schemas";
+import { sellerDirectory } from "../../catalog/sellers";
 import {
   isOfferDestinationValid,
   isOfferExpired,
@@ -7,6 +8,8 @@ import {
 } from "../../catalog/availability";
 import type { GuidedReconfirmationChange } from "./reconfirmation-schemas";
 type PresentedOffer = AvailableTower["items"][number]["offers"][number] & {
+  sellerId: string;
+  fulfilledBy: Offer["fulfilledBy"];
   quantity: number;
   url: string;
 };
@@ -25,15 +28,20 @@ function changesForOffer(
   )
     return [{ partId, reason: "offer" }];
 
+  const status = index.seller(current)?.status;
   const checks = [
     ["expired", isOfferExpired(current, now)],
     ["out-of-stock", !current.inStock],
-    ["seller-suspended", Boolean(current.sellerSuspended)],
+    [
+      "seller-suspended",
+      Boolean(current.sellerSuspended) || status === "suspended",
+    ],
     ["destination", !isOfferDestinationValid(current)],
   ] as const;
   const unavailable = changedConditions(partId, checks);
   if (unavailable.length) return unavailable;
-  if (!isOfferValid(current, now)) return [{ partId, reason: "offer" }];
+  if (status !== "approved" || !isOfferValid(current, now))
+    return [{ partId, reason: "offer" }];
 
   return commercialChanges(before, current, partId, index);
 }
@@ -51,19 +59,29 @@ function commercialChanges(
       before.storeId !== current.storeId ||
         before.store !== index.stores.get(current.storeId),
     ],
+    ["seller", before.sellerId !== current.sellerId],
+    ["delivery", before.fulfilledBy !== current.fulfilledBy],
     ["affiliate", before.affiliate !== current.affiliate],
     ["destination", before.url !== current.url],
   ] as const;
   return changedConditions(partId, checks);
 }
 
-type OfferIndex = { offers: Map<string, Offer>; stores: Map<string, string> };
+type OfferIndex = {
+  offers: Map<string, Offer>;
+  stores: Map<string, string>;
+  seller: ReturnType<typeof sellerDirectory>;
+};
 export function collectOfferChanges(
   selected: { partId: string; offer: PresentedOffer }[],
   catalog: Catalog,
   now: number,
 ) {
-  const index: OfferIndex = { offers: new Map(), stores: new Map() };
+  const index: OfferIndex = {
+    offers: new Map(),
+    stores: new Map(),
+    seller: sellerDirectory(catalog.stores),
+  };
   for (const offer of catalog.offers)
     if (!index.offers.has(offer.id)) index.offers.set(offer.id, offer);
   for (const store of catalog.stores)

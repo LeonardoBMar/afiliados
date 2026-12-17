@@ -30,6 +30,8 @@ const periods = {
 const reasons = {
   price: "Preço alterado",
   store: "Loja alterada",
+  seller: "Vendedor alterado",
+  delivery: "Responsável pela entrega alterado",
   affiliate: "Vínculo alterado",
   destination: "Destino alterado",
   expired: "Oferta vencida",

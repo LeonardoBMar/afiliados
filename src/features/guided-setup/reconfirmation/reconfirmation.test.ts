@@ -43,6 +43,45 @@ function setup() {
   return { catalog, previous, input, memory };
 }
 
+it.each(["seller", "delivery", "suspension"] as const)(
+  "interrompe a saída mesmo com preço idêntico após mudança de %s",
+  async (change) => {
+    const { catalog, previous, input, memory } = setup();
+    const store = catalog.stores.find((s) => s.id === memory.storeId);
+    const direct = store?.sellers.find((s) => s.id === memory.sellerId);
+    if (!store || !direct) throw new Error("Vendedor ausente");
+    store.sellers.push({ id: "partner", name: "Parceiro", status: "approved" });
+    if (change === "seller") memory.sellerId = "partner";
+    if (change === "delivery") memory.fulfilledBy = "platform";
+    if (change === "suspension") {
+      direct.status = "suspended";
+      for (const offer of [...catalog.offers]) {
+        if (offer.storeId === store.id)
+          catalog.offers.push({
+            ...offer,
+            id: "partner-" + offer.id,
+            sellerId: "partner",
+          });
+      }
+    }
+    const check = createGuidedReconfirmationQuery(
+      async () => catalog,
+      catalogClock,
+    );
+    expect(await check(request, input, previous)).toMatchObject({
+      status: "blocked",
+      reason: "conditions-changed",
+      changes: expect.arrayContaining([
+        {
+          partId: "memory",
+          reason: change === "suspension" ? "seller-suspended" : change,
+        },
+      ]),
+      recommendation: { configuration: { totalCents: 442000 } },
+    });
+  },
+);
+
 it("interrompe a saída do SSD quando o preço da memória muda", async () => {
   const { catalog, previous, input, memory } = setup();
   memory.pixCents = 57000;
