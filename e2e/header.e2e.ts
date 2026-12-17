@@ -26,8 +26,23 @@ test("os atalhos levam ao título visível sem perder os filtros", async ({
       await page.keyboard.press("Enter");
       const title = page.getByRole("heading", { name, level: 2, exact: true });
       await expect(title).toBeFocused();
+      // A vitrine pode encolher entre a chegada ao destino e o próximo paint.
+      await waitForPaint(page);
+      await expect
+        .poll(() =>
+          title.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            return (
+              element === document.activeElement &&
+              box.top >= 80 &&
+              box.bottom <= innerHeight &&
+              box.left >= 0 &&
+              box.right <= innerWidth
+            );
+          }),
+        )
+        .toBe(true);
       await expect(title).toBeInViewport({ ratio: 1 });
-      expect((await title.boundingBox())?.y).toBeGreaterThanOrEqual(80);
       expect(new URL(page.url()).searchParams.get("jogo")).toBe("valorant");
     }
   }
