@@ -32,18 +32,33 @@ const recoverable = z.object({
   budgetCents: fields.budgetCents.catch(undefined),
   profile: fields.profile.catch(undefined),
 });
-function recover(input: unknown): Build {
+const lostChoice = z.looseObject({
+  mode: z.literal("buy"),
+  offerId: z.unknown(),
+});
+function recover(input: unknown) {
+  const pending: string[] = [];
   const data = recoverable.parse(input);
   const seen = new Set<string>();
   const items = data.items.flatMap((value) => {
-    const item = localItem.safeParse(value);
+    let item = localItem.safeParse(value);
+    if (!item.success) {
+      const choice = lostChoice.safeParse(value);
+      if (!choice.success) return [];
+      item = localItem.safeParse({ ...choice.data, offerId: undefined });
+      if (item.success && !seen.has(item.data.modelId))
+        pending.push(item.data.modelId);
+    }
     if (!item.success || seen.has(item.data.modelId)) return [];
     seen.add(item.data.modelId);
     return [item.data];
   });
-  return buildSchema.parse({ ...data, formatVersion: 1, items });
+  return {
+    build: buildSchema.parse({ ...data, formatVersion: 1, items }),
+    pending,
+  };
 }
-type Restored = { build: Build; recovery?: string };
+type Restored = { build: Build; pending?: string[]; recovery?: string };
 export function restoreBuild(raw: string | null): Restored {
   const build: Build = { formatVersion: 1, editRevision: 0, items: [] };
   if (raw === null) return { build };
@@ -69,7 +84,7 @@ export function restoreBuild(raw: string | null): Restored {
   if (previous.success)
     return { build: { ...previous.data, formatVersion: 1, editRevision: 0 } };
   return {
-    build: recover(value),
+    ...recover(value),
     recovery:
       "Recuperação parcial. Ignoramos dados inválidos e preservamos o original.",
   };

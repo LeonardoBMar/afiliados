@@ -313,37 +313,50 @@ export const catalogSchema = z
     offers: z.array(offerSchema),
   })
   .superRefine(validateSellers)
-  .superRefine(({ stores, models, configurations, offers }, ctx) => {
-    function invalid(path: (string | number)[], message: string) {
-      ctx.addIssue({ code: "custom", path, message });
+  .superRefine(validateCatalogReferences)
+  .superRefine(validateConfigurations);
+
+export function validateConfigurations(
+  {
+    models,
+    configurations,
+  }: {
+    models: (Pick<Model, "id" | "role" | "included"> & {
+      subcategory?: string;
+    })[];
+    configurations: Configuration[];
+  },
+  ctx: z.RefinementCtx,
+) {
+  function invalid(path: (string | number)[], message: string) {
+    ctx.addIssue({ code: "custom", path, message });
+  }
+
+  const byModel = new Map(models.map((m) => [m.id, m]));
+  const published = new Set<string>();
+  const revisions = new Set<string>();
+  configurations.forEach((tower, i) => {
+    const path = ["configurations", i];
+    const key = JSON.stringify([tower.id, tower.revision]);
+    if (revisions.has(key)) invalid(path, "Versão duplicada");
+    revisions.add(key);
+    const roles: string[] = [];
+    for (const item of tower.items) {
+      const model = byModel.get(item.modelId);
+      if (!model) invalid(path, "Modelo inexistente");
+      else roles.push(...providedRoles(model));
     }
-    validateCatalogReferences({ stores, models, offers }, ctx);
-    const byModel = new Map(models.map((m) => [m.id, m]));
-    const published = new Set<string>();
-    const revisions = new Set<string>();
-    configurations.forEach((tower, i) => {
-      const path = ["configurations", i];
-      const key = JSON.stringify([tower.id, tower.revision]);
-      if (revisions.has(key)) invalid(path, "Versão duplicada");
-      revisions.add(key);
-      const roles: string[] = [];
-      for (const item of tower.items) {
-        const model = byModel.get(item.modelId);
-        if (!model) invalid(path, "Modelo inexistente");
-        else roles.push(...providedRoles(model));
-      }
-      if (tower.status !== "published") return;
-      if (published.has(tower.id))
-        invalid(path, "Mais de uma versão publicada");
-      published.add(tower.id);
-      if (
-        !hasUniqueValues(tower.items.map((item) => item.modelId)) ||
-        !coversRequiredRoles(roles)
-      )
-        invalid(path, "Torre incompleta ou com modelos duplicados");
-      if (!hasUniqueValues(tower.profiles.map(profileKey)))
-        invalid(path, "Perfil duplicado");
-    });
+    if (tower.status !== "published") return;
+    if (published.has(tower.id)) invalid(path, "Mais de uma versão publicada");
+    published.add(tower.id);
+    if (
+      !hasUniqueValues(tower.items.map((item) => item.modelId)) ||
+      !coversRequiredRoles(roles)
+    )
+      invalid(path, "Torre incompleta ou com modelos duplicados");
+    if (!hasUniqueValues(tower.profiles.map(profileKey)))
+      invalid(path, "Perfil duplicado");
   });
+}
 export type Catalog = z.infer<typeof catalogSchema>;
 export type Profile = z.infer<typeof profileSchema>;

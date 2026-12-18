@@ -5,6 +5,7 @@ import { modelsRequestSchema } from "../catalog/slices";
 import { presentOffer } from "../catalog/present-offer";
 import { hasUniqueValues } from "../../lib/unique-values";
 import {
+  validateConfigurations,
   configurationSchema,
   profileKey,
   coversRequiredRoles,
@@ -45,7 +46,16 @@ const sliceSchema = z
     offers: z.array(offerSchema),
   })
   .superRefine(validateCatalogReferences)
-  .superRefine(validateSellers);
+  .superRefine(validateSellers)
+  .superRefine(({ models, configurations }, ctx) =>
+    validateConfigurations(
+      {
+        models: models.filter((model) => model.kind === "component"),
+        configurations,
+      },
+      ctx,
+    ),
+  );
 type Slice = z.infer<typeof sliceSchema>;
 
 async function fetchModels(source: CatalogSource, items: BuildItem[]) {
@@ -72,7 +82,7 @@ const priorSchema = z
   .array(
     z.strictObject({
       modelId: modelSchema.shape.id,
-      selection: offerSelectionSchema,
+      selection: offerSelectionSchema.nullable(),
     }),
   )
   .refine((rows) => hasUniqueValues(rows.map((row) => row.modelId)));
@@ -100,7 +110,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
   function buy(
     item: Extract<BuildItem, { mode: "buy" }>,
     model: Slice["models"][number],
-    previous?: string,
+    previous?: string | null,
   ): Line {
     const row = { ...item, name: model.name };
     const ranked = select(item.modelId, item.quantity, item.offerId).offers;
@@ -114,6 +124,8 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     };
     const best = ranked[0];
     const reference = best && visible(best);
+    if (previous === null)
+      return { ...row, status: "selection-unavailable", reference };
     const selected = item.offerId
       ? ranked.find((entry) => entry.id === item.offerId)
       : best;
@@ -133,7 +145,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
       status: previous && previous !== offer.selection ? "changed" : "priced",
     };
   }
-  return (build: Build, prior?: ReadonlyMap<string, string>) => {
+  return (build: Build, prior?: ReadonlyMap<string, string | null>) => {
     const roles: string[] = [];
     const items = build.items.map((item): Line => {
       const model = byId.get(item.modelId);

@@ -3,23 +3,14 @@ import { createBuildEditor } from "./operations";
 import { openBuildStore } from "./local-store";
 import type { Build } from "./schemas";
 import { readBuildPrices } from "./pricing";
-import { directStore, offer } from "../../mocks/stores";
+import { diskCatalog, savedDiskBuild } from "../../mocks/build";
 import { catalogClock } from "../../mocks/catalog-clock";
 
-const item = {
-  modelId: "ssd",
-  quantity: 1,
-  kind: "component",
-  mode: "buy",
-  offerId: "oferta-ssd",
-} as const;
-const updatedAt = "2026-12-13T15:00:00.000Z";
-const saved: Build = {
-  formatVersion: 1,
-  editRevision: 1,
-  updatedAt,
+const saved = savedDiskBuild();
+const {
   items: [item],
-};
+  updatedAt,
+} = saved;
 function storage(raw: string | null = null) {
   return {
     getItem: () => raw,
@@ -56,19 +47,7 @@ it("reconsulta ao abrir e recupera a oferta sem gravar nem perder escolhas", asy
       readBuildPrices(
         {
           clock: catalogClock,
-          load: async () => ({
-            stores: [directStore("loja-a", "Loja A")],
-            models: [
-              {
-                kind: "component",
-                id: "ssd",
-                name: "SSD",
-                status: "published",
-                role: "storage",
-              },
-            ],
-            offers: [offer("ssd", 1, 56000)],
-          }),
+          load: async () => diskCatalog(56000),
         },
         input,
       ),
@@ -201,4 +180,28 @@ it("ignora a consulta antiga depois de limpar e preserva arquivados na retomada"
   await store.save({ ...saved, editRevision: 2, items: [] });
   await pending;
   expect(store.getSnapshot().prices.status).toBe("empty");
+});
+
+it("recupera o modelo sem substituir uma escolha corrompida pelo menor preço", async () => {
+  const original = JSON.stringify({
+    ...saved,
+    items: [{ ...item, offerId: 42 }],
+  });
+  const disk = storage(original);
+  const store = openBuildStore(
+    readBuildPrices.bind(null, {
+      clock: catalogClock,
+      load: async () => diskCatalog(56000),
+    }),
+    () => disk,
+  );
+  await store.ready;
+  expect(store.getSnapshot()).toMatchObject({
+    build: { items: [{ modelId: "ssd", quantity: 1 }] },
+    prices: {
+      items: [{ status: "selection-unavailable" }],
+      pc: { knownCents: 0, pending: 1 },
+    },
+  });
+  expect(disk.getItem()).toBe(original);
 });

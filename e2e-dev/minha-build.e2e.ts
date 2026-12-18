@@ -1,27 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { openBuildStore } from "../src/features/build/local-store";
 import { readBuildPrices } from "../src/features/build/pricing";
-import { directStore, offer } from "../src/mocks/stores";
+import { diskCatalog, savedDiskBuild } from "../src/mocks/build";
 import { catalogClock } from "../src/mocks/catalog-clock";
 
 declare const BuildModule: { openBuildStore: typeof openBuildStore };
 declare const checkPrices: Parameters<typeof openBuildStore>[0];
 
 const key = "kurotech:minha-build";
-const saved = {
-  formatVersion: 1,
-  editRevision: 1,
-  updatedAt: "2026-12-13T15:00:00.000Z",
-  items: [
-    {
-      modelId: "ssd",
-      quantity: 1,
-      kind: "component",
-      mode: "buy",
-      offerId: "oferta-ssd",
-    },
-  ],
-};
+const saved = savedDiskBuild();
 let script: string;
 // Exercita a camada real no Chromium sem criar uma rota ou antecipar o painel de MB08.
 test.beforeAll(async () => {
@@ -59,30 +46,15 @@ test("reabre a montagem, retém a escolha sem catálogo e recalcula preço e est
   context,
 }) => {
   let price = 50000;
-  const read = (input: unknown) =>
+  const read = (input: unknown, previous: unknown) =>
     readBuildPrices(
       {
         clock: catalogClock,
         load: async () =>
-          price < 0
-            ? null
-            : {
-                stores: [directStore("loja-a", "Loja A")],
-                models: [
-                  {
-                    id: "ssd",
-                    name: "SSD",
-                    kind: "component",
-                    role: "storage",
-                    status: "published",
-                  },
-                ],
-                offers: [
-                  { ...offer("ssd", 1, price || 56000), inStock: price > 0 },
-                ],
-              },
+          price < 0 ? null : diskCatalog(price || 56000, price > 0),
       },
       input,
+      previous,
     );
   await page.exposeFunction("checkPrices", read);
   await open(page);

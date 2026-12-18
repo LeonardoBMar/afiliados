@@ -22,8 +22,18 @@ function load(access: () => Disk) {
   }
 }
 
+function pendingSelections(build: Build, pending: string[] = []) {
+  return build.items.flatMap((item) =>
+    item.mode === "buy" && !item.offerId && pending.includes(item.modelId)
+      ? [{ modelId: item.modelId, selection: null }]
+      : [],
+  );
+}
 export function openBuildStore(
-  read: (build: Build) => Promise<Prices>,
+  read: (
+    build: Build,
+    previous: { modelId: string; selection: null }[],
+  ) => Promise<Prices>,
   access: () => Disk = () => window.localStorage,
 ) {
   const restored = load(access);
@@ -52,7 +62,7 @@ export function openBuildStore(
     if (!build.items.length) return;
     let prices: Prices;
     try {
-      prices = await read(build);
+      prices = await read(build, pendingSelections(build, restored.pending));
     } catch {
       prices = { status: "unavailable" };
     }
