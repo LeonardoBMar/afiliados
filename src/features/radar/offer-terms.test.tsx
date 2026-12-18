@@ -25,6 +25,9 @@ const initial: RadarCard = {
   offer: {
     id: "oferta-ssd",
     store: "Loja simulada",
+    seller: "Vendedor simulado",
+    directSale: false,
+    fulfilledBy: "platform",
     affiliate: true,
     pixCents: 40000,
     checkedAt: "2026-12-13T14:00:00Z",
@@ -32,6 +35,21 @@ const initial: RadarCard = {
   referenceCents: 50000,
   selection: "a".repeat(43),
 };
+it("identifica entrega pela plataforma mesmo quando vendedor e loja têm o mesmo nome", () => {
+  render(
+    <OfferTerms
+      initial={{
+        ...initial,
+        offer: { ...initial.offer, seller: initial.offer.store },
+      }}
+      category="Armazenamento"
+      scenario="price-change"
+    />,
+  );
+  expect(
+    screen.getByText("Vendido por Loja simulada. Entregue por Loja simulada"),
+  ).toBeTruthy();
+});
 function start() {
   render(
     <OfferTerms
@@ -57,6 +75,11 @@ it("exige nova escolha com o identificador atualizado e bloqueia após confirmar
     .mockResolvedValueOnce({ status: "changed", card })
     .mockResolvedValueOnce({ status: "confirmed" });
   const button = start();
+  expect(
+    screen.getByRole("button", {
+      description: /Vendido por Vendedor simulado.*Entregue por Loja simulada/,
+    }),
+  ).toBe(button);
   await screen.findByText("Escolher oferta atualizada");
   expect(screen.getByText(/420,00/)).toBeTruthy();
   expect(verify).toHaveBeenCalledTimes(1);

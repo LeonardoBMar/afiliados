@@ -17,6 +17,8 @@ import {
 } from "../features/catalog/schemas";
 
 import { referenceTime } from "./catalog-clock";
+import { directStore, offer, partnerId, marketplace } from "./stores";
+import { storeIdSchema } from "../features/catalog/sellers";
 export { catalogClock, referenceTime } from "./catalog-clock";
 
 export const expiredAtBoundary = new Date(
@@ -67,22 +69,6 @@ const variants = {
   single: { a: 1, b: undefined, c: undefined },
   two: { a: 1, b: 2, c: undefined },
 } as const;
-
-function offer(modelId: string, quantity: number, pixCents: number): Offer {
-  return {
-    id: "oferta-" + modelId,
-    modelId,
-    quantity,
-    pixCents,
-    storeId: "loja-a",
-    url: "https://loja-a.example/" + modelId,
-    affiliate: false,
-    active: true,
-    inStock: true,
-    conditional: false,
-    checkedAt: "2026-12-13T14:00:00Z",
-  };
-}
 
 const gameProfiles = {
   cs2: {
@@ -175,7 +161,7 @@ export function createCatalog(
   offers.push({
     ...offer("cpu", 1, 113000),
     id: "alternativa",
-    storeId: "loja-b",
+    storeId: storeIdSchema.parse("loja-b"),
     affiliate: true,
     url: "https://loja-b.example/cpu",
   });
@@ -210,8 +196,8 @@ export function createCatalog(
 
   const catalog = catalogSchema.parse({
     stores: [
-      { id: "loja-a", name: "Loja A (simulação)" },
-      { id: "loja-b", name: "Loja B (simulação)" },
+      directStore("loja-a", "Loja A (simulação)"),
+      directStore("loja-b", "Loja B (simulação)"),
     ],
     models: [...models, ...additions.models],
     configurations: [base, ...additions.configurations],
@@ -374,8 +360,8 @@ export function createOfferComparisonCatalog(): Catalog {
     ...catalog,
     stores: [
       ...catalog.stores,
-      { id: "loja-c", name: "Loja C (simulação)" },
-      { id: "loja-d", name: "Loja D (simulação)" },
+      directStore("loja-c", "Loja C (simulação)"),
+      marketplace("loja-d", "Loja D (simulação)", "Parceiro D"),
     ],
     offers: [
       ...catalog.offers,
@@ -402,6 +388,8 @@ export function createOfferComparisonCatalog(): Catalog {
         ...offer("memory", 2, 58000),
         id: "memoria-d",
         storeId: "loja-d",
+        sellerId: partnerId,
+        fulfilledBy: "platform",
         url: "https://loja-d.example/memory",
       },
       {

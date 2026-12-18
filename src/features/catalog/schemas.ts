@@ -1,5 +1,11 @@
 import { z } from "zod";
 import {
+  storeIdSchema,
+  sellerIdSchema,
+  storeSchema,
+  validateSellers,
+} from "./sellers";
+import {
   caseSpecs,
   coolingSpecs,
   graphicsSpecs,
@@ -259,7 +265,9 @@ export const configurationSchema = z.strictObject({
 });
 export const offerSchema = itemSchema.extend({
   id: text,
-  storeId: text,
+  storeId: storeIdSchema,
+  sellerId: sellerIdSchema,
+  fulfilledBy: z.enum(["platform", "seller"]),
   url: z.string(),
   affiliate: z.boolean(),
   // Preço total da quantidade anunciada.
@@ -282,11 +290,12 @@ export type Configuration = z.infer<typeof configurationSchema>;
 
 export const catalogSchema = z
   .strictObject({
-    stores: z.array(z.strictObject({ id: text, name: text })),
+    stores: z.array(storeSchema),
     models: z.array(catalogModelSchema),
     configurations: z.array(configurationSchema),
     offers: z.array(offerSchema),
   })
+  .superRefine(validateSellers)
   .superRefine(({ stores, models, configurations, offers }, ctx) => {
     function invalid(path: (string | number)[], message: string) {
       ctx.addIssue({ code: "custom", path, message });

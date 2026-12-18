@@ -212,6 +212,8 @@ it("compara ofertas válidas da quantidade exata e desempata sem usar a comissã
       },
       {
         store: "Loja D (simulação)",
+        seller: "Parceiro D",
+        fulfilledBy: "platform",
         pixCents: 58000,
         affiliate: false,
         checkedAt: "2026-12-13T14:00:00Z",

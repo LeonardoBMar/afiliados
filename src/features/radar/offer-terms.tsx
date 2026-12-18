@@ -2,6 +2,7 @@
 
 import { ExternalLink, Store } from "lucide-react";
 import { useId, useState, useTransition } from "react";
+import { OfferParties } from "../catalog/offer-parties";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatBrasiliaDateAtTime } from "@/lib/format-date";
@@ -97,13 +98,14 @@ export function OfferTerms({
         <h3 className="text-title-lg">{model.name}</h3>
       </div>
       <OfferPrice offer={offer} unavailable={unavailable} />
+      <OfferParties offer={offer} id={`${descriptionId}-partes`} />
       <div className="grid gap-gutter-xs border-t border-outline-variant pt-gutter-sm">
         <Button
           tone="neutral"
           onClick={choose}
           aria-disabled={pending || blocked}
           aria-label={`${label} de ${model.name} na ${offer.store}`}
-          aria-describedby={descriptionId}
+          aria-describedby={`${descriptionId}-partes ${descriptionId}`}
           className="w-full"
         >
           {pending ? "Conferindo…" : label}

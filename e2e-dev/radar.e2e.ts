@@ -12,6 +12,14 @@ test("exige nova escolha e substitui as condições exibidas quando a melhor ofe
   await expect(card.getByText("Queda de preço")).toBeVisible();
   await expect(card.getByText("Link de afiliado")).toBeVisible();
   await expect(
+    card.getByText(
+      "Vendido por Parceiro Orbital. Entregue por Orbital Hardware",
+    ),
+  ).toBeVisible();
+  await expect(card.getByRole("button")).toHaveAccessibleDescription(
+    /Parceiro Orbital.*Orbital Hardware.*Link de afiliado/,
+  );
+  await expect(
     card.getByText("Na versão comercial, abre em nova aba."),
   ).toBeVisible();
 
@@ -20,7 +28,11 @@ test("exige nova escolha e substitui as condições exibidas quando a melhor ofe
     /As condições da oferta mudaram/,
   );
   await expect(card.getByText("R$ 1.799,90")).toBeVisible();
-  await expect(card.getByText("Pulso Digital")).toBeVisible();
+  await expect(card.getByText("Pulso Digital", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button")).toHaveAccessibleDescription(
+    /Vendido e entregue por Pulso Digital/,
+  );
+  await expect(card.getByText(/Parceiro Orbital/)).toHaveCount(0);
   await expect(card.getByText("Queda de preço")).toHaveCount(0);
   await expect(card.getByText("Link de afiliado")).toHaveCount(0);
   expect(context.pages()).toHaveLength(1);

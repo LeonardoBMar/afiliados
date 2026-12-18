@@ -1,3 +1,4 @@
+import { storeIdSchema } from "@/features/catalog/sellers";
 import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "@/mocks/catalog";
 import { previewRecommendation } from "../recommendations/preview.server";
@@ -229,7 +230,7 @@ it("preserva a loja selecionada ao recuperar um mínimo menor e bloqueia a saíd
   catalog.offers.push({
     ...memory,
     id: "memoria-mais-barata",
-    storeId: "loja-b",
+    storeId: storeIdSchema.parse("loja-b"),
     pixCents: 54000,
   });
   const restored = await restoreOffers(binding, previous, saved, {

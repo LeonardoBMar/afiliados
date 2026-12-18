@@ -1,3 +1,4 @@
+import { sellerIdSchema } from "./sellers";
 import { expect, it } from "vitest";
 import {
   createCatalog,
@@ -19,6 +20,56 @@ function singleTower() {
   if (!profile?.benchmark) throw new Error("Medição ausente");
   return { catalog, profile, benchmark: profile.benchmark };
 }
+
+it.each(["in-review", "restricted", "suspended", "archived"] as const)(
+  "retira todas as ofertas do vendedor %s apenas na plataforma afetada",
+  (status) => {
+    const { catalog } = singleTower();
+    const store = catalog.stores[0];
+    const seller = store?.sellers[0];
+    if (!store || !seller) throw new Error("Vendedor ausente");
+    store.sellers.push({
+      id: sellerIdSchema.parse("partner"),
+      name: "Parceiro",
+      status: "approved",
+    });
+    seller.status = status;
+    for (const offer of [...catalog.offers]) {
+      if (offer.storeId !== store.id || offer.modelId === "cpu") continue;
+      catalog.offers.push(
+        {
+          ...offer,
+          id: "partner-" + offer.id,
+          sellerId: sellerIdSchema.parse("partner"),
+        },
+        {
+          ...offer,
+          id: "coupon-" + offer.id,
+          sellerId: sellerIdSchema.parse("partner"),
+          conditional: true,
+          pixCents: 1,
+        },
+      );
+    }
+    const result = evaluateTowers(
+      catalogSchema.parse(catalog),
+      request,
+      Date.parse(referenceTime),
+    );
+    if (result.status !== "available") throw new Error("Torre indisponível");
+    expect(result.towers[0]?.totalCents).toBe(453000);
+    expect(
+      result.towers[0]?.items.flatMap((item) => item.offers.map((o) => o.id)),
+    ).toEqual([
+      "alternativa",
+      "partner-oferta-motherboard",
+      "partner-oferta-memory",
+      "partner-oferta-storage",
+      "partner-oferta-powerSupply",
+      "partner-oferta-case",
+    ]);
+  },
+);
 
 it("não substitui o SSD de 1 TB sem estoque por outro de 2 TB com mesmo nome e preço", () => {
   const { catalog } = singleTower();

@@ -27,6 +27,8 @@ export type Notice =
 export const reasons: Record<GuidedReconfirmationChange["reason"], string> = {
   price: "o preço mudou",
   store: "a loja mudou",
+  seller: "o vendedor mudou",
+  delivery: "o responsável pela entrega mudou",
   affiliate: "o vínculo de afiliado mudou",
   destination: "o destino mudou ou ficou indisponível",
   expired: "a oferta venceu",
@@ -97,6 +99,9 @@ function sameConditions(
     updated !== undefined &&
     updated.storeId === selected.storeId &&
     updated.store === selected.store &&
+    updated.seller === selected.seller &&
+    updated.directSale === selected.directSale &&
+    updated.fulfilledBy === selected.fulfilledBy &&
     updated.pixCents === selected.pixCents &&
     updated.affiliate === selected.affiliate
   );

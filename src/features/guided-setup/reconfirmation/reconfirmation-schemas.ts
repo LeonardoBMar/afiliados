@@ -29,11 +29,13 @@ export type GuidedReconfirmationInput = z.infer<
   typeof guidedReconfirmationInputSchema
 >;
 
-const guidedReconfirmationChangeSchema = z.strictObject({
+export const guidedReconfirmationChangeSchema = z.strictObject({
   partId: z.string().min(1),
   reason: z.enum([
     "price",
     "store",
+    "seller",
+    "delivery",
     "affiliate",
     "destination",
     "expired",

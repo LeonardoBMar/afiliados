@@ -1,10 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import {
-  compareId,
-  compareOffers,
-  isOfferValid,
-} from "../catalog/availability";
+import { compareId, eligibleOffers } from "../catalog/availability";
 import {
   radarCatalogSchema,
   radarRequestSchema,
@@ -18,11 +14,9 @@ import {
 const radarQuantity = 1;
 
 function bestOffers(catalog: RadarCatalog, now: number) {
-  const eligible = catalog.offers
-    .filter(
-      (offer) => offer.quantity === radarQuantity && isOfferValid(offer, now),
-    )
-    .sort(compareOffers);
+  const eligible = eligibleOffers(catalog, now).filter(
+    (offer) => offer.quantity === radarQuantity,
+  );
 
   const byModel = new Map<string, (typeof eligible)[number]>();
   for (const offer of eligible) {
@@ -31,7 +25,10 @@ function bestOffers(catalog: RadarCatalog, now: number) {
   return byModel;
 }
 
-type RadarOffer = RadarCatalog["offers"][number];
+type RadarOffer = RadarCatalog["offers"][number] & {
+  seller: string;
+  directSale: boolean;
+};
 
 function toCard(
   model: RadarCard["model"],
@@ -43,13 +40,23 @@ function toCard(
     reference &&
     reference.modelId === offer.modelId &&
     reference.storeId === offer.storeId &&
+    reference.sellerId === offer.sellerId &&
     reference.quantity === radarQuantity &&
     !reference.conditional &&
     reference.pixCents > pixCents &&
     Date.parse(reference.checkedAt) < Date.parse(checkedAt);
   return {
     model,
-    offer: { id, affiliate, pixCents, checkedAt, store },
+    offer: {
+      id,
+      affiliate,
+      pixCents,
+      checkedAt,
+      store,
+      seller: offer.seller,
+      directSale: offer.directSale,
+      fulfilledBy: offer.fulfilledBy,
+    },
     selection: createHash("sha256")
       .update(
         JSON.stringify([
@@ -57,6 +64,10 @@ function toCard(
           model.name,
           id,
           offer.storeId,
+          offer.sellerId,
+          offer.seller,
+          offer.directSale,
+          offer.fulfilledBy,
           store,
           offer.quantity,
           pixCents,

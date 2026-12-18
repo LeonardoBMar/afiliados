@@ -1,3 +1,4 @@
+import { storeIdSchema } from "@/features/catalog/sellers";
 import { expiredAtBoundary } from "./catalog";
 import { catalogClock, usesExpirationBoundary } from "./catalog-clock";
 import {
@@ -28,7 +29,8 @@ function applyMemoryScenario(offers: Offer[], scenario: GuidedDemoScenario) {
 
   if (scenario === "price-increases-on-exit") memory.pixCents += 1000;
   else if (scenario === "price-decreases-on-exit") memory.pixCents -= 1000;
-  else if (scenario === "same-price-new-store") memory.storeId = "loja-b";
+  else if (scenario === "same-price-new-store")
+    memory.storeId = storeIdSchema.parse("loja-b");
   else if (scenario === "destination-changes-on-exit") memory.url += "-novo";
   else if (scenario === "affiliate-status-changes") memory.affiliate = true;
   else if (scenario === "offer-renewed-on-exit") {
@@ -48,7 +50,7 @@ function applyMemoryScenario(offers: Offer[], scenario: GuidedDemoScenario) {
     offers.push({
       ...memory,
       id: "memoria-sem-promocao",
-      storeId: "loja-b",
+      storeId: storeIdSchema.parse("loja-b"),
       url: "https://loja-b.example/memoria",
       pixCents: 57000,
     });
@@ -58,7 +60,7 @@ function applyMemoryScenario(offers: Offer[], scenario: GuidedDemoScenario) {
       ...memory,
       id: "memoria-mais-barata",
       pixCents: 54000,
-      storeId: "loja-b",
+      storeId: storeIdSchema.parse("loja-b"),
       url: "https://loja-b.example/memory",
     });
   }

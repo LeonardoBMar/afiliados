@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { gameSchema, prioritySchema } from "../../catalog/schemas";
 import { guidedSubmissionSchema } from "../schemas";
+import { guidedReconfirmationChangeSchema } from "../reconfirmation/reconfirmation-schemas";
 
 export const guidedMetricsPeriodSchema = z.enum([
   "today",
@@ -11,14 +12,7 @@ export const guidedMetricsPeriodSchema = z.enum([
 export type GuidedMetricsPeriod = z.infer<typeof guidedMetricsPeriodSchema>;
 
 export const guidedExitDiagnosticSchema = z.enum([
-  "price",
-  "store",
-  "affiliate",
-  "destination",
-  "expired",
-  "out-of-stock",
-  "seller-suspended",
-  "offer",
+  ...guidedReconfirmationChangeSchema.shape.reason.options,
   "tower-replaced",
   "over-budget",
   "unavailable",

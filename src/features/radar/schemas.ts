@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storeSchema, validateSellers } from "../catalog/sellers";
 import { validateCatalogReferences } from "../catalog/catalog-integrity";
 import { centsSchema, modelSchema, offerSchema } from "../catalog/schemas";
 
@@ -24,6 +25,7 @@ const radarOfferSchema = offerSchema.extend({
     .pick({
       modelId: true,
       storeId: true,
+      sellerId: true,
       quantity: true,
       pixCents: true,
       checkedAt: true,
@@ -34,11 +36,12 @@ const radarOfferSchema = offerSchema.extend({
 
 export const radarCatalogSchema = z
   .strictObject({
-    stores: z.array(z.strictObject({ id, name: storeName })),
+    stores: z.array(storeSchema),
     models: z.array(radarModelSchema),
     offers: z.array(radarOfferSchema),
   })
-  .superRefine(validateCatalogReferences);
+  .superRefine(validateCatalogReferences)
+  .superRefine(validateSellers);
 
 export const radarRequestSchema = z.strictObject({
   view: z.enum(["highlights", "all"]),
@@ -49,8 +52,14 @@ const selection = z.string().regex(/^[\w-]{43}$/);
 export const radarCardSchema = z.strictObject({
   model: radarModelSchema,
   offer: offerSchema
-    .pick({ id: true, affiliate: true, pixCents: true, checkedAt: true })
-    .extend({ store: storeName }),
+    .pick({
+      id: true,
+      affiliate: true,
+      pixCents: true,
+      checkedAt: true,
+      fulfilledBy: true,
+    })
+    .extend({ store: storeName, seller: storeName, directSale: z.boolean() }),
   referenceCents: centsSchema.optional(),
   selection,
 });

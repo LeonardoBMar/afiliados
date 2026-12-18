@@ -9,6 +9,8 @@ function offer(id: string, modelId: string, fields = {}) {
     id,
     modelId,
     storeId: "loja",
+    sellerId: "direct",
+    fulfilledBy: "seller",
     quantity: 1,
     url: "https://ofertas.example.invalid/compra",
     affiliate: false,
@@ -23,7 +25,13 @@ function offer(id: string, modelId: string, fields = {}) {
 
 function catalog(offers = [offer("oferta-ssd", "ssd")]) {
   return {
-    stores: [{ id: "loja", name: "Loja simulada" }],
+    stores: [
+      {
+        id: "loja",
+        name: "Loja simulada",
+        sellers: [{ id: "direct", name: "Loja", status: "approved" }],
+      },
+    ],
     models: [
       { id: "ssd", name: "SSD 1 TB", kind: "component", category: "storage" },
       { id: "ram", name: "RAM 16 GB", kind: "component", category: "memory" },
@@ -71,6 +79,7 @@ it("prioriza apenas desconto comprovado e limita cada grupo sem completar vagas 
       reference: {
         modelId: "gpu",
         storeId: "loja",
+        sellerId: "direct",
         quantity: 2,
         pixCents: 60_000,
         checkedAt: "2026-08-03T10:00:00-03:00",
@@ -82,6 +91,7 @@ it("prioriza apenas desconto comprovado e limita cada grupo sem completar vagas 
       reference: {
         modelId: "ssd",
         storeId: "loja",
+        sellerId: "direct",
         quantity: 1,
         pixCents: 5_000,
         checkedAt: "2026-08-03T10:00:00-03:00",
@@ -103,6 +113,31 @@ it("prioriza apenas desconto comprovado e limita cada grupo sem completar vagas 
   expect(
     all.status === "available" && all.cards.map((card) => card.model.id),
   ).toEqual(["ssd", "ram", "gpu", "mouse"]);
+});
+
+it("reconfere vendedor e entrega e bloqueia a suspensão no Radar", async () => {
+  const data = catalog();
+  const store = data.stores[0];
+  const listing = data.offers[0];
+  if (!store || !listing) throw new Error("Cadastro ausente");
+  const partner = { id: "partner", name: "Parceiro", status: "approved" };
+  store.sellers.push(partner);
+  const load = async () => data;
+  const result = await createRadarQuery(load, clock)({ view: "all" });
+  if (result.status !== "available" || !result.cards[0])
+    throw new Error("Card ausente");
+  const verify = createRadarRevalidation(load, clock);
+  const choice = { modelId: "ssd", selection: result.cards[0].selection };
+  listing.fulfilledBy = "platform";
+  expect(await verify(choice)).toMatchObject({ status: "changed" });
+  listing.fulfilledBy = "seller";
+  listing.sellerId = "partner";
+  expect(await verify(choice)).toMatchObject({
+    status: "changed",
+    card: { offer: { seller: "Parceiro", fulfilledBy: "seller" } },
+  });
+  partner.status = "suspended";
+  expect(await verify(choice)).toEqual({ status: "unavailable" });
 });
 
 it("exige nova escolha quando a melhor oferta muda e confirma a escolha atualizada", async () => {
@@ -167,6 +202,7 @@ it("ignora o histórico posterior ou sujeito a condição de pagamento", async (
   const base = {
     modelId: "ssd",
     storeId: "loja",
+    sellerId: "direct",
     quantity: 1,
     pixCents: 8_000,
     checkedAt: "2026-08-03T10:00:00-03:00",
@@ -176,6 +212,7 @@ it("ignora o histórico posterior ou sujeito a condição de pagamento", async (
     { ...base, conditional: true },
     { ...base, checkedAt: "2026-08-06T11:00:00-03:00" },
     { ...base, storeId: "outra-loja" },
+    { ...base, sellerId: "outro" },
     { ...base, modelId: "gpu" },
   ]) {
     const list = createRadarQuery(

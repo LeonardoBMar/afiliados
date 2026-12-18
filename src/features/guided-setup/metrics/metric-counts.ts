@@ -25,6 +25,8 @@ function emptyCounts(): Counts {
     exitDiagnostics: {
       price: 0,
       store: 0,
+      seller: 0,
+      delivery: 0,
       affiliate: 0,
       destination: 0,
       expired: 0,

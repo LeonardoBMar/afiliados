@@ -17,7 +17,7 @@ export function presentedTower(
   tower: Pick<AvailableTower, "id" | "revision" | "items">,
   catalog: Catalog,
 ) {
-  const urls = new Map(catalog.offers.map(({ id, url }) => [id, url]));
+  const listings = new Map(catalog.offers.map((offer) => [offer.id, offer]));
   const composition = JSON.stringify(
     tower.items
       .map(({ model, quantity }) => ({
@@ -34,9 +34,13 @@ export function presentedTower(
       model.id,
       new Map(
         offers.map((offer) => {
-          const url = urls.get(offer.id);
-          if (!url) throw new Error("Destino da oferta ausente.");
-          return [offer.id, { ...offer, quantity, url }] as const;
+          const listing = listings.get(offer.id);
+          if (!listing?.url) throw new Error("Destino da oferta ausente.");
+          const { url, sellerId, fulfilledBy } = listing;
+          return [
+            offer.id,
+            { ...offer, quantity, url, sellerId, fulfilledBy },
+          ] as const;
         }),
       ),
     ]),

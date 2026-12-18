@@ -1,3 +1,4 @@
+import { sellerDirectory, type Seller } from "./sellers";
 import {
   profileKey,
   offerDestinationSchema,
@@ -114,12 +115,39 @@ export function evaluateTowers(
   return { status: "available", towers: candidates } as const;
 }
 
+export function isApprovedOffer(
+  offer: Offer,
+  now: number,
+  seller: Seller | undefined,
+): boolean {
+  return seller?.status === "approved" && isOfferValid(offer, now);
+}
+
+export function eligibleOffers<T extends Offer>(
+  catalog: { stores: Catalog["stores"]; offers: T[] },
+  now: number,
+) {
+  const seller = sellerDirectory(catalog.stores);
+  return catalog.offers
+    .flatMap((offer) => {
+      const vendor = seller(offer);
+      return vendor && isApprovedOffer(offer, now, vendor)
+        ? [
+            {
+              ...offer,
+              seller: vendor.name,
+              directSale: vendor.isPlatform === true,
+            },
+          ]
+        : [];
+    })
+    .sort(compareOffers);
+}
+
 function towerPricing(catalog: Catalog, now: number) {
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   const models = new Map(catalog.models.map((model) => [model.id, model]));
-  const valid = catalog.offers
-    .filter((offer) => isOfferValid(offer, now))
-    .sort(compareOffers);
+  const valid = eligibleOffers(catalog, now);
 
   return { stores, models, valid };
 }
@@ -144,13 +172,16 @@ function buildTowerCandidate(
         (entry) =>
           entry.modelId === item.modelId && entry.quantity === item.quantity,
       )
-      .map(({ id, storeId, pixCents, checkedAt, affiliate }) => ({
-        id,
-        storeId,
-        store: stores.get(storeId),
-        pixCents,
-        checkedAt,
-        affiliate,
+      .map((entry) => ({
+        id: entry.id,
+        seller: entry.seller,
+        directSale: entry.directSale,
+        fulfilledBy: entry.fulfilledBy,
+        storeId: entry.storeId,
+        store: stores.get(entry.storeId),
+        pixCents: entry.pixCents,
+        checkedAt: entry.checkedAt,
+        affiliate: entry.affiliate,
       }));
     const best = offers[0];
     if (!best) return [];

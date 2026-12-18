@@ -47,6 +47,9 @@ test("E08 leva à comparação por teclado e identifica a comissão antes da esc
   ).toHaveCount(0);
   const memory = offers.getByRole("article", { name: /Módulo DDR4/ });
   await memory.getByText("Ver mais 3 ofertas").press("Enter");
+  await expect(
+    memory.getByRole("radio", { name: /Loja D/ }),
+  ).toHaveAccessibleDescription(/Vendido por Parceiro D.*Entregue por Loja D/);
   await expect(memory.locator("label")).toHaveText([
     /Loja B/,
     /Loja C/,

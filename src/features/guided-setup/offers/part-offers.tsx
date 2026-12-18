@@ -1,6 +1,7 @@
 import { useId, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { OfferParties } from "../../catalog/offer-parties";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatBrasiliaDateTime } from "@/lib/format-date";
 import { formatPartQuantity } from "../result/guided-parts";
@@ -21,6 +22,7 @@ function OfferDetails({ offer, id }: { offer: GuidedOffer; id: string }) {
           no PIX
         </p>
       </div>
+      <OfferParties offer={offer} id={`${id}-partes`} />
       <p id={`${id}-hora`} className="text-body-sm text-on-surface-variant">
         Conferida{" "}
         <time dateTime={offer.checkedAt}>
@@ -72,7 +74,7 @@ function StoreChoices(
           const affiliate = offer.affiliate
             ? `${detailsId} ${props.noticeId}`
             : undefined;
-          const description = `${detailsId}-pix ${detailsId}-hora`;
+          const description = `${detailsId}-pix ${detailsId}-hora ${detailsId}-partes`;
           return (
             <div
               key={offer.id}
@@ -110,7 +112,9 @@ function StoreChoices(
                   className="w-fit scroll-mt-28 scroll-mb-16"
                   ref={leave.ref}
                   disabled={leave.blocked}
-                  aria-describedby={affiliate}
+                  aria-describedby={[`${detailsId}-partes`, affiliate]
+                    .filter(Boolean)
+                    .join(" ")}
                   data-guided-focus={"saida-" + part.id}
                   onClick={leave.run}
                 >

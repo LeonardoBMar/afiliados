@@ -1,3 +1,4 @@
+import { storeIdSchema } from "@/features/catalog/sellers";
 import { expect, test } from "vitest";
 import {
   cheapestChoices,
@@ -12,8 +13,11 @@ function offer(id: string, pixCents: number): GuidedOffer {
   return {
     id,
     pixCents,
-    storeId: id,
+    storeId: storeIdSchema.parse(id),
     store: id,
+    seller: id,
+    directSale: true,
+    fulfilledBy: "seller",
     checkedAt: "2026-12-13T14:00:00Z",
     affiliate: false,
   };
