@@ -1,26 +1,25 @@
+import {
+  coordinatedEditor,
+  type Command,
+  type Context,
+  type Transaction,
+} from "./coordination";
+import { watchStorage, exclusive, connect, type Disk } from "./storage";
 import type { Build } from "./schemas";
 import type { readBuildPrices } from "./pricing";
-import { recordSchema, restoreBuild } from "./stored-record";
-
-const key = "kurotech:minha-build";
+import { recordSchema } from "./stored-record";
 type Prices = Awaited<ReturnType<typeof readBuildPrices>>;
-type Disk = Pick<Storage, "getItem" | "setItem">;
 type Snapshot = {
   build: Build;
   prices: Prices | { status: "loading" };
   warning?: string;
   recovery?: string;
+  pending?: Command;
 };
-
-function load(access: () => Disk) {
-  try {
-    const disk = access();
-    const restored = restoreBuild(disk.getItem(key));
-    return { ...restored, disk: restored.recovery ? undefined : disk };
-  } catch {
-    return { ...restoreBuild(null), disk: undefined };
-  }
-}
+type Read = (
+  build: Build,
+  previous: { modelId: string; selection: null }[],
+) => Promise<Prices>;
 
 function pendingSelections(build: Build, pending: string[] = []) {
   return build.items.flatMap((item) =>
@@ -29,49 +28,37 @@ function pendingSelections(build: Build, pending: string[] = []) {
       : [],
   );
 }
-export function openBuildStore(
-  read: (
-    build: Build,
-    previous: { modelId: string; selection: null }[],
-  ) => Promise<Prices>,
-  access: () => Disk = () => window.localStorage,
-) {
-  const restored = load(access);
-  let disk = restored.disk;
+
+function createView(read: Read, storage: ReturnType<typeof connect>) {
   const listeners = new Set<() => void>();
   let snapshot: Snapshot = {
-    build: restored.build,
+    build: storage.build,
     prices: { status: "empty" },
   };
-
   function publish(next: Snapshot) {
     snapshot = next;
     for (const listener of listeners) listener();
   }
-
-  async function review(build: Build) {
+  async function review() {
+    const build = storage.build;
+    const { lost, ...details } = storage.details();
     const request: Snapshot = {
       build,
-      recovery: restored.recovery,
-      warning: disk
-        ? undefined
-        : "Sua build ficará disponível apenas enquanto esta página estiver aberta",
+      ...details,
       prices: build.items.length ? { status: "loading" } : { status: "empty" },
     };
     publish(request);
     if (!build.items.length) return;
     let prices: Prices;
     try {
-      prices = await read(build, pendingSelections(build, restored.pending));
+      prices = await read(build, pendingSelections(build, lost));
     } catch {
       prices = { status: "unavailable" };
     }
-    // Uma edição ou nova consulta pode ter substituído esta leitura.
     if (snapshot === request) publish({ ...request, prices });
   }
   return {
-    ready: review(snapshot.build),
-    refresh: () => review(snapshot.build),
+    refresh: review,
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -79,14 +66,57 @@ export function openBuildStore(
         listeners.delete(listener);
       };
     },
-    save(input: unknown) {
-      const build = recordSchema.parse(input);
-      try {
-        disk?.setItem(key, JSON.stringify(build));
-      } catch {
-        disk = undefined;
+  };
+}
+
+export function openBuildStore(
+  read: Read,
+  access: () => Disk = () => window.localStorage,
+) {
+  const storage = connect(access);
+  const view = createView(read, storage);
+  const transaction: Transaction = async (plan, command) => {
+    const result = await exclusive(() => {
+      const current = storage.reload();
+      const pending = storage.details().pending;
+      if (pending && JSON.stringify(pending) !== JSON.stringify(command))
+        return { status: "conflict", build: current } as const;
+      const result = plan(current);
+      if (pending && result.status !== "confirmation") storage.dismiss();
+      if (result.status === "applied" || result.status === "undone") {
+        if (!storage.write(result.build, command)) {
+          return { status: "conflict", build: storage.build } as const;
+        }
       }
-      return review(build);
+      return result;
+    });
+    await view.refresh();
+    return result;
+  };
+  const editor = coordinatedEditor(transaction, () => storage.build);
+  function refresh() {
+    storage.reload();
+    return view.refresh();
+  }
+  return {
+    ...view,
+    editor,
+    ready: view.refresh(),
+    refresh,
+    close: watchStorage(refresh),
+    resume(context: Context) {
+      const command = storage.details().pending;
+      if (command) return editor(context)(command, storage.build, true);
+    },
+    save(input: unknown, base = storage.build) {
+      const build = recordSchema.parse(input);
+      return transaction((current) =>
+        JSON.stringify(current) === JSON.stringify(base) &&
+        (storage.details().warning ||
+          build.editRevision === current.editRevision + 1)
+          ? { status: "applied", build }
+          : { status: "stale", build: current },
+      );
     },
   };
 }

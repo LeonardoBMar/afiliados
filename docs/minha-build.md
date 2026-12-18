@@ -37,6 +37,38 @@ Ao retornar, consultar novamente catálogo, ofertas, estoque e compatibilidade. 
 
 Sincronizar abas do mesmo perfil. Preservar adições independentes. Se outra aba alterou o mesmo item ou a base de uma confirmação, reavaliar o impacto sobre a versão atual antes de aplicar. Impedir que uma cópia antiga sobrescreva a montagem inteira.
 
+### Coordenação entre abas (MB06)
+
+Cada aba mantém uma instância de `openBuildStore`. A interface passa ao editor a montagem vista no início da edição. O evento `storage` sinaliza uma alteração e a aba relê o registro atual. Ao encerrar a instância, `close()` remove o ouvinte. A trava da Minha Build cobre a releitura, o planejamento e a gravação. A consulta de preços e a decisão da pessoa ocorrem fora da trava.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Edicao
+    Edicao --> AlteracaoExterna: outra aba gravou
+    AlteracaoExterna --> Edicao: aplicar intenção independente
+    Edicao --> Confirmacao: substituir ou limpar
+    AlteracaoExterna --> Confirmacao: mesmo item mudou
+    Confirmacao --> AlteracaoExterna: base mudou antes da decisão
+    Confirmacao --> Edicao: confirmar sobre a base atual
+    Confirmacao --> Cancelamento: cancelar
+    Cancelamento --> Edicao: preservar revisão atual
+    Edicao --> Conflito: divergência ao gravar
+    AlteracaoExterna --> Conflito: colisão de revisões
+    Conflito --> Retomada: rever intenção pendente
+    Retomada --> Confirmacao: recalcular impacto
+    Edicao --> FalhaGravacao: acesso ou gravação bloqueada
+    FalhaGravacao --> Edicao: continuar em memória com aviso
+```
+
+Sem Web Locks, comparar o registro antes e depois da escrita detecta divergências, mas não garante exclusão mútua. Ao detectar uma colisão, a aba mantém a intenção em memória. `resume` reavalia a operação sobre a montagem atual. Uma confirmação antiga volta para revisão. Desfazer exige a mesma montagem e revisão.
+
+| Transição                                                     | Teste de referência                                                                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Edição, alteração externa e adições independentes             | [E2E-12 com e sem Web Locks](../e2e-dev/minha-build.e2e.ts) e [adições antes da notificação](../src/features/build/coordination.test.ts)         |
+| Confirmação, mudança de base, cancelamento e retorno à edição | [Quantidade atual, troca, limpeza e desfazer antigo](../src/features/build/coordination.test.ts)                                                 |
+| Conflito, retomada e nova confirmação                         | [Corrida antes da escrita, colisão tardia e trava recusada](../src/features/build/coordination.test.ts)                                          |
+| Falha de gravação e continuidade em memória                   | [E2E-12 com gravação bloqueada](../e2e-dev/minha-build.e2e.ts) e [falhas de acesso, leitura e espaço](../src/features/build/local-store.test.ts) |
+
 ## Importação e personalização (Q19–Q23)
 
 Ver uma recomendação não altera a montagem. “Personalizar meu PC” copia modelos, quantidades, origem, revisão, ofertas escolhidas ainda válidas, orçamento e perfil de uso, com jogo, resolução e prioridade apenas para jogos. Preservar periféricos e acessórios opcionais e reavaliar suas dependências. Incluir as ventoinhas internas na comparação de peças substituídas. Uma tentativa do Guiado pode expirar sem apagar a montagem.
