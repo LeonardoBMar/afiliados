@@ -164,3 +164,132 @@ for (const method of ["getItem", "setItem"] as const) {
     },
   );
 }
+
+type Store = ReturnType<typeof openBuildStore>;
+declare const localBuild: Store;
+declare const editBuild: ReturnType<Store["editor"]>;
+
+async function openTab(page: Page, locks: boolean) {
+  await open(page);
+  await page.evaluate((enabled) => {
+    if (!enabled)
+      Object.defineProperty(navigator, "locks", { value: undefined });
+    else if (!navigator.locks) throw Error("Web Locks ausente");
+    const store = BuildModule.openBuildStore(async () => ({
+      status: "unavailable",
+    }));
+    const edit = store.editor({
+      clock: () => new Date("2026-12-18T12:00:00Z"),
+      modelFor: (id) => ({ role: id === "memory" ? "memory" : "storage" }),
+    });
+    Object.assign(globalThis, { localBuild: store, editBuild: edit });
+  }, locks);
+}
+for (const locks of [true, false]) {
+  test(
+    "E2E-12 preserva adições, reconcilia quantidades e reabre " +
+      (locks ? "com Web Locks" : "sem Web Locks"),
+    async ({ page, context }) => {
+      const other = await context.newPage();
+      await Promise.all([openTab(page, locks), openTab(other, locks)]);
+      const add = (target: Page, modelId: string) =>
+        target.evaluate(
+          async (id) =>
+            (
+              await editBuild({
+                type: "add",
+                item: {
+                  kind: "component",
+                  mode: "buy",
+                  quantity: 1,
+                  modelId: id,
+                },
+              })
+            ).status,
+          modelId,
+        );
+      expect(await add(page, "ssd")).toBe("applied");
+      const revision = (target: Page) =>
+        target.evaluate(() => localBuild.getSnapshot().build.editRevision);
+      await expect.poll(() => revision(other), { timeout: 3000 }).toBe(1);
+      expect(await add(other, "memory")).toBe("applied");
+      await expect.poll(() => revision(page)).toBe(2);
+      const base = await page.evaluate(() => localBuild.getSnapshot().build);
+      await other.evaluate(async () => {
+        await editBuild({ type: "quantity", modelId: "ssd", quantity: 2 });
+      });
+      await expect.poll(() => revision(page)).toBe(3);
+      const conflict = await page.evaluate(async (before) => {
+        const response = await editBuild(
+          { type: "quantity", modelId: "ssd", quantity: 3 },
+          before,
+        );
+        if (response.status !== "confirmation") throw Error(response.status);
+        await response.decide("cancel");
+        return response.previous?.quantity;
+      }, base);
+      expect(conflict).toBe(2);
+      await other.close();
+      await page.close();
+      const reopened = await context.newPage();
+      await openTab(reopened, locks);
+      expect(
+        await reopened.evaluate(() => localBuild.getSnapshot().build),
+      ).toMatchObject({
+        editRevision: 3,
+        items: [
+          { modelId: "ssd", quantity: 2 },
+          { modelId: "memory", quantity: 1 },
+        ],
+      });
+    },
+  );
+}
+
+test("E2E-12 falha de gravação mantém a intenção em memória e o original na outra aba", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await Promise.all([openTab(page, false), openTab(other, false)]);
+  await page.evaluate(async () => {
+    await editBuild({
+      type: "add",
+      item: { kind: "component", mode: "buy", quantity: 1, modelId: "ssd" },
+    });
+  });
+  await expect
+    .poll(() =>
+      other.evaluate(() => localBuild.getSnapshot().build.editRevision),
+    )
+    .toBe(1);
+  const local = await other.evaluate(async () => {
+    const setItem = Storage.prototype.setItem;
+    try {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("bloqueado", "QuotaExceededError");
+      };
+      await editBuild({ type: "quantity", modelId: "ssd", quantity: 3 });
+      return localBuild.getSnapshot();
+    } finally {
+      Storage.prototype.setItem = setItem;
+    }
+  });
+  expect(local.warning).toBeTruthy();
+  expect(local.build.items[0]?.quantity).toBe(3);
+  await page.evaluate(async () => {
+    await editBuild({ type: "quantity", modelId: "ssd", quantity: 2 });
+  });
+  await other.evaluate(() => localBuild.refresh());
+  expect(
+    await other.evaluate(
+      () => localBuild.getSnapshot().build.items[0]?.quantity,
+    ),
+  ).toBe(3);
+  await other.close();
+  const fresh = await context.newPage();
+  await openTab(fresh, false);
+  expect(
+    await fresh.evaluate(() => localBuild.getSnapshot().build),
+  ).toMatchObject({ editRevision: 2, items: [{ quantity: 2 }] });
+});
