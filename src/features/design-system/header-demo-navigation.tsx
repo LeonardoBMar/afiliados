@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Cpu, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import {
   useEffect,
   useId,
@@ -10,11 +10,11 @@ import {
 } from "react";
 import { Brand } from "@/features/appearance/brand";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
+import { BuildShortcut } from "@/features/navigation/build-access";
 import { HeaderCapsule } from "@/features/navigation/header-capsule";
 import { NavigationDrawer } from "@/features/navigation/navigation-drawer";
 
 import {
-  buildDestination,
   destinations,
   headerExampleSection,
   mountingDestinations,
@@ -162,15 +162,7 @@ export function HeaderDemoNavigation() {
         <div className="hidden md:flex">
           <ThemeSwitch />
         </div>
-        <a
-          href={`#${buildDestination.id}`}
-          aria-label={buildDestination.name}
-          aria-current={active === buildDestination.id ? "location" : undefined}
-          className={shortcutClasses}
-        >
-          <Cpu aria-hidden="true" size={16} />
-          <span className="hidden md:inline">{buildDestination.name}</span>
-        </a>
+        <BuildShortcut />
         <NavigationDrawer
           links={[{ id: start, name: "Início" }, ...destinations].map(
             ({ id, name }) => ({

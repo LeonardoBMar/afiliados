@@ -136,7 +136,6 @@ test("o catálogo oferece todos os destinos simulados em uma área de 1024 px", 
     { label: "Periféricos", hash: "#demo-perifericos" },
     { label: "Radar de Ofertas", hash: "#demo-radar" },
     { label: "Buscar peças", hash: "#demo-busca" },
-    { label: "Minha Build", hash: "#demo-minha-build" },
   ]) {
     const link = navigation.getByRole("link", { name: destination.label });
     await expect(link).toHaveAttribute("href", destination.hash);
@@ -148,14 +147,28 @@ test("o catálogo oferece todos os destinos simulados em uma área de 1024 px", 
     ).toBeFocused();
   }
 
+  const build = navigation.getByRole("button", {
+    name: "Minha Build, 1 modelo",
+  });
+  await build.focus();
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Minha Build" });
+  await expect(panel).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Fechar montagem de teste" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(build).toBeFocused();
+  await expect(page).toHaveURL("/design-system#demo-busca");
   const brand = navigation.getByRole("link", { name: "KuroTech BR" });
   await page.goBack();
   await expect(
-    page.getByRole("heading", { name: "Buscar peças", exact: true }),
+    page.getByRole("heading", { name: "Radar de Ofertas", exact: true }),
   ).toBeFocused();
   await page.goForward();
   await expect(
-    page.getByRole("heading", { name: "Minha Build", exact: true }),
+    page.getByRole("heading", { name: "Buscar peças", exact: true }),
   ).toBeFocused();
   await brand.click();
   await expect(page).toHaveURL("/design-system#cabecalho-desktop");
@@ -168,4 +181,30 @@ test("o catálogo oferece todos os destinos simulados em uma área de 1024 px", 
         document.documentElement.clientWidth,
     ),
   ).toBe(true);
+});
+
+test("a contagem do cabeçalho usa modelos distintos e limita o indicador", async ({
+  page,
+}) => {
+  await page.goto("/design-system#cabecalho-desktop");
+  const navigation = page.getByRole("navigation", {
+    name: "Navegação principal",
+  });
+  const sizes = page.getByRole("combobox", {
+    name: "Modelos na montagem de teste",
+  });
+  for (const [count, badge] of [
+    [0, ""],
+    [1, "1"],
+    [99, "99"],
+    [100, "99+"],
+  ] as const) {
+    await sizes.selectOption(String(count));
+    const name = count
+      ? `Minha Build, ${count} ${count === 1 ? "modelo" : "modelos"}`
+      : "Minha Build";
+    await expect(
+      navigation.getByRole("button", { name, exact: true }),
+    ).toHaveText("Minha Build" + badge);
+  }
 });
