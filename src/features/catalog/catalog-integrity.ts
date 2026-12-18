@@ -1,11 +1,10 @@
 import type { z } from "zod";
+import { hasUniqueValues } from "../../lib/unique-values";
+
+export { hasUniqueValues };
 
 type Identified = { id: string };
 type OfferReference = Identified & { storeId: string; modelId: string };
-
-export function hasUniqueValues(values: readonly string[]) {
-  return new Set(values).size === values.length;
-}
 
 export function validateCatalogReferences(
   data: {

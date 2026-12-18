@@ -2,7 +2,7 @@
 .claude/
 .gemini/
 .next/
-build/
+/build/
 coverage/
 out/
 next-env.d.ts
