@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { indexOffers } from "../catalog/availability";
+import { comparableBenchmark, indexOffers } from "../catalog/availability";
 import type { CatalogSource } from "../catalog/read";
 import { modelsRequestSchema } from "../catalog/slices";
 import { presentOffer } from "../catalog/present-offer";
 import { hasUniqueValues } from "../../lib/unique-values";
 import {
+  configurationSchema,
+  profileKey,
   coversRequiredRoles,
   providedRoles,
   coolingTypeSchema,
@@ -22,6 +24,7 @@ const identity = modelSchema
   .extend({ status: z.enum(["published", "archived"]) });
 const sliceSchema = z
   .strictObject({
+    configurations: z.array(configurationSchema).default([]),
     models: z.array(
       z.discriminatedUnion("kind", [
         identity
@@ -161,6 +164,45 @@ function subtotal(items: Line[], complete = true) {
   return { status, knownCents, pending } as const;
 }
 
+function currentEvidence(
+  build: Build,
+  items: Line[],
+  configurations: Slice["configurations"],
+) {
+  const parts = items.filter((row) => row.kind === "component");
+  if (
+    !parts.length ||
+    parts.some((row) => row.status === "missing" || row.status === "archived")
+  )
+    return;
+  const matches = configurations.filter(
+    (tower) =>
+      tower.status === "published" &&
+      tower.items.length === parts.length &&
+      parts.every((part) =>
+        tower.items.some(
+          (candidate) =>
+            candidate.modelId === part.modelId &&
+            candidate.quantity === part.quantity,
+        ),
+      ),
+  );
+  const tower = matches.length === 1 ? matches[0] : undefined;
+  if (!tower) return;
+  const key = build.profile && profileKey(build.profile);
+  const profile = tower.profiles.find((entry) => profileKey(entry) === key);
+  return {
+    id: tower.id,
+    revision: tower.revision,
+    hasProfile: !!profile,
+    hasBenchmark: !!(
+      profile &&
+      profile.purpose !== "study-work" &&
+      comparableBenchmark(tower, profile)
+    ),
+  };
+}
+
 export async function readBuildPrices(
   source: CatalogSource,
   input: unknown,
@@ -173,7 +215,16 @@ export async function readBuildPrices(
   if (!build.items.length) return { status: "empty" } as const;
   const slice = await fetchModels(source, build.items);
   if (!slice) return { status: "unavailable" } as const;
-  return createPricing(slice.catalog, slice.now)(build, prior);
+  const result = createPricing(slice.catalog, slice.now)(build, prior);
+  if (result.status !== "available") return result;
+  return {
+    ...result,
+    evidence: currentEvidence(
+      build,
+      result.items,
+      slice.catalog.configurations,
+    ),
+  };
 }
 
 function summarize(items: Line[], complete: boolean, budget?: number) {
