@@ -185,7 +185,10 @@ const catalogModelSchema = z
       path: ["technical", "cooler"],
     },
   );
-const itemSchema = z.strictObject({ modelId: text, quantity: positive });
+export const catalogItemSchema = z.strictObject({
+  modelId: text,
+  quantity: positive,
+});
 const referenceSchema = z.strictObject({
   source: referenceUrlSchema,
   simulated: z.boolean().optional(),
@@ -255,7 +258,7 @@ export const configurationSchema = z.strictObject({
   revision: positive,
   name: text,
   status: z.enum(["draft", "published", "archived"]),
-  items: z.array(itemSchema),
+  items: z.array(catalogItemSchema),
   profiles: z.array(
     z.discriminatedUnion("purpose", [
       catalogEvidenceSchema,
@@ -263,7 +266,7 @@ export const configurationSchema = z.strictObject({
     ]),
   ),
 });
-export const offerSchema = itemSchema.extend({
+export const offerSchema = catalogItemSchema.extend({
   id: text,
   storeId: storeIdSchema,
   sellerId: sellerIdSchema,
