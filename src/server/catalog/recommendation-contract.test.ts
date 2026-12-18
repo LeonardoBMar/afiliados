@@ -1,3 +1,4 @@
+import "server-only";
 import { vi } from "vitest";
 import { recommendationContract } from "../../features/recommendations/source.contract";
 import { developmentCatalog } from "./development-source";

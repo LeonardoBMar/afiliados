@@ -84,10 +84,10 @@ for (const [scenario, title] of [
   ["all-configurations-withdrawn", "Configuração indisponível"],
   ["offer-expires-on-exit", "Orçamento insuficiente"],
 ] as const) {
-  const journey =
-    scenario === "offer-expires-on-exit"
-      ? "E2E-10 /modo-guiado [" + scenario + "] · "
-      : "";
+  const expiresOnExit = scenario === "offer-expires-on-exit";
+  const journey = expiresOnExit
+    ? "E2E-10 /modo-guiado [" + scenario + "] · "
+    : "";
   test(
     journey + "E11 interrompe e apresenta " + title,
     async ({ page, context }) => {
@@ -95,7 +95,7 @@ for (const [scenario, title] of [
       await exit.click();
       await expect(page.getByRole("heading", { name: title })).toBeFocused();
       await expect(page.getByText(/Saída interrompida/)).toBeVisible();
-      if (scenario === "offer-expires-on-exit") {
+      if (expiresOnExit) {
         await expect(
           page.getByRole("definition").filter({ hasText: /4\.530,00/ }),
         ).toBeVisible();
