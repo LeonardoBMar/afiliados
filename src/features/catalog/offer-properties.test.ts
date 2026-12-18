@@ -20,8 +20,8 @@ for (const store of stores) {
       if (seller.id === partnerId) seller.status = "suspended";
 }
 
-// Os casos declaram antecipadamente se o instante é válido.
-const windows = [
+// Cada caso declara a elegibilidade antes de considerar o vendedor.
+const eligibilityCases = [
   [{ checkedAt: instant(-day + 1) }, true],
   [{ checkedAt: instant(-day) }, false],
   [{ checkedAt: instant(1) }, false],
@@ -43,7 +43,8 @@ function generate(example: number, index: number): Listing {
     .update([seed, example, index].join("/"))
     .digest();
   const store = stores[bytes.readUInt8(0) % 2];
-  const condition = windows[bytes.readUInt8(1) % windows.length];
+  const condition =
+    eligibilityCases[bytes.readUInt8(1) % eligibilityCases.length];
   if (!store || !condition) throw new Error("Cenário ausente.");
   const partner = bytes.readUInt8(2) % 2 === 1;
   const row: Offer = {
