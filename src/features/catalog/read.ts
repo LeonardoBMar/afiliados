@@ -1,24 +1,36 @@
+import {
+  towerRequestSchema,
+  type TowerRequest,
+  type CatalogRequest,
+} from "./slices";
 import { z } from "zod";
 import { catalogSchema } from "./schemas";
 
 export type CatalogSource = {
-  load: () => Promise<unknown>;
+  load: (request?: CatalogRequest) => Promise<unknown>;
   clock: () => Date;
 };
 
+const sliceSchema = catalogSchema.safeExtend({
+  noProfileEvidence: z.literal(true).optional(),
+});
 export class CatalogReadError extends Error {}
 
-export async function readCatalog({ load, clock }: CatalogSource) {
+export async function readCatalog(
+  { load, clock }: CatalogSource,
+  input?: TowerRequest,
+) {
+  const request = towerRequestSchema.optional().parse(input);
   let response: unknown;
   try {
-    response = await load();
+    response = await load(request);
   } catch (error: unknown) {
     throw new CatalogReadError(
       error instanceof Error ? error.message : "Falha na leitura do catálogo.",
       { cause: error },
     );
   }
-  const catalog = catalogSchema.parse(response);
+  const catalog = sliceSchema.parse(response);
   const now = z.date().parse(clock()).getTime();
   return { catalog, now };
 }

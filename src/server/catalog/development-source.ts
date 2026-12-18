@@ -1,6 +1,13 @@
 import "server-only";
+import type { RadarCatalog } from "@/features/radar/schemas";
 
 import { setTimeout as delay } from "node:timers/promises";
+import {
+  productRequestSchema,
+  recordsForModels,
+  towerRequestSchema,
+  sliceCatalog,
+} from "@/features/catalog/slices";
 import type { CatalogSource } from "@/features/catalog/read";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 import type {
@@ -23,6 +30,7 @@ type CatalogContext =
       journey: "radar";
       scenario: RadarScenario;
       phase: RadarPhase;
+      highlightIds: (catalog: RadarCatalog, now: number) => ReadonlySet<string>;
     }
   | GuidedContext;
 
@@ -63,35 +71,50 @@ async function loadGuided(context: GuidedContext) {
   return createGuidedDemoCatalog(scenario, stage);
 }
 
+async function loadTowers(
+  context: Exclude<CatalogContext, { journey: "radar" }>,
+) {
+  const { journey, scenario } = context;
+  if (journey === "guided") return loadGuided(context);
+  if (journey === "showcase") {
+    if (scenario === "slow-response") await delay(2500);
+    const { createShowcaseCatalog } = await import("../../mocks/showcase");
+    return createShowcaseCatalog(showcaseScenario(scenario, context.retry));
+  }
+  const { createMockRecommendationCatalog } =
+    await import("../../mocks/recommendations");
+  return createMockRecommendationCatalog(scenario);
+}
+
 export const developmentCatalog: CatalogProvider = (context) => {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
 
+  const clock = () =>
+    context.journey === "guided"
+      ? guidedDemoClock(context.scenario, context.stage)
+      : catalogClock();
   return {
-    async load() {
-      const { journey, scenario } = context;
-      if (journey === "radar") {
-        if (scenario === "slow-response" && context.phase === "initial")
-          await delay(1500);
-        const { createRadarCatalog } = await import("../../mocks/radar");
-        return createRadarCatalog(scenario, context.phase);
+    clock,
+    async load(input) {
+      if (context.journey !== "radar") {
+        const request = towerRequestSchema.optional().parse(input);
+        const catalog = await loadTowers(context);
+        return request && catalog ? sliceCatalog(catalog, request) : catalog;
       }
-      if (journey === "showcase") {
-        if (scenario === "slow-response") await delay(2500);
-        const { createShowcaseCatalog } = await import("../../mocks/showcase");
-        return createShowcaseCatalog(showcaseScenario(scenario, context.retry));
-      }
-      if (journey === "recommendation") {
-        const { createMockRecommendationCatalog } =
-          await import("../../mocks/recommendations");
-        return createMockRecommendationCatalog(scenario);
-      }
-
-      return loadGuided(context);
+      const request = productRequestSchema.optional().parse(input);
+      const { scenario, phase } = context;
+      if (scenario === "slow-response" && phase === "initial")
+        await delay(1500);
+      const { createRadarCatalog } = await import("../../mocks/radar");
+      const catalog = createRadarCatalog(scenario, phase);
+      if (!request || (request.kind === "page" && request.view === "all"))
+        return catalog;
+      const ids =
+        request.kind === "model"
+          ? new Set([request.modelId])
+          : context.highlightIds(catalog, clock().getTime());
+      return recordsForModels(catalog, ids);
     },
-    clock: () =>
-      context.journey === "guided"
-        ? guidedDemoClock(context.scenario, context.stage)
-        : catalogClock(),
   };
 };

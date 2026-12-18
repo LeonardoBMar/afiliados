@@ -1,3 +1,4 @@
+import { profileRequest } from "../catalog/slices";
 import { readCatalog, type CatalogSource } from "../catalog/read";
 import { recommendationSchema } from "./schemas";
 import { guidedRequestSchema } from "../catalog/schemas";
@@ -21,7 +22,7 @@ export async function readRecommendation(
   source: CatalogSource,
 ) {
   const request = guidedRequestSchema.parse(input);
-  const { catalog, now } = await readCatalog(source);
+  const { catalog, now } = await readCatalog(source, profileRequest(request));
   const availability = evaluateTowers(catalog, request, now);
   return {
     catalog,
@@ -33,7 +34,7 @@ export async function readRecommendation(
 
 // A DAL futura fornece o mesmo contrato de leitura. A UI recebe só os dados públicos.
 export function createRecommendationQuery(
-  load: () => Promise<unknown>,
+  load: CatalogSource["load"],
   clock: () => Date,
 ) {
   return async (input: unknown) => {

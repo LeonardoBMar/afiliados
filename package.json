@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "design:lint": "node scripts/check-design.mjs",
     "architecture:check": "node scripts/check-architecture.mjs",
+    "measure:catalog": "vitest run --mode catalog-measure --reporter=verbose",
     "test:currency": "vitest run scripts/format-currency.test.mjs",
     "security:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-env-security.mjs",
     "security:build-check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-env-security.mjs --build-canary",

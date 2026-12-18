@@ -83,7 +83,7 @@ Aplicar [catálogo](catalogo.md), [ofertas](ofertas.md) e [ADR 0014](adr/0014-ca
 | M02.3 Fonte comum             | M02.1, M02.2 | A mesma GPU, no mesmo instante, quantidade e conjunto de vendedores, tem ID e preço idênticos no Radar, na vitrine e no Guiado. Consultas pedem recortes e preservam a revisão original.                                  |
 | M02.4 Cenários de contrato    | M02.3        | Rodar casos independentes de catálogo vazio, estoque, vencimento, retirada, falha, lentidão, imagem ausente, variantes e mudanças de preço. Arquivar preserva referências antigas. Comprovar isolamento no build público. |
 
-**Medições em M02.3.** Medir a leitura do catálogo simulado com a [carga sintética de desenvolvimento](architecture.md#qualidade-operação-e-escala-q101q112). Registrar a amostra, o instante de referência e os filtros para reutilizá-los na Busca e na homologação com a DAL em M11.6.
+**[Medições em M02.3](medicao-catalogo.md).** Medir a leitura do catálogo simulado com a [carga sintética de desenvolvimento](architecture.md#qualidade-operação-e-escala-q101q112). Registrar a amostra, o instante de referência e os filtros para reutilizá-los na Busca e na homologação com a DAL em M11.6.
 
 **Testes por propriedades em M02.4.** Ampliar os testes parametrizados com combinações geradas de ofertas, quantidades e prazos. Em cada combinação, mudar a ordem e a comissão e conferir se a seleção permanece igual. Guardar a semente usada na geração e reduzir cada falha a um caso reproduzível.
 

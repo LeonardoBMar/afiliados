@@ -1,3 +1,4 @@
+import { pageRequestSchema } from "../catalog/slices";
 import { z } from "zod";
 import { storeSchema, validateSellers } from "../catalog/sellers";
 import { validateCatalogReferences } from "../catalog/catalog-integrity";
@@ -43,9 +44,7 @@ export const radarCatalogSchema = z
   .superRefine(validateCatalogReferences)
   .superRefine(validateSellers);
 
-export const radarRequestSchema = z.strictObject({
-  view: z.enum(["highlights", "all"]),
-});
+export const radarRequestSchema = pageRequestSchema.pick({ view: true });
 
 const selection = z.string().regex(/^[\w-]{43}$/);
 

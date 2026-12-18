@@ -1,5 +1,9 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   resolve: { tsconfigPaths: true },
-});
+  test:
+    mode === "catalog-measure"
+      ? { include: ["scripts/catalog.measure.ts"] }
+      : {},
+}));

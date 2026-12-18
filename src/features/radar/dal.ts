@@ -1,4 +1,5 @@
 import "server-only";
+import { highlightIds } from "./product-page";
 
 import { developmentCatalog } from "@/server/catalog/development-source";
 import { isDevelopment } from "@/lib/env/server";
@@ -14,6 +15,7 @@ export async function readRadar(
   if (!isDevelopment) return { status: "empty" };
   const { load, clock } = developmentCatalog({
     journey: "radar",
+    highlightIds,
     scenario,
     phase: retry ? "retry" : "initial",
   });
@@ -27,6 +29,7 @@ export async function revalidateRadar(
   if (!isDevelopment) return { status: "unavailable" };
   const { load, clock } = developmentCatalog({
     journey: "radar",
+    highlightIds,
     scenario,
     phase: "verify",
   });

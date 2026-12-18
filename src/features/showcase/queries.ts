@@ -1,4 +1,5 @@
-import { readCatalog } from "../catalog/read";
+import { profileRequest } from "../catalog/slices";
+import { readCatalog, type CatalogSource } from "../catalog/read";
 import {
   evaluateTowers,
   overBudget,
@@ -82,12 +83,15 @@ function card(
 }
 
 export function createShowcaseQuery(
-  load: () => Promise<unknown>,
+  load: CatalogSource["load"],
   clock: () => Date,
 ) {
   return async (input: unknown) => {
     const filters = showcaseFiltersSchema.parse(input);
-    const { catalog, now } = await readCatalog({ load, clock });
+    const { catalog, now } = await readCatalog(
+      { load, clock },
+      profileRequest(filters),
+    );
     const availability = evaluateTowers(catalog, filters, now);
     if (availability.status === "unavailable")
       return pricedShowcaseSchema.parse(

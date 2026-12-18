@@ -1,6 +1,9 @@
+import type { CatalogSource } from "../catalog/read";
+import type { ProductRequest } from "../catalog/slices";
+
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { compareId, indexOffers } from "../catalog/availability";
+import { productPage } from "./product-page";
 import {
   radarCatalogSchema,
   radarRequestSchema,
@@ -11,8 +14,6 @@ import {
   type RadarCatalog,
 } from "./schemas";
 
-const radarQuantity = 1;
-
 type RadarOffer = RadarCatalog["offers"][number] & {
   seller: string;
   directSale: boolean;
@@ -22,17 +23,9 @@ function toCard(
   model: RadarCard["model"],
   offer: RadarOffer,
   store: string,
+  referenceCents: number | undefined,
 ): RadarCard {
-  const { id, affiliate, pixCents, checkedAt, reference } = offer;
-  const comparable =
-    reference &&
-    reference.modelId === offer.modelId &&
-    reference.storeId === offer.storeId &&
-    reference.sellerId === offer.sellerId &&
-    reference.quantity === radarQuantity &&
-    !reference.conditional &&
-    reference.pixCents > pixCents &&
-    Date.parse(reference.checkedAt) < Date.parse(checkedAt);
+  const { id, affiliate, pixCents, checkedAt } = offer;
   return {
     model,
     offer: {
@@ -64,47 +57,36 @@ function toCard(
         ]),
       )
       .digest("base64url"),
-    ...(comparable ? { referenceCents: reference.pixCents } : {}),
+    ...(referenceCents ? { referenceCents } : {}),
   };
 }
 
-function compareCards(a: RadarCard, b: RadarCard) {
-  return (
-    Number(!!b.referenceCents) - Number(!!a.referenceCents) ||
-    Date.parse(b.offer.checkedAt) - Date.parse(a.offer.checkedAt) ||
-    compareId(a.model.id, b.model.id)
+async function readRadarCards(
+  { load, clock }: CatalogSource,
+  request: ProductRequest,
+) {
+  const catalog = radarCatalogSchema.parse(await load(request));
+  const now = z.date().parse(clock()).getTime();
+  const view = request.kind === "page" ? request.view : "all";
+  const stores = new Map(catalog.stores.map(({ id, name }) => [id, name]));
+  return productPage(catalog, now, view).flatMap(
+    ({ model, offer, referenceCents }) => {
+      const store = stores.get(offer.storeId);
+      return store ? [toCard(model, offer, store, referenceCents)] : [];
+    },
   );
 }
 
-async function readOffers(load: () => Promise<unknown>, clock: () => Date) {
-  const catalog = radarCatalogSchema.parse(await load());
-  const select = indexOffers(catalog, z.date().parse(clock()).getTime());
-  return {
-    catalog,
-    bestOffer: (modelId: string) => select(modelId, radarQuantity).offers[0],
-  };
-}
-
 export function createRadarQuery(
-  load: () => Promise<unknown>,
+  load: CatalogSource["load"],
   clock: () => Date,
 ) {
   return async (input: unknown) => {
     const { view } = radarRequestSchema.parse(input);
-    const { catalog, bestOffer } = await readOffers(load, clock);
-    const stores = new Map(catalog.stores.map(({ id, name }) => [id, name]));
-    const cards = catalog.models.flatMap((model) => {
-      const offer = bestOffer(model.id);
-      const store = offer && stores.get(offer.storeId);
-      return offer && store ? [toCard(model, offer, store)] : [];
-    });
-    cards.sort(compareCards);
-    const selected =
-      view === "highlights"
-        ? (["component", "peripheral"] as const).flatMap((kind) =>
-            cards.filter(({ model }) => model.kind === kind).slice(0, 2),
-          )
-        : cards;
+    const selected = await readRadarCards(
+      { load, clock },
+      { kind: "page", view },
+    );
     return radarResultSchema.parse(
       selected.length
         ? { status: "available", cards: selected }
@@ -114,18 +96,17 @@ export function createRadarQuery(
 }
 
 export function createRadarRevalidation(
-  load: () => Promise<unknown>,
+  load: CatalogSource["load"],
   clock: () => Date,
 ) {
   return async (input: unknown) => {
     const { modelId, selection } = radarSelectionSchema.parse(input);
-    const { catalog, bestOffer } = await readOffers(load, clock);
-    const offer = bestOffer(modelId);
-    const model = catalog.models.find(({ id }) => id === modelId);
-    const store = catalog.stores.find(({ id }) => id === offer?.storeId);
-    if (!offer || !model || !store) return { status: "unavailable" } as const;
-
-    const card = toCard(model, offer, store.name);
+    const cards = await readRadarCards(
+      { load, clock },
+      { kind: "model", modelId },
+    );
+    const card = cards.find((c) => c.model.id === modelId);
+    if (!card) return { status: "unavailable" } as const;
     return radarRevalidationSchema.parse(
       card.selection === selection
         ? { status: "confirmed" }
