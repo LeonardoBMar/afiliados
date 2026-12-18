@@ -1,5 +1,6 @@
 import "./catalog.css";
 import type { Metadata } from "next";
+import { developmentBuildCounts } from "@/server/build/development-fixtures";
 import { Catalog } from "@/features/design-system/catalog";
 
 export const metadata: Metadata = {
@@ -7,6 +8,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function DesignSystemPage() {
-  return <Catalog />;
+export default async function DesignSystemPage() {
+  return <Catalog buildCounts={await developmentBuildCounts()} />;
 }

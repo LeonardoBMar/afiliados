@@ -5,16 +5,19 @@ import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cycleFocusEdges } from "@/lib/focus";
 import { navigationLinkFor, type NavigationLink } from "./navigation-link";
+import { BuildShortcut } from "./build-access";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
 
 function DrawerContent({
   titleId,
   links,
   close,
+  closeMenuAndReturnTrigger,
 }: {
   titleId: string;
   links: readonly NavigationLink[];
   close: () => void;
+  closeMenuAndReturnTrigger: () => HTMLButtonElement | null;
 }) {
   return (
     <div className="flex min-h-full flex-col gap-gutter-lg p-gutter-md sm:p-gutter-lg">
@@ -51,6 +54,10 @@ function DrawerContent({
             );
           })}
         </ul>
+        <BuildShortcut
+          placement="menu"
+          closeMenuAndReturnTrigger={closeMenuAndReturnTrigger}
+        />
       </nav>
       <section
         className="space-y-gutter-sm"
@@ -70,6 +77,7 @@ export function NavigationDrawer({
 }: {
   links: readonly NavigationLink[];
 }) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const pointerOnBackdrop = useRef(false);
   const dialogId = useId();
@@ -91,6 +99,7 @@ export function NavigationDrawer({
   return (
     <div className="lg:hidden">
       <button
+        ref={trigger}
         type="button"
         aria-label="Abrir menu"
         aria-haspopup="dialog"
@@ -139,6 +148,10 @@ export function NavigationDrawer({
           titleId={titleId}
           links={links}
           close={() => dialog.current?.close()}
+          closeMenuAndReturnTrigger={() => {
+            dialog.current?.close();
+            return trigger.current;
+          }}
         />
       </dialog>
     </div>

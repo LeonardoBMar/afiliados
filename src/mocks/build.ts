@@ -30,3 +30,16 @@ export function diskCatalog(price: number, inStock = true) {
     offers: [{ ...offer("ssd", 1, price), inStock }],
   };
 }
+
+export function headerBuildSamples() {
+  return [1, 0, 99, 100].map((size) => ({
+    formatVersion: 1,
+    editRevision: 0,
+    items: Array.from({ length: size }, (_, index) => ({
+      modelId: `demo-${index + 1}`,
+      kind: "component",
+      mode: "buy",
+      quantity: 2,
+    })),
+  }));
+}

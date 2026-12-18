@@ -10,14 +10,17 @@ test("o catálogo demonstra os destinos do menu e os atalhos de busca e Minha Bu
     name: "Navegação principal",
   });
   const search = navigation.getByRole("link", { name: "Buscar peças" });
-  const build = navigation.getByRole("link", { name: "Minha Build" });
+  const build = navigation.getByRole("button", {
+    name: "Minha Build 1 modelo",
+  });
+  const menu = navigation.getByRole("button", { name: "Abrir menu" });
   await expect(search).toHaveAttribute("href", "#demo-busca");
-  await expect(build).toHaveAttribute("href", "#demo-minha-build");
+  await expect(build).toHaveAttribute("aria-haspopup", "dialog");
   await expect(navigation.getByRole("group", { name: "Tema" })).toBeHidden();
 
   await navigation.getByRole("button", { name: "Abrir menu" }).click();
   const drawer = page.getByRole("dialog", { name: "Menu" });
-  await expect(drawer.getByRole("link")).toHaveCount(7);
+  await expect(drawer.getByRole("link")).toHaveCount(6);
 
   const theme = drawer.getByRole("button", { name: "Alabaster, tema claro" });
   await theme.click();
@@ -41,12 +44,30 @@ test("o catálogo demonstra os destinos do menu e os atalhos de busca e Minha Bu
   await expect(
     page.getByRole("heading", { name: "Buscar peças" }),
   ).toBeFocused();
-  await build.click();
-  await expect(
-    page.getByRole("heading", { name: "Minha Build" }),
-  ).toBeFocused();
-  await page.goBack();
+  await menu.click();
+  await drawer
+    .getByRole("button", { name: "Minha Build 1 modelo" })
+    .press("Enter");
+  const panel = page.getByRole("dialog", { name: "Minha Build" });
+  await expect(drawer).toBeHidden();
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Fechar montagem de teste" }).click();
+  await expect(menu).toBeFocused();
   await expect(search).toHaveAttribute("aria-current", "location");
+  await menu.click();
+  await drawer.getByRole("button", { name: "Minha Build 1 modelo" }).click();
+  await page.setViewportSize({ width: 1024, height: 160 });
+  await page.keyboard.press("Escape");
+  await expect(build).toBeFocused();
+  await expect
+    .poll(() =>
+      build.evaluate((control) => {
+        const bounds = control.getBoundingClientRect();
+        return bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+      }),
+    )
+    .toBe(true);
+  await page.setViewportSize({ width: 320, height: 720 });
 
   expect(
     await page.evaluate(
