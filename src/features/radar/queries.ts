@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { compareId, eligibleOffers } from "../catalog/availability";
+import { compareId, indexOffers } from "../catalog/availability";
 import {
   radarCatalogSchema,
   radarRequestSchema,
@@ -12,18 +12,6 @@ import {
 } from "./schemas";
 
 const radarQuantity = 1;
-
-function bestOffers(catalog: RadarCatalog, now: number) {
-  const eligible = eligibleOffers(catalog, now).filter(
-    (offer) => offer.quantity === radarQuantity,
-  );
-
-  const byModel = new Map<string, (typeof eligible)[number]>();
-  for (const offer of eligible) {
-    if (!byModel.has(offer.modelId)) byModel.set(offer.modelId, offer);
-  }
-  return byModel;
-}
 
 type RadarOffer = RadarCatalog["offers"][number] & {
   seller: string;
@@ -90,8 +78,11 @@ function compareCards(a: RadarCard, b: RadarCard) {
 
 async function readOffers(load: () => Promise<unknown>, clock: () => Date) {
   const catalog = radarCatalogSchema.parse(await load());
-  const byModel = bestOffers(catalog, z.date().parse(clock()).getTime());
-  return { catalog, byModel };
+  const select = indexOffers(catalog, z.date().parse(clock()).getTime());
+  return {
+    catalog,
+    bestOffer: (modelId: string) => select(modelId, radarQuantity).offers[0],
+  };
 }
 
 export function createRadarQuery(
@@ -100,10 +91,10 @@ export function createRadarQuery(
 ) {
   return async (input: unknown) => {
     const { view } = radarRequestSchema.parse(input);
-    const { catalog, byModel } = await readOffers(load, clock);
+    const { catalog, bestOffer } = await readOffers(load, clock);
     const stores = new Map(catalog.stores.map(({ id, name }) => [id, name]));
     const cards = catalog.models.flatMap((model) => {
-      const offer = byModel.get(model.id);
+      const offer = bestOffer(model.id);
       const store = offer && stores.get(offer.storeId);
       return offer && store ? [toCard(model, offer, store)] : [];
     });
@@ -128,8 +119,8 @@ export function createRadarRevalidation(
 ) {
   return async (input: unknown) => {
     const { modelId, selection } = radarSelectionSchema.parse(input);
-    const { catalog, byModel } = await readOffers(load, clock);
-    const offer = byModel.get(modelId);
+    const { catalog, bestOffer } = await readOffers(load, clock);
+    const offer = bestOffer(modelId);
     const model = catalog.models.find(({ id }) => id === modelId);
     const store = catalog.stores.find(({ id }) => id === offer?.storeId);
     if (!offer || !model || !store) return { status: "unavailable" } as const;

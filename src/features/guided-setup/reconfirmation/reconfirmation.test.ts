@@ -87,6 +87,33 @@ it.each(["seller", "delivery", "suspension"] as const)(
   },
 );
 
+it("atualiza o mínimo sem perder a oferta válida na saída seguinte do mesmo vendedor", async () => {
+  const { catalog, previous, input, memory } = setup();
+  catalog.offers.push({ ...memory, id: "replacement", pixCents: 54000 });
+  const check = createGuidedReconfirmationQuery(
+    async () => catalog,
+    catalogClock,
+  );
+  const first = await check(request, input, previous);
+  expect(first.status).toBe("approved");
+  if (first.status !== "approved") throw new Error("Saída bloqueada");
+  expect(first.recommendation.configuration.totalCents).toBe(440000);
+  expect(
+    first.recommendation.configuration.items
+      .find((item) => item.model.id === "memory")
+      ?.offers.map((o) => o.id),
+  ).toEqual(["replacement", "oferta-memory"]);
+  const again = { ...input, targetPartId: "memory" };
+  expect(await check(request, again, first.snapshot)).toMatchObject({
+    status: "approved",
+  });
+  memory.inStock = false;
+  expect(await check(request, again, first.snapshot)).toMatchObject({
+    status: "blocked",
+    changes: [{ partId: "memory", reason: "out-of-stock" }],
+  });
+});
+
 it("interrompe a saída do SSD quando o preço da memória muda", async () => {
   const { catalog, previous, input, memory } = setup();
   memory.pixCents = 57000;

@@ -82,6 +82,7 @@ export function collectOfferChanges(
   selected: { partId: string; offer: PresentedOffer }[],
   catalog: Catalog,
   now: number,
+  candidate: AvailableTower | undefined,
 ) {
   const index: OfferIndex = {
     offers: new Map(),
@@ -92,9 +93,15 @@ export function collectOfferChanges(
     if (!index.offers.has(offer.id)) index.offers.set(offer.id, offer);
   for (const store of catalog.stores)
     if (!index.stores.has(store.id)) index.stores.set(store.id, store.name);
-  return selected.flatMap(({ partId, offer }) =>
-    changesForOffer(offer, partId, index, now),
-  );
+  const retained =
+    candidate &&
+    new Set(candidate.items.flatMap((item) => item.offers.map((o) => o.id)));
+  return selected.flatMap(({ partId, offer }) => {
+    const changes = changesForOffer(offer, partId, index, now);
+    if (changes.length === 0 && retained && !retained.has(offer.id))
+      return [{ partId, reason: "offer" as const }];
+    return changes;
+  });
 }
 
 function changedConditions(
