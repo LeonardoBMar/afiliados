@@ -96,6 +96,24 @@ it("exige nova escolha com o identificador atualizado e bloqueia após confirmar
   fireEvent.click(button);
   expect(verify).toHaveBeenCalledTimes(2);
 });
+it("não rouba o foco quando a oferta muda depois que a pessoa saiu do botão", async () => {
+  const response =
+    Promise.withResolvers<Awaited<ReturnType<typeof verifyRadarSelection>>>();
+  vi.mocked(verifyRadarSelection).mockReturnValueOnce(response.promise);
+  render(<button>Outro controle</button>);
+  const button = start();
+  button.focus();
+  await screen.findByText("Conferindo…");
+  const other = screen.getByRole("button", { name: "Outro controle" });
+  other.focus();
+  response.resolve({
+    status: "changed",
+    card: { ...initial, offer: { ...initial.offer, pixCents: 42000 } },
+  });
+  await screen.findByText("Escolher oferta atualizada");
+  expect(document.activeElement).toBe(other);
+});
+
 it("retira preço e indicação de queda ao perder a oferta", async () => {
   vi.mocked(verifyRadarSelection).mockResolvedValueOnce({
     status: "unavailable",

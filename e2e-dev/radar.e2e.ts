@@ -5,6 +5,7 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
   page,
   context,
 }) => {
+  await page.setViewportSize({ width: 320, height: 232 });
   await page.goto("/design-system/radar?cenario=price-change");
   const card = page.getByRole("article").filter({
     has: page.getByRole("heading", { name: "Quartz G8 Dual 8 GB" }),
@@ -24,7 +25,22 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
     card.getByText("Na versão comercial, abre em nova aba."),
   ).toBeVisible();
 
-  await card.getByRole("button", { name: /Ver oferta/ }).press("Enter");
+  const navigation = page.getByRole("navigation", {
+    name: "Navegação principal",
+  });
+  const trigger = card.getByRole("button", { name: /Ver oferta/ });
+  await trigger.focus();
+  // A oferta começa visível, mas perto do cabeçalho. A troca reduz o cartão.
+  const barBottom = await navigation.evaluate(
+    (bar) => bar.getBoundingClientRect().bottom,
+  );
+  await trigger.evaluate((button, top) => {
+    window.scrollBy({
+      top: button.getBoundingClientRect().top - top,
+      behavior: "instant",
+    });
+  }, barBottom + 12);
+  await page.keyboard.press("Enter");
   await expect(card.getByRole("status")).toHaveText(
     /As condições da oferta mudaram/,
   );
@@ -38,9 +54,26 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
   await expect(card.getByText("Link de afiliado")).toHaveCount(0);
   expect(context.pages()).toHaveLength(1);
 
-  await card
-    .getByRole("button", { name: /Escolher oferta atualizada/ })
-    .press("Enter");
+  const updated = card.getByRole("button", {
+    name: /Escolher oferta atualizada/,
+  });
+  await expect(updated).toBeFocused();
+  await expect
+    .poll(async () => {
+      const bar = await navigation.boundingBox();
+      const focusTop = await updated.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return (
+          button.getBoundingClientRect().top -
+          parseFloat(style.outlineOffset) -
+          parseFloat(style.outlineWidth)
+        );
+      });
+      return !!bar && focusTop >= bar.y + bar.height;
+    })
+    .toBe(true);
+  await expect(updated).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
   await expect(card.getByRole("status")).toHaveText(/Demonstração concluída/);
   const confirmed = card.getByRole("button");
   await expect(confirmed).toBeDisabled();
