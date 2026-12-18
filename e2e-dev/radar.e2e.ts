@@ -28,18 +28,20 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
   const navigation = page.getByRole("navigation", {
     name: "Navegação principal",
   });
+  const headerBottom = () =>
+    navigation.evaluate((bar) => bar.getBoundingClientRect().bottom);
   const trigger = card.getByRole("button", { name: /Ver oferta/ });
   await trigger.focus();
   // A oferta começa visível, mas perto do cabeçalho. A troca reduz o cartão.
-  const barBottom = await navigation.evaluate(
-    (bar) => bar.getBoundingClientRect().bottom,
+  await trigger.evaluate(
+    (button, top) => {
+      window.scrollBy({
+        top: button.getBoundingClientRect().top - top,
+        behavior: "instant",
+      });
+    },
+    (await headerBottom()) + 12,
   );
-  await trigger.evaluate((button, top) => {
-    window.scrollBy({
-      top: button.getBoundingClientRect().top - top,
-      behavior: "instant",
-    });
-  }, barBottom + 12);
   await page.keyboard.press("Enter");
   await expect(card.getByRole("status")).toHaveText(
     /As condições da oferta mudaram/,
@@ -60,7 +62,6 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
   await expect(updated).toBeFocused();
   await expect
     .poll(async () => {
-      const bar = await navigation.boundingBox();
       const focusTop = await updated.evaluate((button) => {
         const style = getComputedStyle(button);
         return (
@@ -69,9 +70,9 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
           parseFloat(style.outlineWidth)
         );
       });
-      return !!bar && focusTop >= bar.y + bar.height;
+      return focusTop - (await headerBottom());
     })
-    .toBe(true);
+    .toBeGreaterThanOrEqual(0);
   await expect(updated).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Enter");
   await expect(card.getByRole("status")).toHaveText(/Demonstração concluída/);
