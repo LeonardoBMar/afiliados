@@ -1,7 +1,7 @@
 import type { CatalogSource } from "../catalog/read";
 import type { ProductRequest } from "../catalog/slices";
 
-import { createHash } from "node:crypto";
+import { presentOffer } from "../catalog/present-offer";
 import { z } from "zod";
 import { productPage } from "./product-page";
 import {
@@ -25,38 +25,9 @@ function toCard(
   store: string,
   referenceCents: number | undefined,
 ): RadarCard {
-  const { id, affiliate, pixCents, checkedAt } = offer;
   return {
     model,
-    offer: {
-      id,
-      affiliate,
-      pixCents,
-      checkedAt,
-      store,
-      seller: offer.seller,
-      directSale: offer.directSale,
-      fulfilledBy: offer.fulfilledBy,
-    },
-    selection: createHash("sha256")
-      .update(
-        JSON.stringify([
-          model.id,
-          model.name,
-          id,
-          offer.storeId,
-          offer.sellerId,
-          offer.seller,
-          offer.directSale,
-          offer.fulfilledBy,
-          store,
-          offer.quantity,
-          pixCents,
-          affiliate,
-          offer.url,
-        ]),
-      )
-      .digest("base64url"),
+    ...presentOffer(model, offer, store),
     ...(referenceCents ? { referenceCents } : {}),
   };
 }

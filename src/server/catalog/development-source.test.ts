@@ -1,4 +1,5 @@
 import "server-only";
+import { readBuildPrices } from "@/features/build/pricing";
 import { highlightIds } from "@/features/radar/product-page";
 import {
   createRadarQuery,
@@ -229,4 +230,32 @@ it("entrega só os destaques ou o modelo reconferido e preserva o resultado da p
   expect(response.models.map((m) => m.id)).toEqual(["video-b"]);
   expect(response.stores.map((s) => s.id)).toEqual(["loja-a"]);
   expect(response.offers).toHaveLength(1);
+});
+
+it("recorta peças e periféricos da mesma fonte para a Minha Build", async () => {
+  const source = developmentCatalog({ journey: "build" });
+  const ids = ["video-b", "vector-m2"];
+  const slice = await source.load({ kind: "models", modelIds: ids });
+  expect(slice).toMatchObject({
+    models: [{ id: "video-b" }, { id: "vector-m2" }],
+  });
+  const prices = await readBuildPrices(source, {
+    formatVersion: 1,
+    editRevision: 0,
+    items: ids.map((modelId, index) => ({
+      modelId,
+      quantity: 1,
+      mode: "buy",
+      kind: index ? "peripheral" : "component",
+    })),
+  });
+  expect(prices).toMatchObject({
+    status: "available",
+    pc: { status: "subtotal", knownCents: 72000 },
+    peripherals: { knownCents: 24990 },
+    combined: { knownCents: 96990 },
+  });
+  expect(JSON.stringify(prices)).not.toContain("https://");
+  runtime.isDevelopment = false;
+  expect(() => developmentCatalog({ journey: "build" })).toThrow();
 });

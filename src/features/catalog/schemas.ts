@@ -94,6 +94,19 @@ const role = z.enum([
   "graphics",
   "cooling",
 ]);
+export const coolingTypeSchema = z.enum(["air-cooler", "liquid-cooler", "fan"]);
+
+export function providedRoles(
+  model: Pick<Model, "role" | "included"> & { subcategory?: string },
+) {
+  if (model.role === "cooling" && model.subcategory === "fan") return [];
+  return [model.role, ...model.included];
+}
+
+export function coversRequiredRoles(roles: readonly string[]) {
+  return role.options.every((required) => roles.includes(required));
+}
+
 export const modelSchema = z.strictObject({
   id: text,
   name: text,
@@ -155,7 +168,7 @@ const catalogModelSchema = z
     modelIdentity.extend({
       role: z.literal("cooling"),
       technical: coolingSpecs.optional(),
-      subcategory: z.enum(["air-cooler", "liquid-cooler", "fan"]),
+      subcategory: coolingTypeSchema,
     }),
   ])
   .refine(
@@ -289,6 +302,7 @@ export const offerSchema = catalogItemSchema.extend({
   conditional: z.boolean(),
 });
 export type Offer = z.infer<typeof offerSchema>;
+export const offerSelectionSchema = z.string().regex(/^[\w-]{43}$/);
 export type Configuration = z.infer<typeof configurationSchema>;
 
 export const catalogSchema = z
@@ -316,7 +330,7 @@ export const catalogSchema = z
       for (const item of tower.items) {
         const model = byModel.get(item.modelId);
         if (!model) invalid(path, "Modelo inexistente");
-        else roles.push(model.role, ...model.included);
+        else roles.push(...providedRoles(model));
       }
       if (tower.status !== "published") return;
       if (published.has(tower.id))
@@ -324,7 +338,7 @@ export const catalogSchema = z
       published.add(tower.id);
       if (
         !hasUniqueValues(tower.items.map((item) => item.modelId)) ||
-        !role.options.every((r) => roles.includes(r))
+        !coversRequiredRoles(roles)
       )
         invalid(path, "Torre incompleta ou com modelos duplicados");
       if (!hasUniqueValues(tower.profiles.map(profileKey)))

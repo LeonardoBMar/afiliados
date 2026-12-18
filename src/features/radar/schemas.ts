@@ -2,7 +2,12 @@ import { pageRequestSchema } from "../catalog/slices";
 import { z } from "zod";
 import { storeSchema, validateSellers } from "../catalog/sellers";
 import { validateCatalogReferences } from "../catalog/catalog-integrity";
-import { centsSchema, modelSchema, offerSchema } from "../catalog/schemas";
+import {
+  centsSchema,
+  modelSchema,
+  offerSchema,
+  offerSelectionSchema as selection,
+} from "../catalog/schemas";
 
 const id = z.string().trim().min(1);
 const storeName = z.string().trim().min(1);
@@ -45,8 +50,6 @@ export const radarCatalogSchema = z
   .superRefine(validateSellers);
 
 export const radarRequestSchema = pageRequestSchema.pick({ view: true });
-
-const selection = z.string().regex(/^[\w-]{43}$/);
 
 export const radarCardSchema = z.strictObject({
   model: radarModelSchema,
