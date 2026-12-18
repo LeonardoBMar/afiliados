@@ -165,7 +165,11 @@ export function createGuidedReconfirmationQuery(
     const request = guidedRequestSchema.parse(answers);
     const { selected, target } = validateSelection(selection, previous);
     const { catalog, now } = await readCatalog({ load, clock });
-    const availability = evaluateTowers(catalog, request, now);
+    const availability = evaluateTowers(catalog, request, now, {
+      id: previous.id,
+      revision: previous.revision,
+      choices: new Map(selected.map(({ partId, offer }) => [partId, offer.id])),
+    });
     const candidate = findMatchingTower(
       availability,
       previous,

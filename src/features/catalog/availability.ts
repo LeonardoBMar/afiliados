@@ -84,6 +84,9 @@ export function evaluateTowers(
   catalog: Catalog,
   request: UsageProfile,
   now: number,
+  previous?: Pick<Configuration, "id" | "revision"> & {
+    choices: ReadonlyMap<string, string>;
+  },
 ) {
   if (!catalog.configurations.length)
     return { status: "unavailable", reason: "empty-catalog" } as const;
@@ -101,7 +104,14 @@ export function evaluateTowers(
 
   const pricing = towerPricing(catalog, now);
   const candidates = reviewed.flatMap(({ tower, profile }) =>
-    buildTowerCandidate(tower, profile, pricing),
+    buildTowerCandidate(
+      tower,
+      profile,
+      pricing,
+      previous?.id === tower.id && previous.revision === tower.revision
+        ? previous.choices
+        : undefined,
+    ),
   );
   if (!candidates.length)
     return { status: "unavailable", reason: "no-complete-offers" } as const;
@@ -156,6 +166,7 @@ export function indexOffers<T extends Offer>(
   };
   const groups = new Map<string, Selection>();
   const seen = new Set<string>();
+  const alternatives = new Map<string, Ranked>();
   const key = (modelId: string, quantity: number) =>
     JSON.stringify([modelId, quantity]);
   for (const offer of ranked) {
@@ -163,7 +174,10 @@ export function indexOffers<T extends Offer>(
     // O PIX já é incondicional. A entrega diferencia condições de compra.
     const item = key(modelId, quantity);
     const listing = JSON.stringify([item, storeId, sellerId, fulfilledBy]);
-    if (seen.has(listing)) continue;
+    if (seen.has(listing)) {
+      alternatives.set(offer.id, offer);
+      continue;
+    }
     seen.add(listing);
     let group = groups.get(item);
     if (!group) {
@@ -173,11 +187,26 @@ export function indexOffers<T extends Offer>(
     group.offers.push(offer);
     if (!group.bestByStore.has(storeId)) group.bestByStore.set(storeId, offer);
   }
-  return (modelId: string, quantity: number): Selection =>
-    groups.get(key(modelId, quantity)) ?? {
-      offers: [],
-      bestByStore: new Map(),
+  return (
+    modelId: string,
+    quantity: number,
+    selectedId?: string,
+  ): Selection => {
+    const group = groups.get(key(modelId, quantity));
+    if (!group) return { offers: [], bestByStore: new Map() };
+    // ADR 0005: manter a escolha ainda elegível somente na reconferência.
+    const selected = selectedId && alternatives.get(selectedId);
+    if (
+      !selected ||
+      selected.modelId !== modelId ||
+      selected.quantity !== quantity
+    )
+      return group;
+    return {
+      ...group,
+      offers: [...group.offers, selected].sort(compareOffers),
     };
+  };
 }
 
 function towerPricing(catalog: Catalog, now: number) {
@@ -197,13 +226,18 @@ function buildTowerCandidate(
   tower: Configuration,
   profile: Configuration["profiles"][number],
   { stores, models, select }: ReturnType<typeof towerPricing>,
+  choices?: ReadonlyMap<string, string>,
 ) {
   const items = [];
   let totalCents = 0;
   for (const item of tower.items) {
     const model = models.get(item.modelId);
     if (model?.status !== "published") return [];
-    const offers = select(item.modelId, item.quantity).offers.map((entry) => ({
+    const offers = select(
+      item.modelId,
+      item.quantity,
+      choices?.get(item.modelId),
+    ).offers.map((entry) => ({
       id: entry.id,
       seller: entry.seller,
       directSale: entry.directSale,

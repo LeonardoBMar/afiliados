@@ -27,12 +27,14 @@ function listings() {
 
 it("retém a melhor oferta elegível de cada vendedor e conta a plataforma uma vez", () => {
   const { catalog, memory } = listings();
-  const select = indexOffers(catalogSchema.parse(catalog), now);
+  const parsed = catalogSchema.parse(catalog);
+  const originalIds = parsed.offers.map((o) => o.id);
+  const select = indexOffers(parsed, now);
   const { offers, bestByStore } = select("memory", 2);
   expect(offers.map((o) => o.id)).toEqual(["repeat", "partner"]);
   expect(bestByStore.size).toBe(1);
   expect(bestByStore.get(memory.storeId)?.id).toBe("repeat");
-  expect(catalog.offers).toContain(memory);
+  expect(parsed.offers.map((o) => o.id)).toEqual(originalIds);
 });
 
 it("preserva o mesmo vendedor em outra plataforma e indica o melhor anúncio de cada loja", () => {
