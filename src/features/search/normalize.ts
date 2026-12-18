@@ -24,6 +24,12 @@ export type ParsedText = {
   capacitiesGb: readonly number[];
 };
 
+export function splitCompatibilityClause(raw: string): string {
+  const cleaned = stripDiacriticsAndCase(raw);
+  const match = /\bpara\b/.exec(cleaned);
+  return match ? cleaned.slice(0, match.index) : cleaned;
+}
+
 export function stripDiacriticsAndCase(raw: string): string {
   return raw
     .normalize("NFD")

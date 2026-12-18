@@ -601,4 +601,114 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
       ),
     ).toEqual(["memory-kit"]);
   });
+
+  it("exclui HD de 1 TB na busca por SSD 1 TB mesmo quando a descrição menciona alternativa a um SSD", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "hdd-1tb-desc-ssd",
+        familyId: "storage-disco",
+        name: "HD SATA 1 TB",
+        role: "storage",
+        subcategory: "hdd",
+        capacityGb: 1000,
+        status: "published",
+        specifications: {
+          summary: "Disco rígido 7200 RPM",
+          detail: "Alternativa a um SSD para arquivos grandes.",
+        },
+      },
+      {
+        id: "ssd-1tb-real",
+        familyId: "storage-nvme",
+        name: "SSD Nova",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("SSD 1 TB", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ssd-1tb-real"]);
+  });
+
+  it("exclui a RTX 4060 base na busca por 4060 Ti mesmo quando a descrição cita sem o sufixo Ti", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "gpu-rtx-4060-desc-ti",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        status: "published",
+        specifications: {
+          summary: "8 GB GDDR6",
+          detail: "Versão base sem o sufixo Ti, indicada para 1080p.",
+        },
+      },
+      {
+        id: "gpu-rtx-4060-ti-real",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti",
+        role: "graphics",
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("4060 Ti", models).matches.map((item) => item.modelId),
+    ).toEqual(["gpu-rtx-4060-ti-real"]);
+
+    expect(
+      matchCatalogModels("RTX 4060 1080p", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([["gpu-rtx-4060-desc-ti", "terms"]]);
+  });
+
+  it("não classifica fonte intitulada Fonte 650 W para RTX 4060 como correspondência exata de RTX4060", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "psu-650-para-4060",
+        familyId: "fonte-650",
+        name: "Fonte 650 W para RTX 4060",
+        role: "powerSupply",
+        status: "published",
+      },
+      {
+        id: "gpu-rtx-4060-base",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        status: "published",
+      },
+      {
+        id: "gpu-rtx-4060-ti",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti",
+        role: "graphics",
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("RTX4060", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([
+      ["gpu-rtx-4060-base", "exact"],
+      ["gpu-rtx-4060-ti", "variant"],
+      ["psu-650-para-4060", "terms"],
+    ]);
+
+    expect(
+      matchCatalogModels("Fonte 650 W para RTX 4060", models).matches.map(
+        (item) => [item.modelId, item.matchKind],
+      ),
+    ).toEqual([["psu-650-para-4060", "exact"]]);
+  });
 });

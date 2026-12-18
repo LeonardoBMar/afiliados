@@ -1,3 +1,13 @@
+import {
+  buildQueryContext,
+  hasDivergentLineRole,
+  hasSuffixAfterNumericCode,
+  hasUnrequestedVariantSuffix,
+  matchesOnlyCompatibilityClause,
+  satisfiesCategoryConstraints,
+  satisfiesVariantIdentity,
+  type QueryContext,
+} from "./identity-rules";
 import { indexCatalogModel, type IndexedCatalogModel } from "./model-index";
 import { parseSearchText, type ParsedText } from "./normalize";
 import {
@@ -8,30 +18,6 @@ import {
   type TextMatchKind,
   type TextMatchResult,
 } from "./schemas";
-
-const MODEL_VARIANT_SUFFIXES = new Set([
-  "ti",
-  "super",
-  "xt",
-  "xtx",
-  "gre",
-  "oc",
-  "se",
-  "le",
-  "pro",
-  "plus",
-  "ultra",
-  "max",
-  "x",
-  "x3d",
-  "g",
-  "gt",
-  "ge",
-  "f",
-  "k",
-  "kf",
-  "ks",
-]);
 
 const KIND_PRIORITY: Record<TextMatchKind, number> = {
   exact: 0,
@@ -78,46 +64,6 @@ function findContiguousIndex(
     if (matches) return start;
   }
   return -1;
-}
-
-function hasSuffixAfterNumericCode(
-  nameTokens: readonly string[],
-  querySet: ReadonlySet<string>,
-): boolean {
-  for (let index = 0; index < nameTokens.length - 1; index += 1) {
-    const current = nameTokens[index];
-    const next = nameTokens[index + 1];
-    if (
-      current &&
-      next &&
-      /^\d{3,5}$/.test(current) &&
-      querySet.has(current) &&
-      MODEL_VARIANT_SUFFIXES.has(next) &&
-      !querySet.has(next)
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function hasUnrequestedVariantSuffix(
-  nameTokens: readonly string[],
-  queryTokens: readonly string[],
-  contiguousIndex: number,
-): boolean {
-  const querySet = new Set(queryTokens);
-  if (contiguousIndex >= 0) {
-    const afterContiguous = nameTokens[contiguousIndex + queryTokens.length];
-    if (
-      afterContiguous &&
-      MODEL_VARIANT_SUFFIXES.has(afterContiguous) &&
-      !querySet.has(afterContiguous)
-    ) {
-      return true;
-    }
-  }
-  return hasSuffixAfterNumericCode(nameTokens, querySet);
 }
 
 function evaluateTitle(
@@ -267,25 +213,37 @@ function bestAlternativeScore(
 
 function scoreModel(
   model: SearchableCatalogModel,
-  query: ParsedText,
+  context: QueryContext,
 ): CandidateScore | undefined {
   if (model.status !== "published") return undefined;
+  if (!satisfiesCategoryConstraints(model, context.categoryRequirements)) {
+    return undefined;
+  }
+
   const indexed = indexCatalogModel(model);
+  const query = context.parsed;
   if (!query.capacitiesGb.every((gb) => indexed.capacitiesGb.has(gb))) {
+    return undefined;
+  }
+  if (!satisfiesVariantIdentity(indexed, context.requiredVariantPairs)) {
     return undefined;
   }
 
   const extraCapacities = [...indexed.capacitiesGb].filter(
     (gb) => !query.capacitiesGb.includes(gb),
   ).length;
+  const allowDirectIdentity =
+    !hasDivergentLineRole(model, context) &&
+    !matchesOnlyCompatibilityClause(indexed, query.tokens);
 
-  const canonical = evaluateTitle(indexed.parsedName, query, extraCapacities);
-  if (canonical) {
-    return scoreFromTitle(indexed, canonical, true, extraCapacities);
+  if (allowDirectIdentity) {
+    const canonical = evaluateTitle(indexed.parsedName, query, extraCapacities);
+    if (canonical) {
+      return scoreFromTitle(indexed, canonical, true, extraCapacities);
+    }
+    const alternative = bestAlternativeScore(indexed, query, extraCapacities);
+    if (alternative) return alternative;
   }
-
-  const alternative = bestAlternativeScore(indexed, query, extraCapacities);
-  if (alternative) return alternative;
 
   return evaluateCombinedFields(indexed, query, extraCapacities);
 }
@@ -332,9 +290,10 @@ export function matchCatalogModels(
     return { query, normalizedQuery: "", matches: [] };
   }
 
+  const context = buildQueryContext(parsedQuery);
   const scored: CandidateScore[] = [];
   for (const model of models) {
-    const candidate = scoreModel(model, parsedQuery);
+    const candidate = scoreModel(model, context);
     if (candidate) scored.push(candidate);
   }
   scored.sort(compareCandidates);
