@@ -87,6 +87,21 @@ it.each(["seller", "delivery", "suspension"] as const)(
   },
 );
 
+it("exige nova confirmação quando outro anúncio equivalente substitui a oferta escolhida", async () => {
+  const { catalog, previous, input, memory } = setup();
+  catalog.offers.push({ ...memory, id: "replacement", pixCents: 54000 });
+  const check = createGuidedReconfirmationQuery(
+    async () => catalog,
+    catalogClock,
+  );
+  expect(await check(request, input, previous)).toMatchObject({
+    status: "blocked",
+    reason: "conditions-changed",
+    changes: [{ partId: "memory", reason: "offer" }],
+    recommendation: { configuration: { totalCents: 440000 } },
+  });
+});
+
 it("interrompe a saída do SSD quando o preço da memória muda", async () => {
   const { catalog, previous, input, memory } = setup();
   memory.pixCents = 57000;

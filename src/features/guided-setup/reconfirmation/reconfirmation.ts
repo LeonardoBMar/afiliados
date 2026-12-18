@@ -180,7 +180,7 @@ export function createGuidedReconfirmationQuery(
       matched: Boolean(candidate),
       previous,
       catalog,
-      changes: collectOfferChanges(selected, catalog, now),
+      changes: collectOfferChanges(selected, catalog, now, candidate),
       target,
     });
   };

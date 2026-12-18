@@ -144,12 +144,48 @@ export function eligibleOffers<T extends Offer>(
     .sort(compareOffers);
 }
 
+export function indexOffers<T extends Offer>(
+  catalog: { stores: Catalog["stores"]; offers: T[] },
+  now: number,
+) {
+  const ranked = eligibleOffers(catalog, now);
+  type Ranked = (typeof ranked)[number];
+  type Selection = {
+    offers: Ranked[];
+    bestByStore: Map<Offer["storeId"], Ranked>;
+  };
+  const groups = new Map<string, Selection>();
+  const seen = new Set<string>();
+  const key = (modelId: string, quantity: number) =>
+    JSON.stringify([modelId, quantity]);
+  for (const offer of ranked) {
+    const { modelId, quantity, storeId, sellerId, fulfilledBy } = offer;
+    // O PIX já é incondicional. A entrega diferencia condições de compra.
+    const item = key(modelId, quantity);
+    const listing = JSON.stringify([item, storeId, sellerId, fulfilledBy]);
+    if (seen.has(listing)) continue;
+    seen.add(listing);
+    let group = groups.get(item);
+    if (!group) {
+      group = { offers: [], bestByStore: new Map() };
+      groups.set(item, group);
+    }
+    group.offers.push(offer);
+    if (!group.bestByStore.has(storeId)) group.bestByStore.set(storeId, offer);
+  }
+  return (modelId: string, quantity: number): Selection =>
+    groups.get(key(modelId, quantity)) ?? {
+      offers: [],
+      bestByStore: new Map(),
+    };
+}
+
 function towerPricing(catalog: Catalog, now: number) {
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   const models = new Map(catalog.models.map((model) => [model.id, model]));
-  const valid = eligibleOffers(catalog, now);
+  const select = indexOffers(catalog, now);
 
-  return { stores, models, valid };
+  return { stores, models, select };
 }
 
 function toTowerModel(model: Model): Model {
@@ -160,29 +196,24 @@ function toTowerModel(model: Model): Model {
 function buildTowerCandidate(
   tower: Configuration,
   profile: Configuration["profiles"][number],
-  { stores, models, valid }: ReturnType<typeof towerPricing>,
+  { stores, models, select }: ReturnType<typeof towerPricing>,
 ) {
   const items = [];
   let totalCents = 0;
   for (const item of tower.items) {
     const model = models.get(item.modelId);
     if (model?.status !== "published") return [];
-    const offers = valid
-      .filter(
-        (entry) =>
-          entry.modelId === item.modelId && entry.quantity === item.quantity,
-      )
-      .map((entry) => ({
-        id: entry.id,
-        seller: entry.seller,
-        directSale: entry.directSale,
-        fulfilledBy: entry.fulfilledBy,
-        storeId: entry.storeId,
-        store: stores.get(entry.storeId),
-        pixCents: entry.pixCents,
-        checkedAt: entry.checkedAt,
-        affiliate: entry.affiliate,
-      }));
+    const offers = select(item.modelId, item.quantity).offers.map((entry) => ({
+      id: entry.id,
+      seller: entry.seller,
+      directSale: entry.directSale,
+      fulfilledBy: entry.fulfilledBy,
+      storeId: entry.storeId,
+      store: stores.get(entry.storeId),
+      pixCents: entry.pixCents,
+      checkedAt: entry.checkedAt,
+      affiliate: entry.affiliate,
+    }));
     const best = offers[0];
     if (!best) return [];
     totalCents += best.pixCents;
