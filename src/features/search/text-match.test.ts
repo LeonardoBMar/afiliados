@@ -711,4 +711,58 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
       ),
     ).toEqual([["psu-650-para-4060", "exact"]]);
   });
+
+  it("prioriza RTX 4060 base com color Branca antes de 4060 Ti com Branca no título e preserva buscas explícitas por Ti", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "gpu-4060-ti-titulo-branca",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti Branca",
+        role: "graphics",
+        color: "Branca",
+        status: "published",
+      },
+      {
+        id: "gpu-4060-base-marca-branca",
+        familyId: "geforce-rtx-4060",
+        name: "ASUS Dual GeForce RTX 4060",
+        role: "graphics",
+        color: "Branca",
+        status: "published",
+      },
+      {
+        id: "gpu-4060-base-branca",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        color: "Branca",
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("RTX 4060 branca", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([
+      ["gpu-4060-base-branca", "exact"],
+      ["gpu-4060-base-marca-branca", "exact"],
+      ["gpu-4060-ti-titulo-branca", "variant"],
+    ]);
+
+    expect(
+      matchCatalogModels("RTX 4060 Ti branca", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([["gpu-4060-ti-titulo-branca", "exact"]]);
+
+    expect(
+      matchCatalogModels("4060 Ti branca", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([["gpu-4060-ti-titulo-branca", "exact"]]);
+  });
 });

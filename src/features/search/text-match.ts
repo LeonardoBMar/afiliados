@@ -66,35 +66,65 @@ function findContiguousIndex(
   return -1;
 }
 
+function partitionIdentityTokens(
+  titleSet: ReadonlySet<string>,
+  identityAttributes: ReadonlySet<string>,
+  queryTokens: readonly string[],
+): string[] | undefined {
+  const titleQueryTokens: string[] = [];
+  for (const token of queryTokens) {
+    if (titleSet.has(token)) {
+      titleQueryTokens.push(token);
+    } else if (!identityAttributes.has(token)) {
+      return undefined;
+    }
+  }
+  if (queryTokens.length > 0 && titleQueryTokens.length === 0) {
+    return undefined;
+  }
+  return titleQueryTokens;
+}
+
 function evaluateTitle(
   parsedTitle: ParsedText,
   query: ParsedText,
+  identityAttributes: ReadonlySet<string>,
   extraCapacities: number,
 ): TitleEvaluation | undefined {
   const titleSet = new Set(parsedTitle.tokens);
-  if (!query.tokens.every((token) => titleSet.has(token))) return undefined;
+  const titleQueryTokens = partitionIdentityTokens(
+    titleSet,
+    identityAttributes,
+    query.tokens,
+  );
+  if (!titleQueryTokens) return undefined;
 
-  const contiguousIndex = findContiguousIndex(parsedTitle.tokens, query.tokens);
+  const contiguousIndex = findContiguousIndex(
+    parsedTitle.tokens,
+    titleQueryTokens,
+  );
   const variantSuffix = hasUnrequestedVariantSuffix(
     parsedTitle.tokens,
-    query.tokens,
+    titleQueryTokens,
     contiguousIndex,
   );
   const matchKind = variantSuffix ? "variant" : "exact";
+  const allInTitle = titleQueryTokens.length === query.tokens.length;
   return {
     matchKind,
     exactFullName:
+      allInTitle &&
       !variantSuffix &&
-      parsedTitle.tokens.length === query.tokens.length &&
+      parsedTitle.tokens.length === titleQueryTokens.length &&
       extraCapacities === 0,
-    contiguousMatch: query.tokens.length === 0 || contiguousIndex >= 0,
-    matchedTokens: query.tokens.length,
+    contiguousMatch: titleQueryTokens.length === 0 || contiguousIndex >= 0,
+    matchedTokens: titleQueryTokens.length,
     extraNameTokens: Math.max(
       0,
-      parsedTitle.tokens.length - query.tokens.length,
+      parsedTitle.tokens.length - titleQueryTokens.length,
     ),
     firstMatchIndex:
-      query.tokens.length === 0
+      titleQueryTokens.length === 0
         ? 0
         : contiguousIndex >= 0
           ? contiguousIndex
@@ -201,7 +231,12 @@ function bestAlternativeScore(
 ): CandidateScore | undefined {
   let best: CandidateScore | undefined;
   for (const alternative of indexed.parsedAlternatives) {
-    const altMatch = evaluateTitle(alternative, query, extraCapacities);
+    const altMatch = evaluateTitle(
+      alternative,
+      query,
+      indexed.identityAttributeTokens,
+      extraCapacities,
+    );
     if (!altMatch) continue;
     const candidate = scoreFromTitle(indexed, altMatch, false, extraCapacities);
     if (!best || compareCandidates(candidate, best) < 0) {
@@ -237,7 +272,12 @@ function scoreModel(
     !matchesOnlyCompatibilityClause(indexed, query.tokens);
 
   if (allowDirectIdentity) {
-    const canonical = evaluateTitle(indexed.parsedName, query, extraCapacities);
+    const canonical = evaluateTitle(
+      indexed.parsedName,
+      query,
+      indexed.identityAttributeTokens,
+      extraCapacities,
+    );
     if (canonical) {
       return scoreFromTitle(indexed, canonical, true, extraCapacities);
     }

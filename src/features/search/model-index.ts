@@ -82,6 +82,7 @@ export type IndexedCatalogModel = {
   primaryNameTokens: ReadonlySet<string>;
   parsedAlternatives: readonly ParsedText[];
   categoryTokens: ReadonlySet<string>;
+  identityAttributeTokens: ReadonlySet<string>;
   attributeTokens: ReadonlySet<string>;
   capacitiesGb: ReadonlySet<number>;
 };
@@ -199,12 +200,30 @@ function extractTechnicalStrings(
   return texts;
 }
 
-function collectAttributeTokens(
+function collectTokensFromFields(rawFields: readonly string[]): Set<string> {
+  const tokens = new Set<string>();
+  for (const field of rawFields) {
+    for (const token of parseSearchText(field).tokens) {
+      tokens.add(token);
+    }
+  }
+  return tokens;
+}
+
+function collectIdentityAttributeTokens(
   model: SearchableCatalogModel,
 ): ReadonlySet<string> {
   const rawFields: string[] = [];
   if (model.color) rawFields.push(model.color);
   if (model.hardwareRevision) rawFields.push(model.hardwareRevision);
+  return collectTokensFromFields(rawFields);
+}
+
+function collectAttributeTokens(
+  model: SearchableCatalogModel,
+  identityAttributeTokens: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const rawFields: string[] = [];
   if (model.specifications?.summary) {
     rawFields.push(model.specifications.summary);
   }
@@ -213,12 +232,8 @@ function collectAttributeTokens(
   }
   rawFields.push(...extractTechnicalStrings(model.technical));
 
-  const tokens = new Set<string>();
-  for (const field of rawFields) {
-    for (const token of parseSearchText(field).tokens) {
-      tokens.add(token);
-    }
-  }
+  const tokens = collectTokensFromFields(rawFields);
+  for (const token of identityAttributeTokens) tokens.add(token);
   return tokens;
 }
 
@@ -232,13 +247,15 @@ export function indexCatalogModel(
   const parsedAlternatives = (model.alternativeNames ?? []).map(
     parseSearchText,
   );
+  const identityAttributeTokens = collectIdentityAttributeTokens(model);
   return {
     model,
     parsedName,
     primaryNameTokens,
     parsedAlternatives,
     categoryTokens: collectCategoryTokens(model),
-    attributeTokens: collectAttributeTokens(model),
+    identityAttributeTokens,
+    attributeTokens: collectAttributeTokens(model, identityAttributeTokens),
     capacitiesGb: collectModelCapacities(model, parsedName),
   };
 }
