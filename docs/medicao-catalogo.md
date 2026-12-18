@@ -17,6 +17,6 @@ Windows 10.0.26300 x64, AMD Ryzen 7 5700X, Node.js 24.20.0 e Vitest 5.1.2. Cada 
 | Completa   |                200 |              1.000 | 6,294 ms |     0 |
 | Por perfil |                 10 |                 50 | 0,696 ms |     0 |
 
-O cronômetro inclui o pedido, o recorte quando solicitado, a validação Zod, a avaliação das candidatas e a produção da resposta. A geração inicial da amostra fica fora da medição. A fonte em memória percorre arrays. Não há rede, banco, renderização ou concorrência. A ordem fixa, o aquecimento e a carga da máquina podem afetar os resultados. A medição não estima capacidade de produção.
+O cronômetro inclui o pedido, o recorte quando solicitado, a validação Zod, a avaliação das candidatas e a produção da resposta. O ensaio lê a amostra já preparada. Ficam de fora a geração inicial e a cópia profunda que o adaptador de desenvolvimento faz para isolar cada cenário. O adaptador prepara e valida cada variante uma vez por instância do módulo. A fonte em memória percorre arrays. Não há rede, banco, renderização ou concorrência. A ordem fixa, o aquecimento e a carga da máquina podem afetar os resultados. A medição não estima capacidade de produção.
 
 Em M04, reutilize a amostra e separe a espera de digitação da consulta de Busca. Em M11.6, replique os dados em homologação, preserve o instante e os filtros, verifique a paridade da resposta e registre separadamente os tempos da DAL.

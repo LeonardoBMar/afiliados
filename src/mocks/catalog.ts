@@ -146,6 +146,18 @@ function profiles(
   );
 }
 
+// Somente a base determinística é reutilizada. Cada cenário altera sua própria cópia.
+function fixture<T extends Catalog>(build: () => T) {
+  let template: T | undefined;
+  return () => structuredClone((template ??= build()));
+}
+
+const templates = {
+  full: fixture(() => buildCatalog("full")),
+  two: fixture(() => buildCatalog("two")),
+  single: fixture(() => buildCatalog("single")),
+};
+
 export function createCatalog(
   variant: keyof typeof variants | "empty" | "failure" = "full",
 ): GamingCatalog {
@@ -154,6 +166,10 @@ export function createCatalog(
   if (variant === "empty")
     return { stores: [], models: [], offers: [], configurations: [] };
 
+  return templates[variant]();
+}
+
+function buildCatalog(variant: keyof typeof variants): GamingCatalog {
   const ranks = variants[variant];
   const offers = parts.map(([modelId, , quantity, pixCents]) =>
     offer(modelId, quantity, pixCents),
@@ -268,7 +284,7 @@ function addGamingTowers(
   return { configurations, models, offers };
 }
 
-export function createDetailedCompositionCatalog(): Catalog {
+export const createDetailedCompositionCatalog = fixture(() => {
   const catalog = createCatalog("two");
   return catalogSchema.parse({
     ...catalog,
@@ -289,7 +305,7 @@ export function createDetailedCompositionCatalog(): Catalog {
     models: detailedModels(catalog),
     offers: detailedOffers(catalog),
   });
-}
+});
 
 function detailedModels(catalog: Catalog): Catalog["models"] {
   return [
@@ -353,7 +369,7 @@ function detailedOffers(catalog: Catalog): Offer[] {
   ];
 }
 
-export function createOfferComparisonCatalog(): Catalog {
+export const createOfferComparisonCatalog = fixture(() => {
   const catalog = createCatalog();
   const recent = "2026-12-13T14:30:00Z";
   return catalogSchema.parse({
@@ -400,4 +416,4 @@ export function createOfferComparisonCatalog(): Catalog {
       },
     ],
   });
-}
+});
