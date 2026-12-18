@@ -3,13 +3,12 @@ import { sellerDirectory } from "../../catalog/sellers";
 import {
   isOfferDestinationValid,
   isOfferExpired,
-  isOfferValid,
+  isApprovedOffer,
   type AvailableTower,
 } from "../../catalog/availability";
 import type { GuidedReconfirmationChange } from "./reconfirmation-schemas";
 type PresentedOffer = AvailableTower["items"][number]["offers"][number] & {
-  sellerId: string;
-  fulfilledBy: Offer["fulfilledBy"];
+  sellerId: Offer["sellerId"];
   quantity: number;
   url: string;
 };
@@ -28,19 +27,19 @@ function changesForOffer(
   )
     return [{ partId, reason: "offer" }];
 
-  const status = index.seller(current)?.status;
+  const seller = index.seller(current);
   const checks = [
     ["expired", isOfferExpired(current, now)],
     ["out-of-stock", !current.inStock],
     [
       "seller-suspended",
-      Boolean(current.sellerSuspended) || status === "suspended",
+      Boolean(current.sellerSuspended) || seller?.status === "suspended",
     ],
     ["destination", !isOfferDestinationValid(current)],
   ] as const;
   const unavailable = changedConditions(partId, checks);
   if (unavailable.length) return unavailable;
-  if (status !== "approved" || !isOfferValid(current, now))
+  if (!isApprovedOffer(current, now, seller))
     return [{ partId, reason: "offer" }];
 
   return commercialChanges(before, current, partId, index);
@@ -59,7 +58,12 @@ function commercialChanges(
       before.storeId !== current.storeId ||
         before.store !== index.stores.get(current.storeId),
     ],
-    ["seller", before.sellerId !== current.sellerId],
+    [
+      "seller",
+      before.sellerId !== current.sellerId ||
+        (before.storeId === current.storeId &&
+          before.seller !== index.seller(current)?.name),
+    ],
     ["delivery", before.fulfilledBy !== current.fulfilledBy],
     ["affiliate", before.affiliate !== current.affiliate],
     ["destination", before.url !== current.url],

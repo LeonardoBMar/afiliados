@@ -107,7 +107,7 @@ test.each([
         memory.quantity++;
         break;
       case "vendedor":
-        offer.storeId = "outro-vendedor";
+        offer.seller = "Outro vendedor";
         break;
       case "nome da loja":
         offer.store = "Outra loja";

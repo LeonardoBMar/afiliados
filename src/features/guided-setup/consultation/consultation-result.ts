@@ -92,8 +92,19 @@ function publicParts(
         quantity,
         subtotalCents: cheapest.pixCents,
         offers: offers.map(
-          ({ id, storeId, store, pixCents, affiliate, checkedAt }) => ({
+          ({
             id,
+            storeId,
+            store,
+            pixCents,
+            affiliate,
+            checkedAt,
+            seller,
+            fulfilledBy,
+          }) => ({
+            id,
+            seller,
+            fulfilledBy,
             storeId,
             store,
             pixCents,

@@ -13,11 +13,12 @@ export const publicOfferSchema = offerSchema
   .pick({
     id: true,
     storeId: true,
+    fulfilledBy: true,
     pixCents: true,
     checkedAt: true,
     affiliate: true,
   })
-  .extend({ store: z.string().min(1) });
+  .extend({ store: z.string().min(1), seller: z.string().min(1) });
 
 export const recommendationSchema = z.discriminatedUnion("status", [
   unavailableSchema,

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { storeSchema, validateSellers } from "./sellers";
+import {
+  storeIdSchema,
+  sellerIdSchema,
+  storeSchema,
+  validateSellers,
+} from "./sellers";
 import {
   caseSpecs,
   coolingSpecs,
@@ -260,8 +265,8 @@ export const configurationSchema = z.strictObject({
 });
 export const offerSchema = itemSchema.extend({
   id: text,
-  storeId: text,
-  sellerId: text,
+  storeId: storeIdSchema,
+  sellerId: sellerIdSchema,
   fulfilledBy: z.enum(["platform", "seller"]),
   url: z.string(),
   affiliate: z.boolean(),

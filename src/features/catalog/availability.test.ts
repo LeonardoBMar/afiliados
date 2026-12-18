@@ -1,3 +1,4 @@
+import { sellerIdSchema } from "./sellers";
 import { expect, it } from "vitest";
 import {
   createCatalog,
@@ -27,16 +28,24 @@ it.each(["in-review", "restricted", "suspended", "archived"] as const)(
     const store = catalog.stores[0];
     const seller = store?.sellers[0];
     if (!store || !seller) throw new Error("Vendedor ausente");
-    store.sellers.push({ id: "partner", name: "Parceiro", status: "approved" });
+    store.sellers.push({
+      id: sellerIdSchema.parse("partner"),
+      name: "Parceiro",
+      status: "approved",
+    });
     seller.status = status;
     for (const offer of [...catalog.offers]) {
       if (offer.storeId !== store.id || offer.modelId === "cpu") continue;
       catalog.offers.push(
-        { ...offer, id: "partner-" + offer.id, sellerId: "partner" },
+        {
+          ...offer,
+          id: "partner-" + offer.id,
+          sellerId: sellerIdSchema.parse("partner"),
+        },
         {
           ...offer,
           id: "coupon-" + offer.id,
-          sellerId: "partner",
+          sellerId: sellerIdSchema.parse("partner"),
           conditional: true,
           pixCents: 1,
         },

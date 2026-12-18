@@ -1,4 +1,4 @@
-import { sellerDirectory } from "./sellers";
+import { sellerDirectory, type Seller } from "./sellers";
 import {
   profileKey,
   offerDestinationSchema,
@@ -115,16 +115,26 @@ export function evaluateTowers(
   return { status: "available", towers: candidates } as const;
 }
 
+export function isApprovedOffer(
+  offer: Offer,
+  now: number,
+  seller: Seller | undefined,
+): boolean {
+  return seller?.status === "approved" && isOfferValid(offer, now);
+}
+
 export function eligibleOffers<T extends Offer>(
   catalog: { stores: Catalog["stores"]; offers: T[] },
   now: number,
 ) {
   const seller = sellerDirectory(catalog.stores);
   return catalog.offers
-    .filter(
-      (offer) =>
-        seller(offer)?.status === "approved" && isOfferValid(offer, now),
-    )
+    .flatMap((offer) => {
+      const vendor = seller(offer);
+      return vendor && isApprovedOffer(offer, now, vendor)
+        ? [{ ...offer, seller: vendor.name }]
+        : [];
+    })
     .sort(compareOffers);
 }
 
@@ -156,14 +166,26 @@ function buildTowerCandidate(
         (entry) =>
           entry.modelId === item.modelId && entry.quantity === item.quantity,
       )
-      .map(({ id, storeId, pixCents, checkedAt, affiliate }) => ({
-        id,
-        storeId,
-        store: stores.get(storeId),
-        pixCents,
-        checkedAt,
-        affiliate,
-      }));
+      .map(
+        ({
+          id,
+          storeId,
+          pixCents,
+          checkedAt,
+          affiliate,
+          seller,
+          fulfilledBy,
+        }) => ({
+          id,
+          seller,
+          fulfilledBy,
+          storeId,
+          store: stores.get(storeId),
+          pixCents,
+          checkedAt,
+          affiliate,
+        }),
+      );
     const best = offers[0];
     if (!best) return [];
     totalCents += best.pixCents;

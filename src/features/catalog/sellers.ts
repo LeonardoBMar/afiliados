@@ -2,8 +2,10 @@ import { z } from "zod";
 import { hasUniqueValues } from "./catalog-integrity";
 
 const text = z.string().trim().min(1);
+export const sellerIdSchema = text.brand<"SellerId">();
+export const storeIdSchema = text.brand<"StoreId">();
 const seller = z.strictObject({
-  id: text,
+  id: sellerIdSchema,
   name: text,
   status: z.enum([
     "in-review",
@@ -15,7 +17,7 @@ const seller = z.strictObject({
 });
 
 export const storeSchema = z.strictObject({
-  id: text,
+  id: storeIdSchema,
   name: text,
   sellers: z
     .array(seller)
@@ -25,7 +27,8 @@ export const storeSchema = z.strictObject({
     ),
 });
 
-type Listing = { storeId: string; sellerId: string };
+export type Seller = z.infer<typeof seller>;
+type Listing = { storeId: Store["id"]; sellerId: Seller["id"] };
 type Store = z.infer<typeof storeSchema>;
 
 export function sellerDirectory(stores: Store[]) {

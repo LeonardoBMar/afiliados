@@ -132,7 +132,10 @@ it("reconfere vendedor e entrega e bloqueia a suspensão no Radar", async () => 
   expect(await verify(choice)).toMatchObject({ status: "changed" });
   listing.fulfilledBy = "seller";
   listing.sellerId = "partner";
-  expect(await verify(choice)).toMatchObject({ status: "changed" });
+  expect(await verify(choice)).toMatchObject({
+    status: "changed",
+    card: { offer: { seller: "Parceiro", fulfilledBy: "seller" } },
+  });
   partner.status = "suspended";
   expect(await verify(choice)).toEqual({ status: "unavailable" });
 });

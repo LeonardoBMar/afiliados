@@ -77,6 +77,8 @@ it("substitui a tentativa por ofertas e foca o grupo com o anúncio de sucesso",
         offer: {
           id: "oferta-ssd",
           store: "Loja simulada",
+          seller: "Loja simulada",
+          fulfilledBy: "seller",
           affiliate: false,
           pixCents: 40000,
           checkedAt: "2026-12-13T14:00:00Z",

@@ -1,10 +1,11 @@
 import type { RadarCatalog } from "../features/radar/schemas";
-import { directStore } from "./stores";
+import { directStore, directId, partnerId, marketplace } from "./stores";
+import { storeIdSchema } from "../features/catalog/sellers";
 import type { RadarScenario } from "../features/radar/preview-scenarios";
 
 export const radarTime = "2026-12-14T14:00:00-03:00";
 const stores = [
-  directStore("orbital", "Orbital Hardware"),
+  marketplace("orbital", "Orbital Hardware", "Parceiro Orbital"),
   directStore("pulso", "Pulso Digital"),
 ];
 const models = [
@@ -53,8 +54,8 @@ function offer(
   return {
     id: `${modelId}-${storeId}`,
     modelId,
-    storeId,
-    sellerId: "direct",
+    storeId: storeIdSchema.parse(storeId),
+    sellerId: directId,
     fulfilledBy: "seller" as const,
     quantity: 1,
     url: `https://${storeId}.example.invalid/${modelId}`,
@@ -68,7 +69,7 @@ function offer(
 }
 
 function withReference(
-  current: ReturnType<typeof offer>,
+  current: Omit<RadarCatalog["offers"][number], "reference">,
   pixCents: number,
   checkedAt: string,
 ) {
@@ -89,6 +90,8 @@ function withReference(
 
 const graphics = {
   ...offer("quartz-g8", 169_990, "2026-12-14T11:42:00-03:00"),
+  sellerId: partnerId,
+  fulfilledBy: "platform" as const,
   affiliate: true,
 };
 const mouse = {

@@ -52,8 +52,14 @@ const selection = z.string().regex(/^[\w-]{43}$/);
 export const radarCardSchema = z.strictObject({
   model: radarModelSchema,
   offer: offerSchema
-    .pick({ id: true, affiliate: true, pixCents: true, checkedAt: true })
-    .extend({ store: storeName }),
+    .pick({
+      id: true,
+      affiliate: true,
+      pixCents: true,
+      checkedAt: true,
+      fulfilledBy: true,
+    })
+    .extend({ store: storeName, seller: storeName }),
   referenceCents: centsSchema.optional(),
   selection,
 });

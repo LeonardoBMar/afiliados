@@ -99,6 +99,8 @@ function sameConditions(
     updated !== undefined &&
     updated.storeId === selected.storeId &&
     updated.store === selected.store &&
+    updated.seller === selected.seller &&
+    updated.fulfilledBy === selected.fulfilledBy &&
     updated.pixCents === selected.pixCents &&
     updated.affiliate === selected.affiliate
   );

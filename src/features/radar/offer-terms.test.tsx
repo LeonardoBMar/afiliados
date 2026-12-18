@@ -25,6 +25,8 @@ const initial: RadarCard = {
   offer: {
     id: "oferta-ssd",
     store: "Loja simulada",
+    seller: "Vendedor simulado",
+    fulfilledBy: "platform",
     affiliate: true,
     pixCents: 40000,
     checkedAt: "2026-12-13T14:00:00Z",
@@ -57,6 +59,11 @@ it("exige nova escolha com o identificador atualizado e bloqueia após confirmar
     .mockResolvedValueOnce({ status: "changed", card })
     .mockResolvedValueOnce({ status: "confirmed" });
   const button = start();
+  expect(
+    screen.getByRole("button", {
+      description: /Vendido por Vendedor simulado.*Entregue por Loja simulada/,
+    }),
+  ).toBe(button);
   await screen.findByText("Escolher oferta atualizada");
   expect(screen.getByText(/420,00/)).toBeTruthy();
   expect(verify).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import { sellerIdSchema, storeIdSchema } from "@/features/catalog/sellers";
 import { expect, it } from "vitest";
 import { createCatalog, catalogClock } from "../../../mocks/catalog";
 import { evaluateTowers } from "../../catalog/availability";
@@ -50,8 +51,12 @@ it.each(["seller", "delivery", "suspension"] as const)(
     const store = catalog.stores.find((s) => s.id === memory.storeId);
     const direct = store?.sellers.find((s) => s.id === memory.sellerId);
     if (!store || !direct) throw new Error("Vendedor ausente");
-    store.sellers.push({ id: "partner", name: "Parceiro", status: "approved" });
-    if (change === "seller") memory.sellerId = "partner";
+    store.sellers.push({
+      id: sellerIdSchema.parse("partner"),
+      name: "Parceiro",
+      status: "approved",
+    });
+    if (change === "seller") memory.sellerId = sellerIdSchema.parse("partner");
     if (change === "delivery") memory.fulfilledBy = "platform";
     if (change === "suspension") {
       direct.status = "suspended";
@@ -60,7 +65,7 @@ it.each(["seller", "delivery", "suspension"] as const)(
           catalog.offers.push({
             ...offer,
             id: "partner-" + offer.id,
-            sellerId: "partner",
+            sellerId: sellerIdSchema.parse("partner"),
           });
       }
     }
@@ -128,7 +133,7 @@ it.each(["expired", "out-of-stock", "seller-suspended"] as const)(
     catalog.offers.push({
       ...memory,
       id: "nova-memoria",
-      storeId: "loja-b",
+      storeId: storeIdSchema.parse("loja-b"),
       url: "https://loja-b.example/memory",
     });
     if (reason === "expired") memory.checkedAt = "2026-12-12T15:00:00Z";
