@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasUniqueValues } from "../../lib/unique-values";
 import {
   configurationSchema,
   modelSchema,
@@ -31,7 +32,12 @@ export const productRequestSchema = z.discriminatedUnion("kind", [
 ]);
 export type ProductRequest = z.infer<typeof productRequestSchema>;
 export type TowerRequest = z.infer<typeof towerRequestSchema>;
-export type CatalogRequest = TowerRequest | ProductRequest;
+export const modelsRequestSchema = z.strictObject({
+  kind: z.literal("models"),
+  modelIds: z.array(modelSchema.shape.id).min(1).refine(hasUniqueValues),
+});
+export type CatalogRequest =
+  TowerRequest | ProductRequest | z.infer<typeof modelsRequestSchema>;
 
 export function profileRequest(
   request: UsageProfile & { budgetCents?: number },

@@ -94,6 +94,10 @@ const role = z.enum([
   "graphics",
   "cooling",
 ]);
+export function coversRequiredRoles(roles: readonly string[]) {
+  return role.options.every((required) => roles.includes(required));
+}
+
 export const modelSchema = z.strictObject({
   id: text,
   name: text,
@@ -289,6 +293,7 @@ export const offerSchema = catalogItemSchema.extend({
   conditional: z.boolean(),
 });
 export type Offer = z.infer<typeof offerSchema>;
+export const offerSelectionSchema = z.string().regex(/^[\w-]{43}$/);
 export type Configuration = z.infer<typeof configurationSchema>;
 
 export const catalogSchema = z
@@ -324,7 +329,7 @@ export const catalogSchema = z
       published.add(tower.id);
       if (
         !hasUniqueValues(tower.items.map((item) => item.modelId)) ||
-        !role.options.every((r) => roles.includes(r))
+        !coversRequiredRoles(roles)
       )
         invalid(path, "Torre incompleta ou com modelos duplicados");
       if (!hasUniqueValues(tower.profiles.map(profileKey)))

@@ -3,6 +3,7 @@ import type { RadarCatalog } from "@/features/radar/schemas";
 
 import { setTimeout as delay } from "node:timers/promises";
 import {
+  modelsRequestSchema,
   productRequestSchema,
   recordsForModels,
   towerRequestSchema,
@@ -24,6 +25,7 @@ type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
   | { stage: "exit" }
 );
 type CatalogContext =
+  | { journey: "build" }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
   | { journey: "recommendation"; scenario: Scenario }
   | {
@@ -72,7 +74,7 @@ async function loadGuided(context: GuidedContext) {
 }
 
 async function loadTowers(
-  context: Exclude<CatalogContext, { journey: "radar" }>,
+  context: Exclude<CatalogContext, { journey: "radar" | "build" }>,
 ) {
   const { journey, scenario } = context;
   if (journey === "guided") return loadGuided(context);
@@ -86,10 +88,55 @@ async function loadTowers(
   return createMockRecommendationCatalog(scenario);
 }
 
+async function loadBuild(input: unknown) {
+  const { modelIds } = modelsRequestSchema.parse(input);
+  const { createCatalog } = await import("../../mocks/catalog");
+  const { createRadarCatalog } = await import("../../mocks/radar");
+  const catalog = createCatalog();
+  const ids = new Set(modelIds);
+  const parts = recordsForModels(catalog, ids);
+  for (const model of parts.models) ids.delete(model.id);
+  const products = recordsForModels(
+    createRadarCatalog("full-radar", "initial", catalog),
+    ids,
+  );
+  return {
+    models: [
+      ...parts.models.map((model) => ({
+        id: model.id,
+        name: model.name,
+        kind: "component",
+        status: model.status,
+        role: model.role,
+        included: model.included,
+        fan: model.role === "cooling" && model.subcategory === "fan",
+      })),
+      ...products.models.map(({ id, name, kind, category }) => ({
+        id,
+        name,
+        kind,
+        status: "published",
+        ...(kind === "component" ? { role: category } : {}),
+      })),
+    ],
+    offers: [
+      ...parts.offers,
+      ...products.offers.map((entry) => {
+        const offer = { ...entry };
+        delete offer.reference;
+        return offer;
+      }),
+    ],
+    stores: [...parts.stores, ...products.stores],
+  };
+}
+
 export const developmentCatalog: CatalogProvider = (context) => {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
 
+  if (context.journey === "build")
+    return { clock: catalogClock, load: loadBuild };
   const clock = () =>
     context.journey === "guided"
       ? guidedDemoClock(context.scenario, context.stage)

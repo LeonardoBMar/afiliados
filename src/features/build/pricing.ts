@@ -1,0 +1,249 @@
+import { z } from "zod";
+import { indexOffers } from "../catalog/availability";
+import type { CatalogSource } from "../catalog/read";
+import { modelsRequestSchema } from "../catalog/slices";
+import { presentOffer } from "../catalog/present-offer";
+import { hasUniqueValues } from "../../lib/unique-values";
+import {
+  coversRequiredRoles,
+  offerSelectionSchema,
+  modelSchema,
+  offerSchema,
+} from "../catalog/schemas";
+import { validateCatalogReferences } from "../catalog/catalog-integrity";
+import { storeSchema, validateSellers } from "../catalog/sellers";
+import { buildSchema, type Build, type BuildItem } from "./schemas";
+import type { BuildImpact } from "./operations";
+
+const identity = modelSchema
+  .pick({ id: true, name: true })
+  .extend({ status: z.enum(["published", "archived"]) });
+const sliceSchema = z
+  .strictObject({
+    models: z.array(
+      z.discriminatedUnion("kind", [
+        identity.extend({
+          kind: z.literal("component"),
+          role: modelSchema.shape.role,
+          included: modelSchema.shape.included,
+          fan: z.boolean().optional(),
+        }),
+        identity.extend({ kind: z.enum(["peripheral", "accessory"]) }),
+      ]),
+    ),
+    stores: z.array(storeSchema),
+    offers: z.array(offerSchema),
+  })
+  .superRefine(validateCatalogReferences)
+  .superRefine(validateSellers);
+type Slice = z.infer<typeof sliceSchema>;
+
+async function fetchModels(source: CatalogSource, items: BuildItem[]) {
+  const request = modelsRequestSchema.parse({
+    kind: "models",
+    modelIds: items.map((item) => item.modelId),
+  });
+  let response: unknown;
+  try {
+    response = await source.load(request);
+  } catch {
+    return;
+  }
+  const parsed = sliceSchema.safeParse(response);
+  const now = z.date().safeParse(source.clock());
+  if (!parsed.success || !now.success) return;
+  const kinds = new Map(items.map((item) => [item.modelId, item.kind]));
+  if (parsed.data.models.some((model) => kinds.get(model.id) !== model.kind))
+    return;
+  return { catalog: parsed.data, now: now.data.getTime() };
+}
+
+const priorSchema = z
+  .array(
+    z.strictObject({
+      modelId: modelSchema.shape.id,
+      selection: offerSelectionSchema,
+    }),
+  )
+  .refine((rows) => hasUniqueValues(rows.map((row) => row.modelId)));
+type DisplayOffer = ReturnType<typeof presentOffer>["offer"] & {
+  selection: string;
+};
+type Line = BuildItem & {
+  name?: string;
+  status:
+    | "missing"
+    | "archived"
+    | "owned"
+    | "no-offer"
+    | "selection-unavailable"
+    | "changed"
+    | "priced";
+  reference?: DisplayOffer;
+  offer?: DisplayOffer;
+};
+
+function createPricing({ models, offers, stores }: Slice, now: number) {
+  const byId = new Map(models.map((model) => [model.id, model]));
+  const names = new Map(stores.map((store) => [store.id, store.name]));
+  const select = indexOffers({ offers, stores }, now);
+  function buy(
+    item: Extract<BuildItem, { mode: "buy" }>,
+    model: Slice["models"][number],
+    previous?: string,
+  ): Line {
+    const row = { ...item, name: model.name };
+    const ranked = select(item.modelId, item.quantity, item.offerId).offers;
+    const visible = (entry: (typeof ranked)[number]) => {
+      const { offer, selection } = presentOffer(
+        model,
+        entry,
+        names.get(entry.storeId)!,
+      );
+      return { ...offer, selection };
+    };
+    const best = ranked[0];
+    const reference = best && visible(best);
+    const selected = item.offerId
+      ? ranked.find((entry) => entry.id === item.offerId)
+      : best;
+    if (!selected)
+      return {
+        ...row,
+        status: item.offerId ? "selection-unavailable" : "no-offer",
+        reference,
+      };
+    const offer =
+      selected === best && reference ? reference : visible(selected);
+
+    return {
+      ...row,
+      reference,
+      offer,
+      status: previous && previous !== offer.selection ? "changed" : "priced",
+    };
+  }
+  return (build: Build, prior?: ReadonlyMap<string, string>) => {
+    const roles: string[] = [];
+    const items = build.items.map((item): Line => {
+      const model = byId.get(item.modelId);
+      if (!model) return { ...item, status: "missing" };
+      if (model.kind === "component" && !model.fan)
+        roles.push(model.role, ...model.included);
+      const row = { ...item, name: model.name };
+      if (model.status === "archived") return { ...row, status: "archived" };
+      if (item.mode === "reuse") return { ...row, status: "owned" };
+      return buy(item, model, prior?.get(item.modelId));
+    });
+    return summarize(items, coversRequiredRoles(roles), build.budgetCents);
+  };
+}
+
+function subtotal(items: Line[], complete = true) {
+  let knownCents = 0,
+    pending = 0;
+  for (const row of items) {
+    if (row.mode === "reuse") continue;
+    if (row.status === "priced" && row.offer) knownCents += row.offer.pixCents;
+    else pending++;
+  }
+  const status = !items.length
+    ? "empty"
+    : pending || !complete
+      ? "subtotal"
+      : "total";
+  return { status, knownCents, pending } as const;
+}
+
+export async function readBuildPrices(
+  source: CatalogSource,
+  input: unknown,
+  previous: unknown = [],
+) {
+  const build = buildSchema.parse(input);
+  const prior = new Map(
+    priorSchema.parse(previous).map((row) => [row.modelId, row.selection]),
+  );
+  if (!build.items.length) return { status: "empty" } as const;
+  const slice = await fetchModels(source, build.items);
+  if (!slice) return { status: "unavailable" } as const;
+  return createPricing(slice.catalog, slice.now)(build, prior);
+}
+
+function summarize(items: Line[], complete: boolean, budget?: number) {
+  const parts = items.filter((row) => row.kind === "component");
+  const pc = subtotal(parts, complete);
+  const combined = subtotal(items, pc.status !== "subtotal");
+  if (!Number.isSafeInteger(combined.knownCents))
+    return { status: "unavailable" } as const;
+  return {
+    status: "available",
+    items,
+    pc,
+    combined,
+    peripherals: subtotal(items.filter((row) => row.kind === "peripheral")),
+    accessories: subtotal(items.filter((row) => row.kind === "accessory")),
+    balanceCents: budget === undefined ? undefined : budget - pc.knownCents,
+  } as const;
+}
+
+function collectModels(before: Build, after: Build) {
+  const models = new Map<string, BuildItem>();
+  for (const item of [...before.items, ...after.items]) {
+    const existing = models.get(item.modelId);
+    if (existing && existing.kind !== item.kind) return;
+    models.set(item.modelId, item);
+  }
+
+  return models;
+}
+
+function samePending(before: Line[], after: Line[]) {
+  const pending = (rows: Line[]) =>
+    rows.filter((row) => row.mode === "buy" && row.status !== "priced");
+  const previous = new Map(pending(before).map((row) => [row.modelId, row]));
+  const next = pending(after);
+  return (
+    previous.size === next.length &&
+    next.every((row) => {
+      const old = previous.get(row.modelId);
+      return (
+        old?.mode === "buy" &&
+        row.mode === "buy" &&
+        old.quantity === row.quantity &&
+        old.offerId === row.offerId
+      );
+    })
+  );
+}
+
+// As duas composições usam o mesmo instante e o mesmo conjunto de ofertas.
+export async function readBuildImpact(
+  source: CatalogSource,
+  current: unknown,
+  proposed: unknown,
+): Promise<BuildImpact> {
+  const before = buildSchema.parse(current);
+  const after = buildSchema.parse(proposed);
+  const impact: BuildImpact = { compatibility: "unknown" };
+  const models = collectModels(before, after);
+  if (!models?.size) return impact;
+  const slice = await fetchModels(source, [...models.values()]);
+  if (!slice) return impact;
+  const price = createPricing(slice.catalog, slice.now);
+  const previous = price(before);
+  const next = price(after);
+  if (next.status !== "available") return impact;
+  if (next.combined.status === "total")
+    impact.totalCents = next.combined.knownCents;
+  if (next.balanceCents !== undefined && next.balanceCents < 0)
+    impact.overBudgetCents = -next.balanceCents;
+  if (
+    previous.status === "available" &&
+    samePending(previous.items, next.items)
+  ) {
+    impact.differenceCents =
+      next.combined.knownCents - previous.combined.knownCents;
+  }
+  return impact;
+}
