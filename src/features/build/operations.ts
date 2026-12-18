@@ -260,7 +260,7 @@ function needsConfirmation(result: Change, impact: BuildImpact) {
 }
 
 export function createBuildEditor({ clock, modelFor, assess }: Context) {
-  return (current: Build, input: Command, review = false) => {
+  return (current: Build, input: Command, forceConfirmation = false) => {
     const build = buildSchema.parse(current);
     const command = commandSchema.safeParse(input);
     if (!command.success) return { status: "invalid", build } as const;
@@ -273,7 +273,7 @@ export function createBuildEditor({ clock, modelFor, assess }: Context) {
     const impact: BuildImpact = clearing
       ? { compatibility: "unknown" }
       : (assess?.(build, result.next) ?? { compatibility: "unknown" });
-    if (!review && !needsConfirmation(result, impact))
+    if (!forceConfirmation && !needsConfirmation(result, impact))
       return apply(build, result, impact, clock);
     const snapshot = JSON.stringify(build);
     return {

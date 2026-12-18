@@ -1,5 +1,6 @@
 import {
   coordinatedEditor,
+  sameSnapshot,
   type Command,
   type Context,
   type Transaction,
@@ -75,14 +76,18 @@ export function openBuildStore(
 ) {
   const storage = connect(access);
   const view = createView(read, storage);
-  const transaction: Transaction = async (plan, command) => {
+  const transaction: Transaction = async (plan, command, resuming) => {
     const result = await exclusive(() => {
       const current = storage.reload();
       const pending = storage.details().pending;
-      if (pending && JSON.stringify(pending) !== JSON.stringify(command))
+      if (pending !== resuming)
         return { status: "conflict", build: current } as const;
       const result = plan(current);
-      if (pending && result.status !== "confirmation") storage.dismiss();
+      if (
+        pending &&
+        ["cancelled", "existing", "unchanged"].includes(result.status)
+      )
+        storage.dismiss();
       if (result.status === "applied" || result.status === "undone") {
         if (!storage.write(result.build, command)) {
           return { status: "conflict", build: storage.build } as const;
@@ -94,8 +99,8 @@ export function openBuildStore(
     return result;
   };
   const editor = coordinatedEditor(transaction, () => storage.build);
-  function refresh() {
-    storage.reload();
+  function refresh(notice?: string | null) {
+    storage.reload(notice);
     return view.refresh();
   }
   return {
@@ -104,14 +109,18 @@ export function openBuildStore(
     ready: view.refresh(),
     refresh,
     close: watchStorage(refresh),
+    cancelPending() {
+      storage.dismiss();
+      return refresh();
+    },
     resume(context: Context) {
       const command = storage.details().pending;
       if (command) return editor(context)(command, storage.build, true);
     },
-    save(input: unknown, base = storage.build) {
+    save(input: unknown, base = storage.implicitBase()) {
       const build = recordSchema.parse(input);
       return transaction((current) =>
-        JSON.stringify(current) === JSON.stringify(base) &&
+        sameSnapshot(current, base) &&
         (storage.details().warning ||
           build.editRevision === current.editRevision + 1)
           ? { status: "applied", build }

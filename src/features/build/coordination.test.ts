@@ -156,6 +156,7 @@ it("detecta colisão tardia de revisões iguais e permite rever sem substituir",
     pending: add(disk),
     build: { items: [memory] },
   });
+  expect((await a.edit(add(disk))).status).toBe("conflict");
   const resumed = await a.resume(options);
   expect(resumed).toMatchObject({ status: "confirmation", proposed: disk });
   if (resumed?.status !== "confirmation") throw Error();
@@ -181,8 +182,9 @@ it("quando a trava é recusada, detecta uma gravação concorrente após escreve
     other = storage();
   await tab(other).edit(add(memory));
   const a = tab(shared);
-  const write = shared.setItem;
-  shared.setItem = vi.fn((key: string, _value: string) =>
+  const write = shared.setItem.getMockImplementation();
+  if (!write) throw Error();
+  shared.setItem.mockImplementationOnce((key) =>
     write(key, other.getItem() ?? ""),
   );
   vi.stubGlobal("navigator", {
@@ -196,7 +198,6 @@ it("quando a trava é recusada, detecta uma gravação concorrente após escreve
     expect((await a.edit(add(disk))).status).toBe("conflict");
     const review = await a.resume(options);
     if (review?.status !== "confirmation") throw Error();
-    shared.setItem = write;
     await review.decide("confirm");
     expect(tab(shared).getSnapshot().build).toMatchObject({
       editRevision: 2,
@@ -205,4 +206,87 @@ it("quando a trava é recusada, detecta uma gravação concorrente após escreve
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it("não usa outra montagem de revisão igual como base implícita de uma cópia", async () => {
+  const shared = storage();
+  await tab(shared).edit(add(disk));
+  const reader = tab(shared);
+  const stale = { ...reader.getSnapshot().build, editRevision: 2, items: [] };
+  const remote = tab(storage());
+  await remote.edit(add(memory));
+  shared.setItem("", JSON.stringify(remote.getSnapshot().build));
+  await reader.refresh();
+  expect((await reader.save(stale)).status).toBe("stale");
+  expect(tab(shared).getSnapshot().build.items).toEqual([memory]);
+});
+
+it("retoma a proposta sobre a nova peça da posição exclusiva", async () => {
+  const shared = storage();
+  const cpu = { ...options, modelFor: () => ({ role: "cpu" as const }) };
+  const a = tab(shared).editor(cpu),
+    b = tab(shared).editor(cpu);
+  const model = (modelId: string) => ({ ...disk, modelId });
+  await a(add(model("cpu-a")));
+  const proposal = await a({
+    type: "replace",
+    modelId: "cpu-a",
+    item: model("cpu-b"),
+  });
+  const other = await b(add(model("cpu-c")));
+  if (proposal.status !== "confirmation" || other.status !== "confirmation")
+    throw Error();
+  await other.decide("confirm");
+  expect(await proposal.decide("confirm")).toMatchObject({
+    status: "confirmation",
+    previous: model("cpu-c"),
+    proposed: model("cpu-b"),
+  });
+});
+
+it("detecta colisão na notificação atrasada e lê a última revisão", async () => {
+  const shared = storage();
+  const events = new EventTarget();
+  vi.stubGlobal("window", events);
+  try {
+    const a = tab(shared);
+    await a.edit(add(disk));
+    const b = tab(storage());
+    await b.edit(add(memory));
+    const notice = Object.assign(new Event("storage"), {
+      key: "kurotech:minha-build",
+      newValue: JSON.stringify(b.getSnapshot().build),
+    });
+    await b.edit({ type: "quantity", modelId: "memory", quantity: 2 });
+    shared.setItem("", JSON.stringify(b.getSnapshot().build));
+    await a.refresh();
+    events.dispatchEvent(notice);
+    expect(a.getSnapshot()).toMatchObject({
+      pending: add(disk),
+      build: { editRevision: 2, items: [{ modelId: "memory", quantity: 2 }] },
+    });
+    a.close();
+    b.close();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("preserva intenção sem alvo até cancelamento explícito", async () => {
+  const shared = storage(),
+    a = tab(shared);
+  await a.edit(add(disk));
+  await a.edit(quantity(2));
+  const b = tab(storage());
+  await b.edit(add(memory));
+  await b.edit({ type: "quantity", modelId: "memory", quantity: 2 });
+  shared.setItem("", JSON.stringify(b.getSnapshot().build));
+  await a.refresh();
+  expect((await a.resume(options))?.status).toBe("invalid");
+  expect(a.getSnapshot().pending).toEqual(quantity(2));
+  await a.cancelPending();
+  expect(a.getSnapshot().pending).toBeUndefined();
+  expect(tab(shared).getSnapshot().build.items).toEqual([
+    { ...memory, quantity: 2 },
+  ]);
 });

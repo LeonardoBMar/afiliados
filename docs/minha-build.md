@@ -60,13 +60,13 @@ stateDiagram-v2
     FalhaGravacao --> Edicao: continuar em memória com aviso
 ```
 
-Sem Web Locks, comparar o registro antes e depois da escrita detecta divergências, mas não garante exclusão mútua. Ao detectar uma colisão, a aba mantém a intenção em memória. `resume` reavalia a operação sobre a montagem atual. Uma confirmação antiga volta para revisão. Desfazer exige a mesma montagem e revisão.
+Sem Web Locks, comparar o registro antes e depois da escrita detecta divergências, mas não garante exclusão mútua. Ao detectar uma colisão, a aba mantém a intenção em memória. `resume` reavalia a operação sobre a montagem atual. Uma confirmação antiga volta para revisão. Se o alvo sumiu, a intenção permanece disponível até a resolução ou o cancelamento explícito. Desfazer exige a mesma montagem e revisão. Após uma alteração externa, a gravação da montagem inteira exige a base original da edição.
 
 | Transição                                                     | Teste de referência                                                                                                                              |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Edição, alteração externa e adições independentes             | [E2E-12 com e sem Web Locks](../e2e-dev/minha-build.e2e.ts) e [adições antes da notificação](../src/features/build/coordination.test.ts)         |
 | Confirmação, mudança de base, cancelamento e retorno à edição | [Quantidade atual, troca, limpeza e desfazer antigo](../src/features/build/coordination.test.ts)                                                 |
-| Conflito, retomada e nova confirmação                         | [Corrida antes da escrita, colisão tardia e trava recusada](../src/features/build/coordination.test.ts)                                          |
+| Conflito, retomada e nova confirmação                         | [Corrida antes da escrita, notificação atrasada, colisão tardia e trava recusada](../src/features/build/coordination.test.ts)                    |
 | Falha de gravação e continuidade em memória                   | [E2E-12 com gravação bloqueada](../e2e-dev/minha-build.e2e.ts) e [falhas de acesso, leitura e espaço](../src/features/build/local-store.test.ts) |
 
 ## Importação e personalização (Q19–Q23)

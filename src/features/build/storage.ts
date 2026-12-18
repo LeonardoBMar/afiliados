@@ -4,13 +4,15 @@ import type { Command } from "./coordination";
 
 const key = "kurotech:minha-build";
 export type Disk = Pick<Storage, "getItem" | "setItem">;
-type Write = { revision: number; command?: Command };
+type Write = { raw: string; revision: number; command?: Command };
 function initial(access: () => Disk) {
   try {
     const disk = access();
-    return { disk, raw: disk.getItem(key) };
+    const raw = disk.getItem(key);
+    const record = restoreBuild(raw);
+    return { disk: record.recovery ? undefined : disk, raw, record };
   } catch {
-    return { disk: undefined, raw: null };
+    return { disk: undefined, raw: null, record: restoreBuild(null) };
   }
 }
 
@@ -37,26 +39,33 @@ function state(
       : "Sua build ficará disponível apenas enquanto esta página estiver aberta",
   };
 }
+function collided(last: Write, build: Build, notice?: string | null) {
+  // A notificação pode descrever uma revisão que outra gravação já substituiu.
+  return (
+    build.editRevision <= last.revision ||
+    (!!notice && restoreBuild(notice).build.editRevision === last.revision)
+  );
+}
 export function connect(access: () => Disk) {
-  let { disk, raw } = initial(access);
+  let { disk, raw, record } = initial(access);
+  let external = false;
   let last: Write | undefined;
   let pending: Command | undefined;
 
-  let record = restoreBuild(raw);
-  if (record.recovery) disk = undefined;
-
-  function accept(value: string | null) {
-    if (value === raw) return;
+  function accept(value: string | null, notice?: string | null) {
+    if (value === raw && (!notice || value === last?.raw)) return;
+    external = true;
     raw = value;
     record = restoreBuild(raw);
-    if (last && record.build.editRevision <= last.revision)
+    if (last && collided(last, record.build, notice)) {
       pending = last.command;
-    last = undefined;
+      last = undefined;
+    }
     if (record.recovery) disk = undefined;
   }
-  function reload() {
+  function reload(notice?: string | null) {
     try {
-      if (disk) accept(disk.getItem(key));
+      if (disk) accept(disk.getItem(key), notice);
     } catch {
       disk = undefined;
     }
@@ -74,7 +83,7 @@ export function connect(access: () => Disk) {
           pending = command;
           return false;
         }
-        last = { revision: build.editRevision, command };
+        last = { raw: after, revision: build.editRevision, command };
         raw = after;
       }
     } catch {
@@ -85,9 +94,10 @@ export function connect(access: () => Disk) {
     return true;
   }
   return {
+    implicitBase: () => (external ? undefined : record.build),
     reload,
     write,
-    dismiss() {
+    dismiss: () => {
       pending = undefined;
     },
     get build() {
@@ -110,10 +120,12 @@ export async function exclusive<T>(action: () => T) {
   }
   return action();
 }
-export function watchStorage(refresh: () => Promise<void>) {
+export function watchStorage(
+  refresh: (notice: string | null) => Promise<void>,
+) {
   function changed(event: StorageEvent) {
     if (event.key !== key && event.key !== null) return;
-    void refresh();
+    void refresh(event.newValue);
   }
   if (typeof window !== "undefined")
     window.addEventListener("storage", changed);

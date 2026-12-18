@@ -7,6 +7,7 @@ type Conflict = { status: "conflict"; build: Build };
 export type Transaction = <T extends { status: string; build: Build }>(
   plan: (current: Build) => T,
   command?: Command,
+  resuming?: Command,
 ) => Promise<T | Conflict>;
 
 type Result = ReturnType<Editor>;
@@ -22,11 +23,14 @@ type Response =
       undo: () => Promise<ReturnType<Applied["undo"]> | Conflict>;
     })
   | { status: "cancelled"; build: Build };
+export function sameSnapshot<T>(a: T, b: T) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
 function changedTarget(base: Build, current: Build, command: Command) {
   if (!("modelId" in command)) return false;
   const item = (build: Build) =>
     build.items.find((row) => row.modelId === command.modelId);
-  return JSON.stringify(item(base)) !== JSON.stringify(item(current));
+  return !sameSnapshot(item(base), item(current));
 }
 export function coordinatedEditor(
   transaction: Transaction,
@@ -37,9 +41,18 @@ export function coordinatedEditor(
     return async (
       input: Command,
       base = active(),
-      review = false,
+      forceConfirmation = false,
     ): Promise<Response> => {
       const command = structuredClone(input);
+      const resuming = forceConfirmation ? input : undefined;
+      function replan(current: Build) {
+        if (
+          command.type === "replace" &&
+          !current.items.some((row) => row.modelId === command.modelId)
+        )
+          return edit(current, { type: "select", item: command.item }, true);
+        return edit(current, command, true);
+      }
       function wrap(result: Result): Response {
         if (result.status === "applied")
           return { ...result, undo: () => transaction(result.undo) };
@@ -47,25 +60,26 @@ export function coordinatedEditor(
         return {
           ...result,
           decide: async (decision) =>
-            transaction((current) => {
-              const next = result.decide(current, decision);
-              if (next.status === "cancelled") return next;
-              return wrap(
-                next.status === "stale" ? edit(current, command, true) : next,
-              );
-            }, command),
+            transaction(
+              (current) => {
+                const next = result.decide(current, decision);
+                if (next.status === "cancelled") return next;
+                return wrap(next.status === "stale" ? replan(current) : next);
+              },
+              command,
+              resuming,
+            ),
         };
       }
       return transaction(
         (current) =>
           wrap(
-            edit(
-              current,
-              command,
-              review || changedTarget(base, current, command),
-            ),
+            forceConfirmation || changedTarget(base, current, command)
+              ? replan(current)
+              : edit(current, command),
           ),
         command,
+        resuming,
       );
     };
   };
