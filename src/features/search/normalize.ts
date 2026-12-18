@@ -22,6 +22,7 @@ export type ParsedText = {
   normalized: string;
   tokens: readonly string[];
   capacitiesGb: readonly number[];
+  hasInvalidCapacity: boolean;
 };
 
 export function splitCompatibilityClause(raw: string): string {
@@ -98,12 +99,17 @@ function dropStopWords(
 export function parseSearchText(raw: string): ParsedText {
   const cleaned = normalizeCompoundTerms(stripDiacriticsAndCase(raw));
   const capacities = new Set<number>();
+  let hasInvalidCapacity = false;
   const withoutCapacities = cleaned.replace(
     CAPACITY_EXPRESSION,
-    (_match, value: string, unit: string) => {
+    (match, value: string, unit: string) => {
       const gb = parseCapacityToGb(value, unit);
-      if (gb !== undefined) capacities.add(gb);
-      return " ";
+      if (gb !== undefined) {
+        capacities.add(gb);
+        return " ";
+      }
+      hasInvalidCapacity = true;
+      return match;
     },
   );
   const rawTokens = withoutCapacities
@@ -119,5 +125,6 @@ export function parseSearchText(raw: string): ParsedText {
     normalized: parts.join(" "),
     tokens,
     capacitiesGb,
+    hasInvalidCapacity,
   };
 }

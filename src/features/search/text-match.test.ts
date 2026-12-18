@@ -765,4 +765,53 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
       ]),
     ).toEqual([["gpu-4060-ti-titulo-branca", "exact"]]);
   });
+
+  it("retorna resultado vazio sem cair para busca genérica quando a consulta informa capacidade nula ou inválida", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "ssd-1tb",
+        familyId: "storage-nvme",
+        name: "SSD NVMe 1 TB",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        status: "published",
+      },
+      {
+        id: "ssd-2tb",
+        familyId: "storage-nvme",
+        name: "SSD NVMe 2 TB",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 2000,
+        status: "published",
+      },
+      {
+        id: "ram-16gb",
+        familyId: "ddr5",
+        name: "Memória RAM DDR5 16 GB",
+        role: "memory",
+        status: "published",
+      },
+    ];
+
+    // Decisão adotada: capacidades nulas/inválidas preservam o termo na consulta normalizada
+    // e produzem lista vazia em vez de descartar a capacidade e executar busca genérica.
+    expect(matchCatalogModels("SSD 0 TB", models)).toEqual({
+      query: "SSD 0 TB",
+      normalizedQuery: "ssd 0 tb",
+      matches: [],
+    });
+    expect(matchCatalogModels("ssd 0 tera", models)).toEqual({
+      query: "ssd 0 tera",
+      normalizedQuery: "ssd 0 tera",
+      matches: [],
+    });
+    expect(matchCatalogModels("SSD 0,0 TB", models).matches).toEqual([]);
+    expect(matchCatalogModels("RAM 0 GB", models)).toEqual({
+      query: "RAM 0 GB",
+      normalizedQuery: "ram 0 gb",
+      matches: [],
+    });
+  });
 });

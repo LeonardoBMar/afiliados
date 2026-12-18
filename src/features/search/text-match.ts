@@ -324,10 +324,14 @@ export function matchCatalogModels(
   const parsedQuery = parseSearchText(query);
 
   if (
-    parsedQuery.tokens.length === 0 &&
-    parsedQuery.capacitiesGb.length === 0
+    parsedQuery.hasInvalidCapacity ||
+    (parsedQuery.tokens.length === 0 && parsedQuery.capacitiesGb.length === 0)
   ) {
-    return { query, normalizedQuery: "", matches: [] };
+    return {
+      query,
+      normalizedQuery: parsedQuery.normalized,
+      matches: [],
+    };
   }
 
   const context = buildQueryContext(parsedQuery);
