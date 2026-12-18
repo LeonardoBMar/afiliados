@@ -23,10 +23,13 @@ const commandSchema = z.discriminatedUnion("type", [
   target.extend({ type: z.literal("mode"), mode: z.enum(["buy", "reuse"]) }),
 ]);
 type Command = z.infer<typeof commandSchema>;
+type Placement = Extract<Command, { item: BuildItem }>;
 type Component = Catalog["models"][number];
+const modelIdSchema = catalogItemSchema.shape.modelId.brand<"ModelId">();
 type PositionSource = (
-  id: string,
+  id: z.infer<typeof modelIdSchema>,
 ) =>
+  | { kind: Exclude<BuildItem["kind"], "component"> }
   | { role: Exclude<Component["role"], "cooling"> }
   | Pick<Extract<Component, { role: "cooling" }>, "role" | "subcategory">
   | undefined;
@@ -41,15 +44,17 @@ export type BuildImpact = {
 
 type Context = {
   clock: () => Date;
-  componentFor: PositionSource;
+  modelFor: PositionSource;
   assess?: (before: Build, after: Build) => BuildImpact;
 };
 
-function position(item: BuildItem, componentFor: PositionSource) {
-  if (item.kind !== "component") return item.kind;
-  const model = componentFor(item.modelId);
-  if (model?.role === "cooling" && model.subcategory === "fan") return "fan";
-  return model?.role;
+function position(item: BuildItem, modelFor: PositionSource) {
+  const model = modelFor(modelIdSchema.parse(item.modelId));
+  if (!model) return;
+  if ("kind" in model) return model.kind === item.kind ? model.kind : undefined;
+  if (item.kind !== "component") return;
+  if (model.role === "cooling" && model.subcategory === "fan") return "fan";
+  return model.role;
 }
 
 function exclusive(slot: ReturnType<typeof position>) {
@@ -91,13 +96,13 @@ function eligibleTargets(
   build: Build,
   slot: NonNullable<ReturnType<typeof position>>,
   quantity: number,
-  componentFor: PositionSource,
+  modelFor: PositionSource,
 ) {
   const single = exclusive(slot);
   if (single && quantity !== 1) return;
   const targets: BuildItem[] = [];
   for (const row of build.items) {
-    const occupied = position(row, componentFor);
+    const occupied = position(row, modelFor);
     if (!occupied && single) return;
     if (occupied === slot) targets.push(row);
   }
@@ -105,44 +110,42 @@ function eligibleTargets(
   return targets;
 }
 
-function place(
-  build: Build,
-  command: Extract<Command, { item: BuildItem }>,
-  componentFor: PositionSource,
-) {
+function place(build: Build, command: Placement, modelFor: PositionSource) {
   const { item } = command;
-  const invalid = { status: "invalid", build } as const;
   const existing = build.items.find((row) => row.modelId === item.modelId);
   if (existing) {
     if (command.type === "replace" && command.modelId !== item.modelId)
-      return invalid;
+      return { status: "invalid", build } as const;
     return { status: "existing", build, item: existing } as const;
   }
-  return placeNew(build, command, componentFor);
+  const invalid = { status: "invalid", build } as const;
+  const slot = position(item, modelFor);
+  if (!slot) return invalid;
+  const targets = eligibleTargets(build, slot, item.quantity, modelFor);
+  if (!targets) return invalid;
+  return chooseTarget(build, command, targets, exclusive(slot));
 }
 
-function placeNew(
+function chooseTarget(
   build: Build,
-  command: Extract<Command, { item: BuildItem }>,
-  componentFor: PositionSource,
+  command: Placement,
+  targets: BuildItem[],
+  single: boolean,
 ) {
   const { item } = command;
-  const invalid = { status: "invalid", build } as const;
-  const slot = position(item, componentFor);
-  if (!slot) return invalid;
-  const targets = eligibleTargets(build, slot, item.quantity, componentFor);
-  if (!targets) return invalid;
   if (command.type === "replace") {
     const previous = targets.find((row) => row.modelId === command.modelId);
-    return previous ? change(build, previous, item) : invalid;
+    return previous
+      ? change(build, previous, item)
+      : ({ status: "invalid", build } as const);
   }
-  if (exclusive(slot)) return change(build, targets[0], item);
+  if (single) return change(build, targets[0], item);
   if (command.type === "select" && targets.length)
     return { status: "choose", build, targets, proposed: item } as const;
   return change(build, undefined, item);
 }
 
-function plan(build: Build, command: Command, componentFor: PositionSource) {
+function plan(build: Build, command: Command, modelFor: PositionSource) {
   if (command.type === "clear")
     return {
       status: "ready",
@@ -155,24 +158,24 @@ function plan(build: Build, command: Command, componentFor: PositionSource) {
       previous: undefined,
       proposed: undefined,
     } as const;
-  if ("item" in command) return place(build, command, componentFor);
+  if ("item" in command) return place(build, command, modelFor);
   const previous = build.items.find((row) => row.modelId === command.modelId);
   if (!previous) return { status: "invalid", build } as const;
   if (command.type === "remove") return change(build, previous);
-  return editChoice(build, previous, command, componentFor);
+  return editChoice(build, previous, command, modelFor);
 }
 
 function editChoice(
   build: Build,
   previous: BuildItem,
   command: Extract<Command, { type: "offer" | "quantity" | "mode" }>,
-  componentFor: PositionSource,
+  modelFor: PositionSource,
 ) {
   const unchanged = { status: "unchanged", build } as const;
   const { modelId, kind, quantity, mode } = previous;
   switch (command.type) {
     case "quantity":
-      if (command.quantity > 1 && exclusive(position(previous, componentFor)))
+      if (command.quantity > 1 && exclusive(position(previous, modelFor)))
         return { status: "invalid", build } as const;
       return quantity === command.quantity
         ? unchanged
@@ -249,12 +252,12 @@ function needsConfirmation(result: Change, impact: BuildImpact) {
   );
 }
 
-export function createBuildEditor({ clock, componentFor, assess }: Context) {
+export function createBuildEditor({ clock, modelFor, assess }: Context) {
   return (current: Build, input: Command) => {
     const build = buildSchema.parse(current);
     const command = commandSchema.safeParse(input);
     if (!command.success) return { status: "invalid", build } as const;
-    const result = plan(build, command.data, componentFor);
+    const result = plan(build, command.data, modelFor);
     if (result.status !== "ready") return result;
     if (build.editRevision === Number.MAX_SAFE_INTEGER)
       return { status: "invalid", build } as const;

@@ -21,7 +21,8 @@ const disk: BuildItem = {
 const add = (item: BuildItem) => ({ type: "add", item }) as const;
 const context = {
   clock,
-  componentFor(id: string) {
+  modelFor(id: string) {
+    if (id === "mouse") return { kind: "peripheral" } as const;
     if (id.startsWith("cpu")) return { role: "cpu" } as const;
     if (id.startsWith("fan"))
       return { role: "cooling", subcategory: "fan" } as const;
@@ -257,7 +258,7 @@ it("não sobrescreve uma edição divergente mesmo com a mesma revisão", () => 
 it("não ocupa uma segunda posição exclusiva quando faltam dados sobre a peça atual", () => {
   const unknown = createBuildEditor({
     ...context,
-    componentFor: (id) => (id === "cpu" ? undefined : context.componentFor(id)),
+    modelFor: (id) => (id === "cpu" ? undefined : context.modelFor(id)),
   });
   const current = { ...base, items: [cpu] };
   expect(unknown(current, add(cpu2))).toMatchObject({
@@ -363,5 +364,23 @@ it("não grava uma revisão que ultrapasse o limite seguro", () => {
   expect(edit(current, { type: "remove", modelId: "ssd" })).toEqual({
     status: "invalid",
     build: current,
+  });
+});
+
+it.each(["peripheral", "accessory"] as const)(
+  "não admite CPU declarada como %s para contornar uma troca",
+  (kind) => {
+    const current = { ...base, items: [cpu] };
+    expect(edit(current, add({ ...cpu2, kind }))).toEqual({
+      status: "invalid",
+      build: current,
+    });
+  },
+);
+
+it("rejeita periférico apresentado como peça interna", () => {
+  expect(edit(base, add({ ...mouse, kind: "component" }))).toEqual({
+    status: "invalid",
+    build: base,
   });
 });
