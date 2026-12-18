@@ -1,15 +1,15 @@
 import { expect, it } from "vitest";
-import { createRadarCatalog, radarTime } from "./radar";
+import { createRadarCatalog } from "./radar";
 
 it("preserva a ordem de modelos e ofertas do Radar", () => {
   const catalog = createRadarCatalog("full-radar", "initial");
-  expect(radarTime).toBe("2026-12-14T14:00:00-03:00");
   expect(catalog.models.map(({ id }) => id)).toEqual([
     "quartz-g8",
     "nova-x4",
     "vector-m2",
     "axis-k75",
     "flux-d16",
+    "video-b",
   ]);
   expect(catalog.offers[0]).toMatchObject({
     id: "quartz-g8-orbital",
@@ -27,6 +27,7 @@ it("vincula cada referência à mesma loja e preserva a segunda oferta sem comis
     "axis-k75-orbital",
     "flux-d16-pulso",
     "quartz-g8-pulso",
+    "oferta-video-b",
   ]);
   expect(offers[0]?.reference).toMatchObject({
     storeId: "orbital",

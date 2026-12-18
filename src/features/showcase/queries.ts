@@ -73,7 +73,11 @@ function card(
     profile: comparable ? profile : { ...profile, benchmark: undefined },
     totalCents,
     label,
-    items: items.map(({ model, quantity }) => ({ model, quantity })),
+    items: items.map(({ model, quantity, offers }) => ({
+      model,
+      quantity,
+      subtotalCents: offers[0]?.pixCents,
+    })),
   };
 }
 

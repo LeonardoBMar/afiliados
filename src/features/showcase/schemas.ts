@@ -29,7 +29,11 @@ const cardSchema = configurationSchema
     illustration: illustrationSchema.optional(),
     items: z
       .array(
-        z.strictObject({ model: modelSchema, quantity: z.int().positive() }),
+        z.strictObject({
+          model: modelSchema,
+          quantity: z.int().positive(),
+          subtotalCents: centsSchema,
+        }),
       )
       .min(1),
   });
