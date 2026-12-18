@@ -87,7 +87,7 @@ Aplicar [catálogo](catalogo.md), [ofertas](ofertas.md) e [ADR 0014](adr/0014-ca
 
 **Testes por propriedades em M02.4.** Ampliar os testes parametrizados com combinações geradas de ofertas, quantidades e prazos. Em cada combinação, mudar a ordem e a comissão e conferir se a seleção permanece igual. Guardar a semente usada na geração e reduzir cada falha a um caso reproduzível.
 
-**Experimento em M02.4.** Aplicar testes de mutação à validade comercial. Em uma cópia isolada, permitir a oferta no instante exato do vencimento e verificar se a suíte falha. Investigar alterações incorretas que passaram despercebidas antes de ampliar o experimento.
+**Experimento em M02.4.** Aplicar testes de mutação à validade comercial. Em uma cópia isolada, permitir a oferta no instante exato do vencimento e verificar se a suíte falha. Investigar alterações incorretas que passaram despercebidas antes de ampliar o experimento. Consulte as [evidências por critério do M02](aceite-m02.md).
 
 ## M03 — Minha Build e navegação global
 
