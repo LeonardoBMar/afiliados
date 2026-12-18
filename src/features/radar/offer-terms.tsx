@@ -1,7 +1,8 @@
 "use client";
 
 import { ExternalLink, Store } from "lucide-react";
-import { useId, useState, useTransition } from "react";
+import { useId, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { focusWithinViewport } from "@/lib/focus";
 import { OfferParties } from "../catalog/offer-parties";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
@@ -62,11 +63,18 @@ export function OfferTerms({
   const [status, setStatus] = useState<keyof typeof feedback>();
   const [pending, startTransition] = useTransition();
   const descriptionId = useId();
+  const action = useRef<HTMLButtonElement>(null);
   const { offer, model, selection } = card;
   const unavailable = status === "unavailable";
   const blocked = unavailable || status === "confirmed";
   const label =
     status === "changed" ? "Escolher oferta atualizada" : "Ver oferta";
+
+  useLayoutEffect(() => {
+    const button = action.current;
+    if (status !== "changed" || document.activeElement !== button) return;
+    focusWithinViewport(button);
+  }, [card, status]);
 
   function choose() {
     if (pending || blocked) return;
@@ -101,12 +109,13 @@ export function OfferTerms({
       <OfferParties offer={offer} id={`${descriptionId}-partes`} />
       <div className="grid gap-gutter-xs border-t border-outline-variant pt-gutter-sm">
         <Button
+          ref={action}
           tone="neutral"
           onClick={choose}
           aria-disabled={pending || blocked}
           aria-label={`${label} de ${model.name} na ${offer.store}`}
           aria-describedby={`${descriptionId}-partes ${descriptionId}`}
-          className="w-full"
+          className="w-full scroll-mt-22"
         >
           {pending ? "Conferindo…" : label}
           <ExternalLink size={15} aria-hidden="true" className="shrink-0" />
