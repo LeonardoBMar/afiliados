@@ -2,7 +2,12 @@ import { storeIdSchema } from "@/features/catalog/sellers";
 import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "@/mocks/catalog";
 import { previewRecommendation } from "../recommendations/preview.server";
-import { createReadShowcase } from "../showcase/read-showcase.server";
+import { previewShowcase } from "../showcase/preview.server";
+import { readRadar } from "../radar/dal";
+import {
+  createReadShowcase,
+  readShowcase,
+} from "../showcase/read-showcase.server";
 import {
   consultGuidedSetup,
   createGuidedConsultationAction,
@@ -316,3 +321,46 @@ it.each([false, true])(
     expect(load).not.toHaveBeenCalled();
   },
 );
+
+it("mantém a mesma GPU e o mesmo preço na Equilibrada, no Guiado e no Radar", async () => {
+  const { scope, scenario, submission } = guidedBinding();
+  submission.request.budgetCents = 500000;
+  const home = await previewShowcase(submission.request);
+  const guided = await consultGuidedSetup(scope, submission, scenario);
+  const radar = await readRadar("all", "full-radar");
+  if (
+    home.status !== "available" ||
+    guided.status !== "recommended" ||
+    radar.status !== "available"
+  )
+    throw new Error("Consulta indisponível.");
+  const tower = { id: "torre-b", revision: 1, totalCents: 462000 };
+  const item = { quantity: 1, subtotalCents: 72000 };
+  const offer = {
+    pixCents: 72000,
+    checkedAt: "2026-12-13T14:00:00Z",
+    store: "Loja A (simulação)",
+  };
+  const balanced = home.cards.find(({ label }) => label === "Equilibrada");
+  expect(balanced).toMatchObject(tower);
+  expect(
+    balanced?.items.find(({ model }) => model.id === "video-b"),
+  ).toMatchObject(item);
+  expect(guided.configuration).toMatchObject(tower);
+  expect(
+    guided.configuration.items.find(({ id }) => id === "video-b"),
+  ).toMatchObject({ ...item, offers: [offer] });
+  expect(radar.cards.find(({ model }) => model.id === "video-b")).toMatchObject(
+    { offer: { ...offer, id: "oferta-video-b" } },
+  );
+  expect(JSON.stringify([home, guided, radar])).not.toContain("loja-a.example");
+});
+
+it("mantém somente modelo e quantidade no item público da vitrine", async () => {
+  const { submission } = guidedBinding();
+  const home = await readShowcase(submission.request, new URLSearchParams());
+  if (home.status !== "available") throw new Error("Vitrine indisponível.");
+  for (const { items } of home.cards)
+    for (const item of items)
+      expect(item).toEqual({ model: item.model, quantity: item.quantity });
+});

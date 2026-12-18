@@ -5,7 +5,7 @@ import {
   type AvailableTower,
 } from "../catalog/availability";
 import { isSimulatedReference } from "../catalog/schemas";
-import { showcaseFiltersSchema, showcaseSchema } from "./schemas";
+import { showcaseFiltersSchema, pricedShowcaseSchema } from "./schemas";
 
 const comparisonFields = [
   "methodology",
@@ -73,7 +73,11 @@ function card(
     profile: comparable ? profile : { ...profile, benchmark: undefined },
     totalCents,
     label,
-    items: items.map(({ model, quantity }) => ({ model, quantity })),
+    items: items.map(({ model, quantity, offers }) => ({
+      model,
+      quantity,
+      subtotalCents: offers[0]?.pixCents,
+    })),
   };
 }
 
@@ -86,7 +90,7 @@ export function createShowcaseQuery(
     const { catalog, now } = await readCatalog({ load, clock });
     const availability = evaluateTowers(catalog, filters, now);
     if (availability.status === "unavailable")
-      return showcaseSchema.parse(
+      return pricedShowcaseSchema.parse(
         availability.reason === "empty-catalog"
           ? { status: "empty" }
           : availability,
@@ -97,8 +101,8 @@ export function createShowcaseQuery(
       (tower) => budgetCents === undefined || tower.totalCents <= budgetCents,
     );
     if (!eligible.length && budgetCents !== undefined)
-      return showcaseSchema.parse(overBudget(towers, budgetCents));
-    return showcaseSchema.parse({
+      return pricedShowcaseSchema.parse(overBudget(towers, budgetCents));
+    return pricedShowcaseSchema.parse({
       status: "available",
       cards: highlights(
         eligible.filter(

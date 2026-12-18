@@ -2,7 +2,7 @@ import "server-only";
 import { isDevelopment } from "../../lib/env/server";
 
 import { createShowcaseQuery } from "./queries";
-import { showcaseSchema, type TowerIllustration } from "./schemas";
+import { pricedShowcaseSchema, type TowerIllustration } from "./schemas";
 import {
   developmentCatalog,
   type CatalogProvider,
@@ -42,7 +42,7 @@ export async function previewShowcase(
     }));
   }
   return {
-    ...showcaseSchema.parse(result),
+    ...pricedShowcaseSchema.parse(result),
     simulation: true,
     scenario: selected,
   } as const;

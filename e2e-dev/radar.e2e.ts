@@ -121,7 +121,11 @@ test("serve uma busca de ofertas filtrada na demonstração e mantém o Radar in
   await expect(
     page.getByText("Filtro ativo: ofertas válidas por modelo."),
   ).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(5);
+  await expect(page.getByRole("article")).toHaveCount(6);
+  const gpu = page
+    .getByRole("article")
+    .filter({ hasText: "Placa de vídeo B · 6 GB" });
+  await expect(gpu).toContainText(/R\$\s*720,00/);
   await expect(
     page.getByRole("heading", { name: "Flux D16 DDR5 16 GB" }),
   ).toBeVisible();

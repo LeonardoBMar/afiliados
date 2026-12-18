@@ -1,3 +1,5 @@
+import { createCatalog, catalogClock } from "@/mocks/catalog";
+import { createRadarCatalog } from "@/mocks/radar";
 import { describe, expect, it, vi } from "vitest";
 import { createRadarQuery, createRadarRevalidation } from "./queries";
 
@@ -224,4 +226,35 @@ it("ignora o histórico posterior ou sujeito a condição de pagamento", async (
       result.status === "available" && result.cards[0]?.referenceCents,
     ).toBeUndefined();
   }
+});
+
+it("reconfere a GPU da torre na fonte compartilhada até o vencimento original", async () => {
+  const catalog = createCatalog();
+  const gpu = catalog.offers.find(({ modelId }) => modelId === "video-b");
+  if (!gpu) throw new Error("GPU ausente.");
+  let now = catalogClock();
+  const clock = () => now;
+  const read = createRadarQuery(
+    async () => createRadarCatalog("full-radar", "initial", catalog),
+    clock,
+  );
+  const verify = createRadarRevalidation(
+    async () => createRadarCatalog("full-radar", "verify", catalog),
+    clock,
+  );
+  const result = await read({ view: "all" });
+  const card =
+    result.status === "available" &&
+    result.cards.find(({ model }) => model.id === "video-b");
+  if (!card) throw new Error("GPU ausente no Radar.");
+  expect(card.offer.pixCents).toBe(72000);
+  const input = { modelId: card.model.id, selection: card.selection };
+  await expect(verify(input)).resolves.toEqual({ status: "confirmed" });
+  gpu.pixCents++;
+  await expect(verify(input)).resolves.toMatchObject({
+    status: "changed",
+    card: { offer: { pixCents: 72001 } },
+  });
+  now = new Date("2026-12-14T14:00:00Z");
+  await expect(verify(input)).resolves.toEqual({ status: "unavailable" });
 });

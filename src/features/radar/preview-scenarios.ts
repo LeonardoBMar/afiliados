@@ -12,3 +12,4 @@ export const radarScenarioSchema = z.enum([
   "price-change",
 ]);
 export type RadarScenario = z.infer<typeof radarScenarioSchema>;
+export type RadarPhase = "initial" | "retry" | "verify";

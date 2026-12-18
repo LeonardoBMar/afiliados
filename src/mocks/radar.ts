@@ -1,9 +1,18 @@
 import type { RadarCatalog } from "../features/radar/schemas";
-import { directStore, directId, partnerId, marketplace } from "./stores";
+import type { Catalog } from "../features/catalog/schemas";
+import { createCatalog, expiredAtBoundary } from "./catalog";
+import {
+  directStore,
+  offer as catalogOffer,
+  partnerId,
+  marketplace,
+} from "./stores";
 import { storeIdSchema } from "../features/catalog/sellers";
-import type { RadarScenario } from "../features/radar/preview-scenarios";
+import type {
+  RadarScenario,
+  RadarPhase,
+} from "../features/radar/preview-scenarios";
 
-export const radarTime = "2026-12-14T14:00:00-03:00";
 const stores = [
   marketplace("orbital", "Orbital Hardware", "Parceiro Orbital"),
   directStore("pulso", "Pulso Digital"),
@@ -52,19 +61,11 @@ function offer(
   storeId = "orbital",
 ) {
   return {
+    ...catalogOffer(modelId, 1, pixCents),
     id: `${modelId}-${storeId}`,
-    modelId,
     storeId: storeIdSchema.parse(storeId),
-    sellerId: directId,
-    fulfilledBy: "seller" as const,
-    quantity: 1,
     url: `https://${storeId}.example.invalid/${modelId}`,
-    pixCents,
     checkedAt,
-    active: true,
-    inStock: true,
-    conditional: false,
-    affiliate: false,
   };
 }
 
@@ -89,31 +90,28 @@ function withReference(
 }
 
 const graphics = {
-  ...offer("quartz-g8", 169_990, "2026-12-14T11:42:00-03:00"),
+  ...offer("quartz-g8", 169_990, "2026-12-13T11:42:00-03:00"),
   sellerId: partnerId,
   fulfilledBy: "platform" as const,
   affiliate: true,
 };
 const mouse = {
-  ...offer("vector-m2", 24_990, "2026-12-14T12:10:00-03:00", "pulso"),
+  ...offer("vector-m2", 24_990, "2026-12-13T11:50:00-03:00", "pulso"),
   affiliate: true,
 };
 const offers: RadarCatalog["offers"] = [
   withReference(graphics, 199_990, "2026-12-09T11:20:00-03:00"),
-  offer("nova-x4", 39_990, "2026-12-14T10:37:00-03:00", "pulso"),
+  offer("nova-x4", 39_990, "2026-12-13T11:10:00-03:00", "pulso"),
   withReference(mouse, 29_990, "2026-12-09T09:44:00-03:00"),
-  offer("axis-k75", 57_990, "2026-12-14T09:15:00-03:00"),
-  offer("flux-d16", 32_990, "2026-12-14T08:15:00-03:00", "pulso"),
-  offer("quartz-g8", 179_990, "2026-12-14T12:17:00-03:00", "pulso"),
+  offer("axis-k75", 57_990, "2026-12-13T09:15:00-03:00"),
+  offer("flux-d16", 32_990, "2026-12-13T08:15:00-03:00", "pulso"),
+  offer("quartz-g8", 179_990, "2026-12-13T11:57:00-03:00", "pulso"),
 ];
 
 const longTitleCode = "RX8900XTREMEOCEDITIONDUALFAN40960";
 
 const scenarioTransforms: Partial<
-  Record<
-    RadarScenario,
-    (data: RadarCatalog, phase: "initial" | "retry" | "verify") => RadarCatalog
-  >
+  Record<RadarScenario, (data: RadarCatalog, phase: RadarPhase) => RadarCatalog>
 > = {
   failure(data, phase) {
     if (phase === "initial") throw new Error("Falha simulada do Radar");
@@ -128,7 +126,7 @@ const scenarioTransforms: Partial<
     ...data,
     offers: data.offers.map((item) => ({
       ...item,
-      checkedAt: "2026-12-13T14:00:00-03:00",
+      checkedAt: expiredAtBoundary,
     })),
   }),
   "missing-image": (data) => ({
@@ -152,11 +150,32 @@ const scenarioTransforms: Partial<
       : data,
 };
 
+function radarProducts(catalog: Catalog) {
+  const data: RadarCatalog = structuredClone({ models, offers, stores });
+  const gpu = catalog.models.find(({ id }) => id === "video-b");
+  if (gpu?.status !== "published" || gpu.role !== "graphics") return data;
+  data.models.push({
+    id: gpu.id,
+    name: gpu.name,
+    kind: "component",
+    category: gpu.role,
+    illustration: gpu.role,
+  });
+  const shared = catalog.offers.filter(({ modelId }) => modelId === gpu.id);
+  const storeIds = new Set(shared.map(({ storeId }) => storeId));
+  data.offers.push(...structuredClone(shared));
+  data.stores.push(
+    ...structuredClone(catalog.stores.filter(({ id }) => storeIds.has(id))),
+  );
+  return data;
+}
+
 export function createRadarCatalog(
   scenario: RadarScenario,
-  phase: "initial" | "retry" | "verify",
+  phase: RadarPhase,
+  catalog: Catalog = createCatalog(),
 ) {
-  const data: RadarCatalog = structuredClone({ models, offers, stores });
+  const data = radarProducts(catalog);
   const transform = scenarioTransforms[scenario];
   return transform ? transform(data, phase) : data;
 }

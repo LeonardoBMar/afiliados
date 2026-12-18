@@ -25,7 +25,14 @@ export function createReadShowcase(source: CatalogProvider) {
     });
     const { status } = result;
 
-    if (status === "available") return { status, cards: result.cards };
+    if (status === "available")
+      return {
+        status,
+        cards: result.cards.map(({ items, ...card }) => ({
+          ...card,
+          items: items.map(({ model, quantity }) => ({ model, quantity })),
+        })),
+      };
     if (status === "over-budget")
       return {
         status,
