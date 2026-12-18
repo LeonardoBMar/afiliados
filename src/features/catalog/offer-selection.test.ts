@@ -1,3 +1,4 @@
+import { sliceCatalog } from "./slices";
 import { expect, it } from "vitest";
 import { createCatalog, referenceTime } from "../../mocks/catalog";
 import { marketplace, partnerId } from "../../mocks/stores";
@@ -27,7 +28,12 @@ function listings() {
 
 it("retém a melhor oferta elegível de cada vendedor e conta a plataforma uma vez", () => {
   const { catalog, memory } = listings();
-  const parsed = catalogSchema.parse(catalog);
+  const parsed = catalogSchema.parse(
+    sliceCatalog(catalog, {
+      kind: "profile",
+      profile: { game: "cs2", priority: "fluidez", resolution: "1080p" },
+    }),
+  );
   const originalIds = parsed.offers.map((o) => o.id);
   const select = indexOffers(parsed, now);
   const { offers, bestByStore } = select("memory", 2);
