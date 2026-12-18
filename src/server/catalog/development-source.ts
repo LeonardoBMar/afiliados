@@ -109,7 +109,7 @@ async function loadBuild(input: unknown) {
         status: model.status,
         role: model.role,
         included: model.included,
-        fan: model.role === "cooling" && model.subcategory === "fan",
+        subcategory: model.role === "cooling" ? model.subcategory : undefined,
       })),
       ...products.models.map(({ id, name, kind, category }) => ({
         id,

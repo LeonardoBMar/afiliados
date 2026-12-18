@@ -36,6 +36,13 @@ type PositionSource = (
 export type BuildImpact = {
   differenceCents?: number;
   totalCents?: number;
+  subtotalCents?: number;
+  pc?: {
+    status: "empty" | "subtotal" | "total";
+    knownCents: number;
+    pending: number;
+  };
+  balanceCents?: number;
   overBudgetCents?: number;
 } & (
   | { compatibility: "unknown" | "compatible" }

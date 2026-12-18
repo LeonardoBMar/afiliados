@@ -1,4 +1,8 @@
-import { createCatalog } from "../../mocks/catalog";
+import { catalogSchema } from "../catalog/schemas";
+import {
+  createCatalog,
+  createDetailedCompositionCatalog,
+} from "../../mocks/catalog";
 import { expect, it, vi } from "vitest";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { marketplace, offer, partnerId } from "../../mocks/stores";
@@ -200,14 +204,23 @@ it("compara a troca na mesma leitura e mostra excesso só das peças", async () 
     compatibility: "unknown",
     differenceCents: 12500,
     overBudgetCents: 2500,
+    pc: { status: "subtotal", knownCents: 62500, pending: 0 },
+    balanceCents: -2500,
+    subtotalCents: 62500,
   });
   expect(catalog.load).toHaveBeenCalledExactlyOnceWith({
     kind: "models",
     modelIds: ["ssd", "ssd-2"],
   });
   expect(clock).toHaveBeenCalledTimes(1);
+  expect(
+    await readBuildImpact(catalog, before, { ...after, budgetCents: 70000 }),
+  ).toMatchObject({ balanceCents: 7500, subtotalCents: 62500 });
   expect(await readBuildImpact(source(), before, after)).toEqual({
     compatibility: "unknown",
+    pc: { status: "subtotal", knownCents: 0, pending: 1 },
+    balanceCents: 60000,
+    subtotalCents: 0,
   });
 });
 
@@ -267,4 +280,47 @@ it("reconfere destino e vendedor mesmo quando o ID e o preço continuam iguais",
       await readBuildPrices(source({ ...data, offers }), input, prior),
     ).toMatchObject({ items: [{ status: "changed" }], pc: { pending: 1 } });
   }
+});
+
+it("não considera ventoinha um cooler e exige identificar o tipo de refrigeração", async () => {
+  const catalog = createDetailedCompositionCatalog();
+  const tower = catalog.configurations[0];
+  if (!tower) throw Error("Torre ausente");
+  const cooler = catalog.models.find((m) => m.role === "cooling");
+  if (!cooler) throw Error("Cooler ausente");
+  cooler.subcategory = "fan";
+  expect(catalogSchema.safeParse(catalog).success).toBe(false);
+  const items = tower.items.map((item) => ({
+    ...item,
+    kind: "component",
+    mode: "reuse",
+  }));
+  const models = catalog.models
+    .filter((m) => items.some((i) => i.modelId === m.id))
+    .map(({ id, name, role, included, status }) => ({
+      id,
+      name,
+      role,
+      included,
+      status,
+      kind: "component",
+    }));
+  const read = (subcategory?: string) =>
+    readBuildPrices(
+      source({
+        stores: [],
+        offers: [],
+        models: models.map((m) =>
+          m.role === "cooling" ? { ...m, subcategory } : m,
+        ),
+      }),
+      { ...build, items },
+    );
+  expect(await read()).toEqual({ status: "unavailable" });
+  expect(await read("fan")).toMatchObject({
+    pc: { status: "subtotal", pending: 0 },
+  });
+  expect(await read("air-cooler")).toMatchObject({
+    pc: { status: "total", pending: 0 },
+  });
 });

@@ -6,6 +6,8 @@ import { presentOffer } from "../catalog/present-offer";
 import { hasUniqueValues } from "../../lib/unique-values";
 import {
   coversRequiredRoles,
+  providedRoles,
+  coolingTypeSchema,
   offerSelectionSchema,
   modelSchema,
   offerSchema,
@@ -22,12 +24,17 @@ const sliceSchema = z
   .strictObject({
     models: z.array(
       z.discriminatedUnion("kind", [
-        identity.extend({
-          kind: z.literal("component"),
-          role: modelSchema.shape.role,
-          included: modelSchema.shape.included,
-          fan: z.boolean().optional(),
-        }),
+        identity
+          .extend({
+            kind: z.literal("component"),
+            role: modelSchema.shape.role,
+            included: modelSchema.shape.included,
+            subcategory: coolingTypeSchema.optional(),
+          })
+          .refine(
+            (model) =>
+              (model.role === "cooling") === (model.subcategory !== undefined),
+          ),
         identity.extend({ kind: z.enum(["peripheral", "accessory"]) }),
       ]),
     ),
@@ -128,8 +135,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     const items = build.items.map((item): Line => {
       const model = byId.get(item.modelId);
       if (!model) return { ...item, status: "missing" };
-      if (model.kind === "component" && !model.fan)
-        roles.push(model.role, ...model.included);
+      if (model.kind === "component") roles.push(...providedRoles(model));
       const row = { ...item, name: model.name };
       if (model.status === "archived") return { ...row, status: "archived" };
       if (item.mode === "reuse") return { ...row, status: "owned" };
@@ -231,11 +237,21 @@ export async function readBuildImpact(
   const slice = await fetchModels(source, [...models.values()]);
   if (!slice) return impact;
   const price = createPricing(slice.catalog, slice.now);
-  const previous = price(before);
-  const next = price(after);
+  return comparePrices(price(before), price(after));
+}
+
+function comparePrices(
+  previous: ReturnType<typeof summarize>,
+  next: ReturnType<typeof summarize>,
+): BuildImpact {
+  const impact: BuildImpact = { compatibility: "unknown" };
   if (next.status !== "available") return impact;
   if (next.combined.status === "total")
     impact.totalCents = next.combined.knownCents;
+  else if (next.combined.status === "subtotal")
+    impact.subtotalCents = next.combined.knownCents;
+  impact.pc = next.pc;
+  impact.balanceCents = next.balanceCents;
   if (next.balanceCents !== undefined && next.balanceCents < 0)
     impact.overBudgetCents = -next.balanceCents;
   if (

@@ -94,6 +94,15 @@ const role = z.enum([
   "graphics",
   "cooling",
 ]);
+export const coolingTypeSchema = z.enum(["air-cooler", "liquid-cooler", "fan"]);
+
+export function providedRoles(
+  model: Pick<Model, "role" | "included"> & { subcategory?: string },
+) {
+  if (model.role === "cooling" && model.subcategory === "fan") return [];
+  return [model.role, ...model.included];
+}
+
 export function coversRequiredRoles(roles: readonly string[]) {
   return role.options.every((required) => roles.includes(required));
 }
@@ -159,7 +168,7 @@ const catalogModelSchema = z
     modelIdentity.extend({
       role: z.literal("cooling"),
       technical: coolingSpecs.optional(),
-      subcategory: z.enum(["air-cooler", "liquid-cooler", "fan"]),
+      subcategory: coolingTypeSchema,
     }),
   ])
   .refine(
@@ -321,7 +330,7 @@ export const catalogSchema = z
       for (const item of tower.items) {
         const model = byModel.get(item.modelId);
         if (!model) invalid(path, "Modelo inexistente");
-        else roles.push(model.role, ...model.included);
+        else roles.push(...providedRoles(model));
       }
       if (tower.status !== "published") return;
       if (published.has(tower.id))
