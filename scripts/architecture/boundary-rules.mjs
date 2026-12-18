@@ -43,6 +43,7 @@ const ALLOWED_MOCK_ADAPTERS = new Set([
 export const ALLOWED_FEATURE_DEPENDENCIES = {
   admin: new Set(["catalog"]),
   appearance: new Set(),
+  build: new Set(["catalog"]),
   catalog: new Set(),
   "design-system": new Set(["appearance", "footer", "home", "navigation"]),
   footer: new Set(["appearance"]),
