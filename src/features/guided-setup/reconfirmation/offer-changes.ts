@@ -51,6 +51,7 @@ function commercialChanges(
   partId: string,
   index: OfferIndex,
 ) {
+  const seller = index.seller(current);
   const checks = [
     ["price", before.pixCents !== current.pixCents],
     [
@@ -62,7 +63,8 @@ function commercialChanges(
       "seller",
       before.sellerId !== current.sellerId ||
         (before.storeId === current.storeId &&
-          before.seller !== index.seller(current)?.name),
+          (before.seller !== seller?.name ||
+            before.directSale !== (seller?.isPlatform === true))),
     ],
     ["delivery", before.fulfilledBy !== current.fulfilledBy],
     ["affiliate", before.affiliate !== current.affiliate],

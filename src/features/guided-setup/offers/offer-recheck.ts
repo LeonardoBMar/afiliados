@@ -100,6 +100,7 @@ function sameConditions(
     updated.storeId === selected.storeId &&
     updated.store === selected.store &&
     updated.seller === selected.seller &&
+    updated.directSale === selected.directSale &&
     updated.fulfilledBy === selected.fulfilledBy &&
     updated.pixCents === selected.pixCents &&
     updated.affiliate === selected.affiliate

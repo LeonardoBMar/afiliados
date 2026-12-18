@@ -16,6 +16,7 @@ function offer(id: string, pixCents: number): GuidedOffer {
     storeId: storeIdSchema.parse(id),
     store: id,
     seller: id,
+    directSale: true,
     fulfilledBy: "seller",
     checkedAt: "2026-12-13T14:00:00Z",
     affiliate: false,

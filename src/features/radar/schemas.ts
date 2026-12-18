@@ -59,7 +59,7 @@ export const radarCardSchema = z.strictObject({
       checkedAt: true,
       fulfilledBy: true,
     })
-    .extend({ store: storeName, seller: storeName }),
+    .extend({ store: storeName, seller: storeName, directSale: z.boolean() }),
   referenceCents: centsSchema.optional(),
   selection,
 });

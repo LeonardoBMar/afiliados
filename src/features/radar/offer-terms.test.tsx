@@ -26,6 +26,7 @@ const initial: RadarCard = {
     id: "oferta-ssd",
     store: "Loja simulada",
     seller: "Vendedor simulado",
+    directSale: false,
     fulfilledBy: "platform",
     affiliate: true,
     pixCents: 40000,
@@ -34,6 +35,21 @@ const initial: RadarCard = {
   referenceCents: 50000,
   selection: "a".repeat(43),
 };
+it("identifica entrega pela plataforma mesmo quando vendedor e loja têm o mesmo nome", () => {
+  render(
+    <OfferTerms
+      initial={{
+        ...initial,
+        offer: { ...initial.offer, seller: initial.offer.store },
+      }}
+      category="Armazenamento"
+      scenario="price-change"
+    />,
+  );
+  expect(
+    screen.getByText("Vendido por Loja simulada. Entregue por Loja simulada"),
+  ).toBeTruthy();
+});
 function start() {
   render(
     <OfferTerms

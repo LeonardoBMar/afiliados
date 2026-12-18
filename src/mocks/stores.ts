@@ -7,13 +7,20 @@ export function directStore(id: string, name: string) {
   return {
     id: storeIdSchema.parse(id),
     name,
-    sellers: [{ id: directId, name, status: "approved" as const }],
+    sellers: [
+      { id: directId, name, status: "approved" as const, isPlatform: true },
+    ],
   };
 }
 
 export function marketplace(id: string, name: string, partner: string) {
   const store = directStore(id, name);
-  store.sellers.push({ id: partnerId, name: partner, status: "approved" });
+  store.sellers.push({
+    id: partnerId,
+    name: partner,
+    status: "approved",
+    isPlatform: false,
+  });
   return store;
 }
 

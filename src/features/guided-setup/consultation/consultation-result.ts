@@ -100,10 +100,12 @@ function publicParts(
             affiliate,
             checkedAt,
             seller,
+            directSale,
             fulfilledBy,
           }) => ({
             id,
             seller,
+            directSale,
             fulfilledBy,
             storeId,
             store,

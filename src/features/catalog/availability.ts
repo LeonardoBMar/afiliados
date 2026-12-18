@@ -132,7 +132,13 @@ export function eligibleOffers<T extends Offer>(
     .flatMap((offer) => {
       const vendor = seller(offer);
       return vendor && isApprovedOffer(offer, now, vendor)
-        ? [{ ...offer, seller: vendor.name }]
+        ? [
+            {
+              ...offer,
+              seller: vendor.name,
+              directSale: vendor.isPlatform === true,
+            },
+          ]
         : [];
     })
     .sort(compareOffers);
@@ -166,26 +172,17 @@ function buildTowerCandidate(
         (entry) =>
           entry.modelId === item.modelId && entry.quantity === item.quantity,
       )
-      .map(
-        ({
-          id,
-          storeId,
-          pixCents,
-          checkedAt,
-          affiliate,
-          seller,
-          fulfilledBy,
-        }) => ({
-          id,
-          seller,
-          fulfilledBy,
-          storeId,
-          store: stores.get(storeId),
-          pixCents,
-          checkedAt,
-          affiliate,
-        }),
-      );
+      .map((entry) => ({
+        id: entry.id,
+        seller: entry.seller,
+        directSale: entry.directSale,
+        fulfilledBy: entry.fulfilledBy,
+        storeId: entry.storeId,
+        store: stores.get(entry.storeId),
+        pixCents: entry.pixCents,
+        checkedAt: entry.checkedAt,
+        affiliate: entry.affiliate,
+      }));
     const best = offers[0];
     if (!best) return [];
     totalCents += best.pixCents;

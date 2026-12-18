@@ -25,7 +25,10 @@ function bestOffers(catalog: RadarCatalog, now: number) {
   return byModel;
 }
 
-type RadarOffer = RadarCatalog["offers"][number] & { seller: string };
+type RadarOffer = RadarCatalog["offers"][number] & {
+  seller: string;
+  directSale: boolean;
+};
 
 function toCard(
   model: RadarCard["model"],
@@ -51,6 +54,7 @@ function toCard(
       checkedAt,
       store,
       seller: offer.seller,
+      directSale: offer.directSale,
       fulfilledBy: offer.fulfilledBy,
     },
     selection: createHash("sha256")
@@ -62,6 +66,7 @@ function toCard(
           offer.storeId,
           offer.sellerId,
           offer.seller,
+          offer.directSale,
           offer.fulfilledBy,
           store,
           offer.quantity,

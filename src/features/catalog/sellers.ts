@@ -6,6 +6,7 @@ export const sellerIdSchema = text.brand<"SellerId">();
 export const storeIdSchema = text.brand<"StoreId">();
 const seller = z.strictObject({
   id: sellerIdSchema,
+  isPlatform: z.boolean().optional(),
   name: text,
   status: z.enum([
     "in-review",
