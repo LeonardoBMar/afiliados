@@ -12,12 +12,12 @@ function DrawerContent({
   titleId,
   links,
   close,
-  menuOrigin,
+  closeMenuAndReturnTrigger,
 }: {
   titleId: string;
   links: readonly NavigationLink[];
   close: () => void;
-  menuOrigin: () => HTMLButtonElement | null;
+  closeMenuAndReturnTrigger: () => HTMLButtonElement | null;
 }) {
   return (
     <div className="flex min-h-full flex-col gap-gutter-lg p-gutter-md sm:p-gutter-lg">
@@ -54,7 +54,10 @@ function DrawerContent({
             );
           })}
         </ul>
-        <BuildShortcut menuOrigin={menuOrigin} />
+        <BuildShortcut
+          placement="menu"
+          closeMenuAndReturnTrigger={closeMenuAndReturnTrigger}
+        />
       </nav>
       <section
         className="space-y-gutter-sm"
@@ -145,7 +148,7 @@ export function NavigationDrawer({
           titleId={titleId}
           links={links}
           close={() => dialog.current?.close()}
-          menuOrigin={() => {
+          closeMenuAndReturnTrigger={() => {
             dialog.current?.close();
             return trigger.current;
           }}

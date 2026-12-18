@@ -17,18 +17,22 @@ const shortcutClasses = {
   menu: "flex min-h-11 w-full items-center gap-2 rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
 };
 
-export function BuildShortcut({
-  menuOrigin,
-}: {
-  menuOrigin?: () => HTMLButtonElement | null;
-}) {
+type ShortcutPlacement =
+  | { placement?: "header" }
+  | {
+      placement: "menu";
+      closeMenuAndReturnTrigger: () => HTMLButtonElement | null;
+    };
+
+export function BuildShortcut(props: ShortcutPlacement) {
   const access = useContext(BuildAccessContext);
   if (!access) return null;
   const { count, dialogId, open } = access;
+  const inMenu = props.placement === "menu";
   const badge = count > 99 ? "99+" : count;
   const name =
     count > 0
-      ? `Minha Build, ${count} ${count === 1 ? "modelo" : "modelos"}`
+      ? `Minha Build ${badge} ${count === 1 ? "modelo" : "modelos"}`
       : "Minha Build";
   return (
     <button
@@ -36,21 +40,23 @@ export function BuildShortcut({
       aria-label={name}
       aria-controls={dialogId}
       aria-haspopup="dialog"
-      className={menuOrigin ? shortcutClasses.menu : shortcutClasses.header}
+      className={inMenu ? shortcutClasses.menu : shortcutClasses.header}
       onClick={(event) => {
-        const origin = menuOrigin ? menuOrigin() : event.currentTarget;
+        const origin = inMenu
+          ? props.closeMenuAndReturnTrigger()
+          : event.currentTarget;
         if (origin) open(origin);
       }}
     >
       <Cpu aria-hidden="true" size={16} />
-      <span className={menuOrigin ? undefined : "max-md:sr-only"}>
-        Minha Build
+      <span className={inMenu ? undefined : "max-md:sr-only"}>
+        Minha Build{count > 0 ? " " : ""}
       </span>
       {count > 0 && (
         <span
           aria-hidden="true"
           className={
-            menuOrigin
+            inMenu
               ? "ml-auto font-mono text-mono-xs"
               : "rounded-full bg-secondary px-1.5 font-mono text-mono-xs text-on-secondary max-md:absolute max-md:-top-1 max-md:-right-1"
           }

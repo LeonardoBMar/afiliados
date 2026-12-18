@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 function headerControls(page: Page) {
   const navigation = page.getByRole("navigation", {
@@ -148,15 +149,18 @@ test("o catálogo oferece todos os destinos simulados em uma área de 1024 px", 
   }
 
   const build = navigation.getByRole("button", {
-    name: "Minha Build, 1 modelo",
+    name: "Minha Build 1 modelo",
   });
   await build.focus();
   await page.keyboard.press("Enter");
   const panel = page.getByRole("dialog", { name: "Minha Build" });
   await expect(panel).toBeVisible();
-  await expect(
-    panel.getByRole("button", { name: "Fechar montagem de teste" }),
-  ).toBeFocused();
+  const close = panel.getByRole("button", { name: "Fechar montagem de teste" });
+  await expect(close).toBeFocused();
+  for (const key of ["Shift+Tab", "Tab"]) {
+    await page.keyboard.press(key);
+    await expect(close).toBeFocused();
+  }
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(build).toBeFocused();
@@ -201,10 +205,15 @@ test("a contagem do cabeçalho usa modelos distintos e limita o indicador", asyn
   ] as const) {
     await sizes.selectOption(String(count));
     const name = count
-      ? `Minha Build, ${count} ${count === 1 ? "modelo" : "modelos"}`
+      ? `Minha Build ${badge} ${count === 1 ? "modelo" : "modelos"}`
       : "Minha Build";
     await expect(
       navigation.getByRole("button", { name, exact: true }),
-    ).toHaveText("Minha Build" + badge);
+    ).toHaveText(badge ? "Minha Build " + badge : "Minha Build");
   }
+  const report = await new AxeBuilder({ page })
+    .include("#cabecalho-desktop")
+    .withRules(["label-content-name-mismatch"])
+    .analyze();
+  expect(report.violations).toEqual([]);
 });

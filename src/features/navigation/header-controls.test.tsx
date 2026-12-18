@@ -41,10 +41,12 @@ it.each([
   );
   const trigger = screen.getByRole("button", {
     name: count
-      ? `Minha Build, ${count} ${count === 1 ? "modelo" : "modelos"}`
+      ? `Minha Build ${badge} ${count === 1 ? "modelo" : "modelos"}`
       : "Minha Build",
   });
-  expect(trigger.textContent).toBe("Minha Build" + badge);
+  expect(trigger.textContent).toBe(
+    badge ? "Minha Build " + badge : "Minha Build",
+  );
 });
 
 it("fecha o menu antes de abrir a montagem e usa o acionador do menu como origem", () => {
@@ -64,7 +66,7 @@ it("fecha o menu antes de abrir a montagem e usa o acionador do menu como origem
   });
   fireEvent.click(menuTrigger);
   fireEvent.click(
-    within(dialog).getByRole("button", { name: "Minha Build, 1 modelo" }),
+    within(dialog).getByRole("button", { name: "Minha Build 1 modelo" }),
   );
   expect(open).toHaveBeenCalledWith(menuTrigger);
 });

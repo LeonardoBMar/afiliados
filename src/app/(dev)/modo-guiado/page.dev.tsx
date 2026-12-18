@@ -2,6 +2,8 @@ import { env } from "@/lib/env/server";
 import type { Metadata } from "next";
 import { CompactFooter } from "@/features/footer/footer";
 import { GuidedSetup } from "@/features/guided-setup/guided-setup";
+import { HeaderBuildPreview } from "@/features/design-system/header-build-preview";
+import { developmentBuildCounts } from "@/server/build/development-fixtures";
 import { Header } from "@/features/navigation/header";
 import type { NavigationLink } from "@/features/navigation/navigation-link";
 
@@ -49,7 +51,7 @@ const identity = {
   publisher: { "@id": new URL("/#organizacao", canonical).href },
 };
 
-export default function GuidedSetupPage({
+export default async function GuidedSetupPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -68,7 +70,9 @@ export default function GuidedSetupPage({
       >
         Ir para o conteúdo
       </a>
-      <Header home={false} destinations={destinations} />
+      <HeaderBuildPreview counts={(await developmentBuildCounts()).slice(0, 1)}>
+        <Header home={false} destinations={destinations} />
+      </HeaderBuildPreview>
       <GuidedSetup searchParams={searchParams} />
       <CompactFooter />
     </>

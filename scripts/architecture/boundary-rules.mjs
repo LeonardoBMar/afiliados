@@ -37,6 +37,7 @@ const UI_FEATURES = new Set([
 ]);
 const ALLOWED_MOCK_ADAPTERS = new Set([
   "src/server/catalog/development-source.ts",
+  "src/server/build/development-fixtures.ts",
   "src/features/radar/dal.ts",
 ]);
 
@@ -45,13 +46,7 @@ export const ALLOWED_FEATURE_DEPENDENCIES = {
   appearance: new Set(),
   build: new Set(["catalog"]),
   catalog: new Set(),
-  "design-system": new Set([
-    "appearance",
-    "build",
-    "footer",
-    "home",
-    "navigation",
-  ]),
+  "design-system": new Set(["appearance", "footer", "home", "navigation"]),
   footer: new Set(["appearance"]),
   "guided-setup": new Set(["catalog", "recommendations"]),
   home: new Set(["navigation"]),

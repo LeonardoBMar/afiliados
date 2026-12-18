@@ -2,29 +2,22 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { countBuildModels, type Build } from "@/features/build/schemas";
+import { cycleFocusEdges, focusWithinViewport } from "@/lib/focus";
 import { BuildAccessContext } from "@/features/navigation/build-access";
 
-function sampleBuild(size: number): Build {
-  return {
-    formatVersion: 1,
-    editRevision: 0,
-    items: Array.from({ length: size }, (_, index) => ({
-      modelId: `demo-${index + 1}`,
-      kind: "component",
-      mode: "buy",
-      quantity: 2,
-    })),
-  };
-}
-
-export function HeaderBuildPreview({ children }: { children: ReactNode }) {
-  const [build, setBuild] = useState(() => sampleBuild(1));
+export function HeaderBuildPreview({
+  children,
+  counts,
+}: {
+  children: ReactNode;
+  counts: readonly number[];
+}) {
+  const [selected, setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const origin = useRef<HTMLButtonElement | null>(null);
   const dialogId = useId();
   const titleId = useId();
-  const count = countBuildModels(build);
+  const count = counts[selected] ?? 0;
   return (
     <BuildAccessContext
       value={{
@@ -39,28 +32,32 @@ export function HeaderBuildPreview({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <label className="flex flex-wrap items-center gap-gutter-sm text-label-md">
-        Modelos na montagem de teste
-        <select
-          className="min-h-11 rounded-control border border-outline-control bg-surface-container px-gutter-sm text-on-surface"
-          value={count}
-          onChange={(event) =>
-            setBuild(sampleBuild(Number(event.target.value)))
-          }
-        >
-          {[0, 1, 99, 100].map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-      </label>
+      {counts.length > 1 && (
+        <label className="flex flex-wrap items-center gap-gutter-sm text-label-md">
+          Modelos na montagem de teste
+          <select
+            className="min-h-11 rounded-control border border-outline-control bg-surface-container px-gutter-sm text-on-surface"
+            value={count}
+            onChange={(event) => setSelected(event.currentTarget.selectedIndex)}
+          >
+            {counts.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <dialog
         ref={dialog}
         id={dialogId}
         aria-labelledby={titleId}
         data-navigation-preview
         className="m-auto w-11/12 max-w-sm rounded-lg border border-outline-control bg-surface-container p-gutter-md text-on-surface"
+        onKeyDown={(event) => {
+          const close = event.currentTarget.querySelector("button");
+          cycleFocusEdges(event, close, close);
+        }}
         onClose={() => {
           const trigger = origin.current;
           if (!trigger) return;
@@ -68,9 +65,9 @@ export function HeaderBuildPreview({ children }: { children: ReactNode }) {
           const fallback = nav?.querySelector<HTMLButtonElement>(
             `[aria-controls="${dialogId}"]`,
           );
-          (trigger.getClientRects().length ? trigger : fallback)?.focus({
-            preventScroll: true,
-          });
+          focusWithinViewport(
+            trigger.getClientRects().length ? trigger : (fallback ?? null),
+          );
           origin.current = null;
         }}
       >

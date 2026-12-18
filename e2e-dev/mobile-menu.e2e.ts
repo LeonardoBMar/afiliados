@@ -11,7 +11,7 @@ test("o catálogo demonstra os destinos do menu e os atalhos de busca e Minha Bu
   });
   const search = navigation.getByRole("link", { name: "Buscar peças" });
   const build = navigation.getByRole("button", {
-    name: "Minha Build, 1 modelo",
+    name: "Minha Build 1 modelo",
   });
   const menu = navigation.getByRole("button", { name: "Abrir menu" });
   await expect(search).toHaveAttribute("href", "#demo-busca");
@@ -46,7 +46,7 @@ test("o catálogo demonstra os destinos do menu e os atalhos de busca e Minha Bu
   ).toBeFocused();
   await menu.click();
   await drawer
-    .getByRole("button", { name: "Minha Build, 1 modelo" })
+    .getByRole("button", { name: "Minha Build 1 modelo" })
     .press("Enter");
   const panel = page.getByRole("dialog", { name: "Minha Build" });
   await expect(drawer).toBeHidden();
@@ -55,10 +55,18 @@ test("o catálogo demonstra os destinos do menu e os atalhos de busca e Minha Bu
   await expect(menu).toBeFocused();
   await expect(search).toHaveAttribute("aria-current", "location");
   await menu.click();
-  await drawer.getByRole("button", { name: "Minha Build, 1 modelo" }).click();
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await drawer.getByRole("button", { name: "Minha Build 1 modelo" }).click();
+  await page.setViewportSize({ width: 1024, height: 160 });
   await page.keyboard.press("Escape");
   await expect(build).toBeFocused();
+  await expect
+    .poll(() =>
+      build.evaluate((control) => {
+        const bounds = control.getBoundingClientRect();
+        return bounds.top >= 0 && bounds.bottom <= window.innerHeight;
+      }),
+    )
+    .toBe(true);
   await page.setViewportSize({ width: 320, height: 720 });
 
   expect(
