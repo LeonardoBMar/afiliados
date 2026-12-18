@@ -44,9 +44,16 @@ it("mantém a revisão arquivada da seleção e lê somente a candidata nova par
   const old = catalog.configurations[0];
   if (!old) throw new Error("Revisão ausente.");
   old.status = "archived";
+  const oldDrive = catalog.models.find((m) => m.id === "storage");
+  if (oldDrive?.role !== "storage") throw new Error("SSD ausente.");
+  oldDrive.status = "archived";
+  catalog.models.push({ ...oldDrive, id: "replacement", status: "published" });
   const current = structuredClone(old);
   current.status = "published";
   current.revision = 2;
+  current.items = current.items.map((item) =>
+    item.modelId === "storage" ? { ...item, modelId: "replacement" } : item,
+  );
   catalog.configurations.push(current);
   const result = sliceCatalog(catalog, {
     kind: "selection",
@@ -56,8 +63,16 @@ it("mantém a revisão arquivada da seleção e lê somente a candidata nova par
     modelIds: ["memory"],
   });
   expect(result.configurations.map((c) => c.revision)).toEqual([1, 2]);
+  const historical = result.configurations.find((c) => c.revision === 1);
+  expect(historical?.items).toContainEqual({ modelId: "storage", quantity: 1 });
+  expect(result.models.find((m) => m.id === "storage")).toMatchObject({
+    status: "archived",
+    familyId: "series-storage",
+    capacityGb: 1000,
+  });
   const page = sliceCatalog(catalog, { kind: "profile", profile });
   expect(page.configurations.map((c) => c.revision)).toEqual([2]);
+  expect(page.models.some((m) => m.id === "storage")).toBe(false);
 });
 
 it("rejeita a resposta parcial sem a loja da oferta antes de montar a vitrine", async () => {

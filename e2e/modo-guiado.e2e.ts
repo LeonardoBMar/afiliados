@@ -17,7 +17,9 @@ test("exclui a demonstração, seus links e sua entrada no sitemap público", as
   });
   expect(consultation.status()).toBe(404);
 
-  expect((await request.get("/modo-guiado/saida")).status()).toBe(404);
+  expect(
+    (await request.get("/modo-guiado/saida", { maxRedirects: 0 })).status(),
+  ).toBe(404);
   expect(
     (
       await request.post("/api/modo-guiado/reconferencia", { data: {} })

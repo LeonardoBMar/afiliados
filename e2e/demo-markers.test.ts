@@ -3,6 +3,16 @@ import { findDemoMarker } from "./demo-markers";
 
 it.each([
   "full-radar",
+  "https://sample-4.example.invalid/video-b",
+  "Loja simulada 3",
+  "Manual simulado de cpu-b",
+  "Ficha simulada de storage",
+  "oferta-video-b",
+  "Placa de vídeo B · 6 GB",
+  '{"pixCents":72000}',
+  "Parceiro Orbital",
+  "comparacao-ofertas",
+  "offer-expires-on-exit",
   "single-build",
   "price-increases-on-exit",
   "guiadoCenario",

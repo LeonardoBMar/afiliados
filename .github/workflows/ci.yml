@@ -61,6 +61,15 @@ jobs:
         id: development
         run: npm run test:e2e:dev
 
+      - name: Resumir as jornadas disponíveis por ID
+        if: always() && (steps.development.outcome == 'success' || steps.development.outcome == 'failure')
+        run: |
+          report=build/playwright-dev/jornadas.md
+          tee -a "$GITHUB_STEP_SUMMARY" < "$report"
+          for id in E2E-01 E2E-09 E2E-10; do
+            grep -Fxq "## $id" "$report"
+          done
+
       - name: Preservar evidências da suíte E2E que falhou
         if: failure() && (steps.production.outcome == 'failure' || steps.development.outcome == 'failure')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

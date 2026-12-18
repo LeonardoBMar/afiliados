@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./local-commerce";
 
-test("exige nova escolha e substitui as condições exibidas quando a melhor oferta muda", async ({
+test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substitui as condições exibidas quando a melhor oferta muda", async ({
   page,
   context,
 }) => {

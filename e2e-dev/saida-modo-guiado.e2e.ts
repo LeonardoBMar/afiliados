@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./local-commerce";
 
 import { compare } from "./guided-comparison";
 
@@ -83,20 +84,27 @@ for (const [scenario, title] of [
   ["all-configurations-withdrawn", "Configuração indisponível"],
   ["offer-expires-on-exit", "Orçamento insuficiente"],
 ] as const) {
-  test("E11 interrompe e apresenta " + title, async ({ page, context }) => {
-    const { exit } = await compare(page, scenario);
-    await exit.click();
-    await expect(page.getByRole("heading", { name: title })).toBeFocused();
-    await expect(page.getByText(/Saída interrompida/)).toBeVisible();
-    if (scenario === "offer-expires-on-exit") {
-      await expect(
-        page.getByRole("definition").filter({ hasText: /4\.530,00/ }),
-      ).toBeVisible();
-      await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
-    }
-    await expect(exit).toHaveCount(0);
-    expect(context.pages()).toHaveLength(1);
-  });
+  const expiresOnExit = scenario === "offer-expires-on-exit";
+  const journey = expiresOnExit
+    ? "E2E-10 /modo-guiado [" + scenario + "] · "
+    : "";
+  test(
+    journey + "E11 interrompe e apresenta " + title,
+    async ({ page, context }) => {
+      const { exit } = await compare(page, scenario);
+      await exit.click();
+      await expect(page.getByRole("heading", { name: title })).toBeFocused();
+      await expect(page.getByText(/Saída interrompida/)).toBeVisible();
+      if (expiresOnExit) {
+        await expect(
+          page.getByRole("definition").filter({ hasText: /4\.530,00/ }),
+        ).toBeVisible();
+        await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
+      }
+      await expect(exit).toHaveCount(0);
+      expect(context.pages()).toHaveLength(1);
+    },
+  );
 }
 
 test("uma falha suspende as saídas e permite repetir a mesma conferência", async ({

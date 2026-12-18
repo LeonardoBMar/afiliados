@@ -224,7 +224,7 @@ Aplicar [permissões e estratégia comercial](ofertas.md), [validade](adr/0012-r
 
 ## Jornadas de ponta a ponta
 
-A partir de M02.4, usar a matriz como mapa funcional. Incluir o ID da jornada no título do teste Playwright, com a rota e o cenário no próprio teste. Gerar o relatório por ID com as capturas e, em caso de falha, o registro da execução. Para E2E-10, partir do [cenário de vencimento](adr/0005-reconferir-as-ofertas-selecionadas.md) já exercitado na [saída do Guiado](../e2e-dev/saida-modo-guiado.e2e.ts).
+A partir de M02.4, usar a matriz como mapa funcional. Consulte os [cenários e o relatório por jornada](contratos-catalogo.md). Incluir o ID da jornada no título do teste Playwright, com a rota e o cenário no próprio teste. Gerar o relatório por ID com as capturas e, em caso de falha, o registro da execução. Para E2E-10, partir do [cenário de vencimento](adr/0005-reconferir-as-ofertas-selecionadas.md) já exercitado na [saída do Guiado](../e2e-dev/saida-modo-guiado.e2e.ts).
 
 A coluna de referência indica a primeira entrega na qual demonstrar a jornada. Repetir os fluxos afetados no aceite de M10, com a DAL em M11 e antes da ativação aplicável em M12. Usar destinos de teste controlados, sem disparar cliques reais de afiliado.
 

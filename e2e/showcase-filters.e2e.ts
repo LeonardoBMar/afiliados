@@ -16,7 +16,12 @@ test("restaura e altera os filtros em produção sem dados de demonstração", a
     page.getByRole("button", { name: "Qualidade de imagem", pressed: true }),
   ).toBeVisible();
   await expect(page.getByText("Dados de demonstração")).toHaveCount(0);
-  expect((await request.get("/api/vitrine")).status()).toBe(404);
+  for (const path of [
+    "/api/vitrine",
+    "/api/vitrine?vitrineCenario=full-showcase&tentarNovamente=1",
+  ]) {
+    expect((await request.get(path, { maxRedirects: 0 })).status()).toBe(404);
+  }
 
   await page.getByRole("button", { name: "CS2" }).click();
   await page.getByRole("button", { name: "Até R$ 3 mil" }).click();

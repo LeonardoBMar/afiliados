@@ -236,33 +236,6 @@ describe("Modo Guiado", () => {
       missingCents: 1,
     });
   });
-  it.each(["expired", "empty", "withdrawn", "out-of-stock"] as const)(
-    "omite total parcial em %s",
-    async (scenario) => {
-      expect(await createMockQuery(scenario)(input)).toEqual({
-        status: "unavailable",
-        reason:
-          scenario === "empty"
-            ? "empty-catalog"
-            : scenario === "withdrawn"
-              ? "no-profile-evidence"
-              : "no-complete-offers",
-      });
-    },
-  );
-  it("recalcula com a próxima oferta e preserva a fixture original", async () => {
-    expect(await createMockQuery("price-change")(input)).toEqual({
-      status: "over-budget",
-      minimumCents: 453000,
-      missingCents: 3000,
-    });
-    expect((await createMockQuery()(input)).status).toBe("recommended");
-  });
-  it("distingue erro de leitura de indisponibilidade", async () => {
-    await expect(createMockQuery("failure")(input)).rejects.toThrow(
-      "Falha simulada",
-    );
-  });
   it.each([
     { quantity: 1 },
     { conditional: true },

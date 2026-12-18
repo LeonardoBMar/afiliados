@@ -32,7 +32,7 @@ async function expectCleanForm(page: Page) {
   await expect(budgetField(page)).toHaveValue("");
 }
 
-test("E01 monta pela Home, confirma e reabre uma consulta limpa", async ({
+test("E2E-01 / → /modo-guiado [available] · E01 monta pela Home, confirma e reabre uma consulta limpa", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
@@ -129,7 +129,7 @@ test("E01 monta pela Home, confirma e reabre uma consulta limpa", async ({
   ).toBeVisible();
 });
 
-test("E02 revisa Valorant em qualidade com centavos e recomenda a torre da vitrine", async ({
+test("E2E-01 / → /modo-guiado [available] · E02 revisa Valorant em qualidade com centavos e recomenda a torre da vitrine", async ({
   page,
 }) => {
   const submissions = observeSubmissions(page);
