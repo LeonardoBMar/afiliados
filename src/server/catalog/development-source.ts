@@ -101,6 +101,11 @@ async function loadBuild(input: unknown) {
     ids,
   );
   return {
+    configurations: catalog.configurations.filter(
+      (tower) =>
+        tower.status === "published" &&
+        tower.items.every((part) => modelIds.includes(part.modelId)),
+    ),
     models: [
       ...parts.models.map((model) => ({
         id: model.id,

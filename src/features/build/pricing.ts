@@ -1,10 +1,13 @@
 import { z } from "zod";
-import { indexOffers } from "../catalog/availability";
+import { comparableBenchmark, indexOffers } from "../catalog/availability";
 import type { CatalogSource } from "../catalog/read";
 import { modelsRequestSchema } from "../catalog/slices";
 import { presentOffer } from "../catalog/present-offer";
 import { hasUniqueValues } from "../../lib/unique-values";
 import {
+  validateConfigurations,
+  configurationSchema,
+  profileKey,
   coversRequiredRoles,
   providedRoles,
   coolingTypeSchema,
@@ -22,6 +25,7 @@ const identity = modelSchema
   .extend({ status: z.enum(["published", "archived"]) });
 const sliceSchema = z
   .strictObject({
+    configurations: z.array(configurationSchema).default([]),
     models: z.array(
       z.discriminatedUnion("kind", [
         identity
@@ -42,7 +46,16 @@ const sliceSchema = z
     offers: z.array(offerSchema),
   })
   .superRefine(validateCatalogReferences)
-  .superRefine(validateSellers);
+  .superRefine(validateSellers)
+  .superRefine(({ models, configurations }, ctx) =>
+    validateConfigurations(
+      {
+        models: models.filter((model) => model.kind === "component"),
+        configurations,
+      },
+      ctx,
+    ),
+  );
 type Slice = z.infer<typeof sliceSchema>;
 
 async function fetchModels(source: CatalogSource, items: BuildItem[]) {
@@ -69,7 +82,7 @@ const priorSchema = z
   .array(
     z.strictObject({
       modelId: modelSchema.shape.id,
-      selection: offerSelectionSchema,
+      selection: offerSelectionSchema.nullable(),
     }),
   )
   .refine((rows) => hasUniqueValues(rows.map((row) => row.modelId)));
@@ -97,7 +110,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
   function buy(
     item: Extract<BuildItem, { mode: "buy" }>,
     model: Slice["models"][number],
-    previous?: string,
+    previous?: string | null,
   ): Line {
     const row = { ...item, name: model.name };
     const ranked = select(item.modelId, item.quantity, item.offerId).offers;
@@ -111,6 +124,8 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     };
     const best = ranked[0];
     const reference = best && visible(best);
+    if (previous === null)
+      return { ...row, status: "selection-unavailable", reference };
     const selected = item.offerId
       ? ranked.find((entry) => entry.id === item.offerId)
       : best;
@@ -130,7 +145,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
       status: previous && previous !== offer.selection ? "changed" : "priced",
     };
   }
-  return (build: Build, prior?: ReadonlyMap<string, string>) => {
+  return (build: Build, prior?: ReadonlyMap<string, string | null>) => {
     const roles: string[] = [];
     const items = build.items.map((item): Line => {
       const model = byId.get(item.modelId);
@@ -161,6 +176,45 @@ function subtotal(items: Line[], complete = true) {
   return { status, knownCents, pending } as const;
 }
 
+function currentEvidence(
+  build: Build,
+  items: Line[],
+  configurations: Slice["configurations"],
+) {
+  const parts = items.filter((row) => row.kind === "component");
+  if (
+    !parts.length ||
+    parts.some((row) => row.status === "missing" || row.status === "archived")
+  )
+    return;
+  const matches = configurations.filter(
+    (tower) =>
+      tower.status === "published" &&
+      tower.items.length === parts.length &&
+      parts.every((part) =>
+        tower.items.some(
+          (candidate) =>
+            candidate.modelId === part.modelId &&
+            candidate.quantity === part.quantity,
+        ),
+      ),
+  );
+  const tower = matches.length === 1 ? matches[0] : undefined;
+  if (!tower) return;
+  const key = build.profile && profileKey(build.profile);
+  const profile = tower.profiles.find((entry) => profileKey(entry) === key);
+  return {
+    id: tower.id,
+    revision: tower.revision,
+    hasProfile: !!profile,
+    hasBenchmark: !!(
+      profile &&
+      profile.purpose !== "study-work" &&
+      comparableBenchmark(tower, profile)
+    ),
+  };
+}
+
 export async function readBuildPrices(
   source: CatalogSource,
   input: unknown,
@@ -173,7 +227,16 @@ export async function readBuildPrices(
   if (!build.items.length) return { status: "empty" } as const;
   const slice = await fetchModels(source, build.items);
   if (!slice) return { status: "unavailable" } as const;
-  return createPricing(slice.catalog, slice.now)(build, prior);
+  const result = createPricing(slice.catalog, slice.now)(build, prior);
+  if (result.status !== "available") return result;
+  return {
+    ...result,
+    evidence: currentEvidence(
+      build,
+      result.items,
+      slice.catalog.configurations,
+    ),
+  };
 }
 
 function summarize(items: Line[], complete: boolean, budget?: number) {

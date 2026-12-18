@@ -53,7 +53,7 @@ export function isOfferDestinationValid(offer: Offer) {
 
 const benchmarkFields = ["game", "priority", "resolution", "preset"] as const;
 
-function comparableBenchmark(
+export function comparableBenchmark(
   tower: Configuration,
   profile: Extract<Configuration["profiles"][number], { game: string }>,
 ) {

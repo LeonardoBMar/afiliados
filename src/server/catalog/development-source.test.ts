@@ -259,3 +259,38 @@ it("recorta peças e periféricos da mesma fonte para a Minha Build", async () =
   runtime.isDevelopment = false;
   expect(() => developmentCatalog({ journey: "build" })).toThrow();
 });
+
+it("reconhece apenas evidência publicada para as peças, quantidades e perfil atuais", async () => {
+  const { createCatalog } = await import("../../mocks/catalog");
+  const tower = createCatalog("single").configurations[0];
+  if (!tower) throw Error("Torre ausente");
+  const source = developmentCatalog({ journey: "build" });
+  const build = {
+    formatVersion: 1,
+    editRevision: 2,
+    origin: { id: "torre-a", revision: 99 },
+    profile: { game: "cs2", priority: "fluidez", resolution: "1080p" },
+    items: tower.items.map((part) => ({
+      ...part,
+      kind: "component",
+      mode: "reuse",
+    })),
+  };
+  const prices = await readBuildPrices(source, build);
+  expect(prices).toMatchObject({
+    evidence: {
+      id: "torre-a",
+      revision: 1,
+      hasProfile: true,
+      hasBenchmark: true,
+    },
+  });
+  const changed = await readBuildPrices(source, {
+    ...build,
+    items: build.items.map((part) => ({
+      ...part,
+      quantity: part.quantity + 1,
+    })),
+  });
+  expect(changed).toMatchObject({ status: "available", evidence: undefined });
+});

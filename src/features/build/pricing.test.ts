@@ -324,3 +324,88 @@ it("não considera ventoinha um cooler e exige identificar o tipo de refrigeraç
     pc: { status: "total", pending: 0 },
   });
 });
+
+it("recusa evidências de uma configuração incompleta ou com perfil duplicado", async () => {
+  const catalog = createCatalog("single");
+  const tower = catalog.configurations[0];
+  if (!tower) throw Error("Torre ausente");
+  const input = { ...build, items: [disk] };
+  const incomplete = { ...tower, items: [{ modelId: "ssd", quantity: 1 }] };
+  expect(
+    await readBuildPrices(
+      source({ ...data, configurations: [incomplete] }),
+      input,
+    ),
+  ).toEqual({ status: "unavailable" });
+  const models = catalog.models.map(({ id, name, status, role, included }) => ({
+    id,
+    name,
+    status,
+    role,
+    included,
+    kind: "component",
+  }));
+  const items = tower.items.map((part) => ({
+    ...part,
+    kind: "component",
+    mode: "buy",
+  }));
+  const response = {
+    ...catalog,
+    models,
+    configurations: [
+      { ...tower, profiles: [...tower.profiles, ...tower.profiles] },
+    ],
+  };
+  expect(await readBuildPrices(source(response), { ...build, items })).toEqual({
+    status: "unavailable",
+  });
+});
+
+it("confere evidências nos quatro perfis de jogo e nos dois sem jogo", async () => {
+  const catalog = createCatalog("single");
+  const tower = catalog.configurations[0];
+  if (!tower) throw Error("Torre ausente");
+  const models = catalog.models.map(({ id, name, status, role, included }) => ({
+    id,
+    name,
+    status,
+    role,
+    included,
+    kind: "component",
+  }));
+  const items = tower.items.map((part) => ({
+    ...part,
+    kind: "component",
+    mode: "buy",
+  }));
+  const work = ["cotidiano", "multitarefa"].map((workload) => ({
+    purpose: "study-work",
+    workload,
+    source: "https://referencia.example",
+    rationale: "Teste",
+    rank: 1,
+  }));
+  const profiles = [...tower.profiles, ...work];
+  const response = {
+    ...catalog,
+    models,
+    configurations: [{ ...tower, profiles }],
+  };
+  const games = tower.profiles.map(({ game, priority, resolution }) => ({
+    game,
+    priority,
+    resolution,
+  }));
+  expect(games).toHaveLength(4);
+  for (const profile of [
+    ...games,
+    ...work.map(({ purpose, workload }) => ({ purpose, workload })),
+  ]) {
+    expect(
+      await readBuildPrices(source(response), { ...build, items, profile }),
+    ).toMatchObject({
+      evidence: { hasProfile: true, hasBenchmark: "game" in profile },
+    });
+  }
+});
