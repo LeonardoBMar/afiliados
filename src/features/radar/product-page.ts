@@ -1,23 +1,6 @@
-import { compareId, indexOffers } from "./availability";
-import { offerSchema, type Catalog } from "./schemas";
-import type { z } from "zod";
-import type { pageRequestSchema } from "./slices";
-
-export const productOfferSchema = offerSchema.extend({
-  reference: offerSchema
-    .pick({
-      modelId: true,
-      storeId: true,
-      sellerId: true,
-      quantity: true,
-      pixCents: true,
-      checkedAt: true,
-      conditional: true,
-    })
-    .optional(),
-});
-
-type ProductOffer = z.infer<typeof productOfferSchema>;
+import { compareId, indexOffers } from "../catalog/availability";
+import type { RadarCatalog, RadarRequest } from "./schemas";
+type ProductOffer = RadarCatalog["offers"][number];
 function referencePrice({
   reference,
   modelId,
@@ -39,12 +22,10 @@ function referencePrice({
     : undefined;
 }
 
-export function productPage<
-  M extends { id: string; kind: "component" | "peripheral" },
->(
-  catalog: { models: M[]; offers: ProductOffer[]; stores: Catalog["stores"] },
+export function productPage(
+  catalog: RadarCatalog,
   now: number,
-  view: z.infer<typeof pageRequestSchema>["view"],
+  view: RadarRequest["view"],
 ) {
   const select = indexOffers(catalog, now);
   const products = catalog.models.flatMap((model) => {
@@ -64,4 +45,10 @@ export function productPage<
         products.filter((p) => p.model.kind === kind).slice(0, 2),
       )
     : products;
+}
+
+export function highlightIds(catalog: RadarCatalog, now: number) {
+  return new Set(
+    productPage(catalog, now, "highlights").map(({ model }) => model.id),
+  );
 }

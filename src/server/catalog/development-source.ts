@@ -1,8 +1,10 @@
 import "server-only";
+import type { RadarCatalog } from "@/features/radar/schemas";
 
 import { setTimeout as delay } from "node:timers/promises";
 import {
   productRequestSchema,
+  recordsForModels,
   towerRequestSchema,
   sliceCatalog,
 } from "@/features/catalog/slices";
@@ -28,6 +30,7 @@ type CatalogContext =
       journey: "radar";
       scenario: RadarScenario;
       phase: RadarPhase;
+      highlightIds: (catalog: RadarCatalog, now: number) => ReadonlySet<string>;
     }
   | GuidedContext;
 
@@ -103,8 +106,15 @@ export const developmentCatalog: CatalogProvider = (context) => {
       const { scenario, phase } = context;
       if (scenario === "slow-response" && phase === "initial")
         await delay(1500);
-      const { readRadarSlice } = await import("../../mocks/radar");
-      return readRadarSlice(scenario, phase, request, clock);
+      const { createRadarCatalog } = await import("../../mocks/radar");
+      const catalog = createRadarCatalog(scenario, phase);
+      if (!request || (request.kind === "page" && request.view === "all"))
+        return catalog;
+      const ids =
+        request.kind === "model"
+          ? new Set([request.modelId])
+          : context.highlightIds(catalog, clock().getTime());
+      return recordsForModels(catalog, ids);
     },
   };
 };

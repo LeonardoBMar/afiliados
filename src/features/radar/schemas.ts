@@ -1,4 +1,3 @@
-import { productOfferSchema } from "../catalog/product-page";
 import { pageRequestSchema } from "../catalog/slices";
 import { z } from "zod";
 import { storeSchema, validateSellers } from "../catalog/sellers";
@@ -22,11 +21,25 @@ export const radarModelSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
+const radarOfferSchema = offerSchema.extend({
+  reference: offerSchema
+    .pick({
+      modelId: true,
+      storeId: true,
+      sellerId: true,
+      quantity: true,
+      pixCents: true,
+      checkedAt: true,
+      conditional: true,
+    })
+    .optional(),
+});
+
 export const radarCatalogSchema = z
   .strictObject({
     stores: z.array(storeSchema),
     models: z.array(radarModelSchema),
-    offers: z.array(productOfferSchema),
+    offers: z.array(radarOfferSchema),
   })
   .superRefine(validateCatalogReferences)
   .superRefine(validateSellers);

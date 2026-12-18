@@ -3,7 +3,7 @@ import type { ProductRequest } from "../catalog/slices";
 
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { productPage } from "../catalog/product-page";
+import { productPage } from "./product-page";
 import {
   radarCatalogSchema,
   radarRequestSchema,
@@ -62,8 +62,7 @@ function toCard(
 }
 
 async function readRadarCards(
-  load: CatalogSource["load"],
-  clock: () => Date,
+  { load, clock }: CatalogSource,
   request: ProductRequest,
 ) {
   const catalog = radarCatalogSchema.parse(await load(request));
@@ -84,7 +83,10 @@ export function createRadarQuery(
 ) {
   return async (input: unknown) => {
     const { view } = radarRequestSchema.parse(input);
-    const selected = await readRadarCards(load, clock, { kind: "page", view });
+    const selected = await readRadarCards(
+      { load, clock },
+      { kind: "page", view },
+    );
     return radarResultSchema.parse(
       selected.length
         ? { status: "available", cards: selected }
@@ -99,7 +101,10 @@ export function createRadarRevalidation(
 ) {
   return async (input: unknown) => {
     const { modelId, selection } = radarSelectionSchema.parse(input);
-    const cards = await readRadarCards(load, clock, { kind: "model", modelId });
+    const cards = await readRadarCards(
+      { load, clock },
+      { kind: "model", modelId },
+    );
     const card = cards.find((c) => c.model.id === modelId);
     if (!card) return { status: "unavailable" } as const;
     return radarRevalidationSchema.parse(

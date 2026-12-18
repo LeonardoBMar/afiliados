@@ -1,4 +1,5 @@
 import "server-only";
+import { highlightIds } from "@/features/radar/product-page";
 import {
   createRadarQuery,
   createRadarRevalidation,
@@ -194,6 +195,7 @@ it("recorta na fonte e distingue falta de evidência de catálogo sem configura�
 it("entrega só os destaques ou o modelo reconferido e preserva o resultado da página", async () => {
   const source = developmentCatalog({
     journey: "radar",
+    highlightIds,
     scenario: "full-radar",
     phase: "initial",
   });
