@@ -1,3 +1,8 @@
+import { productPage } from "../features/catalog/product-page";
+import {
+  recordsForModels,
+  type ProductRequest,
+} from "../features/catalog/slices";
 import type { RadarCatalog } from "../features/radar/schemas";
 import type { Catalog } from "../features/catalog/schemas";
 import { createCatalog, expiredAtBoundary } from "./catalog";
@@ -178,4 +183,19 @@ export function createRadarCatalog(
   const data = radarProducts(catalog);
   const transform = scenarioTransforms[scenario];
   return transform ? transform(data, phase) : data;
+}
+
+export function readRadarSlice(
+  scenario: RadarScenario,
+  phase: RadarPhase,
+  request: ProductRequest | undefined,
+  clock: () => Date,
+) {
+  const catalog = createRadarCatalog(scenario, phase);
+  if (!request || (request.kind === "page" && request.view === "all"))
+    return catalog;
+  if (request.kind === "model")
+    return recordsForModels(catalog, new Set([request.modelId]));
+  const cards = productPage(catalog, clock().getTime(), request.view);
+  return recordsForModels(catalog, new Set(cards.map((c) => c.model.id)));
 }

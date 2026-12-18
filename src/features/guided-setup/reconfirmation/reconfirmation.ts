@@ -1,5 +1,6 @@
 import { collectOfferChanges } from "./offer-changes";
-import { readCatalog } from "../../catalog/read";
+import { profileRequest } from "../../catalog/slices";
+import { readCatalog, type CatalogSource } from "../../catalog/read";
 import {
   compareId,
   evaluateTowers,
@@ -154,7 +155,7 @@ function resolveReconfirmationOutcome({
 }
 
 export function createGuidedReconfirmationQuery(
-  load: () => Promise<unknown>,
+  load: CatalogSource["load"],
   clock: () => Date,
 ) {
   return async (
@@ -164,7 +165,16 @@ export function createGuidedReconfirmationQuery(
   ) => {
     const request = guidedRequestSchema.parse(answers);
     const { selected, target } = validateSelection(selection, previous);
-    const { catalog, now } = await readCatalog({ load, clock });
+    const { catalog, now } = await readCatalog(
+      { load, clock },
+      {
+        ...profileRequest(request),
+        kind: "selection",
+        id: previous.id,
+        revision: previous.revision,
+        modelIds: selected.map(({ partId }) => partId),
+      },
+    );
     const availability = evaluateTowers(catalog, request, now, {
       id: previous.id,
       revision: previous.revision,

@@ -1,4 +1,10 @@
 import "server-only";
+import {
+  createRadarQuery,
+  createRadarRevalidation,
+} from "@/features/radar/queries";
+import { radarCatalogSchema } from "@/features/radar/schemas";
+import { createRecommendationQuery } from "@/features/recommendations/queries";
 
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, expect, it, vi } from "vitest";
@@ -157,4 +163,68 @@ it("preserva o milissegundo que distingue a consulta e a saída no limite comerc
       .clock()
       .getTime(),
   ).toBe(boundary);
+});
+
+it("recorta na fonte e distingue falta de evidência de catálogo sem configurações", async () => {
+  const source = initial("available");
+  const profile = { purpose: "study-work", workload: "cotidiano" } as const;
+  const request = { kind: "profile", profile } as const;
+  await expect(source.load(request)).resolves.toEqual({
+    stores: [],
+    models: [],
+    offers: [],
+    configurations: [],
+    noProfileEvidence: true,
+  });
+  const query = createRecommendationQuery(source.load, source.clock);
+  await expect(query({ ...profile, budgetCents: 500000 })).resolves.toEqual({
+    status: "unavailable",
+    reason: "no-profile-evidence",
+  });
+  await expect(initial("empty").load(request)).resolves.toEqual({
+    stores: [],
+    models: [],
+    offers: [],
+    configurations: [],
+  });
+  const invalid = { ...request, profile: { ...profile, extra: true } };
+  await expect(source.load(invalid)).rejects.toThrow();
+});
+
+it("entrega só os destaques ou o modelo reconferido e preserva o resultado da página", async () => {
+  const source = developmentCatalog({
+    journey: "radar",
+    scenario: "full-radar",
+    phase: "initial",
+  });
+  const load = vi.fn(source.load);
+  const list = createRadarQuery(load, source.clock);
+  const reference = createRadarQuery(() => source.load(), source.clock);
+  for (const view of ["highlights", "all"] as const) {
+    const result = await list({ view });
+    expect(load).toHaveBeenLastCalledWith({ kind: "page", view });
+    expect(result).toEqual(await reference({ view }));
+    const response = radarCatalogSchema.parse(
+      await load.mock.results.at(-1)?.value,
+    );
+    expect(response.models).toHaveLength(view === "highlights" ? 4 : 6);
+  }
+  const result = await list({ view: "all" });
+  const card =
+    result.status === "available" &&
+    result.cards.find((c) => c.model.id === "video-b");
+  if (!card) throw new Error("GPU ausente.");
+  await expect(
+    createRadarRevalidation(
+      load,
+      source.clock,
+    )({ modelId: "video-b", selection: card.selection }),
+  ).resolves.toEqual({ status: "confirmed" });
+  expect(load).toHaveBeenLastCalledWith({ kind: "model", modelId: "video-b" });
+  const response = radarCatalogSchema.parse(
+    await load.mock.results.at(-1)?.value,
+  );
+  expect(response.models.map((m) => m.id)).toEqual(["video-b"]);
+  expect(response.stores.map((s) => s.id)).toEqual(["loja-a"]);
+  expect(response.offers).toHaveLength(1);
 });

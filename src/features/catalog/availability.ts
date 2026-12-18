@@ -81,7 +81,7 @@ function comparableBenchmark(
 }
 
 export function evaluateTowers(
-  catalog: Catalog,
+  catalog: Catalog & { noProfileEvidence?: boolean },
   request: UsageProfile,
   now: number,
   previous?: Pick<Configuration, "id" | "revision"> & {
@@ -89,7 +89,12 @@ export function evaluateTowers(
   },
 ) {
   if (!catalog.configurations.length)
-    return { status: "unavailable", reason: "empty-catalog" } as const;
+    return {
+      status: "unavailable",
+      reason: catalog.noProfileEvidence
+        ? "no-profile-evidence"
+        : "empty-catalog",
+    } as const;
 
   const requestedKey = profileKey(request);
   const reviewed = catalog.configurations.flatMap((tower) => {

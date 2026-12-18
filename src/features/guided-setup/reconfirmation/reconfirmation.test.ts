@@ -1,5 +1,6 @@
 import { sellerIdSchema, storeIdSchema } from "@/features/catalog/sellers";
-import { expect, it } from "vitest";
+import { sliceCatalog } from "../../catalog/slices";
+import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "../../../mocks/catalog";
 import { evaluateTowers } from "../../catalog/availability";
 import {
@@ -242,5 +243,26 @@ it("preserva a indisponibilidade sem atribuir retirada quando a versão não con
     status: "blocked",
     reason: "unavailable",
     recommendation: { status: "unavailable", reason: "empty-catalog" },
+  });
+});
+
+it("pede a seleção original junto com candidatas para recuperar a recomendação", async () => {
+  const { catalog, previous, input, memory } = setup();
+  const load = vi.fn(async (scope: unknown) => sliceCatalog(catalog, scope));
+  const read = createGuidedReconfirmationQuery(load, catalogClock);
+  const reference = createGuidedReconfirmationQuery(
+    async () => catalog,
+    catalogClock,
+  );
+  memory.sourceExpiresAt = "2026-12-13T15:00:00Z";
+  expect(await read(request, input, previous)).toEqual(
+    await reference(request, input, previous),
+  );
+  expect(load).toHaveBeenCalledWith({
+    kind: "selection",
+    profile: { game: "cs2", priority: "fluidez", resolution: "1080p" },
+    id: "torre-a",
+    revision: 1,
+    modelIds: input.choices.map((c) => c.partId),
   });
 });

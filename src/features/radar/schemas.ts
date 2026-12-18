@@ -1,3 +1,5 @@
+import { productOfferSchema } from "../catalog/product-page";
+import { pageRequestSchema } from "../catalog/slices";
 import { z } from "zod";
 import { storeSchema, validateSellers } from "../catalog/sellers";
 import { validateCatalogReferences } from "../catalog/catalog-integrity";
@@ -20,32 +22,16 @@ export const radarModelSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-const radarOfferSchema = offerSchema.extend({
-  reference: offerSchema
-    .pick({
-      modelId: true,
-      storeId: true,
-      sellerId: true,
-      quantity: true,
-      pixCents: true,
-      checkedAt: true,
-      conditional: true,
-    })
-    .optional(),
-});
-
 export const radarCatalogSchema = z
   .strictObject({
     stores: z.array(storeSchema),
     models: z.array(radarModelSchema),
-    offers: z.array(radarOfferSchema),
+    offers: z.array(productOfferSchema),
   })
   .superRefine(validateCatalogReferences)
   .superRefine(validateSellers);
 
-export const radarRequestSchema = z.strictObject({
-  view: z.enum(["highlights", "all"]),
-});
+export const radarRequestSchema = pageRequestSchema.pick({ view: true });
 
 const selection = z.string().regex(/^[\w-]{43}$/);
 
