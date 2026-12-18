@@ -2,6 +2,7 @@ import { storeIdSchema } from "@/features/catalog/sellers";
 import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "@/mocks/catalog";
 import { previewRecommendation } from "../recommendations/preview.server";
+import { previewShowcase } from "../showcase/preview.server";
 import { readRadar } from "../radar/dal";
 import {
   createReadShowcase,
@@ -324,7 +325,7 @@ it.each([false, true])(
 it("mantém a mesma GPU e o mesmo preço na Equilibrada, no Guiado e no Radar", async () => {
   const { scope, scenario, submission } = guidedBinding();
   submission.request.budgetCents = 500000;
-  const home = await readShowcase(submission.request, new URLSearchParams());
+  const home = await previewShowcase(submission.request);
   const guided = await consultGuidedSetup(scope, submission, scenario);
   const radar = await readRadar("all", "full-radar");
   if (
@@ -353,4 +354,13 @@ it("mantém a mesma GPU e o mesmo preço na Equilibrada, no Guiado e no Radar", 
     { offer: { ...offer, id: "oferta-video-b" } },
   );
   expect(JSON.stringify([home, guided, radar])).not.toContain("loja-a.example");
+});
+
+it("mantém somente modelo e quantidade no item público da vitrine", async () => {
+  const { submission } = guidedBinding();
+  const home = await readShowcase(submission.request, new URLSearchParams());
+  if (home.status !== "available") throw new Error("Vitrine indisponível.");
+  for (const { items } of home.cards)
+    for (const item of items)
+      expect(item).toEqual({ model: item.model, quantity: item.quantity });
 });

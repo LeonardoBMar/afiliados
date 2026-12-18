@@ -1,3 +1,4 @@
+import { createCatalog } from "./catalog";
 import { expect, it } from "vitest";
 import { createRadarCatalog } from "./radar";
 
@@ -45,4 +46,23 @@ it("aplica código contínuo longo ao primeiro modelo no cenário long-title", (
   const catalog = createRadarCatalog("long-title", "initial");
   expect(catalog.models[0]?.name).toBe("RX8900XTREMEOCEDITIONDUALFAN40960");
   expect(catalog.models[1]?.name).toBe("Nova X4 NVMe 1 TB");
+});
+
+it("isola a oferta e o vendedor de cada cenário sobre a mesma origem", () => {
+  const source = createCatalog();
+  const first = createRadarCatalog("full-radar", "initial", source);
+  const second = createRadarCatalog("partial-radar", "initial", source);
+  const gpu = first.offers.find(({ modelId }) => modelId === "video-b");
+  const seller = first.stores.find(({ id }) => id === gpu?.storeId)?.sellers[0];
+  if (!gpu || !seller) throw new Error("Oferta ausente.");
+  gpu.pixCents++;
+  seller.name = "Outro vendedor";
+  for (const catalog of [source, second]) {
+    expect(catalog.offers.find(({ id }) => id === gpu.id)?.pixCents).toBe(
+      72000,
+    );
+    expect(
+      catalog.stores.find(({ id }) => id === gpu.storeId)?.sellers[0]?.name,
+    ).toBe("Loja A (simulação)");
+  }
 });

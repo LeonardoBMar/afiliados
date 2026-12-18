@@ -8,7 +8,10 @@ import {
   marketplace,
 } from "./stores";
 import { storeIdSchema } from "../features/catalog/sellers";
-import type { RadarScenario } from "../features/radar/preview-scenarios";
+import type {
+  RadarScenario,
+  RadarPhase,
+} from "../features/radar/preview-scenarios";
 
 const stores = [
   marketplace("orbital", "Orbital Hardware", "Parceiro Orbital"),
@@ -108,10 +111,7 @@ const offers: RadarCatalog["offers"] = [
 const longTitleCode = "RX8900XTREMEOCEDITIONDUALFAN40960";
 
 const scenarioTransforms: Partial<
-  Record<
-    RadarScenario,
-    (data: RadarCatalog, phase: "initial" | "retry" | "verify") => RadarCatalog
-  >
+  Record<RadarScenario, (data: RadarCatalog, phase: RadarPhase) => RadarCatalog>
 > = {
   failure(data, phase) {
     if (phase === "initial") throw new Error("Falha simulada do Radar");
@@ -163,14 +163,16 @@ function radarProducts(catalog: Catalog) {
   });
   const shared = catalog.offers.filter(({ modelId }) => modelId === gpu.id);
   const storeIds = new Set(shared.map(({ storeId }) => storeId));
-  data.offers.push(...shared);
-  data.stores.push(...catalog.stores.filter(({ id }) => storeIds.has(id)));
+  data.offers.push(...structuredClone(shared));
+  data.stores.push(
+    ...structuredClone(catalog.stores.filter(({ id }) => storeIds.has(id))),
+  );
   return data;
 }
 
 export function createRadarCatalog(
   scenario: RadarScenario,
-  phase: "initial" | "retry" | "verify",
+  phase: RadarPhase,
   catalog: Catalog = createCatalog(),
 ) {
   const data = radarProducts(catalog);

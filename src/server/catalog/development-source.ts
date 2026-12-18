@@ -3,7 +3,10 @@ import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
 import type { CatalogSource } from "@/features/catalog/read";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
-import type { RadarScenario } from "@/features/radar/preview-scenarios";
+import type {
+  RadarScenario,
+  RadarPhase,
+} from "@/features/radar/preview-scenarios";
 import type { Scenario } from "@/features/recommendations/preview-scenarios";
 import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
 import { isDevelopment } from "@/lib/env/server";
@@ -19,7 +22,7 @@ type CatalogContext =
   | {
       journey: "radar";
       scenario: RadarScenario;
-      phase: "initial" | "retry" | "verify";
+      phase: RadarPhase;
     }
   | GuidedContext;
 
