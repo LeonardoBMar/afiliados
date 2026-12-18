@@ -5,6 +5,19 @@ import { Button } from "@/components/ui/button";
 import { cycleFocusEdges, focusWithinViewport } from "@/lib/focus";
 import { BuildAccessContext } from "@/features/navigation/build-access";
 
+function restoreBuildFocus(
+  trigger: HTMLButtonElement | null,
+  dialogId: string,
+) {
+  if (!trigger) return;
+  const fallback = trigger
+    .closest("nav")
+    ?.querySelector<HTMLButtonElement>(`[aria-controls="${dialogId}"]`);
+  focusWithinViewport(
+    trigger.getClientRects().length ? trigger : (fallback ?? null),
+  );
+}
+
 export function HeaderBuildPreview({
   children,
   counts,
@@ -59,15 +72,7 @@ export function HeaderBuildPreview({
           cycleFocusEdges(event, close, close);
         }}
         onClose={() => {
-          const trigger = origin.current;
-          if (!trigger) return;
-          const nav = trigger.closest("nav");
-          const fallback = nav?.querySelector<HTMLButtonElement>(
-            `[aria-controls="${dialogId}"]`,
-          );
-          focusWithinViewport(
-            trigger.getClientRects().length ? trigger : (fallback ?? null),
-          );
+          restoreBuildFocus(origin.current, dialogId);
           origin.current = null;
         }}
       >
