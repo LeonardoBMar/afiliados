@@ -63,7 +63,12 @@ jobs:
 
       - name: Resumir as jornadas disponíveis por ID
         if: always() && (steps.development.outcome == 'success' || steps.development.outcome == 'failure')
-        run: cat build/playwright-dev/jornadas.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          report=build/playwright-dev/jornadas.md
+          tee -a "$GITHUB_STEP_SUMMARY" < "$report"
+          for id in E2E-01 E2E-09 E2E-10; do
+            grep -Fxq "## $id" "$report"
+          done
 
       - name: Preservar evidências da suíte E2E que falhou
         if: failure() && (steps.production.outcome == 'failure' || steps.development.outcome == 'failure')

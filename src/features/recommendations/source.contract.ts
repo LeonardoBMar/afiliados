@@ -58,16 +58,17 @@ export function recommendationContract(
       );
       expect(memory?.quantity).toBe(2);
       expect(
-        memory?.offers.map(({ id, pixCents, directSale }) => [
+        memory?.offers.map(({ id, pixCents, directSale, seller }) => [
           id,
           pixCents,
           directSale,
+          seller,
         ]),
       ).toEqual([
-        ["memoria-b", 56000, true],
-        ["memoria-c", 56000, true],
-        ["oferta-memory", 56000, true],
-        ["memoria-d", 58000, false],
+        ["memoria-b", 56000, true, "Loja B (simulação)"],
+        ["memoria-c", 56000, true, "Loja C (simulação)"],
+        ["oferta-memory", 56000, true, "Loja A (simulação)"],
+        ["memoria-d", 58000, false, "Parceiro D"],
       ]);
       for (const item of result.configuration.items)
         for (const offer of item.offers)
