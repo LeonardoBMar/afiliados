@@ -1,0 +1,604 @@
+import { describe, expect, it } from "vitest";
+import { catalogSchema } from "../catalog/schemas";
+import {
+  createCatalog,
+  createDetailedCompositionCatalog,
+} from "../../mocks/catalog";
+import { matchCatalogModels } from "./text-match";
+import type { SearchableCatalogModel } from "./schemas";
+
+const graphicsModels: SearchableCatalogModel[] = [
+  {
+    id: "gpu-rtx-4060-ti-16",
+    familyId: "geforce-rtx-4060",
+    name: "GeForce RTX 4060 Ti 16 GB",
+    role: "graphics",
+    status: "published",
+  },
+  {
+    id: "gpu-rtx-4060-ti",
+    familyId: "geforce-rtx-4060",
+    name: "GeForce RTX 4060 Ti",
+    role: "graphics",
+    status: "published",
+  },
+  {
+    id: "gpu-rtx-4060-asus",
+    familyId: "geforce-rtx-4060",
+    name: "ASUS Dual GeForce RTX 4060",
+    role: "graphics",
+    status: "published",
+  },
+  {
+    id: "gpu-rtx-4060-base",
+    familyId: "geforce-rtx-4060",
+    name: "GeForce RTX 4060",
+    role: "graphics",
+    status: "published",
+  },
+  {
+    id: "gpu-rtx-4070",
+    familyId: "geforce-rtx-4070",
+    name: "GeForce RTX 4070",
+    role: "graphics",
+    status: "published",
+  },
+];
+
+describe("matchCatalogModels — correspondência textual da Busca livre", () => {
+  it("reconhece RTX4060 e RTX 4060 como o mesmo modelo exato e prioriza o exato antes de 4060 Ti", () => {
+    const spaced = matchCatalogModels("RTX 4060", graphicsModels);
+    const compact = matchCatalogModels("RTX4060", graphicsModels);
+
+    expect(compact.normalizedQuery).toBe("rtx 4060");
+    expect(spaced.normalizedQuery).toBe("rtx 4060");
+    expect(compact.matches).toEqual(spaced.matches);
+
+    expect(spaced.matches).toEqual([
+      {
+        modelId: "gpu-rtx-4060-base",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        matchKind: "exact",
+      },
+      {
+        modelId: "gpu-rtx-4060-asus",
+        familyId: "geforce-rtx-4060",
+        name: "ASUS Dual GeForce RTX 4060",
+        role: "graphics",
+        matchKind: "exact",
+      },
+      {
+        modelId: "gpu-rtx-4060-ti",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti",
+        role: "graphics",
+        matchKind: "variant",
+      },
+      {
+        modelId: "gpu-rtx-4060-ti-16",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti 16 GB",
+        role: "graphics",
+        matchKind: "variant",
+      },
+    ]);
+  });
+
+  it("trata 4060 Ti como busca específica sem incluir o modelo base RTX 4060", () => {
+    const byShortName = matchCatalogModels("4060 Ti", graphicsModels);
+    const byCompactName = matchCatalogModels("rtx4060ti", graphicsModels);
+
+    expect(
+      byShortName.matches.map((item) => [item.modelId, item.matchKind]),
+    ).toEqual([
+      ["gpu-rtx-4060-ti", "exact"],
+      ["gpu-rtx-4060-ti-16", "exact"],
+    ]);
+    expect(
+      byCompactName.matches.map((item) => [item.modelId, item.matchKind]),
+    ).toEqual([
+      ["gpu-rtx-4060-ti", "exact"],
+      ["gpu-rtx-4060-ti-16", "exact"],
+    ]);
+  });
+
+  it("distingue SSD de 1 TB do modelo de 2 TB nas buscas SSD 1 TB e ssd 1 tera usando a identidade do catálogo", () => {
+    const storageModels: SearchableCatalogModel[] = [
+      {
+        id: "ssd-nova-2tb",
+        familyId: "storage-nova",
+        name: "SSD Nova",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 2000,
+        status: "published",
+      },
+      {
+        id: "ssd-nova-1tb",
+        familyId: "storage-nova",
+        name: "SSD Nova",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        status: "published",
+      },
+      {
+        id: "ssd-nvme-1tb",
+        familyId: "storage-nvme",
+        name: "SSD NVMe 1 TB",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        status: "published",
+      },
+      {
+        id: "ssd-sem-capacidade",
+        familyId: "storage-desconhecida",
+        name: "SSD Genérico",
+        role: "storage",
+        subcategory: "ssd",
+        status: "published",
+      },
+      {
+        id: "hdd-1tb",
+        familyId: "storage-disco",
+        name: "HD SATA 1 TB",
+        role: "storage",
+        subcategory: "hdd",
+        capacityGb: 1000,
+        status: "published",
+      },
+    ];
+
+    const byTb = matchCatalogModels("SSD 1 TB", storageModels);
+    const byTera = matchCatalogModels("ssd 1 tera", storageModels);
+    const byCompact = matchCatalogModels("SSD 1TB", storageModels);
+    const byGb = matchCatalogModels("SSD 1000 GB", storageModels);
+
+    expect(byTb.normalizedQuery).toBe("ssd 1 tb");
+    expect(byTera.normalizedQuery).toBe("ssd 1 tb");
+    expect(byCompact.normalizedQuery).toBe("ssd 1 tb");
+    expect(byGb.normalizedQuery).toBe("ssd 1 tb");
+
+    const expected1TbIds = ["ssd-nova-1tb", "ssd-nvme-1tb"];
+    expect(byTb.matches.map((item) => item.modelId)).toEqual(expected1TbIds);
+    expect(byTera.matches.map((item) => item.modelId)).toEqual(expected1TbIds);
+    expect(byCompact.matches.map((item) => item.modelId)).toEqual(
+      expected1TbIds,
+    );
+    expect(byGb.matches.map((item) => item.modelId)).toEqual(expected1TbIds);
+
+    const by2Tb = matchCatalogModels("ssd 2 teras", storageModels);
+    expect(by2Tb.normalizedQuery).toBe("ssd 2 tb");
+    expect(by2Tb.matches.map((item) => item.modelId)).toEqual(["ssd-nova-2tb"]);
+  });
+
+  it("distingue variantes de memória de vídeo e capacidade total de kit usando campos técnicos", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "gpu-4060-ti-8",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti",
+        role: "graphics",
+        status: "published",
+        technical: {
+          videoMemory: {
+            value: 8,
+            unit: "GB",
+            source: { kind: "manufacturer", reference: "Ficha 8GB" },
+          },
+        },
+      },
+      {
+        id: "gpu-4060-ti-16",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti",
+        role: "graphics",
+        status: "published",
+        technical: {
+          videoMemory: {
+            value: 16,
+            unit: "GB",
+            source: { kind: "manufacturer", reference: "Ficha 16GB" },
+          },
+        },
+      },
+      {
+        id: "ram-kit-16",
+        familyId: "ddr4-kit",
+        name: "Kit Memória DDR4",
+        role: "memory",
+        unitsPerKit: 2,
+        status: "published",
+        technical: {
+          moduleCapacity: {
+            value: 8,
+            unit: "GB",
+            source: { kind: "manufacturer", reference: "Ficha RAM" },
+          },
+        },
+      },
+      {
+        id: "ram-modulo-8",
+        familyId: "ddr4-kit",
+        name: "Módulo Memória DDR4",
+        role: "memory",
+        status: "published",
+        technical: {
+          moduleCapacity: {
+            value: 8,
+            unit: "GB",
+            source: { kind: "manufacturer", reference: "Ficha RAM" },
+          },
+        },
+      },
+    ];
+
+    expect(
+      matchCatalogModels("RTX 4060 Ti 16 GB", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["gpu-4060-ti-16"]);
+
+    expect(
+      matchCatalogModels("DDR4 16 GB", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ram-kit-16"]);
+  });
+
+  it("normaliza caixa, acentos, espaços e separadores em consultas e nomes do catálogo", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "mobo-am5",
+        familyId: "b650-am5",
+        name: "Placa-Mãe B650M AM5",
+        role: "motherboard",
+        status: "published",
+      },
+      {
+        id: "ram-ddr5",
+        familyId: "ram-ddr5-32",
+        name: "Memória RAM DDR5 · 32 GB",
+        role: "memory",
+        status: "published",
+      },
+      {
+        id: "gpu-4060",
+        familyId: "geforce-rtx-4060",
+        name: "Placa de Vídeo GeForce RTX 4060",
+        role: "graphics",
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("  PLACA-MÃE   am5 ", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["mobo-am5"]);
+    expect(
+      matchCatalogModels("placa mae am5", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["mobo-am5"]);
+    expect(
+      matchCatalogModels("  MEMÓRIA   DDR 5  32GB ", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ram-ddr5"]);
+    expect(
+      matchCatalogModels(
+        "  PLACA   DE   VIDEO   rtx-4060 ",
+        models,
+      ).matches.map((item) => item.modelId),
+    ).toEqual(["gpu-4060"]);
+  });
+
+  it("reconhece abreviações comerciais como r5 5600 e preserva variantes de sufixo em processadores", () => {
+    const cpus: SearchableCatalogModel[] = [
+      {
+        id: "cpu-5600gt",
+        familyId: "ryzen-5000",
+        name: "AMD Ryzen 5 5600GT",
+        role: "cpu",
+        status: "published",
+      },
+      {
+        id: "cpu-5600x",
+        familyId: "ryzen-5000",
+        name: "AMD Ryzen 5 5600X",
+        role: "cpu",
+        status: "published",
+      },
+      {
+        id: "cpu-5600",
+        familyId: "ryzen-5000",
+        name: "AMD Ryzen 5 5600",
+        role: "cpu",
+        status: "published",
+      },
+      {
+        id: "cpu-5700x3d",
+        familyId: "ryzen-5000",
+        name: "AMD Ryzen 7 5700X3D",
+        role: "cpu",
+        status: "published",
+      },
+    ];
+
+    const byAbbreviation = matchCatalogModels("r5 5600", cpus);
+    const byFullName = matchCatalogModels("Ryzen 5 5600", cpus);
+
+    expect(byAbbreviation.matches).toEqual(byFullName.matches);
+    expect(
+      byAbbreviation.matches.map((item) => [item.modelId, item.matchKind]),
+    ).toEqual([
+      ["cpu-5600", "exact"],
+      ["cpu-5600gt", "variant"],
+      ["cpu-5600x", "variant"],
+    ]);
+
+    expect(
+      matchCatalogModels("5700x3d", cpus).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([["cpu-5700x3d", "exact"]]);
+  });
+
+  it("localiza modelos por sinônimos de categoria, subcategoria, nomes alternativos e especificações", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "gpu-rtx-4060",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        status: "published",
+        alternativeNames: ["NVIDIA RTX4060 Founders"],
+      },
+      {
+        id: "ssd-m2-1tb",
+        familyId: "storage-m2",
+        name: "Nova M.2",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        color: "preto",
+        status: "published",
+        specifications: {
+          summary: "NVMe PCIe 4.0",
+        },
+      },
+      {
+        id: "ssd-nvme-titulo",
+        familyId: "storage-nvme",
+        name: "SSD NVMe Nova",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        color: "branco",
+        status: "published",
+      },
+      {
+        id: "hdd-m2-1tb",
+        familyId: "storage-hd",
+        name: "Nova Disco",
+        role: "storage",
+        subcategory: "hdd",
+        capacityGb: 1000,
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("gpu", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([["gpu-rtx-4060", "category"]]);
+
+    expect(
+      matchCatalogModels("SSD 1 TB", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([
+      ["ssd-nvme-titulo", "exact"],
+      ["ssd-m2-1tb", "category"],
+    ]);
+
+    expect(
+      matchCatalogModels("SSD NVMe 1 TB", models).matches.map((item) => [
+        item.modelId,
+        item.matchKind,
+      ]),
+    ).toEqual([
+      ["ssd-nvme-titulo", "exact"],
+      ["ssd-m2-1tb", "terms"],
+    ]);
+
+    expect(
+      matchCatalogModels("Founders", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["gpu-rtx-4060"]);
+
+    expect(
+      matchCatalogModels("SSD Nova branco", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ssd-nvme-titulo"]);
+  });
+
+  it("retorna lista vazia para consultas vazias, apenas pontuação ou sem correspondência", () => {
+    expect(matchCatalogModels("", graphicsModels)).toEqual({
+      query: "",
+      normalizedQuery: "",
+      matches: [],
+    });
+    expect(matchCatalogModels("   \t\n  ", graphicsModels)).toEqual({
+      query: "   \t\n  ",
+      normalizedQuery: "",
+      matches: [],
+    });
+    expect(matchCatalogModels(" --- · / ", graphicsModels)).toEqual({
+      query: " --- · / ",
+      normalizedQuery: "",
+      matches: [],
+    });
+    expect(matchCatalogModels("RTX 5090", graphicsModels)).toEqual({
+      query: "RTX 5090",
+      normalizedQuery: "rtx 5090",
+      matches: [],
+    });
+  });
+
+  it("exclui modelos em rascunho, revisão ou arquivados de novas buscas", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "gpu-draft",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        status: "draft",
+      },
+      {
+        id: "gpu-review",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        status: "in-review",
+      },
+      {
+        id: "gpu-archived",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        status: "archived",
+      },
+      {
+        id: "gpu-published",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060",
+        role: "graphics",
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("RTX 4060", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["gpu-published"]);
+  });
+
+  it("desempata deterministicamente independente da ordem de entrada e preserva os IDs originais sem mutar os dados", () => {
+    const tiedModels: SearchableCatalogModel[] = [
+      {
+        id: "ssd-rev-b",
+        familyId: "nova",
+        name: "SSD Nova",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        hardwareRevision: "B",
+        status: "published",
+      },
+      {
+        id: "ssd-rev-a",
+        familyId: "nova",
+        name: "SSD Nova",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        hardwareRevision: "A",
+        status: "published",
+      },
+      {
+        id: "ssd-cor-branca",
+        familyId: "nova",
+        name: "SSD Nova",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        color: "white",
+        status: "published",
+      },
+    ];
+    const snapshot = structuredClone(tiedModels);
+
+    const forward = matchCatalogModels("SSD 1 TB", tiedModels);
+    const reversed = matchCatalogModels("SSD 1 TB", [...tiedModels].reverse());
+
+    expect(tiedModels).toEqual(snapshot);
+    expect(forward.matches).toEqual(reversed.matches);
+    expect(forward.matches.map((item) => item.modelId)).toEqual([
+      "ssd-cor-branca",
+      "ssd-rev-a",
+      "ssd-rev-b",
+    ]);
+  });
+
+  it("prioriza modelo base sobre variante Ti mesmo quando a busca combina nome e atributo e o base tem marca no título", () => {
+    const models: SearchableCatalogModel[] = [
+      {
+        id: "gpu-4060-ti-white",
+        familyId: "geforce-rtx-4060",
+        name: "GeForce RTX 4060 Ti",
+        role: "graphics",
+        color: "branca",
+        status: "published",
+      },
+      {
+        id: "gpu-4060-white",
+        familyId: "geforce-rtx-4060",
+        name: "ASUS Dual GeForce RTX 4060",
+        role: "graphics",
+        color: "branca",
+        status: "published",
+      },
+    ];
+
+    expect(
+      matchCatalogModels("RTX 4060 branca", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["gpu-4060-white", "gpu-4060-ti-white"]);
+  });
+
+  it("rejeita entradas inválidas e modelos com identificadores duplicados", () => {
+    expect(() => matchCatalogModels(4060, graphicsModels)).toThrow();
+    expect(() =>
+      matchCatalogModels("RTX 4060", [
+        graphicsModels[0],
+        { ...graphicsModels[1], id: graphicsModels[0]?.id },
+      ]),
+    ).toThrow("Identificador de modelo duplicado");
+  });
+
+  it("aceita diretamente registros validados pelo schema do catálogo unificado", () => {
+    const catalog = catalogSchema.parse(createCatalog("full"));
+    const detailed = catalogSchema.parse(createDetailedCompositionCatalog());
+
+    expect(
+      matchCatalogModels("ssd 1 tera", catalog.models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["storage"]);
+
+    expect(
+      matchCatalogModels("placa de video 8 gb", catalog.models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["video-c"]);
+
+    expect(
+      matchCatalogModels("kit ddr4 16 gb", detailed.models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["memory-kit"]);
+  });
+});
