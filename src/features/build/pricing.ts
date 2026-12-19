@@ -19,10 +19,15 @@ import { validateCatalogReferences } from "../catalog/catalog-integrity";
 import { storeSchema, validateSellers } from "../catalog/sellers";
 import { buildSchema, type Build, type BuildItem } from "./schemas";
 import type { BuildImpact } from "./operations";
+import type { Context } from "./coordination";
 
-const identity = modelSchema
-  .pick({ id: true, name: true })
-  .extend({ status: z.enum(["published", "archived"]) });
+const identity = modelSchema.pick({ id: true, name: true }).extend({
+  status: z.enum(["published", "archived"]),
+  thumbnail: z
+    .string()
+    .regex(/^\/radar\/[a-z]+\.webp$/)
+    .optional(),
+});
 const sliceSchema = z
   .strictObject({
     configurations: z.array(configurationSchema).default([]),
@@ -91,6 +96,8 @@ type DisplayOffer = ReturnType<typeof presentOffer>["offer"] & {
 };
 type Line = BuildItem & {
   name?: string;
+  thumbnail?: string;
+  position?: ReturnType<Context["modelFor"]>;
   status:
     | "missing"
     | "archived"
@@ -103,6 +110,22 @@ type Line = BuildItem & {
   offer?: DisplayOffer;
 };
 
+function describeModel(
+  model: Slice["models"][number],
+): Pick<Line, "name" | "thumbnail" | "position"> {
+  const { name, thumbnail } = model;
+  if (model.kind !== "component") {
+    return { name, thumbnail, position: { kind: model.kind } };
+  }
+  const { role, subcategory } = model;
+  if (role !== "cooling") return { name, thumbnail, position: { role } };
+  return {
+    name,
+    thumbnail,
+    position: subcategory ? { role, subcategory } : undefined,
+  };
+}
+
 function createPricing({ models, offers, stores }: Slice, now: number) {
   const byId = new Map(models.map((model) => [model.id, model]));
   const names = new Map(stores.map((store) => [store.id, store.name]));
@@ -112,7 +135,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     model: Slice["models"][number],
     previous?: string | null,
   ): Line {
-    const row = { ...item, name: model.name };
+    const row = { ...item, ...describeModel(model) };
     const ranked = select(item.modelId, item.quantity, item.offerId).offers;
     const visible = (entry: (typeof ranked)[number]) => {
       const { offer, selection } = presentOffer(
@@ -151,7 +174,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
       const model = byId.get(item.modelId);
       if (!model) return { ...item, status: "missing" };
       if (model.kind === "component") roles.push(...providedRoles(model));
-      const row = { ...item, name: model.name };
+      const row = { ...item, ...describeModel(model) };
       if (model.status === "archived") return { ...row, status: "archived" };
       if (item.mode === "reuse") return { ...row, status: "owned" };
       return buy(item, model, prior?.get(item.modelId));

@@ -40,7 +40,8 @@
   html:has(
     [data-navigation-drawer]:modal,
     [data-showcase-budget]:modal,
-    [data-navigation-preview]:modal
+    [data-navigation-preview]:modal,
+    [data-build-panel]:modal
   ) {
     overflow: hidden;
   }
@@ -51,12 +52,18 @@
 
   [data-navigation-drawer]::backdrop,
   [data-showcase-budget]::backdrop,
-  [data-navigation-preview]::backdrop {
+  [data-navigation-preview]::backdrop,
+  [data-build-panel]::backdrop {
     background: color-mix(
       in oklch,
       light-dark(var(--on-surface), var(--surface)) 65%,
       transparent
     );
+  }
+
+  [data-build-panel] {
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   :focus-visible {

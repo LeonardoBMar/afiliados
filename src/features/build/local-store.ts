@@ -10,14 +10,14 @@ import type { Build } from "./schemas";
 import type { readBuildPrices } from "./pricing";
 import { recordSchema } from "./stored-record";
 type Prices = Awaited<ReturnType<typeof readBuildPrices>>;
-type Snapshot = {
+export type BuildSnapshot = {
   build: Build;
   prices: Prices | { status: "loading" };
   warning?: string;
   recovery?: string;
   pending?: Command;
 };
-type Read = (
+export type ReadBuild = (
   build: Build,
   previous: { modelId: string; selection: null }[],
 ) => Promise<Prices>;
@@ -30,20 +30,20 @@ function pendingSelections(build: Build, pending: string[] = []) {
   );
 }
 
-function createView(read: Read, storage: ReturnType<typeof connect>) {
+function createView(read: ReadBuild, storage: ReturnType<typeof connect>) {
   const listeners = new Set<() => void>();
-  let snapshot: Snapshot = {
+  let snapshot: BuildSnapshot = {
     build: storage.build,
     prices: { status: "empty" },
   };
-  function publish(next: Snapshot) {
+  function publish(next: BuildSnapshot) {
     snapshot = next;
     for (const listener of listeners) listener();
   }
   async function review() {
     const build = storage.build;
     const { lost, ...details } = storage.details();
-    const request: Snapshot = {
+    const request: BuildSnapshot = {
       build,
       ...details,
       prices: build.items.length ? { status: "loading" } : { status: "empty" },
@@ -71,7 +71,7 @@ function createView(read: Read, storage: ReturnType<typeof connect>) {
 }
 
 export function openBuildStore(
-  read: Read,
+  read: ReadBuild,
   access: () => Disk = () => window.localStorage,
 ) {
   const storage = connect(access);

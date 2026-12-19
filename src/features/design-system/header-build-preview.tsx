@@ -2,21 +2,8 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { cycleFocusEdges, focusWithinViewport } from "@/lib/focus";
+import { cycleFocusEdges, restoreDialogTrigger } from "@/lib/focus";
 import { BuildAccessContext } from "@/features/navigation/build-access";
-
-function restoreBuildFocus(
-  trigger: HTMLButtonElement | null,
-  dialogId: string,
-) {
-  if (!trigger) return;
-  const fallback = trigger
-    .closest("nav")
-    ?.querySelector<HTMLButtonElement>(`[aria-controls="${dialogId}"]`);
-  focusWithinViewport(
-    trigger.getClientRects().length ? trigger : (fallback ?? null),
-  );
-}
 
 export function HeaderBuildPreview({
   children,
@@ -72,7 +59,7 @@ export function HeaderBuildPreview({
           cycleFocusEdges(event, close, close);
         }}
         onClose={() => {
-          restoreBuildFocus(origin.current, dialogId);
+          restoreDialogTrigger(origin.current, dialogId);
           origin.current = null;
         }}
       >

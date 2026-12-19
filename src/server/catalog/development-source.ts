@@ -115,12 +115,17 @@ async function loadBuild(input: unknown) {
         role: model.role,
         included: model.included,
         subcategory: model.role === "cooling" ? model.subcategory : undefined,
+        thumbnail:
+          model.role === "graphics" || model.role === "storage"
+            ? `/radar/${model.role}.webp`
+            : undefined,
       })),
-      ...products.models.map(({ id, name, kind, category }) => ({
+      ...products.models.map(({ id, name, kind, category, illustration }) => ({
         id,
         name,
         kind,
         status: "published",
+        thumbnail: illustration ? `/radar/${illustration}.webp` : undefined,
         ...(kind === "component" ? { role: category } : {}),
       })),
     ],

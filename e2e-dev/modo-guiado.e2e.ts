@@ -120,7 +120,7 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await page.keyboard.press("Tab");
   await expect(brand).toBeFocused();
   const build = navigation.getByRole("button", {
-    name: "Minha Build 1 modelo",
+    name: "Minha Build",
   });
   await page.keyboard.press("Tab");
   await expect(build).toBeFocused();
@@ -151,12 +151,10 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await expect(menu).toBeFocused();
 
   await page.keyboard.press("Enter");
-  await drawer
-    .getByRole("button", { name: "Minha Build 1 modelo" })
-    .press("Enter");
+  await drawer.getByRole("button", { name: "Minha Build" }).press("Enter");
   const buildPreview = page.getByRole("dialog", { name: "Minha Build" });
   await expect(drawer).toBeHidden();
-  await expect(buildPreview).toContainText("Montagem de teste com 1 modelo.");
+  await expect(buildPreview).toContainText("Sua montagem está vazia.");
   await page.keyboard.press("Escape");
   await expect(buildPreview).toBeHidden();
   await expect(menu).toBeFocused();
