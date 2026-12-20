@@ -11,6 +11,8 @@ const nonBlankStringSchema = z
 export const suggestionInputSchema = z.string();
 
 export const suggestionOptionSchema = z.strictObject({
+  // Fontes com IDs próprios por tipo informam kind. O grupo é só apresentação.
+  kind: nonBlankStringSchema.optional(),
   id: nonBlankStringSchema,
   group: nonBlankStringSchema,
   label: nonBlankStringSchema,
@@ -122,11 +124,7 @@ type ResolvedControllerOptions<TSuggestion extends SuggestionOption> = {
 
 const EMPTY_ITEMS: readonly [] = Object.freeze([]);
 
-const baseOptionContract = z.object({
-  id: nonBlankStringSchema,
-  group: nonBlankStringSchema,
-  label: nonBlankStringSchema,
-});
+const baseOptionContract = z.object(suggestionOptionSchema.shape);
 
 const queryFunctionSchema = z.custom<SuggestionQuery>(
   (value) => typeof value === "function",
@@ -163,12 +161,13 @@ function selectUniqueSuggestions<TSuggestion extends SuggestionOption>(
   items: readonly TSuggestion[],
   maxSuggestions: number,
 ): readonly TSuggestion[] {
-  const seenIds = new Set<string>();
+  const seen = new Set<string>();
   const uniqueItems: TSuggestion[] = [];
 
   for (const item of items) {
-    if (seenIds.has(item.id)) continue;
-    seenIds.add(item.id);
+    const key = JSON.stringify([item.kind, item.id]);
+    if (seen.has(key)) continue;
+    seen.add(key);
     uniqueItems.push(item);
     if (uniqueItems.length >= maxSuggestions) break;
   }

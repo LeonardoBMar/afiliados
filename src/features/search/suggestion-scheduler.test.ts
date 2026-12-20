@@ -209,6 +209,25 @@ describe("agendador de sugestões de busca — espera de 250 ms e digitação r�
 });
 
 describe("agendador de sugestões de busca — deduplicação, limite, vazio e erro", () => {
+  it("preserva tipos distintos com o mesmo id e mantém só a primeira ocorrência de cada opção", async () => {
+    vi.useFakeTimers();
+    const game = { kind: "game", id: "cs2", group: "Jogos", label: "CS2" };
+    const build = {
+      kind: "configuration",
+      id: "cs2",
+      group: "Configurações",
+      label: "PC para CS2",
+    };
+    const scheduler = createSuggestionScheduler({
+      query: async () => [game, { ...game, group: "Destaques" }, build],
+    });
+
+    scheduler.update("cs");
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(scheduler.getState().items).toEqual([game, build]);
+  });
+
   it("entrega até oito opções únicas por id preservando ordem e grupo da fonte sem mutar a entrada", async () => {
     vi.useFakeTimers();
     const sourceItems = [
@@ -310,9 +329,10 @@ describe("agendador de sugestões de busca — deduplicação, limite, vazio e e
     });
   });
 
-  it.each([
+  it.for([
     null,
     "inválido",
+    [{ id: "cs2", kind: " ", group: "Jogos", label: "CS2" }],
     [{ id: " ", group: "Produtos", label: "Sem id" }],
     [{ id: "gpu-1", group: "", label: "Sem grupo" }],
     [{ id: "gpu-1", group: "Produtos", label: "   " }],
