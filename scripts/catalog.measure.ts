@@ -5,6 +5,8 @@ import { createCatalogSample } from "../src/mocks/catalog-sample";
 import { catalogClock, referenceTime } from "../src/mocks/catalog-clock";
 import { sliceCatalog, profileRequest } from "../src/features/catalog/slices";
 import { createRecommendationQuery } from "../src/features/recommendations/queries";
+import { createSuggestionQuery } from "../src/features/search/suggestions";
+import { measureAgainstBaseline } from "./measurements";
 
 const input = {
   game: "cs2",
@@ -26,15 +28,15 @@ function verify(result: Awaited<ReturnType<Read>>) {
     throw new Error("Recomendação divergente");
 }
 
-async function measure(read: Read) {
+async function measure<T>(read: () => Promise<T>, check: (value: T) => void) {
   const times: number[] = [];
   let errors = 0;
   for (let i = -warmup; i < runs; i++) {
     const start = performance.now();
     try {
-      const result = await read(input);
+      const result = await read();
       const duration = performance.now() - start;
-      verify(result);
+      check(result);
       if (i >= 0) times.push(duration);
     } catch (error: unknown) {
       if (i < 0) throw error;
@@ -44,7 +46,7 @@ async function measure(read: Read) {
   }
   times.sort((a, b) => a - b);
   const p95 = times[Math.ceil(times.length * 0.95) - 1];
-  return { p95, errors };
+  return { p95: p95 ?? Infinity, errors };
 }
 
 it("mede a leitura simulada pela consulta de recomendação", async () => {
@@ -68,7 +70,7 @@ it("mede a leitura simulada pela consulta de recomendação", async () => {
         mode === "full" ? catalog : sliceCatalog(catalog, scope),
       catalogClock,
     );
-    const { p95, errors } = await measure(read);
+    const { p95, errors } = await measure(() => read(input), verify);
     console.log({
       mode,
       models: data.models.length,
@@ -78,4 +80,35 @@ it("mede a leitura simulada pela consulta de recomendação", async () => {
     });
     if (errors) throw new Error("Falha na leitura da amostra");
   }
+}, 60000);
+
+it("mede as sugestões após o envio da consulta", async () => {
+  const catalog = createCatalogSample();
+  const suggest = createSuggestionQuery({
+    load: async () => catalog,
+    clock: catalogClock,
+  });
+  const baseline = { p95: 15.438, errors: 0 };
+  const query = "ssd 1 tera";
+  const attempts = await measureAgainstBaseline(
+    () =>
+      measure(
+        () => suggest(query),
+        (items) => {
+          if (
+            items.length !== 8 ||
+            items.some(
+              (item) =>
+                item.kind !== "product" || !item.id.startsWith("storage"),
+            )
+          )
+            throw new Error("Sugestões divergentes");
+        },
+      ),
+    baseline,
+  );
+  console.log({ query, warmup, runs, baseline, attempts });
+  const last = attempts.at(-1);
+  if (!last || last.p95 > 300 || last.errors)
+    throw new Error("Sugestões fora da meta");
 }, 60000);
