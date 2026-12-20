@@ -66,8 +66,18 @@ test("reserva a vitrine durante o carregamento inicial", async ({
   const loading = page
     .getByRole("status")
     .filter({ hasText: "Carregando vitrine…" });
-  await expect(loading).toBeVisible({ timeout: 4000 });
-  expect((await loading.boundingBox())?.height).toBeGreaterThan(400);
+  // A hidratação pode substituir o elemento entre a localização e a medição.
+  await expect
+    .poll(
+      () =>
+        loading.evaluateAll(([element]) =>
+          element?.checkVisibility()
+            ? element.getBoundingClientRect().height
+            : 0,
+        ),
+      { timeout: 4000 },
+    )
+    .toBeGreaterThan(400);
   await expect(vitrine.getByRole("article")).toHaveCount(3);
   await expect(loading).toBeHidden();
 });
