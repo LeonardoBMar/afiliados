@@ -9,6 +9,18 @@ import {
 } from "./search-query";
 
 describe("interpretação da busca", () => {
+  it("remove a preposição da capacidade sem perder a geração nem restringir a busca por texto", () => {
+    const { models } = createDetailedCompositionCatalog();
+    const query = removeSearchCriterion(
+      "ram ddr4 de 16 GB",
+      "memoryCapacityGb",
+    );
+    expect(query).toBe("ram ddr4");
+    expect(matchComponentQuery(query, models)).toMatchObject({
+      mode: "filters",
+      modelIds: ["memory", "memory-kit"],
+    });
+  });
   it("preserva o preço ao remover uma categoria separada dele por outros termos", () => {
     const query = "memória até R$ 400 RAM ddr5 32gb";
     expect(removeSearchCriterion(query, "category")).toBe(

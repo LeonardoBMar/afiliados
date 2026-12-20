@@ -93,7 +93,7 @@ function withMemoryAttributes(
   spans: Partial<Record<Attribute, RegExpExecArray>>,
 ) {
   const generation = singleMatch(query, /(?<!\S)ddr\s*[3-7](?!\S)/gi);
-  const capacity = singleMatch(query, /(?<!\S)\d+\s*gb(?!\S)/gi);
+  const capacity = singleMatch(query, /(?<!\S)(?:de\s+)?\d+\s*gb(?!\S)/gi);
   // Ao remover “RAM”, a dupla geração + capacidade continua exigindo evidência.
   if (
     criteria.category === "memory" ||
@@ -132,7 +132,7 @@ export function interpretSearchQuery(rawQuery: unknown) {
   }));
   if (priceCeiling) ranges.push(priceCeiling);
   // Remover da direita para a esquerda mantém os índices dos trechos anteriores.
-  const rest = ranges
+  const remainingQuery = ranges
     .sort((a, b) => b.start - a.start)
     .reduce(
       (rest, { start, end }) => rest.slice(0, start) + rest.slice(end),
@@ -140,8 +140,6 @@ export function interpretSearchQuery(rawQuery: unknown) {
     )
     .trim()
     .replace(/\s+/g, " ");
-  const remainingQuery =
-    spans.memoryCapacityGb && /^de$/i.test(rest) ? "" : rest;
   const mode = remainingQuery
     ? "text"
     : Object.keys(criteria).length
