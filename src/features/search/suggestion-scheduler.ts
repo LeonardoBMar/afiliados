@@ -22,8 +22,15 @@ export type SuggestionOption = z.infer<typeof suggestionOptionSchema>;
 
 export const suggestionSchedulerConfigSchema = z.strictObject({
   debounceMs: z.int().nonnegative().default(SUGGESTION_DEBOUNCE_MS),
-  minQueryLength: z.int().positive().default(SUGGESTION_MIN_QUERY_LENGTH),
-  maxSuggestions: z.int().positive().default(SUGGESTION_MAX_ITEMS),
+  minQueryLength: z
+    .int()
+    .min(SUGGESTION_MIN_QUERY_LENGTH)
+    .default(SUGGESTION_MIN_QUERY_LENGTH),
+  maxSuggestions: z
+    .int()
+    .positive()
+    .max(SUGGESTION_MAX_ITEMS)
+    .default(SUGGESTION_MAX_ITEMS),
 });
 
 export type SuggestionSchedulerConfig = z.infer<

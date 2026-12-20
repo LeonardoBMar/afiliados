@@ -41,7 +41,13 @@ describe("agendador de sugestões de busca — entrada e limite mínimo", () => 
       createSuggestionScheduler({ query, minQueryLength: 0 }),
     ).toThrow(ZodError);
     expect(() =>
+      createSuggestionScheduler({ query, minQueryLength: 1 }),
+    ).toThrow(ZodError);
+    expect(() =>
       createSuggestionScheduler({ query, maxSuggestions: 0 }),
+    ).toThrow(ZodError);
+    expect(() =>
+      createSuggestionScheduler({ query, maxSuggestions: 9 }),
     ).toThrow(ZodError);
 
     const scheduler = createSuggestionScheduler({ query });
