@@ -213,6 +213,7 @@ describe("extractPriceCeiling", () => {
     "mouse até 6 botões",
     "gabinete até 3 coolers",
     "placa até 2 conectores",
+    "placa-mãe até 4 pentes de RAM",
     "desconto até 30%",
     "pc até 3 mil",
     "pc até R$ 3 mil",
@@ -320,9 +321,15 @@ describe("extractPriceCeiling", () => {
   it.each([
     ["mouse até 300 e teclado", 30_000, "até 300", "mouse e teclado"],
     ["mouse até 300 - sem fio", 30_000, "até 300", "mouse - sem fio"],
-    ["mouse até 6 botões até R$ 300", 30_000, "até R$ 300", "mouse até 6 botões"],
+    [
+      "mouse até 6 botões até R$ 300",
+      30_000,
+      "até R$ 300",
+      "mouse até 6 botões",
+    ],
     ["ram até 32 GB até R$ 600", 60_000, "até R$ 600", "ram até 32 GB"],
     ["ram até 32gb até R$ 600", 60_000, "até R$ 600", "ram até 32gb"],
+    ["ram até 6000mt/s até R$ 600", 60_000, "até R$ 600", "ram até 6000mt/s"],
     [
       "monitor até 144 Hz até R$ 1.500",
       150_000,

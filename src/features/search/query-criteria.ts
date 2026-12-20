@@ -7,8 +7,7 @@ const ATTACHED_BRL_PREFIX = /^r\$/i;
 const SIGNED_BRL_PREFIX = /^[-−+]r\$/i;
 const NUMERIC_LIKE_TOKEN = /^[-−+]?\d/;
 const PURE_NUMBER_TOKEN = /^\d+(?:[.,]\d+)*$/;
-const ATTACHED_TECHNICAL_UNIT =
-  /^\d+(?:[.,]\d+)?(?:b|kb|mb|gb|tb|pb|hz|khz|mhz|ghz|mts|mbs|gbs|mbps|gbps|kbps|fps|rpm|dpi|cpi|ips|ms|ns|us|w|watts?|kw|v|volts?|a|mah|wh|va|kva|db|dba|mm|cm|m|pol|g|gr|kg|l|%|p)$/;
+const ATTACHED_UNIT = /^\d+(?:[.,]\d+)?([a-z%/]+)$/;
 
 const CURRENCY_SUFFIX = new Set(["reais", "real"]);
 const MAX_TRIGGERS = new Set(["maximo", "max", "max."]);
@@ -26,7 +25,7 @@ const TECHNICAL_UNITS = new Set(
     "w watt watts kw v volt volts a mah wh va kva db dba",
     "mm cm m pol polegada polegadas g gr grama gramas kg quilo quilos l litro litros %",
     "bit bits core cores nucleo nucleos thread threads slot slots fan fans ventoinha ventoinhas",
-    "botao botoes cooler coolers conector conectores modulo modulos unidade unidades",
+    "botao botoes cooler coolers conector conectores modulo modulos unidade unidades pente pentes p",
     "baia baias porta portas pino pinos ano anos mes meses dia dias hora horas h min minuto minutos seg segundo segundos",
   ]
     .join(" ")
@@ -140,7 +139,11 @@ function tokenizeQuery(query: string): Tokens {
   return tokens;
 }
 
-function sliceWithoutSpan(query: string, start: number, end: number): string {
+export function sliceWithoutSpan(
+  query: string,
+  start: number,
+  end: number,
+): string {
   const before = query.slice(0, start).trim();
   const after = query.slice(end).trim();
   return before && after ? `${before} ${after}` : `${before}${after}`;
@@ -272,7 +275,9 @@ const isTechnicalLimitAttempt = (tokens: Tokens, i: number) => {
   const token = tokens[i];
   return (
     token !== undefined &&
-    (ATTACHED_TECHNICAL_UNIT.test(token.folded) ||
+    (TECHNICAL_UNITS.has(
+      ATTACHED_UNIT.exec(cleanUnit(token.folded))?.[1] ?? "",
+    ) ||
       (PURE_NUMBER_TOKEN.test(token.folded) && isTechnicalUnit(tokens[i + 1])))
   );
 };
