@@ -5,7 +5,7 @@ const NUMBER_WITH_SUFFIX_TOKEN =
 const RYZEN_SHORT_TOKEN = /^r([3579])$/;
 
 const CAPACITY_EXPRESSION =
-  /\b(\d+(?:[.,]\d+)?)\s*(tb|teras?|terabytes?|gb|gigas?|gigabytes?)\b/g;
+  /(?<![a-z0-9])([-−])?(\d+(?:[.,]\d+)?)\s*(tb|teras?|terabytes?|gb|gigas?|gigabytes?)\b/g;
 
 const STOP_WORDS = new Set([
   "de",
@@ -99,17 +99,21 @@ function dropStopWords(
 export function parseSearchText(raw: string): ParsedText {
   const cleaned = normalizeCompoundTerms(stripDiacriticsAndCase(raw));
   const capacities = new Set<number>();
-  let hasInvalidCapacity = false;
+  const invalidCapacities: string[] = [];
   const withoutCapacities = cleaned.replace(
     CAPACITY_EXPRESSION,
-    (match, value: string, unit: string) => {
+    (_match, sign: string | undefined, value: string, unit: string) => {
+      if (sign !== undefined) {
+        invalidCapacities.push(`-${value} ${unit}`);
+        return " ";
+      }
       const gb = parseCapacityToGb(value, unit);
       if (gb !== undefined) {
         capacities.add(gb);
         return " ";
       }
-      hasInvalidCapacity = true;
-      return match;
+      invalidCapacities.push(`${value} ${unit}`);
+      return " ";
     },
   );
   const rawTokens = withoutCapacities
@@ -119,8 +123,16 @@ export function parseSearchText(raw: string): ParsedText {
     .filter((token) => token.length > 0);
   const expanded = rawTokens.flatMap(expandToken);
   const capacitiesGb = [...capacities].sort((a, b) => a - b);
-  const tokens = dropStopWords(expanded, capacitiesGb.length > 0);
-  const parts = [...tokens, ...capacitiesGb.map(formatCapacityToken)];
+  const hasInvalidCapacity = invalidCapacities.length > 0;
+  const tokens = dropStopWords(
+    expanded,
+    capacitiesGb.length > 0 || hasInvalidCapacity,
+  );
+  const parts = [
+    ...tokens,
+    ...capacitiesGb.map(formatCapacityToken),
+    ...invalidCapacities,
+  ];
   return {
     normalized: parts.join(" "),
     tokens,

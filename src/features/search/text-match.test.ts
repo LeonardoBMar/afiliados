@@ -45,6 +45,61 @@ const graphicsModels: SearchableCatalogModel[] = [
   },
 ];
 
+const storageModels: SearchableCatalogModel[] = [
+  {
+    id: "ssd-nova-2tb",
+    familyId: "storage-nova",
+    name: "SSD Nova",
+    role: "storage",
+    subcategory: "ssd",
+    capacityGb: 2000,
+    status: "published",
+  },
+  {
+    id: "ssd-nova-1tb",
+    familyId: "storage-nova",
+    name: "SSD Nova",
+    role: "storage",
+    subcategory: "ssd",
+    capacityGb: 1000,
+    status: "published",
+  },
+  {
+    id: "ssd-nvme-1tb",
+    familyId: "storage-nvme",
+    name: "SSD NVMe 1 TB",
+    role: "storage",
+    subcategory: "ssd",
+    capacityGb: 1000,
+    status: "published",
+  },
+  {
+    id: "ssd-sem-capacidade",
+    familyId: "storage-desconhecida",
+    name: "SSD Genérico",
+    role: "storage",
+    subcategory: "ssd",
+    status: "published",
+  },
+  {
+    id: "hdd-1tb",
+    familyId: "storage-disco",
+    name: "HD SATA 1 TB",
+    role: "storage",
+    subcategory: "hdd",
+    capacityGb: 1000,
+    status: "published",
+  },
+];
+
+const ram16GbModel: SearchableCatalogModel = {
+  id: "ram-16gb",
+  familyId: "ddr5",
+  name: "Memória RAM DDR5 16 GB",
+  role: "memory",
+  status: "published",
+};
+
 describe("matchCatalogModels — correspondência textual da Busca livre", () => {
   it("reconhece RTX4060 e RTX 4060 como o mesmo modelo exato e prioriza o exato antes de 4060 Ti", () => {
     const spaced = matchCatalogModels("RTX 4060", graphicsModels);
@@ -105,53 +160,6 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
   });
 
   it("distingue SSD de 1 TB do modelo de 2 TB nas buscas SSD 1 TB e ssd 1 tera usando a identidade do catálogo", () => {
-    const storageModels: SearchableCatalogModel[] = [
-      {
-        id: "ssd-nova-2tb",
-        familyId: "storage-nova",
-        name: "SSD Nova",
-        role: "storage",
-        subcategory: "ssd",
-        capacityGb: 2000,
-        status: "published",
-      },
-      {
-        id: "ssd-nova-1tb",
-        familyId: "storage-nova",
-        name: "SSD Nova",
-        role: "storage",
-        subcategory: "ssd",
-        capacityGb: 1000,
-        status: "published",
-      },
-      {
-        id: "ssd-nvme-1tb",
-        familyId: "storage-nvme",
-        name: "SSD NVMe 1 TB",
-        role: "storage",
-        subcategory: "ssd",
-        capacityGb: 1000,
-        status: "published",
-      },
-      {
-        id: "ssd-sem-capacidade",
-        familyId: "storage-desconhecida",
-        name: "SSD Genérico",
-        role: "storage",
-        subcategory: "ssd",
-        status: "published",
-      },
-      {
-        id: "hdd-1tb",
-        familyId: "storage-disco",
-        name: "HD SATA 1 TB",
-        role: "storage",
-        subcategory: "hdd",
-        capacityGb: 1000,
-        status: "published",
-      },
-    ];
-
     const byTb = matchCatalogModels("SSD 1 TB", storageModels);
     const byTera = matchCatalogModels("ssd 1 tera", storageModels);
     const byCompact = matchCatalogModels("SSD 1TB", storageModels);
@@ -767,33 +775,7 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
   });
 
   it("retorna resultado vazio sem cair para busca genérica quando a consulta informa capacidade nula ou inválida", () => {
-    const models: SearchableCatalogModel[] = [
-      {
-        id: "ssd-1tb",
-        familyId: "storage-nvme",
-        name: "SSD NVMe 1 TB",
-        role: "storage",
-        subcategory: "ssd",
-        capacityGb: 1000,
-        status: "published",
-      },
-      {
-        id: "ssd-2tb",
-        familyId: "storage-nvme",
-        name: "SSD NVMe 2 TB",
-        role: "storage",
-        subcategory: "ssd",
-        capacityGb: 2000,
-        status: "published",
-      },
-      {
-        id: "ram-16gb",
-        familyId: "ddr5",
-        name: "Memória RAM DDR5 16 GB",
-        role: "memory",
-        status: "published",
-      },
-    ];
+    const models: SearchableCatalogModel[] = [...storageModels, ram16GbModel];
 
     // Decisão adotada: capacidades nulas/inválidas preservam o termo na consulta normalizada
     // e produzem lista vazia em vez de descartar a capacidade e executar busca genérica.
@@ -813,5 +795,80 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
       normalizedQuery: "ram 0 gb",
       matches: [],
     });
+  });
+
+  it("retorna zero resultados para capacidade negativa explícita preservando frações positivas e hífens em nomes de modelos", () => {
+    const models: SearchableCatalogModel[] = [
+      ...storageModels,
+      {
+        id: "ssd-500gb",
+        familyId: "storage-compacto",
+        name: "SSD NVMe 500 GB",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 500,
+        status: "published",
+      },
+      {
+        id: "ssd-sn850x-1tb",
+        familyId: "storage-wd-black",
+        name: "SSD WD-Black SN850X-1TB",
+        role: "storage",
+        subcategory: "ssd",
+        capacityGb: 1000,
+        status: "published",
+      },
+      ram16GbModel,
+    ];
+
+    expect(matchCatalogModels("SSD -1 TB", models)).toEqual({
+      query: "SSD -1 TB",
+      normalizedQuery: "ssd -1 tb",
+      matches: [],
+    });
+    expect(matchCatalogModels("SSD -1TB", models).matches).toEqual([]);
+    expect(matchCatalogModels("SSD -1 tera", models).matches).toEqual([]);
+    expect(matchCatalogModels("SSD -0,5 TB", models)).toEqual({
+      query: "SSD -0,5 TB",
+      normalizedQuery: "ssd -0,5 tb",
+      matches: [],
+    });
+    expect(matchCatalogModels("SSD -1,5 TB", models).matches).toEqual([]);
+    expect(matchCatalogModels("SSD -0.5 TB", models).matches).toEqual([]);
+    expect(matchCatalogModels("SSD -1 TB 2 TB", models).matches).toEqual([]);
+    expect(matchCatalogModels("RAM -16 GB", models).matches).toEqual([]);
+    expect(matchCatalogModels("-1 TB", models).matches).toEqual([]);
+
+    // Frações positivas com vírgula ou ponto continuam correspondendo em GB
+    const halfTbComma = matchCatalogModels("SSD 0,5 TB", models);
+    expect(halfTbComma.normalizedQuery).toBe("ssd 500 gb");
+    expect(halfTbComma.matches.map((item) => item.modelId)).toEqual([
+      "ssd-500gb",
+    ]);
+    expect(
+      matchCatalogModels("SSD 0.5 TB", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ssd-500gb"]);
+
+    // Hífens em nomes de modelos e separadores com espaço não viram capacidade negativa
+    expect(
+      matchCatalogModels("SN850X-1TB", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ssd-sn850x-1tb"]);
+    expect(
+      matchCatalogModels("WD-Black SN850X-1 TB", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ssd-sn850x-1tb"]);
+    expect(
+      matchCatalogModels("SSD-1TB", models).matches.map((item) => item.modelId),
+    ).toEqual(["ssd-nova-1tb", "ssd-nvme-1tb", "ssd-sn850x-1tb"]);
+    expect(
+      matchCatalogModels("SSD NVMe - 1 TB", models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["ssd-nvme-1tb"]);
   });
 });
