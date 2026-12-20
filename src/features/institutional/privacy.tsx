@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { isDevelopment } from "@/lib/env/server";
 import { themeCookie, themeCookieDays } from "@/features/appearance/theme.mts";
 import {
@@ -33,9 +34,10 @@ const sections = [
     content: (
       <>
         <p>
-          A navegação pública é aberta, sem cadastro de visitantes. A versão
-          atual não oferece histórico de buscas, armazenamento de montagens ou
-          rastreamento publicitário no KuroTech BR.
+          A navegação pública é aberta, sem cadastro de visitantes.{" "}
+          {isDevelopment
+            ? "Nesta demonstração, não há histórico de buscas nem rastreamento publicitário."
+            : "A versão atual não oferece histórico de buscas, armazenamento de montagens ou rastreamento publicitário no KuroTech BR."}
         </p>
         {isDevelopment && (
           <p>
@@ -81,12 +83,37 @@ const sections = [
   },
 ] satisfies readonly EditorialSection[];
 
-export function Privacy() {
+export function Privacy({ controls }: { controls?: ReactNode }) {
+  const local: EditorialSection = {
+    id: "dados-locais",
+    title: "Dados neste navegador",
+    content: (
+      <>
+        <p>
+          Na demonstração, a Minha Build guarda as peças, quantidades,
+          referências de ofertas e, se informados, perfil e orçamento neste
+          navegador até você apagar os dados. Os preços são conferidos novamente
+          ao abrir a montagem.
+        </p>
+        <p>
+          Limpar só a montagem mantém o tema e as buscas. A limpeza geral também
+          apaga as buscas locais, a preferência de tema e os dados do Modo
+          Guiado nesta aba. Ela não apaga registros do servidor nem os dados de
+          sessão de outras abas.
+        </p>
+        {controls}
+      </>
+    ),
+  };
   return (
     <EditorialPage
       title="Privacidade"
       introduction="Veja quais informações a versão atual do KuroTech BR usa, por que são necessárias e o que você pode controlar no navegador."
-      sections={sections}
+      sections={
+        isDevelopment
+          ? [...sections.slice(0, 2), local, ...sections.slice(2)]
+          : sections
+      }
     />
   );
 }

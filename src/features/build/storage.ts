@@ -3,6 +3,7 @@ import type { Build } from "./schemas";
 import type { Command } from "./coordination";
 
 const key = "kurotech:minha-build";
+export { key as buildKey };
 export type Disk = Pick<Storage, "getItem" | "setItem">;
 type Write = { raw: string; revision: number; command?: Command };
 function initial(access: () => Disk) {
@@ -57,7 +58,8 @@ export function connect(access: () => Disk) {
     external = true;
     raw = value;
     record = restoreBuild(raw);
-    if (last && collided(last, record.build, notice)) {
+    if (value === null) pending = last = undefined;
+    else if (last && collided(last, record.build, notice)) {
       pending = last.command;
       last = undefined;
     }

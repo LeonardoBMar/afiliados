@@ -239,6 +239,9 @@ test("Privacidade descreve o cookie de tema e os controles disponíveis", async 
   ).toBeVisible();
   await expect(main.getByText(/kurotech-theme/)).toBeVisible();
   await expect(main.getByText(/365 dias/)).toBeVisible();
+  await expect(main.getByText(/armazenamento de montagens/)).toBeVisible();
+  await expect(main.getByText(/Na demonstração/)).toHaveCount(0);
+  await expect(main.getByRole("button", { name: /Limpar/ })).toHaveCount(0);
   await expect(
     main.getByText(
       /apague os dados deste site nas configurações do navegador/i,

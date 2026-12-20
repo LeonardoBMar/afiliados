@@ -7,8 +7,9 @@ async function expectFocusInside(panel: Locator) {
     .toBe(true);
 }
 
-test("adiciona sem abrir, destaca o item, edita e recupera a montagem no desktop", async ({
+test("E2E-11 adiciona sem abrir, destaca o item, edita e recupera a montagem no desktop", async ({
   page,
+  context,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/design-system/minha-build");
@@ -34,6 +35,7 @@ test("adiciona sem abrir, destaca o item, edita e recupera a montagem no desktop
   await expect(item).toBeFocused();
 
   const quantity = item.getByRole("spinbutton");
+  await expect(item).toContainText(/R\$\s*650,00/);
   await quantity.fill("2");
   await item.getByRole("button", { name: /Atualizar quantidade/ }).click();
   await expect(panel).toContainText("Montagem atualizada");
@@ -41,23 +43,29 @@ test("adiciona sem abrir, destaca o item, edita e recupera a montagem no desktop
   await expect(quantity).toHaveValue("2");
   await panel.getByRole("button", { name: "Fechar Minha Build" }).click();
   await expect(add).toBeFocused();
-  await page.reload();
+  await page.close();
+  page = await context.newPage();
+  await page.goto("/");
   await page.getByRole("button", { name: "Minha Build 1 modelo" }).click();
-  await expect(quantity).toHaveValue("2");
+  const resumed = page.getByRole("dialog", { name: "Minha Build" });
+  const disk = resumed.getByRole("article", { name: /SSD NVMe/ });
+  await expect(disk.getByRole("spinbutton")).toHaveValue("2");
+  await expect(disk).toContainText("Sem oferta");
+  await expect(resumed).not.toContainText("650,00");
 
-  await item.getByRole("button", { name: /Remover SSD/ }).click();
-  await expect(panel).toContainText("Sua montagem está vazia.");
-  await expectFocusInside(panel);
-  await panel.getByRole("button", { name: "Desfazer" }).click();
-  await expect(item).toBeVisible();
-  await panel.getByRole("button", { name: "Limpar montagem" }).click();
-  await expect(panel).toContainText("Remover 1 modelo");
-  await panel.getByRole("button", { name: "Confirmar limpeza" }).click();
-  await expect(panel).toContainText("Sua montagem está vazia.");
-  await expectFocusInside(panel);
-  await panel.getByRole("link", { name: "Encontrar meu PC ideal" }).click();
+  await disk.getByRole("button", { name: /Remover SSD/ }).click();
+  await expect(resumed).toContainText("Sua montagem está vazia.");
+  await expectFocusInside(resumed);
+  await resumed.getByRole("button", { name: "Desfazer" }).click();
+  await expect(disk).toBeVisible();
+  await resumed.getByRole("button", { name: "Limpar montagem" }).click();
+  await expect(resumed).toContainText("Remover 1 modelo");
+  await resumed.getByRole("button", { name: "Confirmar limpeza" }).click();
+  await expect(resumed).toContainText("Sua montagem está vazia.");
+  await expectFocusInside(resumed);
+  await resumed.getByRole("link", { name: "Encontrar meu PC ideal" }).click();
   await expect(page).toHaveURL(/\/modo-guiado/);
-  await expect(panel).toBeHidden();
+  await expect(resumed).toBeHidden();
 });
 
 test("menu móvel e Voltar mantêm uma camada ativa e preservam a origem", async ({
@@ -121,7 +129,7 @@ test("explica o impacto antes de trocar o processador e permite cancelar", async
   ).toBeFocused();
 });
 
-test("preserva o rascunho e pede confirmação se outra aba mudar a quantidade", async ({
+test("E2E-12 preserva o rascunho e pede confirmação se outra aba mudar a quantidade", async ({
   page,
   context,
 }) => {
@@ -141,4 +149,44 @@ test("preserva o rascunho e pede confirmação se outra aba mudar a quantidade",
   await expect(panel).toContainText("Quantidade de 2 para 3");
   await panel.getByRole("button", { name: "Cancelar" }).click();
   await expect(panel.getByRole("spinbutton")).toHaveValue("2");
+});
+
+test("E2E-12 duas abas preservam adições e revisam limpeza e desfazer desatualizados", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await Promise.all(
+    [page, other].map((tab) => tab.goto("/design-system/minha-build")),
+  );
+  await Promise.all([
+    page.getByRole("button", { name: "Adicionar SSD NVMe" }).click(),
+    other.getByRole("button", { name: "Adicionar Memória DDR4" }).click(),
+  ]);
+  await page.getByRole("button", { name: "Minha Build 2 modelos" }).click();
+  const panel = page.getByRole("dialog", { name: "Minha Build" });
+  await panel.getByRole("button", { name: "Limpar montagem" }).click();
+  await expect(panel).toContainText("Remover 2 modelos");
+  await other.getByRole("button", { name: "Adicionar Processador A" }).click();
+  await expect(
+    other.getByRole("button", { name: "Minha Build 3 modelos" }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Confirmar limpeza" }).click();
+  await expect(panel).toContainText("Remover 3 modelos");
+  await panel.getByRole("button", { name: "Cancelar" }).click();
+  await expect(panel.getByRole("article")).toHaveCount(3);
+  await panel.getByRole("button", { name: /Remover SSD/ }).click();
+  const undo = panel.getByRole("button", { name: "Desfazer" });
+  await undo.focus();
+  await other
+    .getByRole("button", { name: "Adicionar Vector M2 Wireless" })
+    .click();
+  await expect(panel.getByRole("article", { name: /Vector M2/ })).toBeVisible();
+  await undo.click();
+  await expect(panel).toContainText("Não foi possível desfazer");
+  await expect(panel.getByRole("article")).toHaveCount(3);
+  await expect(panel.getByRole("article", { name: /SSD/ })).toHaveCount(0);
+  await expect(
+    other.getByRole("button", { name: "Adicionado: Vector M2 Wireless" }),
+  ).toBeVisible();
 });

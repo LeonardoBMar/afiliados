@@ -21,6 +21,27 @@ function storage(raw: string | null = null) {
 }
 const offline = async () => ({ status: "unavailable" }) as const;
 
+it("a limpeza dos dados em outra aba não recria uma edição pendente", async () => {
+  let raw: string | null = null;
+  const store = openBuildStore(offline, () => ({
+    getItem: () => raw,
+    setItem: (_, value) => {
+      raw = value;
+    },
+  }));
+  const edit = store.editor({
+    clock: () => new Date(updatedAt),
+    modelFor: () => ({ role: "storage" }),
+  });
+  await edit({ type: "add", item });
+  expect(raw).not.toBeNull();
+  raw = null;
+  await store.refresh(null);
+  expect(store.getSnapshot().pending).toBeUndefined();
+  expect(store.getSnapshot().build.items).toEqual([]);
+  store.close();
+});
+
 it("reabre a edição do MB03 e notifica a interface sem persistir o catálogo", async () => {
   const disk = storage();
   const store = openBuildStore(offline, () => disk);

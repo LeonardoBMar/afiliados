@@ -208,10 +208,25 @@ test("E2E-10 /modo-guiado [offer-expires-on-exit] · oferta vencida na recupera�
   );
 });
 
-test("o prazo da tentativa não recomeça na recarga", async ({ page }) => {
+test("E2E-11 a montagem sobrevive à mudança de tema, edição e expiração da tentativa em 24 h", async ({
+  page,
+}) => {
+  await page.goto("/design-system/minha-build");
+  await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
+  await expect(
+    page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
+  ).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Alabaster, tema claro" }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   const now = Date.now();
   await page.clock.setFixedTime(now);
   await submit(page);
+  await page.getByRole("radio", { name: "Valorant" }).press("Space");
+  await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Minha Build 1 modelo" }),
+  ).toBeVisible();
   await page.clock.setFixedTime(now + 86400000 - 1);
   await page.reload();
   await expect(
@@ -227,6 +242,12 @@ test("o prazo da tentativa não recomeça na recarga", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Configuração recomendada" }),
   ).toHaveCount(0);
+  await page.getByRole("button", { name: "Minha Build 1 modelo" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Minha Build" })
+      .getByRole("article", { name: /SSD NVMe/ }),
+  ).toBeVisible();
 });
 
 for (const mode of ["ausente", "bloqueado", "inválido"] as const) {

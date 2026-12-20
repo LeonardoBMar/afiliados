@@ -28,6 +28,7 @@ type PanelAccess = {
 };
 
 const DemoEdits = createContext<{
+  onClear: () => void;
   ids: readonly string[];
   busy: boolean;
   add: (
@@ -150,6 +151,11 @@ export function DevelopmentBuild({
     <>
       <DemoEdits
         value={{
+          onClear: () => {
+            if (snapshot.warning) return window.location.reload();
+            editing.expire();
+            editing.refresh();
+          },
           busy: editing.busy,
           ids: snapshot.build.items.map((item) => item.modelId),
           add: (item, position, origin) =>

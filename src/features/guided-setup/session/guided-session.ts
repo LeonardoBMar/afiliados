@@ -1,4 +1,5 @@
 import { dialogEntry, nativeEntryKey } from "@/lib/dialog-history";
+import { guidedSessionPrefix as prefix } from "@/lib/guided-storage-keys";
 import { z } from "zod";
 import { formatDecimalBudget } from "@/lib/brl-budget";
 import type { GamingGuidedRequest } from "../../catalog/schemas";
@@ -54,7 +55,6 @@ export type GuidedSession = Omit<SavedSession, "selection" | "position"> & {
 };
 
 const historyKey = "guidedAttempt";
-const prefix = "kurotech:guided:v1:";
 const expiredEntry = "expired";
 const memoryLimit = 256;
 
