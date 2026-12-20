@@ -1,3 +1,4 @@
+import { searchRequestSchema } from "../catalog/slices";
 import { z } from "zod";
 import { centsSchema, gameSchema, modelSchema } from "../catalog/schemas";
 import { searchCriteriaSchema } from "./search-query";
@@ -8,6 +9,7 @@ const thumbnail = z
   .optional();
 export const optionSchema = suggestionOptionSchema.extend({
   thumbnail,
+  revision: z.int().positive().optional(),
   kind: z.enum([
     "category",
     "brand",
@@ -20,7 +22,9 @@ export const optionSchema = suggestionOptionSchema.extend({
 });
 export type SearchOption = z.infer<typeof optionSchema>;
 
-export const searchInput = z.string().trim().max(160);
+export const previewSchema = searchRequestSchema.shape.preview.unwrap();
+export type Preview = z.infer<typeof previewSchema>;
+export const searchInput = searchRequestSchema.shape.query;
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
   kind: z.enum([

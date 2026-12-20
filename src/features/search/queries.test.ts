@@ -106,3 +106,36 @@ it("oferece apenas marcas publicadas e exige evidência de jogo dos PCs", async 
     store: expect.any(String),
   });
 });
+it("separa produtos e revisões de configuração com o mesmo ID e valida antes da leitura", async () => {
+  const data = createProductCatalog();
+  data.configurations[0]!.id = "gpu-4060";
+  const load = vi.fn(async () => data);
+  const read = createSearchQuery({ load, clock: catalogClock });
+  await expect(read("", { item: ["cpu", "cpu"] })).rejects.toThrow(ZodError);
+  await expect(read("", { item: "cpu", revisao: ["1"] })).rejects.toThrow(
+    ZodError,
+  );
+  expect(load).not.toHaveBeenCalled();
+  expect(
+    (await read("", { item: "gpu-4060", revisao: "1" })).items,
+  ).toMatchObject([{ kind: "configuration", revision: 1 }]);
+  expect((await read("", { item: "gpu-4060" })).items).toMatchObject([
+    { kind: "component" },
+  ]);
+  expect((await read("", { item: "gpu-4060", revisao: "2" })).items).toEqual(
+    [],
+  );
+});
+it.each([
+  ["Teclado", "keyboard", 1],
+  ["PC montado", "computador", 1],
+  ["Acessórios", "accessory", 1],
+  ["Configurações", "configuration", 3],
+] as const)(
+  "reconhece a categoria %s oferecida nas sugestões",
+  async (term, category, count) => {
+    const result = await search(term);
+    expect(result.criteria.category).toBe(category);
+    expect(result.items).toHaveLength(count);
+  },
+);

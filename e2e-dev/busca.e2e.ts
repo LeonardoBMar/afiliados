@@ -183,3 +183,21 @@ test("remove o teto sem perder o restante da busca e corrige apenas por escolha"
   await page.getByRole("link", { name: "Ryzen 5600" }).click();
   await expect(page.getByRole("link", { name: /Ryzen 5 5600/ })).toBeVisible();
 });
+test("remove a categoria preservando o teto e valida a revisão do detalhe", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=teclado+até+1000");
+  await page.getByRole("link", { name: "Remover Teclado" }).click();
+  await expect(page.getByRole("combobox")).toHaveValue("até 1000");
+  await expect(
+    page.getByRole("link", { name: "Até R$ 1.000", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  await page.goto("/busca?q=cs2");
+  await page.locator('article a[href*="torre-a"]').first().click();
+  await expect(page).toHaveURL(/item=torre-a&revisao=1/);
+  await expect(page.getByRole("heading", { name: /Torre A/ })).toBeVisible();
+  await page.goto("/busca?item=torre-a&revisao=2");
+  await expect(
+    page.getByText("Este item não está mais disponível.").first(),
+  ).toBeVisible();
+});

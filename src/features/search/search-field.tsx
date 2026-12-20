@@ -53,7 +53,9 @@ function choose(option: SearchOption, query: string) {
     window.history.replaceState(null, "", searchUrl(query));
   }
   window.location.assign(
-    detail ? searchUrl(query, option.id) : searchUrl(option.label),
+    detail
+      ? searchUrl(query, option.id, option.revision)
+      : searchUrl(option.label),
   );
 }
 
@@ -188,7 +190,7 @@ export function SearchField({ initial = "" }: { initial?: string }) {
         if (!event.currentTarget.contains(event.relatedTarget)) field.close();
       }}
     >
-      <div className="flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-low py-1 pr-3 pl-1 inset-shadow-specular focus-within:border-outline-control">
+      <div className="flex items-center gap-1 rounded-lg border border-outline-control bg-surface-container-low py-1 pr-3 pl-1 inset-shadow-specular focus-within:border-on-surface">
         <button
           type="submit"
           aria-label="Buscar"

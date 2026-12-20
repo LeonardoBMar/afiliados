@@ -32,10 +32,18 @@ export const categoryLabels: Record<string, string> = {
   "air-cooler": "Air cooler",
   storage: "Armazenamento",
   cooling: "Refrigeração",
+  accessory: "Acessórios",
+  configuration: "Configurações",
   keyboard: "Teclado",
   computador: "PC montado",
   suporte: "Suporte",
 };
+
+function priceTerm(cents?: number) {
+  return cents
+    ? "até " + (cents / 100).toLocaleString("pt-BR", { useGrouping: false })
+    : "";
+}
 
 function applied({ query, criteria, brands }: SearchResult) {
   const labels = {
@@ -62,14 +70,7 @@ function applied({ query, criteria, brands }: SearchResult) {
   if (brand)
     chips.push({
       label: brand,
-      href: searchUrl(
-        criteria.maxPriceCents
-          ? "até " +
-              (criteria.maxPriceCents / 100).toLocaleString("pt-BR", {
-                useGrouping: false,
-              })
-          : "",
-      ),
+      href: searchUrl(priceTerm(criteria.maxPriceCents)),
     });
   return chips;
 }
@@ -110,7 +111,7 @@ function PriceShortcuts({ term, price }: { term: string; price?: number }) {
               <a
                 key={amount}
                 href={searchUrl(query)}
-                aria-current={(price ?? 0) === amount || undefined}
+                aria-current={(price ?? 0) === amount * 100 || undefined}
                 className="flex min-h-9 items-center rounded-control border border-outline-variant bg-surface px-2 font-mono text-mono-xs text-on-surface-variant hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high aria-current:text-on-surface"
               >
                 {amount
@@ -129,14 +130,7 @@ function QuickSearch({ result }: { result: SearchResult }) {
   const term = removeSearchCriterion(result.query, "maxPriceCents");
   const price = result.criteria.maxPriceCents;
   function link(text: string) {
-    const next = [
-      text,
-      price
-        ? "até " + (price / 100).toLocaleString("pt-BR", { useGrouping: false })
-        : "",
-    ]
-      .join(" ")
-      .trim();
+    const next = [text, priceTerm(price)].join(" ").trim();
     return {
       href: searchUrl(next),
       "aria-current":

@@ -1,9 +1,12 @@
 import "server-only";
+import { matchingIds, publishedBrands } from "@/features/search/queries";
+import { suggestionExpansion } from "@/features/search/suggestions";
 import { productThumbnail } from "@/features/catalog/products";
 import type { RadarCatalog } from "@/features/radar/schemas";
 
 import { setTimeout as delay } from "node:timers/promises";
 import {
+  searchRequestSchema,
   modelsRequestSchema,
   productRequestSchema,
   recordsForModels,
@@ -90,6 +93,39 @@ async function loadTowers(
   return createMockRecommendationCatalog(scenario);
 }
 
+let prepared: ReturnType<typeof loadProducts> | undefined;
+async function loadSearch(input: unknown) {
+  const { query, suggestions, preview } = searchRequestSchema.parse(input);
+  const catalog = await (prepared ??= loadProducts());
+  const { ids, towers } = preview
+    ? {
+        ids: new Set(preview.revisao ? [] : [preview.item]),
+        towers: catalog.configurations.filter(
+          (t) =>
+            t.id === preview.item &&
+            t.revision === Number(preview.revisao) &&
+            t.status === "published",
+        ),
+      }
+    : searchCandidates(catalog, query, suggestions);
+  for (const t of towers) for (const item of t.items) ids.add(item.modelId);
+  return structuredClone({
+    ...recordsForModels(catalog, ids),
+    configurations: towers,
+    brands: publishedBrands(catalog.models),
+  });
+}
+function searchCandidates(
+  catalog: Awaited<ReturnType<typeof loadProducts>>,
+  query: string,
+  suggestions: boolean,
+) {
+  const exact = matchingIds(catalog, query);
+  if (!suggestions || exact.ids.size || exact.towers.length) return exact;
+  const expansion = suggestionExpansion(query, catalog);
+  return expansion ? matchingIds(catalog, expansion) : exact;
+}
+
 async function loadProducts() {
   const { createProductCatalog } = await import("../../mocks/products");
   return createProductCatalog();
@@ -135,7 +171,7 @@ export const developmentCatalog: CatalogProvider = (context) => {
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
 
   if (context.journey === "search")
-    return { clock: catalogClock, load: loadProducts };
+    return { clock: catalogClock, load: loadSearch };
   if (context.journey === "build")
     return { clock: catalogClock, load: loadBuild };
   const clock = () =>

@@ -36,8 +36,26 @@ export const modelsRequestSchema = z.strictObject({
   kind: z.literal("models"),
   modelIds: z.array(modelSchema.shape.id).min(1).refine(hasUniqueValues),
 });
+export const searchRequestSchema = z.strictObject({
+  kind: z.literal("search"),
+  query: z.string().trim().max(160),
+  suggestions: z.boolean(),
+  preview: z
+    .strictObject({
+      item: modelSchema.shape.id,
+      revisao: z
+        .string()
+        .regex(/^[1-9]\d*$/)
+        .refine((s) => Number.isSafeInteger(Number(s)))
+        .optional(),
+    })
+    .optional(),
+});
 export type CatalogRequest =
-  TowerRequest | ProductRequest | z.infer<typeof modelsRequestSchema>;
+  | z.infer<typeof searchRequestSchema>
+  | TowerRequest
+  | ProductRequest
+  | z.infer<typeof modelsRequestSchema>;
 
 export function profileRequest(
   request: UsageProfile & { budgetCents?: number },

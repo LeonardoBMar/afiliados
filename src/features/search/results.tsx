@@ -52,10 +52,10 @@ function Illustration({
           width={320}
           height={240}
           sizes="(max-width:640px) 85vw, 260px"
-          className="h-36 w-full rounded-sm object-cover"
+          className="aspect-square w-full rounded-sm object-contain"
         />
       ) : (
-        <div className="grid h-36 place-items-center text-on-surface-variant">
+        <div className="grid aspect-square w-full place-items-center text-on-surface-variant">
           <Icon size={64} strokeWidth={1} aria-hidden />
         </div>
       )}
@@ -127,10 +127,10 @@ function ResultCard({
     <li className="min-w-0">
       <article className="h-full">
         <a
-          href={searchUrl(query, item.id)}
+          href={searchUrl(query, item.id, item.revision)}
           className="group block h-full rounded-lg"
         >
-          <Card className="h-full justify-between gap-4! p-5! wrap-anywhere group-hover:border-outline-control">
+          <Card className="h-full justify-between wrap-anywhere group-hover:border-outline-control">
             <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-mono-xs text-on-surface-variant">
               <span>
                 {[item.brand, category || label].filter(Boolean).join(" • ")}
@@ -145,7 +145,7 @@ function ResultCard({
                 {item.summary || label}
               </p>
             </CardBody>
-            <CardFooter className="justify-between gap-2! pt-3!">
+            <CardFooter className="justify-between">
               <ItemPrice item={item} />
               <span className="rounded-control bg-primary px-3 py-2 text-label-md text-on-primary group-hover:bg-primary-hover">
                 Ver

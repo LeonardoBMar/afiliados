@@ -9,7 +9,12 @@ import { gameSchema, type Game } from "../catalog/schemas";
 import type { CatalogSource } from "../catalog/read";
 import { matchComponentQuery } from "./search-query";
 import { parseSearchText } from "./normalize";
-import { resultSchema, searchInput, type ResultItem } from "./result-schemas";
+import {
+  previewSchema,
+  resultSchema,
+  searchInput,
+  type ResultItem,
+} from "./result-schemas";
 
 const labels: Record<string, string> = {
   mouse: "mouse",
@@ -78,37 +83,28 @@ function otherItems(data: ProductCatalog, match: Match, game?: Game) {
   if (criteria.memoryGeneration || criteria.memoryCapacityGb) return items;
   for (const model of data.models) {
     if (!("kind" in model) || model.status !== "published") continue;
-    if (criteria.category && criteria.category !== model.category) continue;
+    if (
+      criteria.category &&
+      criteria.category !== model.category &&
+      criteria.category !== model.kind
+    )
+      continue;
     const item = otherMatch(model, remainingQuery, game);
     if (item) items.push(item);
   }
   return items;
 }
 
-function configurations(
-  data: ProductCatalog,
-  match: Match,
-  select: ReturnType<typeof indexOffers>,
-  game?: Game,
-) {
+function matchingTowers(data: ProductCatalog, match: Match, game?: Game) {
   if (
-    match.criteria.category ||
+    (match.criteria.category && match.criteria.category !== "configuration") ||
     match.criteria.memoryGeneration ||
     match.criteria.memoryCapacityGb
   )
     return [];
-  const published = new Set(
-    data.models.filter((m) => m.status === "published").map((m) => m.id),
-  );
-  const result: ResultItem[] = [];
-  for (const {
-    id,
-    revision,
-    name,
-    status,
-    profiles,
-    items,
-  } of data.configurations) {
+  const result = [];
+  for (const tower of data.configurations) {
+    const { status, profiles, name } = tower;
     if (status !== "published") continue;
     const evidence = profiles.find(
       (p) => p.purpose !== "study-work" && p.game === game,
@@ -122,6 +118,25 @@ function configurations(
           )
     )
       continue;
+    result.push({ tower, evidence });
+  }
+  return result;
+}
+
+function configurations(
+  data: ProductCatalog,
+  match: Match,
+  select: ReturnType<typeof indexOffers>,
+  game?: Game,
+) {
+  const published = new Set(
+    data.models.filter((m) => m.status === "published").map((m) => m.id),
+  );
+  const result: ResultItem[] = [];
+  for (const {
+    tower: { id, revision, name, items },
+    evidence,
+  } of matchingTowers(data, match, game)) {
     const prices = items.map((i) =>
       published.has(i.modelId)
         ? select(i.modelId, i.quantity).offers[0]?.pixCents
@@ -141,6 +156,27 @@ function configurations(
     });
   }
   return result;
+}
+
+export const searchSliceSchema = productCatalogSchema.safeExtend({
+  brands: z.array(z.string().trim().min(1)).optional(),
+});
+export function matchingIds(data: ProductCatalog, query: string) {
+  const parts = data.models.filter((m) => "role" in m);
+  const match = matchComponentQuery(query, parts);
+  const game = gameSchema.safeParse(
+    parseSearchText(match.remainingQuery).normalized,
+  ).data;
+  const ids = new Set([
+    ...match.modelIds,
+    ...otherItems(data, match, game).map((item) => item.id),
+  ]);
+  const towers = matchingTowers(data, match, game).map((m) => m.tower);
+  const corrected = query.replace(/\bryzem\b/i, "Ryzen");
+  if (!ids.size && !towers.length && corrected !== query)
+    for (const id of matchComponentQuery(corrected, parts).modelIds)
+      ids.add(id);
+  return { ids, towers };
 }
 
 export function publishedBrands(models: ProductCatalog["models"]) {
@@ -179,7 +215,7 @@ function browseOrder(items: ResultItem[]) {
 }
 
 export function searchCatalog(
-  data: ProductCatalog,
+  data: z.infer<typeof searchSliceSchema>,
   query: string,
   now: number,
 ) {
@@ -222,7 +258,7 @@ export function searchCatalog(
   return resultSchema.parse({
     query,
     criteria,
-    brands: publishedBrands(data.models),
+    brands: data.brands ?? publishedBrands(data.models),
     correction,
     game,
     items: items.filter(
@@ -234,9 +270,24 @@ export function searchCatalog(
 }
 
 export function createSearchQuery({ load, clock }: CatalogSource) {
-  return async (input: unknown) => {
+  return async (input: unknown, detail?: unknown) => {
     const query = searchInput.parse(input);
-    const data = productCatalogSchema.parse(await load());
-    return searchCatalog(data, query, z.date().parse(clock()).getTime());
+    const preview = previewSchema.optional().parse(detail);
+    const data = searchSliceSchema.parse(
+      await load({ kind: "search", query, suggestions: false, preview }),
+    );
+    const result = searchCatalog(
+      data,
+      query,
+      z.date().parse(clock()).getTime(),
+    );
+    if (preview)
+      result.items = result.items.filter(
+        (item) =>
+          item.id === preview.item &&
+          item.revision ===
+            (preview.revisao ? Number(preview.revisao) : undefined),
+      );
+    return result;
   };
 }

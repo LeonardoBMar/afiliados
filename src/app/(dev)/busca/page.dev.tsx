@@ -6,7 +6,11 @@ import { SearchField } from "@/features/search/search-field";
 import { SearchPanel } from "@/features/search/search-panel";
 import { PreviewItem, SearchResults } from "@/features/search/results";
 import { readResults } from "@/features/search/dal";
-import { searchInput } from "@/features/search/result-schemas";
+import {
+  searchInput,
+  previewSchema,
+  type Preview,
+} from "@/features/search/result-schemas";
 import { searchUrl } from "@/features/search/navigation";
 import type { PageSearchParams } from "@/lib/page-search-params";
 
@@ -48,7 +52,7 @@ export default function SearchPage({ searchParams }: Props) {
 }
 
 async function Content({ searchParams }: Props) {
-  const { q = "", item, cenario } = await searchParams;
+  const { q = "", item, revisao, cenario } = await searchParams;
   const parsed = searchInput.safeParse(q);
   if (!parsed.success)
     return (
@@ -58,7 +62,14 @@ async function Content({ searchParams }: Props) {
       </>
     );
   const query = parsed.data;
-  if (item !== undefined) return <Results query={query} item={item} />;
+  if (item !== undefined || revisao !== undefined) {
+    const preview = previewSchema.safeParse({ item, revisao });
+    return preview.success ? (
+      <Results query={query} preview={preview.data} />
+    ) : (
+      <PreviewItem query={query} />
+    );
+  }
   return (
     <div className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8">
       <div className="min-w-0 lg:col-start-2">
@@ -73,16 +84,16 @@ async function Content({ searchParams }: Props) {
 
 async function Results({
   query,
-  item,
+  preview,
   failure,
 }: {
   query: string;
-  item?: string | string[];
+  preview?: Preview;
   failure?: boolean;
 }) {
   const result = failure
     ? null
-    : await readResults(item === undefined ? query : "").catch(() => null);
+    : await readResults(preview ? "" : query, preview).catch(() => null);
   if (!result)
     return (
       <div role="alert" className="lg:col-start-2">
@@ -92,13 +103,7 @@ async function Results({
         </a>
       </div>
     );
-  if (item !== undefined)
-    return (
-      <PreviewItem
-        query={query}
-        item={result.items.find((entry) => entry.id === item)}
-      />
-    );
+  if (preview) return <PreviewItem query={query} item={result.items[0]} />;
   return (
     <>
       <SearchPanel result={result} />

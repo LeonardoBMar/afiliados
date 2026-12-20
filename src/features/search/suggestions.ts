@@ -1,8 +1,8 @@
 import { z } from "zod";
 import type { CatalogSource } from "../catalog/read";
-import { productCatalogSchema, type ProductCatalog } from "../catalog/products";
+import { type ProductCatalog } from "../catalog/products";
 import { parseSearchText } from "./normalize";
-import { searchCatalog, publishedBrands } from "./queries";
+import { searchCatalog, publishedBrands, searchSliceSchema } from "./queries";
 import { optionSchema, searchInput, type SearchOption } from "./result-schemas";
 import { SUGGESTION_MAX_ITEMS } from "./suggestion-scheduler";
 
@@ -14,7 +14,7 @@ const groups = {
   configuration: "Configurações",
   correction: "Correção",
 };
-function matchingGroups(prefix: string, published: ProductCatalog["models"]) {
+function matchingGroups(prefix: string, brands: string[]) {
   const options: SearchOption[] = [];
   function add(kind: SearchOption["kind"], label: string) {
     if (parseSearchText(label).normalized.startsWith(prefix))
@@ -33,10 +33,18 @@ function matchingGroups(prefix: string, published: ProductCatalog["models"]) {
   ])
     add("category", label);
   for (const label of ["CS2", "Valorant"]) add("game", label);
-  for (const brand of publishedBrands(published)) add("brand", brand);
+  for (const brand of brands) add("brand", brand);
   return options;
 }
 
+export function suggestionExpansion(query: string, data: ProductCatalog) {
+  const prefix = parseSearchText(query).normalized;
+  return expandPrefix(
+    matchingGroups(prefix, publishedBrands(data.models)),
+    data.models.filter((m) => m.status === "published"),
+    prefix,
+  );
+}
 function expandPrefix(
   options: SearchOption[],
   published: ProductCatalog["models"],
@@ -53,12 +61,17 @@ export function createSuggestionQuery({ load, clock }: CatalogSource) {
     const query = searchInput.parse(input);
     const prefix = parseSearchText(query).normalized;
     if (!prefix) return [];
-    const catalog = productCatalogSchema.parse(await load());
+    const catalog = searchSliceSchema.parse(
+      await load({ kind: "search", query, suggestions: true }),
+    );
     const now = z.date().parse(clock()).getTime();
     const published = catalog.models.filter(
       (model) => model.status === "published",
     );
-    const options = matchingGroups(prefix, published);
+    const options = matchingGroups(
+      prefix,
+      catalog.brands ?? publishedBrands(published),
+    );
     const result = searchCatalog(catalog, query, now);
     if (result.correction)
       options.unshift({
@@ -74,12 +87,13 @@ export function createSuggestionQuery({ load, clock }: CatalogSource) {
       expansion && expansion !== query
         ? searchCatalog(catalog, expansion, now).items
         : result.items;
-    for (const { name, id, kind, pixCents, thumbnail } of items) {
+    for (const { name, id, kind, revision, pixCents, thumbnail } of items) {
       const type = kind === "configuration" ? "configuration" : "product";
       options.push({
         id,
         kind: type,
         label: name,
+        revision,
         group: groups[type],
         pixCents,
         thumbnail,

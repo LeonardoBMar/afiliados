@@ -3,8 +3,12 @@ import { developmentCatalog } from "@/server/catalog/development-source";
 import { createSearchQuery } from "./queries";
 import { createSuggestionQuery } from "./suggestions";
 
-export function readResults(query: string) {
-  return createSearchQuery(developmentCatalog({ journey: "search" }))(query);
+import type { Preview } from "./result-schemas";
+export function readResults(query: string, preview?: Preview) {
+  return createSearchQuery(developmentCatalog({ journey: "search" }))(
+    query,
+    preview,
+  );
 }
 
 export function readSuggestions(query: string) {
