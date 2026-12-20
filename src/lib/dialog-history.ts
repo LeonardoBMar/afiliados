@@ -10,8 +10,47 @@ export function nativeEntryKey() {
   return navigationSchema.safeParse(navigation).data?.currentEntry.key;
 }
 
-export const dialogHistoryKey = "kurotechDialog";
+const stateSchema = z.object({
+  kurotechOrigin: z.uuidv4().optional(),
+  kurotechDialog: z
+    .object({
+      id: z.uuidv4(),
+      source: z.string().trim().min(1).optional(),
+    })
+    .optional(),
+});
 
-export function isDialogEntry() {
-  return typeof window.history.state?.[dialogHistoryKey] === "string";
+function state() {
+  const input: unknown = window.history.state;
+  return stateSchema.safeParse(input).data;
+}
+
+export function dialogEntry() {
+  return state()?.kurotechDialog;
+}
+
+export function currentEntry() {
+  return nativeEntryKey() ?? state()?.kurotechOrigin;
+}
+
+export function pushDialogEntry() {
+  const id = crypto.randomUUID();
+  const key = nativeEntryKey();
+  const origin = key ?? id;
+  if (!key)
+    window.history.replaceState(
+      { ...window.history.state, kurotechOrigin: id },
+      "",
+    );
+  // Avançar pode revisitar esta entrada sem reabrir a camada.
+  const source = dialogEntry()?.source ?? key;
+  window.history.pushState(
+    {
+      ...window.history.state,
+      kurotechOrigin: undefined,
+      kurotechDialog: { id, source },
+    },
+    "",
+  );
+  return { id, origin };
 }

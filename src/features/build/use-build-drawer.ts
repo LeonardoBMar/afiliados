@@ -2,14 +2,11 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  dialogHistoryKey as historyKey,
-  nativeEntryKey,
+  currentEntry,
+  dialogEntry,
+  pushDialogEntry,
 } from "@/lib/dialog-history";
 import { focusWithinViewport, restoreDialogTrigger } from "@/lib/focus";
-
-function currentEntry() {
-  return nativeEntryKey() ?? window.location.href;
-}
 
 function useDialogReturn(dialogRef: React.RefObject<HTMLDialogElement | null>) {
   const previousRef = useRef<string | null>(null);
@@ -56,7 +53,6 @@ function useDrawerFocus(dialogId: string, opened: boolean, highlight?: string) {
 
 export function useBuildDrawer() {
   const dialogId = useId();
-  const sequence = useRef(0);
   const entry = useRef<string | null>(null);
   const [opened, setOpened] = useState(false);
   const [highlight, setHighlight] = useState<string>();
@@ -71,12 +67,9 @@ export function useBuildDrawer() {
     trigger.focus({ preventScroll: true });
     originRef.current = trigger;
     dialog.showModal();
-    previousRef.current = currentEntry();
-    entry.current = `${dialogId}-${++sequence.current}`;
-    window.history.pushState(
-      { ...window.history.state, [historyKey]: entry.current },
-      "",
-    );
+    const { id, origin } = pushDialogEntry();
+    previousRef.current = origin;
+    entry.current = id;
     setHighlight(modelId);
     setOpened(true);
   }
@@ -84,8 +77,7 @@ export function useBuildDrawer() {
   function requestClose() {
     if (!entry.current) return;
     // Espere o popstate antes de liberar o foco para uma nova ação na página.
-    if (window.history.state?.[historyKey] !== entry.current)
-      return dialogRef.current?.close();
+    if (dialogEntry()?.id !== entry.current) return dialogRef.current?.close();
     entry.current = null;
     window.history.back();
   }

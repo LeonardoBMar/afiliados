@@ -1,4 +1,4 @@
-import { nativeEntryKey } from "@/lib/dialog-history";
+import { dialogEntry, nativeEntryKey } from "@/lib/dialog-history";
 import { z } from "zod";
 import { formatDecimalBudget } from "@/lib/brl-budget";
 import type { GamingGuidedRequest } from "../../catalog/schemas";
@@ -75,7 +75,11 @@ export function sameGuidedAnswers(
 
 function entryKey() {
   const state: unknown = window.history.state;
-  return nativeEntryKey() ?? entrySchema.safeParse(state).data?.[historyKey];
+  return (
+    dialogEntry()?.source ??
+    nativeEntryKey() ??
+    entrySchema.safeParse(state).data?.[historyKey]
+  );
 }
 
 type Mode = "pushState" | "replaceState";
