@@ -95,6 +95,13 @@ const role = z.enum([
   "cooling",
 ]);
 export const coolingTypeSchema = z.enum(["air-cooler", "liquid-cooler", "fan"]);
+export const storageTypeSchema = z.enum(["ssd", "hdd"]);
+export const modelStatusSchema = z.enum([
+  "draft",
+  "in-review",
+  "published",
+  "archived",
+]);
 
 export function providedRoles(
   model: Pick<Model, "role" | "included"> & { subcategory?: string },
@@ -128,7 +135,7 @@ export type Model = z.infer<typeof modelSchema>;
 const modelIdentity = modelSchema.extend({
   kitSource: technicalSource.optional(),
   familyId: text,
-  status: z.enum(["draft", "in-review", "published", "archived"]),
+  status: modelStatusSchema,
   color: text.optional(),
   hardwareRevision: text.optional(),
 });
@@ -163,7 +170,7 @@ const catalogModelSchema = z
       technical: storageSpecs.optional(),
       capacityGb: positive.optional(),
       capacitySource: technicalSource.optional(),
-      subcategory: z.enum(["ssd", "hdd"]),
+      subcategory: storageTypeSchema,
     }),
     modelIdentity.extend({
       role: z.literal("cooling"),
@@ -198,6 +205,16 @@ const catalogModelSchema = z
       path: ["technical", "cooler"],
     },
   );
+export function hasValidTechnicalSpecs(
+  role: Model["role"],
+  technical: unknown,
+) {
+  const schema = catalogModelSchema.options.find(
+    (option) => option.shape.role.value === role,
+  )?.shape.technical;
+  return schema?.safeParse(technical).success === true;
+}
+
 export const catalogItemSchema = z.strictObject({
   modelId: text,
   quantity: positive,
