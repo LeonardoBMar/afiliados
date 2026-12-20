@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Privacy } from "@/features/institutional/privacy";
+import { BuildPrivacyControls } from "@/app/build-development-provider";
 
 export const metadata: Metadata = {
   title: "Privacidade",
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
-  return <Privacy />;
+  return <Privacy controls={<BuildPrivacyControls />} />;
 }

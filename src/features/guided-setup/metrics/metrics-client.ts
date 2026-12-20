@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pendingMetricsPrefix as pendingKey } from "@/lib/guided-storage-keys";
 import { guidedRecoveryMs } from "../schemas";
 import {
   guidedMetricsSummarySchema,
@@ -12,7 +13,6 @@ const endpoint = "/api/modo-guiado/metricas";
 // Na reconexão, repetimos só eventos que o servidor pode deduplicar.
 type Delivery = { scope: string; event: GuidedMetricsEvent; queuedAt: number };
 const queue: Delivery[] = [];
-const pendingKey = "kurotech:pending-guided-metrics:";
 const buffered = z.array(
   z.strictObject({
     event: guidedMetricsEventSchema,

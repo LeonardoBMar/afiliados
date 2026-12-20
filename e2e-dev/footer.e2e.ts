@@ -50,3 +50,64 @@ test("o catálogo demonstra o rodapé compacto do Modo Guiado e do Modo Bancada"
   ).toBeVisible();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
+
+test("E2E-11 Privacidade separa montagem, buscas e limpeza geral confirmada", async ({
+  page,
+}) => {
+  await page.goto("/design-system/minha-build");
+  await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
+  await expect(
+    page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
+  ).toBeVisible();
+  await page.goto("/privacidade");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Alabaster, tema claro").click();
+  await expect(button("Limpar buscas")).toHaveCount(0);
+  const search = "kurotech:recent-searches";
+  await page.evaluate((key) => {
+    localStorage.setItem(key, '["SSD"]');
+    localStorage.setItem("outro-app", "manter");
+    sessionStorage.setItem("kurotech:guided:v1:teste", "teste");
+    sessionStorage.setItem("outra-chave", "manter");
+  }, search);
+  await page.reload();
+  await button("Limpar montagem").press("Enter");
+  await expect(page.getByText(/Remover 1 modelo/)).toBeVisible();
+  await button("Cancelar").press("Enter");
+  await expect(button("Limpar montagem")).toBeFocused();
+  await button("Limpar montagem").click();
+  await button("Confirmar limpeza").click();
+  await expect(button("Limpar montagem")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Minha Build", exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate((key) => localStorage.getItem(key), search)).toBe(
+    '["SSD"]',
+  );
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await page.goto("/design-system/minha-build");
+  await button("Adicionar SSD NVMe").click();
+  await expect(button("Adicionado: SSD NVMe")).toBeVisible();
+  await page.goto("/privacidade");
+  await button("Limpar buscas").click();
+  await button("Confirmar limpeza").click();
+  await expect(button("Limpar buscas")).toHaveCount(0);
+  await expect(button("Minha Build 1 modelo")).toBeVisible();
+  await button("Limpar dados locais").click();
+  await expect(page.getByText(/Remover 1 modelo/)).toBeVisible();
+  await button("Cancelar").click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await button("Limpar dados locais").click();
+  await button("Confirmar limpeza").click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(button("Minha Build")).toBeVisible();
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem("kurotech:minha-build"),
+      sessionStorage.getItem("kurotech:guided:v1:teste"),
+      localStorage.getItem("outro-app"),
+      sessionStorage.getItem("outra-chave"),
+    ]),
+  ).toEqual([null, null, "manter", "manter"]);
+});
