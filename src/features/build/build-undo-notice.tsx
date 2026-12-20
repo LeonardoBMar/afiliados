@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 
 type BuildUndoNoticeProps = {
@@ -6,6 +7,7 @@ type BuildUndoNoticeProps = {
   onUndo: () => void;
   onExpire: () => void;
   onView?: (origin: HTMLButtonElement) => void;
+  target?: HTMLElement | null;
 };
 
 const undoDuration = 10_000;
@@ -15,13 +17,20 @@ export function BuildUndoNotice({
   onUndo,
   onExpire,
   onView,
+  target,
 }: BuildUndoNoticeProps) {
   const [active, setActive] = useState(true);
+  const [container, setContainer] = useState(target);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const remaining = useRef(undoDuration);
   const finished = useRef(false);
   const paused = hovered || focused;
+  if (container !== target) {
+    setContainer(target);
+    setHovered(false);
+    setFocused(false);
+  }
 
   function finish(action: () => void) {
     if (finished.current) return;
@@ -45,7 +54,7 @@ export function BuildUndoNotice({
 
   if (!active) return null;
 
-  return (
+  const notice = (
     <div
       className="grid min-w-0 gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-high p-gutter-sm text-on-surface"
       onPointerEnter={() => setHovered(true)}
@@ -66,6 +75,7 @@ export function BuildUndoNotice({
         </Button>
         {onView && (
           <Button
+            data-build-notice-view=""
             size="sm"
             tone="neutral"
             onClick={(event) => onView(event.currentTarget)}
@@ -76,4 +86,9 @@ export function BuildUndoNotice({
       </div>
     </div>
   );
+  return target
+    ? createPortal(notice, target)
+    : target === null
+      ? null
+      : notice;
 }

@@ -12,6 +12,12 @@ function ImpactDetails({
 }) {
   return (
     <>
+      {impact.totalCents !== undefined && (
+        <p>Total estimado: {formatBrlFromCents(impact.totalCents)}</p>
+      )}
+      {impact.subtotalCents !== undefined && (
+        <p>Subtotal conhecido: {formatBrlFromCents(impact.subtotalCents)}</p>
+      )}
       {impact.differenceCents !== undefined && (
         <p>Diferença estimada: {formatBrlFromCents(impact.differenceCents)}</p>
       )}
@@ -25,6 +31,22 @@ function ImpactDetails({
       )}
     </>
   );
+}
+
+function describeChange({
+  previous,
+  proposed,
+  labels,
+}: BuildConfirmationRequest) {
+  const name = (id: string) =>
+    labels?.find((model) => model.id === id)?.name ?? id;
+  if (previous && proposed) {
+    if (previous.modelId === proposed.modelId)
+      return `${name(previous.modelId)} · Quantidade de ${previous.quantity} para ${proposed.quantity}.`;
+    return `Trocar ${name(previous.modelId)} por ${name(proposed.modelId)}?`;
+  }
+  if (previous) return `Remover ${name(previous.modelId)}?`;
+  if (proposed) return `Adicionar ${name(proposed.modelId)}?`;
 }
 
 export function BuildPanelConfirmation({
@@ -56,11 +78,7 @@ export function BuildPanelConfirmation({
           Remover {count} {count === 1 ? "modelo" : "modelos"} da Minha Build.
         </p>
       ) : (
-        <p>
-          {proposed
-            ? `Revisar a escolha de ${proposed.modelId}.`
-            : "Revise o item antes de remover."}
-        </p>
+        <p>{describeChange(request)}</p>
       )}
       <ImpactDetails impact={impact} />
       <div className="flex flex-wrap gap-gutter-xs">

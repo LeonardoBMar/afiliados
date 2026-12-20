@@ -104,3 +104,28 @@ it("envia a origem ao abrir a montagem e cancela a expiração ao desfazer", () 
   advanceTime(10_000);
   expect(onExpire).not.toHaveBeenCalled();
 });
+
+it("preserva o tempo restante ao mover o aviso entre a página e o painel", () => {
+  const outside = document.createElement("div");
+  const inside = document.createElement("div");
+  const onExpire = vi.fn();
+  const notice = (target: HTMLElement) => (
+    <BuildUndoNotice
+      target={target}
+      message="Item removido"
+      onUndo={vi.fn()}
+      onExpire={onExpire}
+    />
+  );
+  const { rerender } = render(notice(outside));
+  advanceTime(6_000);
+  fireEvent.pointerOver(outside.firstElementChild!);
+  advanceTime(5_000);
+  rerender(notice(inside));
+  advanceTime(2_000);
+  rerender(notice(outside));
+  advanceTime(1_999);
+  expect(onExpire).not.toHaveBeenCalled();
+  advanceTime(1);
+  expect(onExpire).toHaveBeenCalledOnce();
+});

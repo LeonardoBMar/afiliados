@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import type { Command, Context } from "./coordination";
-import type { BuildSnapshot, openBuildStore } from "./local-store";
+import type { ReadBuild, openBuildStore } from "./local-store";
 import type { Build } from "./schemas";
-import type { BuildImpact } from "./operations";
+import type { readBuildComparison } from "./pricing";
 
 type Store = ReturnType<typeof openBuildStore>;
 type GetStore = () => Store | undefined;
@@ -13,9 +13,17 @@ type Applied = Extract<Outcome, { status: "applied" }>;
 export type BuildConfirmationRequest = Extract<
   Outcome,
   { status: "confirmation" }
->;
+> & { labels?: { id: string; name: string }[] };
 export type BuildPosition = ReturnType<Context["modelFor"]>;
-type ReadImpact = (current: Build, proposed: Build) => Promise<BuildImpact>;
+export type BuildEditOptions = {
+  base?: Build;
+  position?: BuildPosition;
+  onConfirmation?: () => void;
+};
+type ReadImpact = (
+  current: Build,
+  proposed: Build,
+) => ReturnType<typeof readBuildComparison>;
 
 function editContext(
   getStore: GetStore,
@@ -86,13 +94,14 @@ function useBuildOutcome(
   async function accept(result: Outcome, command: Command) {
     setConfirmation(undefined);
     if (result.status === "confirmation") {
-      const impact =
+      setNotice(undefined);
+      const comparison =
         command.type === "clear"
-          ? result.impact
+          ? {}
           : await readImpact(result.build, result.proposedBuild).catch(
-              () => result.impact,
+              () => ({}),
             );
-      setConfirmation({ request: { ...result, impact }, command });
+      setConfirmation({ request: { ...result, ...comparison }, command });
     } else if (result.status === "applied") {
       setNotice(noticeFor(result, command));
     } else if (result.status === "invalid" || result.status === "conflict") {
@@ -106,10 +115,27 @@ function useBuildOutcome(
   return { accept, confirmation, notice, expire: () => setNotice(undefined) };
 }
 
+async function pendingContext(
+  getStore: GetStore,
+  read: ReadBuild,
+  command: Command,
+) {
+  if (!("item" in command)) return editContext(getStore);
+  const prices = await read(
+    { formatVersion: 1, editRevision: 0, items: [command.item] },
+    [],
+  );
+  return editContext(
+    getStore,
+    command.item.modelId,
+    prices.status === "available" ? prices.items[0]?.position : undefined,
+  );
+}
+
 export function useBuildPanelEditing(
   getStore: GetStore,
-  snapshot: BuildSnapshot,
   readImpact: ReadImpact,
+  read: ReadBuild,
 ) {
   const { feedback, setFeedback, busy, run } = useBuildTask();
   const { accept, confirmation, notice, expire } = useBuildOutcome(
@@ -122,16 +148,18 @@ export function useBuildPanelEditing(
     notice,
     expire,
     confirmation: confirmation?.request,
-    edit(command: Command, position?: BuildPosition) {
+    edit(command: Command, options?: BuildEditOptions) {
       const store = getStore();
       if (!store) return;
       const modelId = "item" in command ? command.item.modelId : undefined;
-      void run(async () =>
-        accept(
-          await store.editor(editContext(getStore, modelId, position))(command),
-          command,
-        ),
-      );
+      void run(async () => {
+        const editor = store.editor(
+          editContext(getStore, modelId, options?.position),
+        );
+        const result = await editor(command, options?.base);
+        if (result.status === "confirmation") options?.onConfirmation?.();
+        await accept(result, command);
+      });
     },
     decide(decision: "confirm" | "cancel") {
       if (!confirmation) return;
@@ -140,10 +168,12 @@ export function useBuildPanelEditing(
     },
     resume() {
       const store = getStore();
-      const command = snapshot.pending;
+      const command = store?.getSnapshot().pending;
       if (!store || !command) return;
       void run(async () => {
-        const outcome = await store.resume(editContext(getStore));
+        const context = await pendingContext(getStore, read, command);
+        if (store.getSnapshot().pending !== command) return;
+        const outcome = await store.resume(context);
         if (outcome) await accept(outcome, command);
       });
     },

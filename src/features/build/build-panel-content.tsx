@@ -2,11 +2,15 @@
 
 import { Cpu, Mouse, Package } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { BuildSnapshot } from "./local-store";
-import type { BuildItem } from "./schemas";
+import type { Build, BuildItem } from "./schemas";
 import type { Command } from "./coordination";
+import type { BuildEditOptions } from "./use-build-panel-editing";
 
 type PriceView = Extract<BuildSnapshot["prices"], { status: "available" }>;
 type PricedItem = PriceView["items"][number];
@@ -67,14 +71,17 @@ export function BuildPanelTotals({
 function BuildLineActions({
   item,
   name,
+  build,
   edit,
   busy,
 }: {
   item: BuildItem;
   name: string;
-  edit: (command: Command) => void;
+  build: Build;
+  edit: (command: Command, options?: BuildEditOptions) => void;
   busy: boolean;
 }) {
+  const [draft, setDraft] = useState<{ value: string; base: Build }>();
   return (
     <form
       className="flex flex-wrap items-end gap-gutter-xs"
@@ -83,25 +90,30 @@ function BuildLineActions({
         const quantity = Number(
           new FormData(event.currentTarget).get("quantity"),
         );
-        if (Number.isSafeInteger(quantity) && quantity > 0)
-          edit({ type: "quantity", modelId: item.modelId, quantity });
+        if (Number.isSafeInteger(quantity) && quantity > 0) {
+          edit(
+            { type: "quantity", modelId: item.modelId, quantity },
+            { base: draft?.base ?? build },
+          );
+          setDraft(undefined);
+        }
       }}
     >
-      <label className="flex flex-col gap-1 text-label-md">
-        Quantidade
-        <input
-          key={item.quantity}
-          name="quantity"
-          aria-label={`Quantidade de ${name}`}
-          type="number"
-          min={1}
-          step={1}
-          required
-          defaultValue={item.quantity}
-          disabled={busy}
-          className="min-h-9 w-24 rounded-control border border-outline-control bg-surface-container px-gutter-xs text-on-surface"
-        />
-      </label>
+      <Input
+        name="quantity"
+        label="Quantidade"
+        aria-label={`Quantidade de ${name}`}
+        type="number"
+        min={1}
+        step={1}
+        required
+        value={draft?.value ?? String(item.quantity)}
+        onChange={(event) =>
+          setDraft({ value: event.target.value, base: draft?.base ?? build })
+        }
+        disabled={busy}
+        className="w-24"
+      />
       <Button
         type="submit"
         size="sm"
@@ -135,6 +147,7 @@ function lineDetail(item: BuildItem, price?: PricedItem) {
 function BuildLine({
   item,
   price,
+  build,
   Icon,
   highlighted,
   edit,
@@ -142,9 +155,10 @@ function BuildLine({
 }: {
   item: BuildItem;
   price?: PricedItem;
+  build: Build;
   Icon: (typeof groups)[number]["Icon"];
   highlighted: boolean;
-  edit: (command: Command) => void;
+  edit: (command: Command, options?: BuildEditOptions) => void;
   busy: boolean;
 }) {
   const name = price?.name ?? item.modelId;
@@ -177,7 +191,13 @@ function BuildLine({
           </p>
         </div>
       </div>
-      <BuildLineActions item={item} name={name} edit={edit} busy={busy} />
+      <BuildLineActions
+        item={item}
+        name={name}
+        build={build}
+        edit={edit}
+        busy={busy}
+      />
     </article>
   );
 }
@@ -185,13 +205,15 @@ function BuildLine({
 export function BuildPanelContent({
   snapshot,
   highlight,
+  navigateAway,
   edit,
   refresh,
   busy,
 }: {
   snapshot: BuildSnapshot;
   highlight?: string;
-  edit: (command: Command) => void;
+  navigateAway: () => void;
+  edit: (command: Command, options?: BuildEditOptions) => void;
   refresh: () => void;
   busy: boolean;
 }) {
@@ -214,7 +236,19 @@ export function BuildPanelContent({
           </Button>
         </div>
       )}
-      {!build.items.length && <p>Sua montagem está vazia.</p>}
+      {!build.items.length && (
+        <div className="space-y-gutter-sm">
+          <p>Sua montagem está vazia.</p>
+          <Link
+            href="/modo-guiado"
+            replace
+            onNavigate={navigateAway}
+            className="inline-flex min-h-11 items-center text-info underline"
+          >
+            Encontrar meu PC ideal
+          </Link>
+        </div>
+      )}
       {groups.map(({ kind, title, cost, Icon }) => {
         const items = build.items.filter((item) => item.kind === kind);
         if (!items.length) return null;
@@ -225,6 +259,7 @@ export function BuildPanelContent({
               <BuildLine
                 key={item.modelId}
                 item={item}
+                build={build}
                 price={byId.get(item.modelId)}
                 Icon={Icon}
                 highlighted={highlight === item.modelId}

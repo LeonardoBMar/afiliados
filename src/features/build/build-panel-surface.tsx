@@ -1,9 +1,45 @@
 "use client";
 
-import { useRef, type ReactNode, type Ref } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cycleFocusEdges } from "@/lib/focus";
+
+function usePanelFocus() {
+  const close = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    const button = close.current;
+    const panel = button?.closest("dialog");
+    const focused = document.activeElement;
+    if (
+      panel?.open &&
+      (!panel.contains(focused) || focused?.matches(":disabled"))
+    ) {
+      button?.focus({ preventScroll: true });
+    }
+  });
+
+  return close;
+}
+
+function cyclePanelFocus(event: KeyboardEvent<HTMLDialogElement>) {
+  if (event.key !== "Tab") return;
+  const controls = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>(
+      "button:enabled, input:enabled, a[href], select:enabled",
+    ),
+  ).filter(
+    (element) => element.tabIndex >= 0 && !element.closest("[hidden], [inert]"),
+  );
+  cycleFocusEdges(event, controls[0] ?? null, controls.at(-1) ?? null);
+}
 
 export function BuildPanelSurface({
   dialogId,
@@ -11,15 +47,18 @@ export function BuildPanelSurface({
   children,
   footer,
   onClose,
+  requestClose,
 }: {
   dialogId: string;
   dialogRef?: Ref<HTMLDialogElement>;
   children: ReactNode;
   footer?: ReactNode;
   onClose: () => void;
+  requestClose: () => void;
 }) {
   const fromBackdrop = useRef(false);
   const titleId = dialogId + "-title";
+  const close = usePanelFocus();
 
   return (
     <dialog
@@ -30,17 +69,11 @@ export function BuildPanelSurface({
       data-build-panel
       className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-surface-container text-on-surface motion-safe:transition-transform motion-safe:duration-surface-enter motion-safe:ease-ui sm:max-w-110 sm:border-l sm:border-outline-variant motion-safe:starting:translate-x-full"
       onClose={onClose}
-      onKeyDown={(event) => {
-        const controls = Array.from(
-          event.currentTarget.querySelectorAll<HTMLElement>(
-            "button:enabled, input:enabled, a[href], select:enabled",
-          ),
-        ).filter(
-          (element) =>
-            element.tabIndex >= 0 && !element.closest("[hidden], [inert]"),
-        );
-        cycleFocusEdges(event, controls[0] ?? null, controls.at(-1) ?? null);
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
       }}
+      onKeyDown={cyclePanelFocus}
       onPointerDown={(event) => {
         fromBackdrop.current = event.target === event.currentTarget;
       }}
@@ -50,7 +83,7 @@ export function BuildPanelSurface({
           fromBackdrop.current &&
           event.target === event.currentTarget
         )
-          event.currentTarget.close();
+          requestClose();
       }}
     >
       <div className="flex h-full flex-col">
@@ -59,10 +92,11 @@ export function BuildPanelSurface({
             Minha Build
           </h2>
           <Button
+            ref={close}
             aria-label="Fechar Minha Build"
             tone="neutral"
             size="sm"
-            onClick={(event) => event.currentTarget.closest("dialog")?.close()}
+            onClick={requestClose}
           >
             <X aria-hidden="true" size={20} />
           </Button>

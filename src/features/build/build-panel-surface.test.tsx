@@ -8,13 +8,16 @@ afterEach(cleanup);
 it("mantém o foco entre os controles e permite fechar o painel pelo botão", () => {
   const onClose = vi.fn();
   render(
-    <BuildPanelSurface dialogId="build" onClose={onClose}>
+    <BuildPanelSurface
+      dialogId="build"
+      onClose={vi.fn()}
+      requestClose={onClose}
+    >
       <button type="button">Ajustar quantidade</button>
     </BuildPanelSurface>,
   );
   const dialog = document.querySelector("dialog");
   dialog?.setAttribute("open", "");
-  if (dialog) Object.assign(dialog, { close: onClose });
   const close = screen.getByRole("button", { name: "Fechar Minha Build" });
   const quantity = screen.getByRole("button", { name: "Ajustar quantidade" });
   close.focus();

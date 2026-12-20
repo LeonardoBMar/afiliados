@@ -1,7 +1,7 @@
 "use server";
 
 import { isDevelopment } from "@/lib/env/server";
-import { readBuildImpact, readBuildPrices } from "@/features/build/pricing";
+import { readBuildComparison, readBuildPrices } from "@/features/build/pricing";
 import { developmentCatalog } from "@/server/catalog/development-source";
 
 export async function readDevelopmentBuild(input: unknown, previous: unknown) {
@@ -17,8 +17,8 @@ export async function readDevelopmentBuildImpact(
   current: unknown,
   proposed: unknown,
 ) {
-  if (!isDevelopment) return { compatibility: "unknown" } as const;
-  return readBuildImpact(
+  if (!isDevelopment) return { impact: { compatibility: "unknown" } } as const;
+  return readBuildComparison(
     developmentCatalog({ journey: "build" }),
     current,
     proposed,

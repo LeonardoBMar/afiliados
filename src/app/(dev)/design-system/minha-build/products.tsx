@@ -1,11 +1,23 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useBuildDemoEdits } from "../../../build-development-provider";
+import { useBuildDemoEdits } from "@/features/build/development-build";
 import type { BuildItem } from "@/features/build/schemas";
 import type { BuildPosition } from "@/features/build/use-build-panel-editing";
 
 const products = [
+  {
+    id: "cpu",
+    name: "Processador A",
+    kind: "component",
+    position: { role: "cpu" },
+  },
+  {
+    id: "cpu-b",
+    name: "Processador B",
+    kind: "component",
+    position: { role: "cpu" },
+  },
   {
     id: "storage",
     name: "SSD NVMe",
@@ -53,6 +65,7 @@ export function BuildDemoProducts() {
                   edits.add(
                     { modelId: id, kind, mode: "buy", quantity: 1 },
                     position,
+                    event.currentTarget,
                   );
               }}
             >

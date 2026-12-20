@@ -5,44 +5,18 @@ import { focusWithinViewport, restoreDialogTrigger } from "@/lib/focus";
 
 const historyKey = "kurotechBuildPanel";
 
-export function useBuildDrawer() {
-  const dialogId = useId();
+function useDrawerFocus(dialogId: string, opened: boolean, highlight?: string) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const origin = useRef<HTMLButtonElement | null>(null);
-  const [opened, setOpened] = useState(false);
-  const [highlight, setHighlight] = useState<string>();
-
+  const originRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    function syncHistory() {
-      if (window.history.state?.[historyKey] !== dialogId)
-        dialogRef.current?.close();
-    }
-    window.addEventListener("popstate", syncHistory);
-    return () => window.removeEventListener("popstate", syncHistory);
-  }, [dialogId]);
-
-  function open(trigger: HTMLButtonElement, modelId?: string) {
-    const dialog = dialogRef.current;
-    if (!dialog || dialog.open || document.querySelector("dialog:modal"))
-      return;
-    trigger.focus({ preventScroll: true });
-    origin.current = trigger;
-    dialog.showModal();
-    window.history.pushState(
-      { ...window.history.state, [historyKey]: dialogId },
-      "",
-    );
-    setHighlight(modelId);
-    setOpened(true);
-  }
-
-  function onClose() {
-    if (window.history.state?.[historyKey] === dialogId) window.history.back();
-    restoreDialogTrigger(origin.current, dialogId);
-    origin.current = null;
-    setOpened(false);
-    setHighlight(undefined);
-  }
+    if (opened || !originRef.current) return;
+    const trigger = originRef.current;
+    originRef.current = null;
+    const replacement = trigger.hasAttribute("data-build-notice-view")
+      ? document.querySelector<HTMLButtonElement>("[data-build-notice-view]")
+      : null;
+    restoreDialogTrigger(replacement ?? trigger, dialogId);
+  }, [opened, dialogId]);
 
   useEffect(() => {
     if (!opened || !highlight) return;
@@ -54,5 +28,72 @@ export function useBuildDrawer() {
     focusWithinViewport(item ?? null);
   }, [opened, highlight]);
 
-  return { dialogId, dialogRef, opened, open, onClose, highlight };
+  return { dialogRef, originRef };
+}
+
+export function useBuildDrawer() {
+  const dialogId = useId();
+  const sequence = useRef(0);
+  const entry = useRef<string | null>(null);
+  const [opened, setOpened] = useState(false);
+  const [highlight, setHighlight] = useState<string>();
+  const { dialogRef, originRef } = useDrawerFocus(dialogId, opened, highlight);
+
+  useEffect(() => {
+    function syncHistory() {
+      if (window.history.state?.[historyKey] !== entry.current)
+        dialogRef.current?.close();
+    }
+    window.addEventListener("popstate", syncHistory);
+    return () => window.removeEventListener("popstate", syncHistory);
+  }, [dialogRef]);
+
+  function open(trigger: HTMLButtonElement, modelId?: string) {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open || document.querySelector("dialog:modal"))
+      return;
+    trigger.focus({ preventScroll: true });
+    originRef.current = trigger;
+    dialog.showModal();
+    entry.current = `${dialogId}-${++sequence.current}`;
+    window.history.pushState(
+      { ...window.history.state, [historyKey]: entry.current },
+      "",
+    );
+    setHighlight(modelId);
+    setOpened(true);
+  }
+
+  function requestClose() {
+    if (!entry.current) return;
+    // Espere o popstate antes de liberar o foco para uma nova ação na página.
+    if (window.history.state?.[historyKey] !== entry.current)
+      return dialogRef.current?.close();
+    entry.current = null;
+    window.history.back();
+  }
+
+  function onClose() {
+    if (dialogRef.current?.open) return;
+    entry.current = null;
+    setOpened(false);
+    setHighlight(undefined);
+  }
+
+  function navigateAway() {
+    entry.current = null;
+    originRef.current = null;
+    dialogRef.current?.close();
+  }
+
+  return {
+    dialogId,
+    dialogRef,
+    opened,
+    open,
+    onClose,
+    requestClose,
+    highlight,
+    navigateAway,
+  };
 }
