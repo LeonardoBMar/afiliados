@@ -9,6 +9,10 @@ import {
   type SuggestionQuery,
 } from "./suggestion-scheduler";
 
+function settleQuery() {
+  return vi.advanceTimersByTimeAsync(0);
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -140,8 +144,7 @@ describe("agendador de sugestões de busca — espera de 250 ms e digitação r�
     deferred.resolve([
       { id: "gpu-rtx-4060", group: "Produtos", label: "GeForce RTX 4060" },
     ]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
 
     expect(scheduler.getState()).toEqual({
       status: "ready",
@@ -174,8 +177,7 @@ describe("agendador de sugestões de busca — espera de 250 ms e digitação r�
     expect(query.mock.calls[0]?.[0]).toBe("rtx");
 
     first.resolve([{ id: "gpu-4060", group: "Produtos", label: "RTX 4060" }]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
     expect(scheduler.getState().status).toBe("ready");
 
     const afterEdit = scheduler.update("rtx 4060 ti");
@@ -227,7 +229,6 @@ describe("agendador de sugestões de busca — espera de 250 ms e digitação r�
     scheduler.update("cs2");
     expect(scheduled[1]?.cancelled).toBe(true);
     scheduled[2]?.run();
-    await Promise.resolve();
     await Promise.resolve();
 
     expect(query).toHaveBeenCalledTimes(1);
@@ -281,9 +282,7 @@ describe("agendador de sugestões de busca — deduplicação, limite, vazio e e
     const scheduler = createSuggestionScheduler({ query });
 
     scheduler.update("rtx");
-    vi.advanceTimersByTime(250);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(250);
 
     const state = scheduler.getState();
     expect(state.status).toBe("ready");
@@ -310,9 +309,7 @@ describe("agendador de sugestões de busca — deduplicação, limite, vazio e e
     const scheduler = createSuggestionScheduler({ query });
 
     scheduler.update("modelo inexistente");
-    vi.advanceTimersByTime(250);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(250);
 
     expect(scheduler.getState()).toEqual({
       status: "empty",
@@ -335,9 +332,7 @@ describe("agendador de sugestões de busca — deduplicação, limite, vazio e e
     const scheduler = createSuggestionScheduler({ query });
 
     scheduler.update("rtx 4060");
-    vi.advanceTimersByTime(250);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(250);
 
     expect(scheduler.getState()).toEqual({
       status: "error",
@@ -378,9 +373,7 @@ describe("agendador de sugestões de busca — deduplicação, limite, vazio e e
       const scheduler = createSuggestionScheduler({ query });
 
       scheduler.update("rtx");
-      vi.advanceTimersByTime(250);
-      await Promise.resolve();
-      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(250);
 
       const state = scheduler.getState();
       expect(state.status).toBe("error");
@@ -416,9 +409,7 @@ describe("agendador de sugestões de busca — deduplicação, limite, vazio e e
     });
 
     scheduler.update("rtx");
-    vi.advanceTimersByTime(250);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(250);
 
     expect(scheduler.getState()).toEqual({
       status: "ready",
@@ -490,8 +481,7 @@ describe("agendador de sugestões de busca — limpeza e respostas invertidas", 
     inFlight.resolve([
       { id: "gpu-4060", group: "Produtos", label: "RTX 4060" },
     ]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
 
     expect(scheduler.getState()).toEqual(cleared);
   });
@@ -523,8 +513,7 @@ describe("agendador de sugestões de busca — limpeza e respostas invertidas", 
     second.resolve([
       { id: "cpu-5600", group: "Produtos", label: "Ryzen 5 5600" },
     ]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
 
     const currentSnapshot = scheduler.getState();
     expect(currentSnapshot).toEqual({
@@ -536,8 +525,7 @@ describe("agendador de sugestões de busca — limpeza e respostas invertidas", 
 
     const notificationsBeforeLate = listener.mock.calls.length;
     first.resolve([{ id: "gpu-4060", group: "Produtos", label: "RTX 4060" }]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
 
     expect(scheduler.getState()).toEqual(currentSnapshot);
     expect(listener).toHaveBeenCalledTimes(notificationsBeforeLate);
@@ -560,8 +548,7 @@ describe("agendador de sugestões de busca — limpeza e respostas invertidas", 
 
     scheduler.update("ryzen");
     first.reject(new Error("erro antigo durante debounce"));
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
     expect(scheduler.getState()).toEqual({
       status: "debouncing",
       rawQuery: "ryzen",
@@ -574,13 +561,11 @@ describe("agendador de sugestões de busca — limpeza e respostas invertidas", 
     vi.advanceTimersByTime(250);
 
     third.resolve([]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
     expect(scheduler.getState().status).toBe("empty");
 
     second.reject(new Error("erro antigo sobre resultado vazio"));
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
     expect(scheduler.getState()).toEqual({
       status: "empty",
       rawQuery: "ssd",
@@ -610,8 +595,7 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
     expect(scheduler.retry()).toBe(false);
 
     first.reject(new Error("instabilidade"));
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
     expect(scheduler.getState().status).toBe("error");
 
     expect(scheduler.retry()).toBe(true);
@@ -627,8 +611,7 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
     expect(scheduler.retry()).toBe(false);
 
     second.resolve([{ id: "gpu-4060", group: "Produtos", label: "RTX 4060" }]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
 
     expect(scheduler.getState()).toEqual({
       status: "ready",
@@ -652,9 +635,7 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
     const scheduler = createSuggestionScheduler({ query });
 
     scheduler.update("rtx 4060");
-    vi.advanceTimersByTime(250);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(250);
     expect(scheduler.getState().status).toBe("error");
 
     expect(scheduler.retry()).toBe(true);
@@ -667,13 +648,10 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
     retryDeferred.resolve([
       { id: "gpu-4060", group: "Produtos", label: "RTX 4060 antiga" },
     ]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
     expect(scheduler.getState().status).toBe("debouncing");
 
-    vi.advanceTimersByTime(250);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(250);
 
     expect(scheduler.getState()).toEqual({
       status: "ready",
@@ -696,9 +674,7 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
     const scheduler = createSuggestionScheduler({ query });
 
     scheduler.update("rtx 4060");
-    vi.advanceTimersByTime(250);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(250);
     expect(scheduler.getState().items).toEqual([
       { id: "gpu-4060", group: "Produtos", label: "RTX 4060 v1" },
     ]);
@@ -714,9 +690,7 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
     vi.advanceTimersByTime(249);
     expect(query).toHaveBeenCalledTimes(1);
 
-    vi.advanceTimersByTime(1);
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(query).toHaveBeenCalledTimes(2);
     expect(scheduler.getState()).toEqual({
@@ -779,8 +753,7 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
 
     expect(inFlightSignal?.aborted).toBe(true);
     inFlight.resolve([{ id: "ssd-1tb", group: "Produtos", label: "SSD 1 TB" }]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
 
     expect(loadingScheduler.getState()).toEqual(stateAtDispose);
     expect(loadingListener).toHaveBeenCalledTimes(loadingCallsBeforeDispose);
@@ -795,8 +768,7 @@ describe("agendador de sugestões de busca — tentar de novo, repetição e des
     rejectingScheduler.dispose();
 
     rejectedAfterDispose.reject(new Error("erro tardio após dispose"));
-    await Promise.resolve();
-    await Promise.resolve();
+    await settleQuery();
 
     expect(rejectingScheduler.getState()).toEqual(rejectingStateAtDispose);
   });
