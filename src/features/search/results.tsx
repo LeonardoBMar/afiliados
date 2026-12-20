@@ -1,6 +1,6 @@
 import Image from "next/image";
 import {
-  ArrowDownWideNarrow,
+  ChevronDown,
   Cpu,
   MemoryStick,
   Monitor,
@@ -12,9 +12,13 @@ import {
 } from "lucide-react";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
-import { searchUrl } from "./navigation";
+import { listUrl, searchUrl } from "./navigation";
 import { categoryLabels } from "./search-panel";
-import type { ResultItem, SearchResult } from "./result-schemas";
+import type {
+  CommercialFilters,
+  ResultItem,
+  SearchResult,
+} from "./result-schemas";
 
 const typeLabels = {
   component: "Componente",
@@ -79,6 +83,12 @@ function ItemPrice({ item }: { item: ResultItem }) {
           ? "Soma das peças no PIX"
           : [item.store, "PIX"].filter(Boolean).join(" · ")}
       </span>
+      {!!item.otherStoreCount && (
+        <span className="text-label-sm text-on-surface-variant">
+          + {item.otherStoreCount}{" "}
+          {item.otherStoreCount === 1 ? "outra loja" : "outras lojas"}
+        </span>
+      )}
     </span>
   );
 }
@@ -86,13 +96,18 @@ function ItemPrice({ item }: { item: ResultItem }) {
 export function PreviewItem({
   item,
   query,
+  filters,
 }: {
   item?: ResultItem;
   query: string;
+  filters: CommercialFilters;
 }) {
   return (
     <div className="grid justify-items-start gap-5">
-      <a className="py-2 text-label-lg underline" href={searchUrl(query)}>
+      <a
+        className="py-2 text-label-lg underline"
+        href={listUrl(query, filters)}
+      >
         Voltar à busca
       </a>
       {item ? (
@@ -115,10 +130,12 @@ export function PreviewItem({
 function ResultCard({
   item,
   query,
+  filters,
   first,
 }: {
   item: ResultItem;
   query: string;
+  filters: CommercialFilters;
   first: boolean;
 }) {
   const label = typeLabels[item.kind];
@@ -127,7 +144,7 @@ function ResultCard({
     <li className="min-w-0">
       <article className="h-full">
         <a
-          href={searchUrl(query, item.id, item.revision)}
+          href={searchUrl(query, item.id, item.revision, filters)}
           className="group block h-full rounded-lg"
         >
           <Card className="h-full justify-between wrap-anywhere group-hover:border-outline-control">
@@ -158,6 +175,35 @@ function ResultCard({
   );
 }
 
+function SortOrder({ result: { filters, query } }: { result: SearchResult }) {
+  const options = [
+    { label: "Mais relevantes", order: undefined },
+    { label: "Menor preço", order: "price-asc" },
+    { label: "Maior preço", order: "price-desc" },
+  ] as const;
+  return (
+    <div className="flex flex-wrap items-start gap-2">
+      <span className="py-2">Ordenar</span>
+      <details className="rounded-control border border-outline-variant bg-surface-container-low text-on-surface">
+        <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 px-3">
+          {options.find((o) => o.order === filters.order)?.label}
+          <ChevronDown size={16} aria-hidden />
+        </summary>
+        {options
+          .filter((o) => o.order !== filters.order)
+          .map(({ label, order }) => (
+            <a
+              key={label}
+              className="block px-3 py-2 hover:bg-surface-container-high"
+              href={listUrl(query, { ...filters, order })}
+            >
+              {label}
+            </a>
+          ))}
+      </details>
+    </div>
+  );
+}
 export function SearchResults({ result }: { result: SearchResult }) {
   const { query, items, game, correction } = result;
   return (
@@ -176,11 +222,8 @@ export function SearchResults({ result }: { result: SearchResult }) {
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-label-md">
           <span>Catálogo simulado</span>
-          {!!items.length && (
-            <span className="flex items-center gap-2 py-2 text-on-surface">
-              <ArrowDownWideNarrow aria-hidden size={16} />
-              {query ? "Mais relevantes" : "Todo o catálogo"}
-            </span>
+          {(!!items.length || result.filters.order) && (
+            <SortOrder result={result} />
           )}
         </div>
       </div>
@@ -195,7 +238,10 @@ export function SearchResults({ result }: { result: SearchResult }) {
       {correction && (
         <p>
           Você quis dizer{" "}
-          <a className="text-info underline" href={searchUrl(correction)}>
+          <a
+            className="text-info underline"
+            href={listUrl(correction, result.filters)}
+          >
             {correction}
           </a>
           ?
@@ -221,6 +267,7 @@ export function SearchResults({ result }: { result: SearchResult }) {
             key={item.kind + item.id}
             item={item}
             query={query}
+            filters={result.filters}
           />
         ))}
       </ul>

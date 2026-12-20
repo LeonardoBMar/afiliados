@@ -13,9 +13,9 @@ import {
   Eye,
 } from "lucide-react";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { searchUrl } from "./navigation";
+import { listUrl } from "./navigation";
 import { removeSearchCriterion, type SearchCriteria } from "./search-query";
-import type { SearchResult } from "./result-schemas";
+import type { CommercialFilters, SearchResult } from "./result-schemas";
 
 export const categoryLabels: Record<string, string> = {
   memory: "RAM",
@@ -45,7 +45,46 @@ function priceTerm(cents?: number) {
     : "";
 }
 
-function applied({ query, criteria, brands }: SearchResult) {
+type StoreId = SearchResult["stores"][number]["id"];
+
+function toggleStore(filters: CommercialFilters, id: StoreId) {
+  const selected = new Set(filters.stores);
+  if (!selected.delete(id)) selected.add(id);
+  return { ...filters, stores: [...selected] };
+}
+
+function commercialChips({ query, filters, stores }: SearchResult) {
+  const names = new Map(stores.map((s) => [s.id, s.name]));
+  const chips = (filters.stores ?? []).map((id) => ({
+    label: names.get(id) ?? "Loja indisponível",
+    href: listUrl(query, toggleStore(filters, id)),
+  }));
+  const { minPriceCents, maxPriceCents, inStock, offersOnly } = filters;
+  if (minPriceCents)
+    chips.push({
+      label: "A partir de " + formatBrlFromCents(minPriceCents),
+      href: listUrl(query, { ...filters, minPriceCents: undefined }),
+    });
+  if (maxPriceCents)
+    chips.push({
+      label: "Máximo " + formatBrlFromCents(maxPriceCents),
+      href: listUrl(query, { ...filters, maxPriceCents: undefined }),
+    });
+  if (inStock)
+    chips.push({
+      label: "Em estoque",
+      href: listUrl(query, { ...filters, inStock: false }),
+    });
+  if (offersOnly)
+    chips.push({
+      label: "Ofertas",
+      href: listUrl(query, { ...filters, offersOnly: false }),
+    });
+  return chips;
+}
+
+function applied(result: SearchResult) {
+  const { query, criteria, brands, filters } = result;
   const labels = {
     category: criteria.category && categoryLabels[criteria.category],
     memoryGeneration: criteria.memoryGeneration,
@@ -59,7 +98,7 @@ function applied({ query, criteria, brands }: SearchResult) {
     (key) => {
       const label = labels[key];
       return label
-        ? [{ label, href: searchUrl(removeSearchCriterion(query, key)) }]
+        ? [{ label, href: listUrl(removeSearchCriterion(query, key), filters) }]
         : [];
     },
   );
@@ -70,9 +109,9 @@ function applied({ query, criteria, brands }: SearchResult) {
   if (brand)
     chips.push({
       label: brand,
-      href: searchUrl(priceTerm(criteria.maxPriceCents)),
+      href: listUrl(priceTerm(criteria.maxPriceCents), filters),
     });
-  return chips;
+  return chips.concat(commercialChips(result));
 }
 
 const icons: Record<string, typeof Cpu> = {
@@ -99,7 +138,56 @@ const shortcuts = [
 const pill =
   "inline-flex min-h-8 items-center justify-center rounded-full border border-outline-variant bg-surface px-3 text-label-sm text-on-surface-variant hover:border-outline-control hover:text-on-surface aria-current:bg-primary aria-current:text-on-primary";
 
-function PriceShortcuts({ term, price }: { term: string; price?: number }) {
+function StoreFilters({
+  result: { query, filters, stores },
+}: {
+  result: SearchResult;
+}) {
+  const button =
+    "inline-flex min-h-8 items-center rounded-control border border-outline-variant bg-surface px-3 text-label-sm text-on-surface-variant hover:border-outline-control aria-current:bg-primary aria-current:text-on-primary";
+  return (
+    <div className="grid gap-3 p-5">
+      <h3 className="text-title-md">Lojas</h3>
+      <div className="flex flex-wrap gap-2">
+        <a
+          href={listUrl(query, { ...filters, stores: undefined })}
+          aria-current={!filters.stores?.length || undefined}
+          className={button}
+        >
+          Todas as lojas
+        </a>
+        {stores.map(({ id, name }) => (
+          <a
+            key={id}
+            href={listUrl(query, toggleStore(filters, id))}
+            aria-current={filters.stores?.includes(id) || undefined}
+            className={button}
+          >
+            {name}
+          </a>
+        ))}
+      </div>
+      <a
+        className={button + " w-fit"}
+        href={listUrl(query, { ...filters, inStock: !filters.inStock })}
+        aria-current={filters.inStock || undefined}
+      >
+        Em estoque
+      </a>
+    </div>
+  );
+}
+
+function PriceShortcuts({
+  term,
+  price,
+  filters,
+}: {
+  term: string;
+  price?: number;
+  filters: CommercialFilters;
+}) {
+  const range = filters.minPriceCents || filters.maxPriceCents;
   return (
     <div className="grid gap-3 p-5">
       <h3 className="text-title-md">Faixa de preço</h3>
@@ -110,8 +198,14 @@ function PriceShortcuts({ term, price }: { term: string; price?: number }) {
             query.length <= 160 && (
               <a
                 key={amount}
-                href={searchUrl(query)}
-                aria-current={(price ?? 0) === amount * 100 || undefined}
+                href={listUrl(query, {
+                  ...filters,
+                  minPriceCents: undefined,
+                  maxPriceCents: undefined,
+                })}
+                aria-current={
+                  (!range && (price ?? 0) === amount * 100) || undefined
+                }
                 className="flex min-h-9 items-center rounded-control border border-outline-variant bg-surface px-2 font-mono text-mono-xs text-on-surface-variant hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high aria-current:text-on-surface"
               >
                 {amount
@@ -132,7 +226,7 @@ function QuickSearch({ result }: { result: SearchResult }) {
   function link(text: string) {
     const next = [text, priceTerm(price)].join(" ").trim();
     return {
-      href: searchUrl(next),
+      href: listUrl(next, result.filters),
       "aria-current":
         text.toLowerCase() === term.toLowerCase()
           ? ("true" as const)
@@ -194,7 +288,8 @@ function QuickSearch({ result }: { result: SearchResult }) {
           ))}
         </div>
       </div>
-      <PriceShortcuts term={term} price={price} />
+      <PriceShortcuts term={term} price={price} filters={result.filters} />
+      <StoreFilters result={result} />
     </>
   );
 }
@@ -226,7 +321,7 @@ export function SearchPanel({ result }: { result: SearchResult }) {
       <div className="flex flex-wrap gap-2 px-5 pb-4 empty:hidden">
         {chips.map(({ label, href }) => (
           <a
-            key={label}
+            key={href}
             href={href}
             aria-label={"Remover " + label}
             className="inline-flex min-h-8 items-center gap-1 rounded-full bg-surface-container-high px-3 font-mono text-mono-xs hover:underline"

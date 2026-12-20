@@ -201,3 +201,65 @@ test("remove a categoria preservando o teto e valida a revisão do detalhe", asy
     page.getByText("Este item não está mais disponível.").first(),
   ).toBeVisible();
 });
+
+test("loja e ordem acompanham o cartão, a prévia, as sugestões e o teto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto("/busca?q=RTX4060");
+  await page.getByText("Mais relevantes", { exact: true }).click();
+  await page.getByRole("link", { name: "Menor preço" }).click();
+  const cards = page.getByRole("article");
+  await expect(cards.first()).toContainText("1.849");
+  await expect(cards.first()).toContainText("1 outra loja");
+  await page
+    .getByRole("link", { name: "Loja B (simulação)", exact: true })
+    .click();
+  await expect(cards.first()).toContainText("1.875");
+  await expect(cards.last()).toContainText("1.899");
+  await cards.last().getByRole("link").click();
+  await expect(page.getByRole("main")).toContainText("1.899");
+  await page.getByText("Voltar à busca").click();
+  const field = page.getByRole("combobox");
+  await field.fill("RTX 4060");
+  await expect(page.getByRole("option").last()).toContainText("1.899");
+  await expect(
+    page.getByRole("link", { name: "Ver todos os resultados" }),
+  ).toHaveAttribute("href", /loja=loja-b/);
+  await field.fill("RTX4060 até 1850");
+  await field.press("Enter");
+  await expect(page.getByText("Nenhum resultado")).toBeVisible();
+  await page.getByRole("link", { name: /Remover Loja B/ }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText("1.849");
+});
+
+test("em tela estreita, mostra a pendência e restringe a ofertas elegíveis", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/busca?q=RTX4060&loja=loja-a");
+  const cards = page.getByRole("article");
+  await expect(cards.last()).toContainText("Preço pendente");
+  await expect(cards.last()).not.toContainText("1.875");
+  await page.getByText("Mostrar filtros rápidos").click();
+  await expect(
+    page.getByRole("link", { name: "Loja A (simulação)", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page
+    .getByRole("link", { name: "Em estoque", exact: true })
+    .press("Enter");
+  await expect(cards).toHaveCount(1);
+  await page.getByRole("link", { name: "Remover Em estoque" }).click();
+  await expect(cards).toHaveCount(2);
+  await page.goto("/busca?q=RTX4060&loja=loja-a&precoMax=x");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Filtros inválidos" }),
+  ).toBeVisible();
+  expect(
+    (await request.get("/api/busca/sugestoes?q=RTX4060&precoMax=x")).status(),
+  ).toBe(400);
+});
