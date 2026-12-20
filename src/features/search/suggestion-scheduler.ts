@@ -238,6 +238,7 @@ class SuggestionSchedulerController<TSuggestion extends SuggestionOption> {
     const parsedInput = suggestionInputSchema.parse(rawQuery);
     const trimmedQuery = parsedInput.trim();
     const nextVersion = this.invalidatePending();
+    if (!this.isCurrent(nextVersion)) return this.state;
 
     if (countCharacters(trimmedQuery) < this.config.minQueryLength) {
       this.publish(createEmptyState("idle", parsedInput, trimmedQuery));
@@ -248,8 +249,8 @@ class SuggestionSchedulerController<TSuggestion extends SuggestionOption> {
     if (!this.isCurrent(nextVersion)) return this.state;
 
     this.cancelTimer = this.clock.schedule(() => {
-      this.cancelTimer = null;
       if (!this.isCurrent(nextVersion)) return;
+      this.cancelTimer = null;
       this.startQuery({
         version: nextVersion,
         rawQuery: parsedInput,
@@ -261,10 +262,7 @@ class SuggestionSchedulerController<TSuggestion extends SuggestionOption> {
   }
 
   clear(): SuggestionSchedulerState<TSuggestion> {
-    if (this.disposed) return this.state;
-    this.invalidatePending();
-    this.publish(createEmptyState("idle"));
-    return this.state;
+    return this.update("");
   }
 
   retry(): boolean {
@@ -287,16 +285,14 @@ class SuggestionSchedulerController<TSuggestion extends SuggestionOption> {
   }
 
   private invalidatePending(): number {
-    this.version += 1;
-    if (this.cancelTimer) {
-      this.cancelTimer();
-      this.cancelTimer = null;
-    }
-    if (this.activeController) {
-      this.activeController.abort();
-      this.activeController = null;
-    }
-    return this.version;
+    // Cancelar pode disparar outra edição síncrona pelos ouvintes de abort.
+    const version = ++this.version;
+    const { cancelTimer, activeController } = this;
+    this.cancelTimer = null;
+    this.activeController = null;
+    cancelTimer?.();
+    activeController?.abort();
+    return version;
   }
 
   private startQuery(request: ActiveRequest): void {

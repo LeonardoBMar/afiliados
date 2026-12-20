@@ -189,8 +189,8 @@ describe("agendador de sugestões de busca — espera de 250 ms e digitação r�
     ]);
     const scheduler = createSuggestionScheduler({ query, clock });
 
+    scheduler.update("co");
     scheduler.update("cs");
-    scheduler.update("cs2");
 
     expect(scheduled).toHaveLength(2);
     expect(scheduled[0]?.delayMs).toBe(250);
@@ -199,7 +199,11 @@ describe("agendador de sugestões de busca — espera de 250 ms e digitação r�
     expect(scheduled[1]?.cancelled).toBe(false);
     expect(query).not.toHaveBeenCalled();
 
-    scheduled[1]?.run();
+    // Mesmo se o relógio disparar um callback cancelado, o timer atual é liberado.
+    scheduled[0]?.run();
+    scheduler.update("cs2");
+    expect(scheduled[1]?.cancelled).toBe(true);
+    scheduled[2]?.run();
     await Promise.resolve();
     await Promise.resolve();
 
@@ -410,6 +414,23 @@ describe("agendador de sugestões de busca — deduplicação, limite, vazio e e
 });
 
 describe("agendador de sugestões de busca — limpeza e respostas invertidas", () => {
+  it("preserva a última edição mesmo quando ela ocorre durante o cancelamento", async () => {
+    vi.useFakeTimers();
+    const query = vi.fn<SuggestionQuery>(async () => []);
+    const scheduler = createSuggestionScheduler({ query });
+    scheduler.update("ssd");
+    vi.advanceTimersByTime(250);
+    query.mock.calls[0]?.[1].addEventListener("abort", () => {
+      scheduler.update("rtx 4060");
+    });
+
+    scheduler.update("rtx");
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(query.mock.calls.map(([term]) => term)).toEqual(["ssd", "rtx 4060"]);
+    expect(scheduler.getState().query).toBe("rtx 4060");
+  });
+
   it("cancela timer e consulta em voo ao limpar ou reduzir para menos de dois caracteres", async () => {
     vi.useFakeTimers();
     const inFlight = Promise.withResolvers<unknown>();
