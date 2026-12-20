@@ -1,0 +1,130 @@
+import { productCatalogSchema } from "../features/catalog/products";
+import { createCatalog } from "./catalog";
+import { dataSheet } from "./catalog-specifications";
+import { featuredProducts, radarListings } from "./radar";
+import { offer } from "./stores";
+
+function featuredModel(product: (typeof featuredProducts)[number]) {
+  const { id, name, familyId, brand, status, category } = product;
+  const identity = { id, name, familyId, brand, status };
+  if (product.kind === "peripheral")
+    return {
+      ...identity,
+      kind: product.kind,
+      category,
+      terms: "terms" in product ? product.terms : [],
+    };
+  const source = dataSheet(id);
+  if (product.category === "storage")
+    return {
+      ...identity,
+      role: category,
+      subcategory: product.subcategory,
+      capacityGb: 1000,
+      capacitySource: source,
+    };
+  if (product.category === "memory")
+    return {
+      ...identity,
+      role: category,
+      technical: {
+        generation: { value: "DDR5", source },
+        moduleCapacity: { value: 16, unit: "GB", source },
+      },
+    };
+  return { ...identity, role: category };
+}
+
+const additionalModels = [
+  {
+    id: "flux-d32",
+    familyId: "flux-d",
+    brand: "Flux",
+    name: "Flux D32 DDR5 32 GB",
+    status: "published",
+    role: "memory",
+    unitsPerKit: 2,
+    kitSource: dataSheet("flux-d32"),
+    technical: {
+      generation: { value: "DDR5", source: dataSheet("flux-d32") },
+      moduleCapacity: { value: 16, unit: "GB", source: dataSheet("flux-d32") },
+    },
+    specifications: { summary: "Kit com 2 módulos de 16 GB" },
+  },
+  {
+    id: "atlas-g",
+    familyId: "atlas",
+    brand: "Atlas",
+    name: "Atlas G",
+    status: "published",
+    kind: "desktop",
+    category: "computador",
+    profiles: (["cs2", "valorant"] as const).map((game) => ({
+      game,
+      priority: "fluidez",
+      resolution: "1080p",
+      rank: 1,
+      source: `https://referencia.example/atlas-g/${game}`,
+      simulated: true,
+      rationale: "Avaliação simulada do Atlas G em 1080p com foco em fluidez.",
+    })),
+  },
+  {
+    id: "arc-desk",
+    familyId: "arc",
+    brand: "Arc",
+    name: "Arc Desk • Suporte de mesa",
+    status: "published",
+    kind: "accessory",
+    category: "suporte",
+  },
+  {
+    id: "gpu-4060",
+    familyId: "rtx-4060",
+    brand: "NVIDIA",
+    name: "GeForce RTX 4060",
+    role: "graphics",
+    status: "published",
+  },
+  {
+    id: "gpu-4060-ti",
+    familyId: "rtx-4060",
+    brand: "NVIDIA",
+    name: "GeForce RTX 4060 Ti",
+    role: "graphics",
+    status: "published",
+  },
+  {
+    id: "cpu-5600",
+    familyId: "ryzen-5000",
+    brand: "AMD",
+    name: "Ryzen 5 5600",
+    role: "cpu",
+    status: "published",
+  },
+];
+
+export function createProductCatalog() {
+  const base = createCatalog();
+  const radar = radarListings();
+  return productCatalogSchema.parse({
+    ...base,
+    stores: [...base.stores, ...radar.stores],
+    models: [
+      ...base.models,
+      ...featuredProducts.map(featuredModel),
+      ...additionalModels,
+    ],
+    offers: [
+      ...base.offers,
+      ...radar.offers.map((entry) => {
+        const copy = { ...entry };
+        delete copy.reference;
+        return copy;
+      }),
+      offer("gpu-4060", 1, 184900),
+      offer("cpu-5600", 1, 64900),
+      offer("atlas-g", 1, 475000),
+    ],
+  });
+}

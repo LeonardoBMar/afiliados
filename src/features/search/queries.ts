@@ -1,0 +1,242 @@
+import { z } from "zod";
+import {
+  productCatalogSchema,
+  productThumbnail,
+  type ProductCatalog,
+} from "../catalog/products";
+import { indexOffers } from "../catalog/availability";
+import { gameSchema, type Game } from "../catalog/schemas";
+import type { CatalogSource } from "../catalog/read";
+import { matchComponentQuery } from "./search-query";
+import { parseSearchText } from "./normalize";
+import { resultSchema, searchInput, type ResultItem } from "./result-schemas";
+
+const labels: Record<string, string> = {
+  mouse: "mouse",
+  keyboard: "teclado",
+  desktop: "PC montado PCs montados",
+  peripheral: "periférico periféricos",
+  accessory: "acessório acessórios",
+};
+type Match = ReturnType<typeof matchComponentQuery>;
+function includesTerms(text: string, fields: string) {
+  if (!text) return true;
+  const tokens = new Set(parseSearchText(fields).normalized.split(" "));
+  const parsed = parseSearchText(text);
+  return (
+    !!parsed.normalized &&
+    !parsed.hasInvalidCapacity &&
+    parsed.normalized.split(" ").every((term) => tokens.has(term))
+  );
+}
+
+type OtherModel = Extract<ProductCatalog["models"][number], { kind: string }>;
+function otherMatch(
+  model: OtherModel,
+  remainingQuery: string,
+  game?: Game,
+): ResultItem | undefined {
+  const { id, familyId, name, kind, category, brand, terms = [] } = model;
+  if (game) {
+    const evidence = model.profiles?.find((p) => p.game === game);
+    if (kind === "desktop" && evidence)
+      return {
+        id,
+        familyId,
+        name,
+        kind,
+        brand,
+        category,
+        thumbnail: productThumbnail(kind),
+        summary: evidence.rationale,
+      };
+    return;
+  }
+  const fields = [
+    name,
+    brand,
+    labels[category] ?? category,
+    labels[kind],
+    ...terms,
+  ].join(" ");
+  if (includesTerms(remainingQuery, fields))
+    return {
+      id,
+      familyId,
+      name,
+      kind,
+      brand,
+      category,
+      summary: terms.join(" · ") || undefined,
+      thumbnail: productThumbnail(kind === "desktop" ? kind : category),
+    };
+}
+
+function otherItems(data: ProductCatalog, match: Match, game?: Game) {
+  const { criteria, remainingQuery } = match;
+  const items: ResultItem[] = [];
+  if (criteria.memoryGeneration || criteria.memoryCapacityGb) return items;
+  for (const model of data.models) {
+    if (!("kind" in model) || model.status !== "published") continue;
+    if (criteria.category && criteria.category !== model.category) continue;
+    const item = otherMatch(model, remainingQuery, game);
+    if (item) items.push(item);
+  }
+  return items;
+}
+
+function configurations(
+  data: ProductCatalog,
+  match: Match,
+  select: ReturnType<typeof indexOffers>,
+  game?: Game,
+) {
+  if (
+    match.criteria.category ||
+    match.criteria.memoryGeneration ||
+    match.criteria.memoryCapacityGb
+  )
+    return [];
+  const published = new Set(
+    data.models.filter((m) => m.status === "published").map((m) => m.id),
+  );
+  const result: ResultItem[] = [];
+  for (const {
+    id,
+    revision,
+    name,
+    status,
+    profiles,
+    items,
+  } of data.configurations) {
+    if (status !== "published") continue;
+    const evidence = profiles.find(
+      (p) => p.purpose !== "study-work" && p.game === game,
+    );
+    if (
+      game
+        ? !evidence
+        : !includesTerms(
+            match.remainingQuery,
+            name + " configuração configurações PC para montar",
+          )
+    )
+      continue;
+    const prices = items.map((i) =>
+      published.has(i.modelId)
+        ? select(i.modelId, i.quantity).offers[0]?.pixCents
+        : undefined,
+    );
+    const pixCents = prices.every((p) => p !== undefined)
+      ? prices.reduce((a, b) => a + b, 0)
+      : undefined;
+    result.push({
+      id,
+      revision,
+      name,
+      kind: "configuration",
+      thumbnail: productThumbnail("desktop"),
+      pixCents,
+      summary: evidence?.rationale,
+    });
+  }
+  return result;
+}
+
+export function publishedBrands(models: ProductCatalog["models"]) {
+  return Array.from(
+    new Set(
+      models.flatMap((m) =>
+        m.status === "published" && m.brand ? [m.brand] : [],
+      ),
+    ),
+  ).sort();
+}
+
+function applyPrices(
+  data: ProductCatalog,
+  items: ResultItem[],
+  select: ReturnType<typeof indexOffers>,
+) {
+  const stores = new Map(data.stores.map((store) => [store.id, store.name]));
+  for (const item of items) {
+    const best = select(item.id, 1).offers[0];
+    item.pixCents = best?.pixCents;
+    if (best) item.store = stores.get(best.storeId);
+  }
+}
+
+function browseOrder(items: ResultItem[]) {
+  const seen = new Set<string>();
+  const first = new Set<ResultItem>();
+  for (const item of items) {
+    if (item.thumbnail && !seen.has(item.thumbnail)) {
+      first.add(item);
+      seen.add(item.thumbnail);
+    }
+  }
+  return items.sort((a, b) => Number(first.has(b)) - Number(first.has(a)));
+}
+
+export function searchCatalog(
+  data: ProductCatalog,
+  query: string,
+  now: number,
+) {
+  const select = indexOffers(data, now);
+  const parts = data.models.filter((model) => "role" in model);
+  const match = matchComponentQuery(query, parts);
+  const { modelIds, criteria } = match;
+  const models = new Map(parts.map((model) => [model.id, model]));
+  const items: ResultItem[] = [];
+  for (const id of modelIds) {
+    const model = models.get(id);
+    if (model)
+      items.push({
+        id,
+        name: model.name,
+        kind: "component",
+        category: model.role,
+        brand: model.brand,
+        hardwareRevision: model.hardwareRevision,
+        familyId: model.familyId,
+        thumbnail: productThumbnail(model.role),
+        summary: model.specifications?.summary,
+      });
+  }
+  const game = gameSchema.safeParse(
+    parseSearchText(match.remainingQuery).normalized,
+  ).data;
+  items.push(...otherItems(data, match, game));
+  applyPrices(data, items, select);
+  items.push(...configurations(data, match, select, game));
+  if (!query) browseOrder(items);
+  const limit = criteria.maxPriceCents;
+  const candidate = query.replace(/\bryzem\b/i, "Ryzen");
+  const correction =
+    !items.length &&
+    candidate !== query &&
+    matchComponentQuery(candidate, parts).modelIds.length
+      ? candidate
+      : undefined;
+  return resultSchema.parse({
+    query,
+    criteria,
+    brands: publishedBrands(data.models),
+    correction,
+    game,
+    items: items.filter(
+      (item) =>
+        limit === undefined ||
+        (item.pixCents !== undefined && item.pixCents <= limit),
+    ),
+  });
+}
+
+export function createSearchQuery({ load, clock }: CatalogSource) {
+  return async (input: unknown) => {
+    const query = searchInput.parse(input);
+    const data = productCatalogSchema.parse(await load());
+    return searchCatalog(data, query, z.date().parse(clock()).getTime());
+  };
+}

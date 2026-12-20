@@ -231,6 +231,7 @@ function collectIdentityAttributeTokens(
 ): ReadonlySet<string> {
   const rawFields: string[] = [];
   if (model.color) rawFields.push(model.color);
+  if (model.brand) rawFields.push(model.brand);
   if (model.hardwareRevision) rawFields.push(model.hardwareRevision);
   return collectTokensFromFields(rawFields);
 }

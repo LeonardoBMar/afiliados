@@ -1,4 +1,5 @@
 import "server-only";
+import { productThumbnail } from "@/features/catalog/products";
 import type { RadarCatalog } from "@/features/radar/schemas";
 
 import { setTimeout as delay } from "node:timers/promises";
@@ -25,6 +26,7 @@ type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
   | { stage: "exit" }
 );
 type CatalogContext =
+  | { journey: "search" }
   | { journey: "build" }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
   | { journey: "recommendation"; scenario: Scenario }
@@ -74,7 +76,7 @@ async function loadGuided(context: GuidedContext) {
 }
 
 async function loadTowers(
-  context: Exclude<CatalogContext, { journey: "radar" | "build" }>,
+  context: Exclude<CatalogContext, { journey: "radar" | "build" | "search" }>,
 ) {
   const { journey, scenario } = context;
   if (journey === "guided") return loadGuided(context);
@@ -88,56 +90,43 @@ async function loadTowers(
   return createMockRecommendationCatalog(scenario);
 }
 
+async function loadProducts() {
+  const { createProductCatalog } = await import("../../mocks/products");
+  return createProductCatalog();
+}
+
 async function loadBuild(input: unknown) {
   const { modelIds } = modelsRequestSchema.parse(input);
-  const { createCatalog } = await import("../../mocks/catalog");
-  const { createRadarCatalog } = await import("../../mocks/radar");
-  const catalog = createCatalog();
   const ids = new Set(modelIds);
-  const parts = recordsForModels(catalog, ids);
-  for (const model of parts.models) ids.delete(model.id);
-  const products = recordsForModels(
-    createRadarCatalog("full-radar", "initial", catalog),
-    ids,
-  );
+  const catalog = await loadProducts();
+  const slice = recordsForModels(catalog, ids);
   return {
+    ...slice,
     configurations: catalog.configurations.filter(
       (tower) =>
         tower.status === "published" &&
-        tower.items.every((part) => modelIds.includes(part.modelId)),
+        tower.items.every((part) => ids.has(part.modelId)),
     ),
-    models: [
-      ...parts.models.map((model) => ({
-        id: model.id,
-        name: model.name,
-        kind: "component",
-        status: model.status,
-        role: model.role,
-        included: model.included,
-        subcategory: model.role === "cooling" ? model.subcategory : undefined,
-        thumbnail:
-          model.role === "graphics" || model.role === "storage"
-            ? `/radar/${model.role}.webp`
-            : undefined,
-      })),
-      ...products.models.map(({ id, name, kind, category, illustration }) => ({
-        id,
-        name,
-        kind,
-        status: "published",
-        thumbnail: illustration ? `/radar/${illustration}.webp` : undefined,
-        ...(kind === "component" ? { role: category } : {}),
-      })),
-    ],
-    offers: [
-      ...parts.offers,
-      ...products.offers.map((entry) => {
-        const offer = { ...entry };
-        delete offer.reference;
-        return offer;
+    models: slice.models
+      .filter((model) => !("kind" in model && model.kind === "desktop"))
+      .map((model) => {
+        const category = "role" in model ? model.role : model.category;
+        return {
+          id: model.id,
+          name: model.name,
+          status: model.status,
+          thumbnail: productThumbnail(category),
+          ...("role" in model
+            ? {
+                kind: "component",
+                role: model.role,
+                included: model.included,
+                subcategory:
+                  model.role === "cooling" ? model.subcategory : undefined,
+              }
+            : { kind: model.kind }),
+        };
       }),
-    ],
-    stores: [...parts.stores, ...products.stores],
   };
 }
 
@@ -145,6 +134,8 @@ export const developmentCatalog: CatalogProvider = (context) => {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
 
+  if (context.journey === "search")
+    return { clock: catalogClock, load: loadProducts };
   if (context.journey === "build")
     return { clock: catalogClock, load: loadBuild };
   const clock = () =>

@@ -12,6 +12,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, expect, it, vi } from "vitest";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 import { developmentCatalog } from "./development-source";
+import { createSearchQuery } from "@/features/search/queries";
 
 vi.mock("server-only", () => ({}));
 const runtime = vi.hoisted(() => ({ isDevelopment: true }));
@@ -47,6 +48,39 @@ const available = {
   ]),
 };
 const unavailable = "Serviço indisponível na simulação.";
+
+it("compartilha as identidades da Busca, Radar e Minha Build sem duplicar a GPU da torre", async () => {
+  const search = createSearchQuery(developmentCatalog({ journey: "search" }));
+  const { items } = await search("");
+  const addable = items.filter((item) =>
+    ["component", "peripheral", "accessory"].includes(item.kind),
+  );
+  expect(addable.map((i) => i.id)).toEqual(
+    expect.arrayContaining([
+      "vector-m2",
+      "nova-x4",
+      "quartz-g8",
+      "axis-k75",
+      "flux-d16",
+      "video-b",
+      "arc-desk",
+      "gpu-4060",
+    ]),
+  );
+  expect(items.filter((i) => i.id === "video-b")).toHaveLength(1);
+  const source = developmentCatalog({ journey: "build" });
+  for (const item of addable) {
+    const result = await readBuildPrices(source, {
+      formatVersion: 1,
+      editRevision: 0,
+      items: [{ modelId: item.id, quantity: 1, mode: "buy", kind: item.kind }],
+    });
+    expect(result).toMatchObject({
+      status: "available",
+      items: [{ name: item.name }],
+    });
+  }
+});
 
 it("bloqueia a criação da fonte fora do desenvolvimento", () => {
   runtime.isDevelopment = false;
