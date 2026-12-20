@@ -40,6 +40,8 @@ function useSuggestions() {
       },
     });
     scheduler.current = current;
+    // Publica o estado inicial sem disparar uma consulta para o termo restaurado.
+    current.clear();
     return () => current.dispose();
   }, []);
   return { state, active, highlight, scheduler };
@@ -204,6 +206,7 @@ export function SearchField({ initial = "" }: { initial?: string }) {
           value={value}
           maxLength={160}
           role="combobox"
+          readOnly={!field.state}
           aria-autocomplete="list"
           aria-expanded={!!items.length}
           aria-controls={items.length ? id : undefined}
@@ -216,6 +219,7 @@ export function SearchField({ initial = "" }: { initial?: string }) {
             type="button"
             className="grid size-11 place-items-center rounded-md text-on-surface-variant hover:text-on-surface"
             aria-label="Limpar pesquisa"
+            disabled={!field.state}
             onClick={field.clear}
           >
             <X size={18} aria-hidden />

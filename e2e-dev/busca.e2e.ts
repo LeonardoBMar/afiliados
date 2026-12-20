@@ -92,7 +92,10 @@ test("preserva a pesquisa da sugestão no histórico do navegador", async ({
   await expect(page.getByRole("option").first()).toBeVisible();
   await box.press("ArrowDown");
   await box.press("Enter");
-  await expect(page.getByText(/Detalhe simulado/)).toBeVisible();
+  await expect(page).toHaveURL(/\/busca\?q=RTX4060&item=gpu-4060$/);
+  await expect(
+    page.getByRole("heading", { name: "GeForce RTX 4060", exact: true }),
+  ).toBeVisible();
   await page.goBack();
   await expect(box).toHaveValue("RTX4060");
   await expect(
