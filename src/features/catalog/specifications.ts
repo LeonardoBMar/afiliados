@@ -28,17 +28,23 @@ export const processorSpecs = z.strictObject({
     .default({ state: "unknown" }),
 });
 
-function measurement<const Unit extends string>(unit: Unit) {
+function measurement<const Unit extends string>(
+  unit: Unit,
+  value = z.int().positive(),
+) {
   return z
     .strictObject({
-      value: z.int().positive(),
+      value,
       unit: z.literal(unit),
       source: technicalSource,
     })
     .or(unavailableFact);
 }
 
-export const motherboardSpecs = z.strictObject({ socket: textFact });
+export const motherboardSpecs = z.strictObject({
+  socket: textFact,
+  memorySlots: measurement("slots", z.int().nonnegative()).optional(),
+});
 export const caseSpecs = z.strictObject({ boardFormat: textFact });
 export const storageSpecs = z.strictObject({ protocol: textFact.optional() });
 export const powerSupplySpecs = z.strictObject({ power: measurement("W") });

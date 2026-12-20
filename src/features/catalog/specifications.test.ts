@@ -232,3 +232,42 @@ it("aceita soquete comprovado na CPU sem deduzir a presença do cooler", () => {
     parseModel({ ...cpu, technical: { socket: { value: "AM5" } } }),
   ).toThrow(ZodError);
 });
+
+it("registra a contagem de slots da placa-mãe com evidência", () => {
+  const motherboard = {
+    id: "board",
+    familyId: "board-family",
+    role: "motherboard",
+    status: "published",
+    name: "Placa-mãe",
+  };
+  const socket = { value: "AM4", source };
+  const memorySlots = { value: 2, unit: "slots", source };
+  expect(
+    parseModel({ ...motherboard, technical: { socket, memorySlots } }),
+  ).toMatchObject({ technical: { socket, memorySlots } });
+  expect(parseModel({ ...motherboard, technical: { socket } })).toMatchObject({
+    technical: { socket },
+  });
+  expect(
+    parseModel({
+      ...motherboard,
+      technical: { socket, memorySlots: { state: "unknown", source } },
+    }),
+  ).toMatchObject({
+    technical: { memorySlots: { state: "unknown", source } },
+  });
+  for (const invalid of [
+    { value: 2, unit: "slots" },
+    { ...memorySlots, value: -1 },
+    { ...memorySlots, value: 2.5 },
+    { ...memorySlots, unit: "GB" },
+  ]) {
+    expect(() =>
+      parseModel({
+        ...motherboard,
+        technical: { socket, memorySlots: invalid },
+      }),
+    ).toThrow(ZodError);
+  }
+});
