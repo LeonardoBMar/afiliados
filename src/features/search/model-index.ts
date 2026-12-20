@@ -138,14 +138,18 @@ export function matchesCategoryRequirement(
   return true;
 }
 
-function memoryCapacities(model: SearchableCatalogModel, name: ParsedText) {
-  const technical = memorySpecs.parse(model.technical);
+// Só a comparação textual admite a capacidade do nome como alternativa à ficha.
+export function memoryCapacities(
+  model: SearchableCatalogModel,
+  fallback: readonly number[] = [],
+) {
+  const technical = memorySpecs.parse(model.technical ?? {});
   try {
     const { capacityGb } = memoryComposition(
       { role: "memory", unitsPerKit: model.unitsPerKit, technical },
       1,
     );
-    return new Set(capacityGb === undefined ? name.capacitiesGb : [capacityGb]);
+    return new Set(capacityGb === undefined ? fallback : [capacityGb]);
   } catch (error) {
     // O total pode exceder o limite seguro mesmo com módulos válidos.
     if (error instanceof ZodError) return new Set<number>();
@@ -169,7 +173,7 @@ function collectModelCapacities(
     if ("value" in videoMemory) capacities.add(videoMemory.value);
   }
   if (model.role === "memory" && model.technical) {
-    return memoryCapacities(model, parsedName);
+    return memoryCapacities(model, parsedName.capacitiesGb);
   }
 
   if (capacities.size === 0) {
