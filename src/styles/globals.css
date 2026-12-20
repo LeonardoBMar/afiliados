@@ -1,12 +1,24 @@
 @import "tailwindcss" source("../");
 @import "./tokens.css";
 
+@utility max-h-search-panel {
+  max-height: calc(100dvh - 8rem);
+}
+
+@utility grid-rows-search {
+  grid-template-rows: max-content 1fr;
+}
+
+@utility grid-cols-search {
+  grid-template-columns: clamp(16.25rem, 24%, 18.75rem) minmax(0, 1fr);
+}
+
 @layer base {
   body:has(main[data-guided-setup]) {
     --page-glow-strength: 4%;
   }
 
-  body:has(:is(main[data-home], main[data-guided-setup])) {
+  body:has(:is(main[data-home], main[data-guided-setup], main[data-search])) {
     background-image:
       radial-gradient(
         ellipse 65% 50% at 50% 0%,
@@ -27,7 +39,7 @@
     background-repeat: no-repeat, repeat;
   }
 
-  body:has(:is(main[data-home], main[data-guided-setup]))
+  body:has(:is(main[data-home], main[data-guided-setup], main[data-search]))
     :is(main, footer)
     :is(a, button, input):not(dialog *) {
     scroll-margin-top: 6rem;

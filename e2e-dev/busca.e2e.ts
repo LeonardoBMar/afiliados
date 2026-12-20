@@ -1,0 +1,203 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test("mantém o foco visível após fechar as sugestões em altura reduzida", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 216 });
+  await page.goto("/busca");
+  const input = page.getByRole("combobox");
+  await input.fill("mo");
+  const option = page.getByRole("option", { name: /Vector M2/ });
+  await expect(option).toBeVisible();
+  await input.press("ArrowUp");
+  const header = await page.locator("header").first().boundingBox();
+  const bottom = header!.y + header!.height;
+  await expect
+    .poll(async () => (await option.boundingBox())!.y)
+    .toBeGreaterThanOrEqual(bottom);
+  await input.press("Escape");
+  await expect
+    .poll(async () => (await input.boundingBox())!.y)
+    .toBeGreaterThanOrEqual(bottom);
+});
+
+test("envio explícito busca o texto mesmo com uma sugestão ativa", async ({
+  page,
+}) => {
+  await page.goto("/busca");
+  const input = page.getByRole("combobox");
+  await input.fill("gpu");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await input.press("ArrowDown");
+  await input.press("ArrowDown");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(page).toHaveURL(/\/busca\?q=gpu$/);
+  await expect(page.getByRole("article")).toHaveCount(5);
+});
+
+for (const game of ["CS2", "Valorant"])
+  test(`preenche ${game} sem enviar a tentativa`, async ({ page }) => {
+    const requests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/api/modo-guiado/consulta"))
+        requests.push(request.url());
+    });
+    await page.goto("/busca");
+    const field = page.getByRole("combobox");
+    await field.fill(game);
+    await field.press("Enter");
+    await expect(page.getByRole("link", { name: /Atlas G/ })).toBeVisible();
+    await page.getByRole("link", { name: /Encontrar meu PC ideal/ }).click();
+    await expect(
+      page.getByRole("radio", { name: new RegExp(game) }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole("radio", { name: "Fluidez" }),
+    ).not.toBeChecked();
+    expect(requests).toHaveLength(0);
+  });
+
+test("recupera consulta e sugestões após falha, sem perder o texto", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=ssd&cenario=falha");
+  await page.getByRole("link", { name: "Tentar novamente" }).click();
+  await expect(page.getByRole("link", { name: /Nova X4/ })).toBeVisible();
+  const input = page.getByRole("combobox");
+  await page.route(
+    "**/api/busca/sugestoes?*",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await input.fill("gpu");
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(
+    page.getByRole("option", { name: /GeForce RTX 4060 Ti/ }),
+  ).toBeVisible();
+  await expect(input).toHaveValue("gpu");
+  await expect(input).toBeFocused();
+  await input.press("ArrowDown");
+  await expect(input).toHaveAttribute("aria-activedescendant", /-0$/);
+  await input.press("Escape");
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+});
+
+test("preserva a pesquisa da sugestão no histórico do navegador", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=anterior");
+  const box = page.getByRole("combobox");
+  await box.fill("RTX4060");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/busca\?q=RTX4060&item=gpu-4060$/);
+  await expect(
+    page.getByRole("heading", { name: "GeForce RTX 4060", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(box).toHaveValue("RTX4060");
+  await expect(
+    page.getByRole("link", { name: /GeForce RTX 4060 Ti/ }),
+  ).toBeVisible();
+});
+
+test("mantém a lateral, a busca e a grade de produtos das referências", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/busca");
+  const panel = page.getByRole("complementary", { name: "Filtros de busca" });
+  await expect(panel).toBeVisible();
+  const input = await page.getByRole("combobox").boundingBox();
+  const sidebar = await panel.boundingBox();
+  expect(sidebar!.x + sidebar!.width).toBeLessThan(input!.x);
+  expect(sidebar!.width).toBeGreaterThanOrEqual(260);
+  expect(sidebar!.width).toBeLessThanOrEqual(300);
+  const cards = page.getByRole("article");
+  expect((await cards.nth(2).boundingBox())!.y).toBe(
+    (await cards.first().boundingBox())!.y,
+  );
+  await panel.getByRole("link", { name: "NVIDIA" }).click();
+  await expect(page.getByRole("combobox")).toHaveValue("NVIDIA");
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await page.getByRole("button", { name: /tema claro/ }).click();
+  await expect(
+    page.getByRole("button", { name: /tema claro/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("rejeita parâmetros repetidos e evita cache de sugestões", async ({
+  request,
+}) => {
+  const endpoint = "/api/busca/sugestoes?q=ssd";
+  expect((await request.get(endpoint + "&q=ram")).status()).toBe(400);
+  const result = await request.get(endpoint);
+  expect(result.headers()["cache-control"]).toContain("no-store");
+  expect(await result.json()).toContainEqual(
+    expect.objectContaining({ id: "nova-x4" }),
+  );
+});
+
+test("a busca mantém o termo ao explorar uma sugestão e voltar pelo teclado", async ({
+  page,
+}) => {
+  await page.goto("/busca");
+  await expect(page.getByText("Catálogo simulado")).toBeVisible();
+  const box = page.getByRole("combobox", { name: "Buscar produtos ou jogos" });
+  await box.fill("mo");
+  await expect(page.getByRole("option", { name: /Vector M2/ })).toBeVisible();
+  await box.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await box.fill("mou");
+  await expect(page.getByRole("option", { name: /Vector M2/ })).toBeVisible();
+  await box.press("ArrowDown");
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Vector M2 Wireless" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
+  await expect(box).toHaveValue("mou");
+  await page.getByRole("button", { name: "Limpar pesquisa" }).click();
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+});
+
+test("remove o teto sem perder o restante da busca e corrige apenas por escolha", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/busca?q=mouse+até+200");
+  await expect(page.getByText("Nenhum resultado")).toBeVisible();
+  await page.getByRole("link", { name: /Remover.*200/ }).click();
+  await expect(page.getByRole("link", { name: /Vector M2/ })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto("/busca?q=ryzem+5600");
+  await expect(page.getByRole("combobox")).toHaveValue("ryzem 5600");
+  await page.getByRole("link", { name: "Ryzen 5600" }).click();
+  await expect(page.getByRole("link", { name: /Ryzen 5 5600/ })).toBeVisible();
+});
+test("remove a categoria preservando o teto e valida a revisão do detalhe", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=teclado+até+1000");
+  await page.getByRole("link", { name: "Remover Teclado" }).click();
+  await expect(page.getByRole("combobox")).toHaveValue("até 1000");
+  await expect(
+    page.getByRole("link", { name: "Até R$ 1.000", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
+  await page.goto("/busca?q=cs2");
+  await page.locator('article a[href*="torre-a"]').first().click();
+  await expect(page).toHaveURL(/item=torre-a&revisao=1/);
+  await expect(page.getByRole("heading", { name: /Torre A/ })).toBeVisible();
+  await page.goto("/busca?item=torre-a&revisao=2");
+  await expect(
+    page.getByText("Este item não está mais disponível.").first(),
+  ).toBeVisible();
+});

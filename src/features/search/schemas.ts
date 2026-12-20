@@ -29,6 +29,7 @@ export const searchableCatalogModelSchema = z
     id: nonEmptyText,
     familyId: nonEmptyText,
     name: nonEmptyText,
+    brand: nonEmptyText.optional(),
     role: searchableCatalogRoleSchema,
     status: searchableCatalogStatusSchema,
     subcategory: searchableCatalogSubcategorySchema.optional(),

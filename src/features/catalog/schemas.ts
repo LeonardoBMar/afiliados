@@ -133,6 +133,7 @@ export const modelSchema = z.strictObject({
 export type Model = z.infer<typeof modelSchema>;
 
 const modelIdentity = modelSchema.extend({
+  brand: text.optional(),
   kitSource: technicalSource.optional(),
   familyId: text,
   status: modelStatusSchema,

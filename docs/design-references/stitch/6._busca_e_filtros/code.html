@@ -1,0 +1,909 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Busca e Filtros — KuroTech BR</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': 'rgb(var(--color-surface) / <alpha-value>)',
+        'on-surface': 'rgb(var(--color-on-surface) / <alpha-value>)',
+        'surface-container-low': 'rgb(var(--color-surface-container-low) / <alpha-value>)',
+        'surface-container': 'rgb(var(--color-surface-container) / <alpha-value>)',
+        'surface-container-high': 'rgb(var(--color-surface-container-high) / <alpha-value>)',
+        'on-surface-variant': 'rgb(var(--color-on-surface-variant) / <alpha-value>)',
+        'primary': 'rgb(var(--color-primary) / <alpha-value>)',
+        'on-primary': 'rgb(var(--color-on-primary) / <alpha-value>)',
+        'secondary': 'rgb(var(--color-secondary) / <alpha-value>)',
+        'on-secondary': 'rgb(var(--color-on-secondary) / <alpha-value>)',
+        'outline': 'rgb(var(--color-outline) / <alpha-value>)',
+        'outline-variant': 'rgb(var(--color-outline-variant) / <alpha-value>)',
+        'success': 'rgb(var(--color-success) / <alpha-value>)',
+        'on-success': 'rgb(var(--color-on-success) / <alpha-value>)',
+        'success-container': 'rgb(var(--color-success-container) / <alpha-value>)',
+        'on-success-container': 'rgb(var(--color-on-success-container) / <alpha-value>)',
+        'info': 'rgb(var(--color-info) / <alpha-value>)',
+        'on-info': 'rgb(var(--color-on-info) / <alpha-value>)',
+        'warning': 'rgb(var(--color-warning) / <alpha-value>)',
+        'on-warning': 'rgb(var(--color-on-warning) / <alpha-value>)',
+        'error': 'rgb(var(--color-error) / <alpha-value>)',
+        'on-error': 'rgb(var(--color-on-error) / <alpha-value>)',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+
+if (typeof document !== 'undefined' && !document.getElementById('kuro-theme-vars')) {
+  var style = document.createElement('style');
+  style.id = 'kuro-theme-vars';
+  style.textContent = [
+    ':root {',
+    '  --color-surface: 9 9 11;',
+    '  --color-on-surface: 244 244 245;',
+    '  --color-surface-container-low: 17 17 20;',
+    '  --color-surface-container: 22 22 26;',
+    '  --color-surface-container-high: 31 31 37;',
+    '  --color-on-surface-variant: 161 161 170;',
+    '  --color-primary: 255 255 255;',
+    '  --color-on-primary: 9 9 11;',
+    '  --color-secondary: 24 24 27;',
+    '  --color-on-secondary: 244 244 245;',
+    '  --color-outline: 63 63 70;',
+    '  --color-outline-variant: 35 35 41;',
+    '  --color-success: 16 185 129;',
+    '  --color-on-success: 9 9 11;',
+    '  --color-success-container: 6 78 59;',
+    '  --color-on-success-container: 110 231 183;',
+    '  --color-info: 96 165 250;',
+    '  --color-on-info: 9 9 11;',
+    '  --color-warning: 245 158 11;',
+    '  --color-on-warning: 9 9 11;',
+    '  --color-error: 239 68 68;',
+    '  --color-on-error: 28 28 28;',
+    '}',
+    'html.light {',
+    '  --color-surface: 250 250 250;',
+    '  --color-on-surface: 9 9 11;',
+    '  --color-surface-container-low: 255 255 255;',
+    '  --color-surface-container: 244 244 245;',
+    '  --color-surface-container-high: 228 228 231;',
+    '  --color-on-surface-variant: 82 82 91;',
+    '  --color-primary: 9 9 11;',
+    '  --color-on-primary: 255 255 255;',
+    '  --color-secondary: 244 244 245;',
+    '  --color-on-secondary: 9 9 11;',
+    '  --color-outline: 212 212 216;',
+    '  --color-outline-variant: 228 228 231;',
+    '  --color-success: 6 95 70;',
+    '  --color-on-success: 255 255 255;',
+    '  --color-success-container: 236 253 245;',
+    '  --color-on-success-container: 6 95 70;',
+    '  --color-info: 29 78 216;',
+    '  --color-on-info: 255 255 255;',
+    '  --color-warning: 217 119 6;',
+    '  --color-on-warning: 255 255 255;',
+    '  --color-error: 220 38 38;',
+    '  --color-on-error: 255 255 255;',
+    '}',
+    'html.light .bg-dot-grid {',
+    '  background-image: radial-gradient(rgba(9, 9, 11, 0.07) 1px, transparent 1px) !important;',
+    '}',
+    'html.light .specular-top {',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(9, 9, 11, 0.04) !important;',
+    '}',
+    'html.light .hero-radial {',
+    '  background: radial-gradient(ellipse 65% 50% at 50% 0%, rgba(37, 99, 235, 0.06), transparent 70%) !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(style);
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+    if (!btn) return;
+    var mode = btn.getAttribute('data-theme-toggle');
+    var isLight = mode === 'light';
+    document.documentElement.classList.toggle('light', isLight);
+    document.documentElement.classList.toggle('dark', !isLight);
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+      var active = el.getAttribute('data-theme-toggle') === mode;
+      el.setAttribute('aria-pressed', active ? 'true' : 'false');
+      el.classList.toggle('bg-surface-container-high', active);
+      el.classList.toggle('text-on-surface', active);
+      el.classList.toggle('text-on-surface-variant', !active);
+    });
+  });
+}
+
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-dot-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .specular-top {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .accordion-body {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease, padding 220ms ease;
+    }
+    .accordion-body.is-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+    .chevron-rot {
+      transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .chevron-rot.is-collapsed {
+      transform: rotate(-90deg);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] bg-surface bg-dot-grid relative flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Floating Glassmorphism Top Navigation -->
+    <header class="sticky top-4 z-50 w-full max-w-7xl mx-auto px-page-margin">
+      <nav aria-label="Navegação principal" class="bg-surface-container/80 backdrop-blur-xl border border-outline-variant rounded-full px-5 py-2.5 flex items-center justify-between gap-6 specular-top">
+        <a href="../home/Home.html" class="flex items-center gap-2.5 text-on-surface">
+          <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.75"></rect>
+            <path d="M8 8v8M8 12l5-4M10.5 10.5L15.5 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span class="font-title text-title-md tracking-tight text-on-surface" data-design-text-token="title-md">kuro.tech</span>
+        </a>
+
+        <div class="hidden md:flex items-center gap-1">
+          <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Montar PC</a>
+          <a href="../perifericos/Perifericos.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Periféricos</a>
+          <a href="../modo-guiado/ModoGuiado.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Builds</a>
+          <a href="../setups/SetupsComunidade.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Setups</a>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div role="group" aria-label="Configurar tema" class="inline-flex items-center p-0.5 rounded-full bg-surface-container-low border border-outline-variant">
+            <button type="button" data-theme-toggle="dark" aria-label="Tema escuro" aria-pressed="true" class="w-7 h-7 rounded-full inline-flex items-center justify-center bg-surface-container-high text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">dark_mode</span>
+            </button>
+            <button type="button" data-theme-toggle="light" aria-label="Tema claro" aria-pressed="false" class="w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">light_mode</span>
+            </button>
+          </div>
+
+          <a href="../busca/Busca.html" aria-current="page" class="hidden sm:inline-flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-surface-container-high border border-outline text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Buscar peça...</span>
+            <kbd class="font-mono text-mono-xs px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant text-on-surface-variant">⌘K</kbd>
+          </a>
+
+          <a href="../modo-bancada/ModoBancada.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-high border border-outline-variant hover:border-outline text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">memory</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Minha Build</span>
+            <span class="font-mono text-mono-xs px-1.5 py-0.5 rounded-full bg-primary text-on-primary tabular-nums">7</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-page-margin pt-12 pb-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left Sidebar: Complete Filter Controls (4 cols) -->
+        <aside aria-label="Filtros de busca" class="lg:col-span-4 bg-surface-container-low border border-outline-variant rounded-lg specular-top overflow-hidden flex flex-col">
+
+          <!-- Expandable / Collapsible Header: Filtros Aplicados -->
+          <div class="border-b border-outline-variant">
+            <div class="px-5 py-4 flex items-center justify-between gap-3">
+              <button id="applied-toggle" type="button" aria-expanded="true" aria-controls="applied-drawer" class="flex items-center gap-2.5 text-left group">
+                <span id="applied-chevron" class="material-symbols-outlined text-title-lg text-on-surface-variant group-hover:text-on-surface chevron-rot" aria-hidden="true">expand_more</span>
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Filtros aplicados</span>
+                <span id="applied-count" class="font-mono text-mono-xs px-2 py-0.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface tabular-nums">2</span>
+              </button>
+              <button id="clear-filters" type="button" class="font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors">
+                Limpar tudo
+              </button>
+            </div>
+
+            <div id="applied-drawer" class="accordion-body">
+              <div class="accordion-inner">
+                <div id="applied-chips" class="px-5 pb-4 flex flex-wrap gap-2">
+                  <!-- Populated dynamically + initial default chips -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Switch: PCs e Hardware vs Periféricos -->
+          <div class="p-5 border-b border-outline-variant flex flex-col gap-3">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Universo</span>
+            <div role="tablist" aria-label="Alternar entre PCs e Periféricos" class="grid grid-cols-2 p-1 rounded-full bg-surface border border-outline-variant gap-1">
+              <button type="button" role="tab" data-universe="pc" aria-selected="true" class="universe-tab py-2 px-3 rounded-full bg-primary text-on-primary font-label text-label-md text-center transition-colors duration-state-change">
+                PCs e Hardware
+              </button>
+              <button type="button" role="tab" data-universe="peripherals" aria-selected="false" class="universe-tab py-2 px-3 rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-md text-center transition-colors duration-state-change">
+                Periféricos
+              </button>
+            </div>
+          </div>
+
+          <!-- Brand Selection: 3x3 Grid with Icons -->
+          <div class="p-5 border-b border-outline-variant flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-on-surface">Marca</span>
+              <span class="font-mono text-mono-xs text-on-surface-variant">Seleção rápida</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Selecionar marcas">
+              <button type="button" data-brand="NVIDIA" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface-container-high border border-primary text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 12c3-4.5 7-6 11-4.5 2 .75 3.5 2.5 5 4.5-1.5 2-3 3.75-5 4.5C11 18 7 16.5 4 12z" stroke="currentColor" stroke-width="1.6"></path>
+                  <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+                </svg>
+                <span class="font-mono text-mono-xs">NVIDIA</span>
+              </button>
+
+              <button type="button" data-brand="AMD" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 5h14v14l-4-4V9H9L5 5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+                  <path d="M5 13v6h6l-2.5-2.5H7.5V15.5L5 13z" fill="currentColor"></path>
+                </svg>
+                <span class="font-mono text-mono-xs">AMD</span>
+              </button>
+
+              <button type="button" data-brand="Intel" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2.5" stroke="currentColor" stroke-width="1.6"></rect>
+                  <path d="M12 9v6M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+                </svg>
+                <span class="font-mono text-mono-xs">Intel</span>
+              </button>
+
+              <button type="button" data-brand="ASUS" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 17L10 7l3 5 3-5 4 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span class="font-mono text-mono-xs">ASUS</span>
+              </button>
+
+              <button type="button" data-brand="MSI" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 17V7l4.5 6L13 7v10M17 7v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span class="font-mono text-mono-xs">MSI</span>
+              </button>
+
+              <button type="button" data-brand="Kingston" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 5h12v14H6z" stroke="currentColor" stroke-width="1.6"></path>
+                  <path d="M9 9h6v6H9z" stroke="currentColor" stroke-width="1.4"></path>
+                </svg>
+                <span class="font-mono text-mono-xs">Kingston</span>
+              </button>
+
+              <button type="button" data-brand="Logitech" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M15 7a6 6 0 1 0 2 8.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"></path>
+                  <circle cx="17" cy="12" r="1.5" fill="currentColor"></circle>
+                </svg>
+                <span class="font-mono text-mono-xs">Logitech</span>
+              </button>
+
+              <button type="button" data-brand="VXE" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M6 7l6 10 6-10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+                <span class="font-mono text-mono-xs">VXE</span>
+              </button>
+
+              <button type="button" data-brand="LG" class="brand-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-md bg-surface border border-outline-variant hover:border-outline text-on-surface-variant hover:text-on-surface transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"></circle>
+                  <path d="M12 8v5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+                </svg>
+                <span class="font-mono text-mono-xs">LG</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Other Relevant Filters Separated into Categories -->
+          <div class="divide-y divide-outline-variant">
+            <!-- Category 1: Tipo / Subcategoria -->
+            <div class="p-5 flex flex-col gap-3">
+              <span class="font-title text-title-md text-on-surface">Categoria</span>
+              <div id="category-pills" class="flex flex-wrap gap-2">
+                <button type="button" data-cat="all" class="cat-btn px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm">Todas</button>
+                <button type="button" data-cat="gpu" class="cat-btn px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Placa de Vídeo</button>
+                <button type="button" data-cat="cpu" class="cat-btn px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Processador</button>
+                <button type="button" data-cat="ssd" class="cat-btn px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">SSD NVMe</button>
+                <button type="button" data-cat="pc" class="cat-btn px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">PC Completo</button>
+                <button type="button" data-cat="mouse" class="cat-btn px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Mouses</button>
+                <button type="button" data-cat="keyboard" class="cat-btn px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Teclados</button>
+                <button type="button" data-cat="monitor" class="cat-btn px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Monitores</button>
+              </div>
+            </div>
+
+            <!-- Category 2: Faixa de Preço -->
+            <div class="p-5 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface">Faixa de Preço</span>
+                <span id="price-label" class="font-mono text-mono-xs text-on-surface tabular-nums">Até R$ 5.000</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-maxprice="99999" class="price-btn py-1.5 px-3 rounded bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-mono text-mono-xs text-left">Qualquer valor</button>
+                <button type="button" data-maxprice="1000" class="price-btn py-1.5 px-3 rounded bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-mono text-mono-xs text-left">Até R$ 1.000</button>
+                <button type="button" data-maxprice="5000" class="price-btn py-1.5 px-3 rounded bg-surface-container-high border border-primary text-on-surface font-mono text-mono-xs text-left">Até R$ 5.000</button>
+                <button type="button" data-maxprice="10000" class="price-btn py-1.5 px-3 rounded bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-mono text-mono-xs text-left">Até R$ 10.000</button>
+              </div>
+            </div>
+
+            <!-- Category 3: Radar & Disponibilidade -->
+            <div class="p-5 flex flex-col gap-3">
+              <span class="font-title text-title-md text-on-surface">Disponibilidade &amp; Radar</span>
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span class="inline-flex items-center gap-2 font-body text-body-sm text-on-surface">
+                  <span class="w-2 h-2 rounded-full bg-success"></span>
+                  Apenas Mínima Histórica (90d)
+                </span>
+                <input id="filter-low" type="checkbox" class="rounded-sm bg-surface border-outline text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span class="font-body text-body-sm text-on-surface">Em estoque no Brasil</span>
+                <input type="checkbox" checked class="rounded-sm bg-surface border-outline text-primary focus:ring-primary">
+              </label>
+            </div>
+
+            <!-- Category 4: Lojas -->
+            <div class="p-5 flex flex-col gap-3">
+              <span class="font-title text-title-md text-on-surface">Lojas</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-store="all" class="store-btn px-3 py-1 rounded bg-primary text-on-primary font-label text-label-sm">Todas</button>
+                <button type="button" data-store="Kabum" class="store-btn px-3 py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Kabum</button>
+                <button type="button" data-store="Amazon" class="store-btn px-3 py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Amazon</button>
+                <button type="button" data-store="Pichau" class="store-btn px-3 py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Pichau</button>
+                <button type="button" data-store="Mercado Livre" class="store-btn px-3 py-1 rounded bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm">Mercado Livre</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Content: Search Input + Sort Bar + Results Grid (8 cols) -->
+        <section aria-label="Resultados da busca" class="lg:col-span-8 flex flex-col gap-6">
+          <!-- Top Search Input Group -->
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center w-full rounded-lg bg-surface-container-low border border-outline-variant focus-within:border-outline specular-top px-4 py-3 gap-3 transition-colors">
+              <span class="material-symbols-outlined text-headline-md text-on-surface-variant shrink-0" aria-hidden="true">search</span>
+              <input id="search-input" type="search" placeholder="Buscar placa de vídeo, processador, mouse, monitor..." class="w-full bg-transparent border-0 p-0 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:ring-0 focus:outline-none">
+              <kbd class="hidden sm:inline-block font-mono text-mono-xs px-2 py-1 rounded-sm bg-surface-container-high border border-outline-variant text-on-surface-variant">ESC</kbd>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <span id="results-count" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3 resultados encontrados</span>
+              <div class="flex items-center gap-2">
+                <label for="sort-select" class="font-label text-label-md text-on-surface-variant">Ordenar:</label>
+                <select id="sort-select" class="rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-md py-1.5 pl-3 pr-8 focus:border-outline focus:ring-0">
+                  <option value="relevance">Mais relevantes</option>
+                  <option value="price-asc">Menor preço (R$)</option>
+                  <option value="price-desc">Maior preço (R$)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Results Grid -->
+          <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
+            <!-- Card 1: RTX 4060 -->
+            <article data-universe="pc" data-brand="NVIDIA" data-cat="gpu" data-price="1849" data-low="true" data-store="Kabum" data-title="rtx 4060 8gb oc placa de video nvidia" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">NVIDIA • GPU</span>
+                <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                  Mínima 90d
+                </span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBFaecK7z3BFnAK1-4J-ts24AxAF4ZYiP0Kf-L5LICM4sxWc30o76ME9BgOkF1mE2u1iFQdnV9eVTIbKAETUV-BrfC6mPltRmtco_3Qyw3dWcyB-4TfdK5CqoRWjXOaoB7yeP-VFucIPf9cBYuJ5_rpcFhOmGbXZtDzgvfM-DYFqKRajPaVcgKXcVBw17QmSjA5Ut4RuxWcQJn1IWlttJAcm3xJylYBCjJZiAxFRbyg" alt="RTX 4060 8GB OC" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface text-balance">ASUS Dual RTX 4060 8GB OC</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">8GB GDDR6 • 115W • DLSS 3</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 1.849</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Kabum</span>
+                </div>
+                <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">+ Build</a>
+              </div>
+            </article>
+
+            <!-- Card 2: RTX 4060 Ti -->
+            <article data-universe="pc" data-brand="NVIDIA" data-cat="gpu" data-price="2390" data-low="false" data-store="Pichau" data-title="rtx 4060 ti 8gb nvidia msi placa de video" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">NVIDIA • GPU</span>
+                <span class="font-mono text-mono-xs text-info">DLSS 3</span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBFaecK7z3BFnAK1-4J-ts24AxAF4ZYiP0Kf-L5LICM4sxWc30o76ME9BgOkF1mE2u1iFQdnV9eVTIbKAETUV-BrfC6mPltRmtco_3Qyw3dWcyB-4TfdK5CqoRWjXOaoB7yeP-VFucIPf9cBYuJ5_rpcFhOmGbXZtDzgvfM-DYFqKRajPaVcgKXcVBw17QmSjA5Ut4RuxWcQJn1IWlttJAcm3xJylYBCjJZiAxFRbyg" alt="RTX 4060 Ti" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface text-balance">MSI Ventus RTX 4060 Ti 8GB</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">8GB GDDR6 • 160W • PCIe 4.0</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 2.390</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Pichau</span>
+                </div>
+                <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">+ Build</a>
+              </div>
+            </article>
+
+            <!-- Card 3: PC Balanced 4060 -->
+            <article data-universe="pc" data-brand="NVIDIA" data-cat="pc" data-price="4890" data-low="false" data-store="Pichau" data-title="pc gamer kuro balanced rtx 4060 ryzen 7" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">NVIDIA • PC COMPLETO</span>
+                <span class="font-mono text-mono-xs text-success">~310 FPS CS2</span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAYz_0pXPbHfwiRVx_d7PXCfn8KK6okZRBDzBZjlRQ56IkMj80ZB8Z8cIOKwy7FjzQD65pShdL_zjLBkwylrxtVqJ494hH9feUf3YsyiPcK0AKyMisavNNIhsfbIqYl43mgC49NVDjUmwlEvrhSq8-cs2dOt8C4nJCIb8gMvqysBUAU_M0rMk7BDCEufFVWt5FMim51GonoShBrhrhfZbQFrnYpXW_yjDMoChoMk8xFGlxP" alt="Kuro Balanced 4060" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface">PC Kuro Balanced 4060</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">Ryzen 7 5700X • RTX 4060 • 32GB</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 4.890</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Pichau</span>
+                </div>
+                <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">Ver build</a>
+              </div>
+            </article>
+
+            <!-- Card 4: Ryzen 7 5700X3D -->
+            <article data-universe="pc" data-brand="AMD" data-cat="cpu" data-price="1349" data-low="true" data-store="Kabum" data-title="amd ryzen 7 5700x3d processador am4" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">AMD • CPU</span>
+                <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                  Mínima 90d
+                </span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDThoqaGnSgx_g_jKGVMpEr6Cv88oyUf9tVU5xMeq195mZcgZyrPU-XgZUc0_OC-4ZT56mkg995hRclkEP_p2GECVdOn56Bc7aZciwIizJt75Wkz6MtFK1QPfag--ucTVneH4tTwIc-TuG-vOUoWG0Xj6oZcpB-pHtXsPpqJl04wX4-_CMVR05De7e1-v1nBaOvFv7seN-Yl0HESiyk6o4GtFDfGWIEWPOiKQCCz1k" alt="Ryzen 7 5700X3D" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface">AMD Ryzen 7 5700X3D</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">AM4 • 8C/16T • 96MB 3D V-Cache</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 1.349</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Kabum</span>
+                </div>
+                <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">+ Build</a>
+              </div>
+            </article>
+
+            <!-- Card 5: Kingston KC3000 1TB -->
+            <article data-universe="pc" data-brand="Kingston" data-cat="ssd" data-price="479" data-low="true" data-store="Kabum" data-title="kingston kc3000 1tb ssd nvme pcie 4.0" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">Kingston • SSD</span>
+                <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                  Mínima 90d
+                </span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCyqcNevOKqo3JvZAVBJOUWGxZDWXMHRDEBIwceKFEdq-9Kd1MID-6LzzBEkoNBXhqkp2raYk8E7A0qG5tS7cPAhWOTnePIcyrvsYL3oDh9FOhd9ofPTgJwquiOxbHMKOdkqlHYxG1tr4JYROQIwqEmhaoaegybW7GEURbgPsoiNYtkrZyYo6PWHcHNQfRnhXU5De9_EhF9rEpHHKlqB4O6Y0lHS-vaOYn5lOTu-5Wu" alt="Kingston KC3000 1TB" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface">Kingston KC3000 1TB NVMe</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">PCIe 4.0 • 7.000 MB/s</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 479</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Kabum</span>
+                </div>
+                <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">+ Build</a>
+              </div>
+            </article>
+
+            <!-- Card 6: VXE R1 Pro (Periférico) -->
+            <article data-universe="peripherals" data-brand="VXE" data-cat="mouse" data-price="219" data-low="true" data-store="Amazon" data-title="vxe dragonfly r1 pro mouse ultraleve paw3395" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">VXE • MOUSE</span>
+                <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                  Mínima 90d
+                </span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf6vH_pY7Gx1pPApvYtZJJ4VL42g2iQFb3wftIBOWuqJNavsUdbx9fBH3VKOXv8hFJMS-OHKotpQ3yWKYaikmxBvkv0vWn_KJUsbR3LTnRxAZHgOButl03upcpYQXOZpMbvptXJE1oYphL6ytjJpByNONRgsa13onM0mPlKf2_g5n_TDLy86uI7H7VrLL9YEwf3X1FkgbEPQ60Lj9cccdLh7GUTACRTpInFL2sJ-qFZQ" alt="VXE R1 Pro" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface">VXE Dragonfly R1 Pro</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">48g • PAW3395 • 4KHz Wireless</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 219</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Amazon</span>
+                </div>
+                <a href="../perifericos/Perifericos.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">Ver oferta</a>
+              </div>
+            </article>
+
+            <!-- Card 7: Logitech G Pro X Superlight 2 (Periférico) -->
+            <article data-universe="peripherals" data-brand="Logitech" data-cat="mouse" data-price="899" data-low="false" data-store="Amazon" data-title="logitech g pro x superlight 2 mouse wireless" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">Logitech • MOUSE</span>
+                <span class="font-mono text-mono-xs text-on-surface-variant">Pro Choice</span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBpD0PL98pvi5-1V8UwgEpWN6DFV9m9PiK3h0iTKKxDfkzKVpfl_G3NtBP2n9ck_pjjw60GXUrbcOGPeFDTR1vXTEIcYuVYyEUil5JZ_en3MH2Y6OEQLjtJzmEQjULsaMWzz5hkabEjnTDRRzUwHu6EBoS1nr0hqwZiEc5jucv9ayzBRa2eAPOK6C3_MxAGNDR1cQpHqsgLbBLHqBPDni7gR9N2QTKMQ4Eq43g0jrcq8RI" alt="G Pro X Superlight 2" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface">G Pro X Superlight 2</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">60g • HERO 2 32K • 4KHz</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 899</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Amazon</span>
+                </div>
+                <a href="../perifericos/Perifericos.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">Ver oferta</a>
+              </div>
+            </article>
+
+            <!-- Card 8: LG UltraGear 27 OLED (Periférico) -->
+            <article data-universe="peripherals" data-brand="LG" data-cat="monitor" data-price="4790" data-low="false" data-store="Kabum" data-title="lg ultragear 27 oled 240hz monitor qhd" class="result-card bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-col justify-between gap-4 transition-colors h-full">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-mono-xs text-on-surface-variant">LG • MONITOR</span>
+                <span class="font-mono text-mono-xs text-info">240Hz OLED</span>
+              </div>
+              <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAZnAVzKTM6frOnydjhqtTSibe3ykratBO-X32vtRH0xM5uhx5sfCLy1gWzy4oeoJCLNW9fC_fSAjGDGs5_OfYFnP5DB45wtNrTT4zfLfqHDbPobNic58CLF2NaMmpRPOC1_-bGn1fEUc_ZtamxY4DOfrg2L4EoEZLjlNtK2eUmDRuBCUaBAbhEqgW2XQwrPjjUftJe4nJXcg0VvMbU_t0bAe6c8BpDvBbWlQxHTpxkBKzqUQ" alt="LG UltraGear 27 OLED" class="w-full h-36 object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <h2 class="font-title text-title-md text-on-surface">LG UltraGear 27&#34; OLED</h2>
+                <p class="font-mono text-mono-xs text-on-surface-variant">240Hz • 0.03ms • QHD</p>
+              </div>
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+                <div class="flex flex-col">
+                  <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 4.790</span>
+                  <span class="font-label text-label-sm text-on-surface-variant">Kabum</span>
+                </div>
+                <a href="../perifericos/Perifericos.html" class="px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">Ver oferta</a>
+              </div>
+            </article>
+          </div>
+
+          <!-- Empty State (Hidden when results exist) -->
+          <div id="empty-state" class="hidden bg-surface-container-low border border-outline-variant rounded-lg p-12 text-center flex flex-col items-center gap-4">
+            <span class="material-symbols-outlined text-display-lg-mobile text-on-surface-variant" aria-hidden="true">filter_alt_off</span>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-title text-title-lg text-on-surface">Nenhum item encontrado com esses filtros</h2>
+              <p class="font-body text-body-md text-on-surface-variant">Tente remover uma marca ou aumentar a faixa de preço.</p>
+            </div>
+            <button id="empty-reset" type="button" class="px-5 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">
+              Limpar filtros
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var state = {
+        universe: 'pc',
+        brands: ['NVIDIA'],
+        cat: 'all',
+        maxPrice: 5000,
+        onlyLow: false,
+        store: 'all',
+        query: ''
+      };
+
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var q = params.get('q');
+        if (q) {
+          state.query = q.trim().toLowerCase();
+          var inp = document.getElementById('search-input');
+          if (inp) inp.value = q;
+        }
+      } catch (e) {}
+
+      var toggleBtn = document.getElementById('applied-toggle');
+      var drawer = document.getElementById('applied-drawer');
+      var chevron = document.getElementById('applied-chevron');
+      if (toggleBtn && drawer && chevron) {
+        toggleBtn.addEventListener('click', function () {
+          var expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+          toggleBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+          drawer.classList.toggle('is-collapsed', expanded);
+          chevron.classList.toggle('is-collapsed', expanded);
+        });
+      }
+
+      function renderChips() {
+        var container = document.getElementById('applied-chips');
+        var countEl = document.getElementById('applied-count');
+        if (!container || !countEl) return;
+
+        var chips = [];
+        state.brands.forEach(function (b) {
+          chips.push({ type: 'brand', val: b, label: b });
+        });
+        if (state.maxPrice < 99999) {
+          chips.push({ type: 'price', val: state.maxPrice, label: 'Até R$ ' + state.maxPrice.toLocaleString('pt-BR') });
+        }
+        if (state.cat !== 'all') {
+          chips.push({ type: 'cat', val: state.cat, label: state.cat.toUpperCase() });
+        }
+        if (state.onlyLow) {
+          chips.push({ type: 'low', val: 'true', label: 'Mínima 90d' });
+        }
+        if (state.store !== 'all') {
+          chips.push({ type: 'store', val: state.store, label: state.store });
+        }
+
+        countEl.textContent = String(chips.length);
+        container.innerHTML = '';
+
+        if (chips.length === 0) {
+          container.innerHTML = '<span class="font-body text-body-sm text-on-surface-variant">Nenhum filtro ativo</span>';
+          return;
+        }
+
+        chips.forEach(function (c) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant hover:border-outline font-mono text-mono-xs text-on-surface transition-colors';
+          btn.innerHTML = '<span>' + c.label + '</span><span aria-hidden="true">×</span>';
+          btn.addEventListener('click', function () {
+            if (c.type === 'brand') state.brands = state.brands.filter(function (x) { return x !== c.val; });
+            if (c.type === 'price') state.maxPrice = 99999;
+            if (c.type === 'cat') state.cat = 'all';
+            if (c.type === 'low') state.onlyLow = false;
+            if (c.type === 'store') state.store = 'all';
+            syncUI();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function syncUI() {
+        document.querySelectorAll('.universe-tab').forEach(function (tab) {
+          var active = tab.getAttribute('data-universe') === state.universe;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          tab.classList.toggle('bg-primary', active);
+          tab.classList.toggle('text-on-primary', active);
+          tab.classList.toggle('text-on-surface-variant', !active);
+        });
+
+        document.querySelectorAll('.brand-btn').forEach(function (btn) {
+          var active = state.brands.indexOf(btn.getAttribute('data-brand')) !== -1;
+          btn.classList.toggle('bg-surface-container-high', active);
+          btn.classList.toggle('border-primary', active);
+          btn.classList.toggle('text-on-surface', active);
+          btn.classList.toggle('bg-surface', !active);
+          btn.classList.toggle('border-outline-variant', !active);
+          btn.classList.toggle('text-on-surface-variant', !active);
+        });
+
+        document.querySelectorAll('.price-btn').forEach(function (btn) {
+          var active = parseInt(btn.getAttribute('data-maxprice'), 10) === state.maxPrice;
+          btn.classList.toggle('bg-surface-container-high', active);
+          btn.classList.toggle('border-primary', active);
+          btn.classList.toggle('text-on-surface', active);
+          btn.classList.toggle('bg-surface', !active);
+          btn.classList.toggle('border-outline-variant', !active);
+          btn.classList.toggle('text-on-surface-variant', !active);
+        });
+
+        var priceLabel = document.getElementById('price-label');
+        if (priceLabel) {
+          priceLabel.textContent = state.maxPrice >= 99999 ? 'Qualquer valor' : 'Até R$ ' + state.maxPrice.toLocaleString('pt-BR');
+        }
+
+        var lowChk = document.getElementById('filter-low');
+        if (lowChk) lowChk.checked = state.onlyLow;
+
+        var visibleCount = 0;
+        document.querySelectorAll('.result-card').forEach(function (card) {
+          var u = card.getAttribute('data-universe');
+          var b = card.getAttribute('data-brand');
+          var c = card.getAttribute('data-cat');
+          var p = parseInt(card.getAttribute('data-price'), 10);
+          var l = card.getAttribute('data-low') === 'true';
+          var s = card.getAttribute('data-store');
+          var t = (card.getAttribute('data-title') || '').toLowerCase();
+
+          var match = (u === state.universe)
+            && (state.brands.length === 0 || state.brands.indexOf(b) !== -1)
+            && (state.cat === 'all' || c === state.cat)
+            && (p <= state.maxPrice)
+            && (!state.onlyLow || l)
+            && (state.store === 'all' || s === state.store)
+            && (!state.query || t.indexOf(state.query) !== -1);
+
+          card.classList.toggle('hidden', !match);
+          if (match) visibleCount++;
+        });
+
+        var countEl = document.getElementById('results-count');
+        if (countEl) countEl.textContent = visibleCount + (visibleCount === 1 ? ' resultado encontrado' : ' resultados encontrados');
+        var emptyEl = document.getElementById('empty-state');
+        if (emptyEl) emptyEl.classList.toggle('hidden', visibleCount > 0);
+
+        renderChips();
+      }
+
+      document.querySelectorAll('.universe-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.universe = tab.getAttribute('data-universe');
+          state.brands = [];
+          state.cat = 'all';
+          syncUI();
+        });
+      });
+
+      document.querySelectorAll('.brand-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var brand = btn.getAttribute('data-brand');
+          var idx = state.brands.indexOf(brand);
+          if (idx === -1) state.brands.push(brand);
+          else state.brands.splice(idx, 1);
+          syncUI();
+        });
+      });
+
+      document.querySelectorAll('.cat-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.cat = btn.getAttribute('data-cat');
+          document.querySelectorAll('.cat-btn').forEach(function (o) {
+            var active = o === btn;
+            o.classList.toggle('bg-primary', active);
+            o.classList.toggle('text-on-primary', active);
+            o.classList.toggle('bg-surface', !active);
+            o.classList.toggle('border', !active);
+            o.classList.toggle('border-outline-variant', !active);
+            o.classList.toggle('text-on-surface-variant', !active);
+          });
+          syncUI();
+        });
+      });
+
+      document.querySelectorAll('.price-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.maxPrice = parseInt(btn.getAttribute('data-maxprice'), 10);
+          syncUI();
+        });
+      });
+
+      document.querySelectorAll('.store-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.store = btn.getAttribute('data-store');
+          document.querySelectorAll('.store-btn').forEach(function (o) {
+            var active = o === btn;
+            o.classList.toggle('bg-primary', active);
+            o.classList.toggle('text-on-primary', active);
+            o.classList.toggle('bg-surface', !active);
+            o.classList.toggle('border', !active);
+            o.classList.toggle('border-outline-variant', !active);
+            o.classList.toggle('text-on-surface-variant', !active);
+          });
+          syncUI();
+        });
+      });
+
+      var lowChk = document.getElementById('filter-low');
+      if (lowChk) {
+        lowChk.addEventListener('change', function () {
+          state.onlyLow = lowChk.checked;
+          syncUI();
+        });
+      }
+
+      var searchInp = document.getElementById('search-input');
+      if (searchInp) {
+        searchInp.addEventListener('input', function () {
+          state.query = searchInp.value.trim().toLowerCase();
+          syncUI();
+        });
+      }
+
+      function resetAll() {
+        state.brands = [];
+        state.cat = 'all';
+        state.maxPrice = 99999;
+        state.onlyLow = false;
+        state.store = 'all';
+        state.query = '';
+        if (searchInp) searchInp.value = '';
+        syncUI();
+      }
+
+      var clearBtn = document.getElementById('clear-filters');
+      var emptyReset = document.getElementById('empty-reset');
+      if (clearBtn) clearBtn.addEventListener('click', resetAll);
+      if (emptyReset) emptyReset.addEventListener('click', resetAll);
+
+      syncUI();
+    })();
+  </script>
+
+
+</body></html>

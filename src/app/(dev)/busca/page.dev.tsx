@@ -1,0 +1,113 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Header } from "@/features/navigation/header";
+import { FullFooter } from "@/features/footer/footer";
+import { SearchField } from "@/features/search/search-field";
+import { SearchPanel } from "@/features/search/search-panel";
+import { PreviewItem, SearchResults } from "@/features/search/results";
+import { readResults } from "@/features/search/dal";
+import {
+  searchInput,
+  previewSchema,
+  type Preview,
+} from "@/features/search/result-schemas";
+import { searchUrl } from "@/features/search/navigation";
+import type { PageSearchParams } from "@/lib/page-search-params";
+
+export const metadata: Metadata = {
+  title: "Busca",
+  robots: { index: false, follow: false },
+};
+const destinations = [
+  { name: "Modo Guiado", href: "/modo-guiado" },
+  { name: "Radar de Ofertas", href: "/#radar-titulo" },
+  { name: "Como funciona", href: "/como-funciona" },
+];
+
+type Props = { searchParams: Promise<PageSearchParams> };
+
+export default function SearchPage({ searchParams }: Props) {
+  return (
+    <>
+      <a
+        href="#conteudo"
+        className="sr-only rounded-control bg-primary text-on-primary focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-30 focus-visible:p-4"
+      >
+        Ir para o conteúdo
+      </a>
+      <Header home={false} destinations={destinations} />
+      <main
+        id="conteudo"
+        data-search
+        className="mx-auto w-full max-w-7xl flex-1 px-gutter-md pt-8 pb-20 sm:px-page-margin 2xl:max-w-360"
+      >
+        <h1 className="sr-only">Busca</h1>
+        <Suspense fallback={<p role="status">Carregando busca…</p>}>
+          <Content searchParams={searchParams} />
+        </Suspense>
+      </main>
+      <FullFooter />
+    </>
+  );
+}
+
+async function Content({ searchParams }: Props) {
+  const { q = "", item, revisao, cenario } = await searchParams;
+  const parsed = searchInput.safeParse(q);
+  if (!parsed.success)
+    return (
+      <>
+        <SearchField />
+        <p role="alert">Informe uma única consulta com até 160 caracteres.</p>
+      </>
+    );
+  const query = parsed.data;
+  if (item !== undefined || revisao !== undefined) {
+    const preview = previewSchema.safeParse({ item, revisao });
+    return preview.success ? (
+      <Results query={query} preview={preview.data} />
+    ) : (
+      <PreviewItem query={query} />
+    );
+  }
+  return (
+    <div className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8">
+      <div className="min-w-0 lg:col-start-2">
+        <SearchField initial={query} />
+      </div>
+      <Suspense fallback={<p role="status">Carregando resultados…</p>}>
+        <Results query={query} failure={cenario === "falha"} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Results({
+  query,
+  preview,
+  failure,
+}: {
+  query: string;
+  preview?: Preview;
+  failure?: boolean;
+}) {
+  const result = failure
+    ? null
+    : await readResults(preview ? "" : query, preview).catch(() => null);
+  if (!result)
+    return (
+      <div role="alert" className="lg:col-start-2">
+        Não foi possível consultar o catálogo.{" "}
+        <a href={searchUrl(query)} className="underline">
+          Tentar novamente
+        </a>
+      </div>
+    );
+  if (preview) return <PreviewItem query={query} item={result.items[0]} />;
+  return (
+    <>
+      <SearchPanel result={result} />
+      <SearchResults result={result} />
+    </>
+  );
+}

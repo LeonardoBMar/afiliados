@@ -19,4 +19,12 @@ Windows 10.0.26300 x64, AMD Ryzen 7 5700X, Node.js 24.20.0 e Vitest 5.1.2. Cada 
 
 O cronômetro inclui o pedido, o recorte quando solicitado, a validação Zod, a avaliação das candidatas e a produção da resposta. O ensaio lê a amostra já preparada. Ficam de fora a geração inicial e a cópia profunda que o adaptador de desenvolvimento faz para isolar cada cenário. O adaptador prepara e valida cada variante uma vez por instância do módulo. A fonte em memória percorre arrays. Não há rede, banco, renderização ou concorrência. A ordem fixa, o aquecimento e a carga da máquina podem afetar os resultados. A medição não estima capacidade de produção.
 
-Em M04, reutilize a amostra e separe a espera de digitação da consulta de Busca. Em M11.6, replique os dados em homologação, preserve o instante e os filtros, verifique a paridade da resposta e registre separadamente os tempos da DAL.
+## Sugestões da Busca em M04
+
+O mesmo comando mede `ssd 1 tera` na amostra completa de CAT06, com o mesmo relógio, 20 aquecimentos e 100 consultas sequenciais. O intervalo de 250 ms entre a digitação e o envio fica fora do cronômetro. A meta de p95 de até 300 ms vale após o envio. O ensaio local cobre a consulta em memória, inclusive validação, correspondência e montagem da resposta. Não mede HTTP, renderização ou capacidade em produção.
+
+No mesmo ambiente em 20/12/2026, a primeira rodada de BUS03 estabeleceu a referência de 15,438 ms de p95 e zero erros. Após a integração dos dados dos cartões, a consulta registrou 11,333 ms e zero erros, diferença de −4,105 ms. A variação isolada não comprova ganho de desempenho.
+
+Cada resposta deve trazer oito produtos da família de SSDs da amostra. Exceções e respostas divergentes contam como erros. Se o p95 ou os erros superarem a referência, o ensaio repete a rodada uma vez nas mesmas condições e registra os dois resultados com suas diferenças. A última rodada precisa respeitar a meta e não ter erros.
+
+Em M11.6, replique os dados em homologação, preserve o instante e os filtros, verifique a paridade da resposta e registre separadamente os tempos da DAL.

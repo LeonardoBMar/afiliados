@@ -21,7 +21,7 @@ export const searchCriteriaSchema = z.strictObject({
     .union([
       searchableCatalogRoleSchema,
       searchableCatalogSubcategorySchema,
-      z.literal("mouse"),
+      z.enum(["mouse", "keyboard", "computador", "accessory", "configuration"]),
     ])
     .optional(),
   memoryGeneration: z
@@ -39,18 +39,28 @@ function singleMatch(query: string, pattern: RegExp) {
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+const productCategories: ReadonlyMap<string, SearchCriteria["category"]> =
+  new Map([
+    ["mouse", "mouse"],
+    ["teclado", "keyboard"],
+    ["pc montado", "computador"],
+    ["acessorios", "accessory"],
+    ["configuracoes", "configuration"],
+  ]);
+
 function findCategories(query: string) {
   const candidates = [];
-  for (const span of query.matchAll(/(?<!\S)(?:mem[oó]ria\s+ram\b|\S+)/gi)) {
-    const word = stripDiacriticsAndCase(span[0]).replace(
-      /^memoria\s+ram$/,
-      "ram",
-    );
+  for (const span of query.matchAll(
+    /(?<!\S)(?:pc\s+montado\b|mem[oó]ria\s+ram\b|\S+)/gi,
+  )) {
+    const word = stripDiacriticsAndCase(span[0])
+      .replace(/\s+/g, " ")
+      .replace(/^memoria\s+ram$/, "ram");
     const [requirement] = extractCategoryRequirements([word]);
     const category: SearchCriteria["category"] =
-      word === "mouse"
-        ? "mouse"
-        : (requirement?.subcategory ?? requirement?.role);
+      productCategories.get(word) ??
+      requirement?.subcategory ??
+      requirement?.role;
     if (category) candidates.push({ category, span });
   }
   return candidates;

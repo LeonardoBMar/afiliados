@@ -1,0 +1,383 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setups da Comunidade — KuroTech BR</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': 'rgb(var(--color-surface) / <alpha-value>)',
+        'on-surface': 'rgb(var(--color-on-surface) / <alpha-value>)',
+        'surface-container-low': 'rgb(var(--color-surface-container-low) / <alpha-value>)',
+        'surface-container': 'rgb(var(--color-surface-container) / <alpha-value>)',
+        'surface-container-high': 'rgb(var(--color-surface-container-high) / <alpha-value>)',
+        'on-surface-variant': 'rgb(var(--color-on-surface-variant) / <alpha-value>)',
+        'primary': 'rgb(var(--color-primary) / <alpha-value>)',
+        'on-primary': 'rgb(var(--color-on-primary) / <alpha-value>)',
+        'secondary': 'rgb(var(--color-secondary) / <alpha-value>)',
+        'on-secondary': 'rgb(var(--color-on-secondary) / <alpha-value>)',
+        'outline': 'rgb(var(--color-outline) / <alpha-value>)',
+        'outline-variant': 'rgb(var(--color-outline-variant) / <alpha-value>)',
+        'success': 'rgb(var(--color-success) / <alpha-value>)',
+        'on-success': 'rgb(var(--color-on-success) / <alpha-value>)',
+        'success-container': 'rgb(var(--color-success-container) / <alpha-value>)',
+        'on-success-container': 'rgb(var(--color-on-success-container) / <alpha-value>)',
+        'info': 'rgb(var(--color-info) / <alpha-value>)',
+        'on-info': 'rgb(var(--color-on-info) / <alpha-value>)',
+        'warning': 'rgb(var(--color-warning) / <alpha-value>)',
+        'on-warning': 'rgb(var(--color-on-warning) / <alpha-value>)',
+        'error': 'rgb(var(--color-error) / <alpha-value>)',
+        'on-error': 'rgb(var(--color-on-error) / <alpha-value>)',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+
+if (typeof document !== 'undefined' && !document.getElementById('kuro-theme-vars')) {
+  var style = document.createElement('style');
+  style.id = 'kuro-theme-vars';
+  style.textContent = [
+    ':root {',
+    '  --color-surface: 9 9 11;',
+    '  --color-on-surface: 244 244 245;',
+    '  --color-surface-container-low: 17 17 20;',
+    '  --color-surface-container: 22 22 26;',
+    '  --color-surface-container-high: 31 31 37;',
+    '  --color-on-surface-variant: 161 161 170;',
+    '  --color-primary: 255 255 255;',
+    '  --color-on-primary: 9 9 11;',
+    '  --color-secondary: 24 24 27;',
+    '  --color-on-secondary: 244 244 245;',
+    '  --color-outline: 63 63 70;',
+    '  --color-outline-variant: 35 35 41;',
+    '  --color-success: 16 185 129;',
+    '  --color-on-success: 9 9 11;',
+    '  --color-success-container: 6 78 59;',
+    '  --color-on-success-container: 110 231 183;',
+    '  --color-info: 96 165 250;',
+    '  --color-on-info: 9 9 11;',
+    '  --color-warning: 245 158 11;',
+    '  --color-on-warning: 9 9 11;',
+    '  --color-error: 239 68 68;',
+    '  --color-on-error: 28 28 28;',
+    '}',
+    'html.light {',
+    '  --color-surface: 250 250 250;',
+    '  --color-on-surface: 9 9 11;',
+    '  --color-surface-container-low: 255 255 255;',
+    '  --color-surface-container: 244 244 245;',
+    '  --color-surface-container-high: 228 228 231;',
+    '  --color-on-surface-variant: 82 82 91;',
+    '  --color-primary: 9 9 11;',
+    '  --color-on-primary: 255 255 255;',
+    '  --color-secondary: 244 244 245;',
+    '  --color-on-secondary: 9 9 11;',
+    '  --color-outline: 212 212 216;',
+    '  --color-outline-variant: 228 228 231;',
+    '  --color-success: 6 95 70;',
+    '  --color-on-success: 255 255 255;',
+    '  --color-success-container: 236 253 245;',
+    '  --color-on-success-container: 6 95 70;',
+    '  --color-info: 29 78 216;',
+    '  --color-on-info: 255 255 255;',
+    '  --color-warning: 217 119 6;',
+    '  --color-on-warning: 255 255 255;',
+    '  --color-error: 220 38 38;',
+    '  --color-on-error: 255 255 255;',
+    '}',
+    'html.light .bg-dot-grid {',
+    '  background-image: radial-gradient(rgba(9, 9, 11, 0.07) 1px, transparent 1px) !important;',
+    '}',
+    'html.light .specular-top {',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(9, 9, 11, 0.04) !important;',
+    '}',
+    'html.light .hero-radial {',
+    '  background: radial-gradient(ellipse 65% 50% at 50% 0%, rgba(37, 99, 235, 0.06), transparent 70%) !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(style);
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+    if (!btn) return;
+    var mode = btn.getAttribute('data-theme-toggle');
+    var isLight = mode === 'light';
+    document.documentElement.classList.toggle('light', isLight);
+    document.documentElement.classList.toggle('dark', !isLight);
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+      var active = el.getAttribute('data-theme-toggle') === mode;
+      el.setAttribute('aria-pressed', active ? 'true' : 'false');
+      el.classList.toggle('bg-surface-container-high', active);
+      el.classList.toggle('text-on-surface', active);
+      el.classList.toggle('text-on-surface-variant', !active);
+    });
+  });
+}
+
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-dot-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .specular-top {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] bg-surface bg-dot-grid relative flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Floating Glassmorphism Top Navigation -->
+    <header class="sticky top-4 z-50 w-full max-w-7xl mx-auto px-page-margin">
+      <nav aria-label="Navegação principal" class="bg-surface-container/80 backdrop-blur-xl border border-outline-variant rounded-full px-5 py-2.5 flex items-center justify-between gap-6 specular-top">
+        <a href="../home/Home.html" class="flex items-center gap-2.5 text-on-surface">
+          <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.75"></rect>
+            <path d="M8 8v8M8 12l5-4M10.5 10.5L15.5 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span class="font-title text-title-md tracking-tight text-on-surface" data-design-text-token="title-md">kuro.tech</span>
+        </a>
+
+        <div class="hidden md:flex items-center gap-1">
+          <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Montar PC</a>
+          <a href="../perifericos/Perifericos.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Periféricos</a>
+          <a href="../modo-guiado/ModoGuiado.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Builds</a>
+          <a href="../setups/SetupsComunidade.html" aria-current="page" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface bg-surface-container-high border border-outline-variant" data-design-text-token="label-lg">Setups</a>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div role="group" aria-label="Configurar tema" class="inline-flex items-center p-0.5 rounded-full bg-surface-container-low border border-outline-variant">
+            <button type="button" data-theme-toggle="dark" aria-label="Tema escuro" aria-pressed="true" class="w-7 h-7 rounded-full inline-flex items-center justify-center bg-surface-container-high text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">dark_mode</span>
+            </button>
+            <button type="button" data-theme-toggle="light" aria-label="Tema claro" aria-pressed="false" class="w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">light_mode</span>
+            </button>
+          </div>
+
+          <button type="button" class="hidden sm:inline-flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Buscar peça...</span>
+            <kbd class="font-mono text-mono-xs px-1.5 py-0.5 rounded-sm bg-surface-container-high border border-outline-variant text-on-surface-variant">⌘K</kbd>
+          </button>
+
+          <a href="../modo-bancada/ModoBancada.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-high border border-outline-variant hover:border-outline text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">memory</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Minha Build</span>
+            <span class="font-mono text-mono-xs px-1.5 py-0.5 rounded-full bg-primary text-on-primary tabular-nums">7</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-page-margin pt-12 pb-20 flex flex-col gap-8">
+      <!-- Top Editorial Header -->
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <span class="font-mono text-mono-xs text-on-surface-variant" data-design-text-token="mono-xs">GALERIA ARQUITETÔNICA • EDIÇÃO DEZEMBRO</span>
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Setups da Comunidade</h1>
+        </div>
+        <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-surface transition-colors">
+          <span data-design-text-token="label-lg">Enviar meu Setup</span>
+        </button>
+      </div>
+
+      <!-- Gallery Split: 65% Interactive Photo (8 cols) / 35% X-Ray Panel (4 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- Left (65%): Immersive Setup Photo with 5 Interactive Hotspots -->
+        <section aria-label="Foto interativa do setup" class="lg:col-span-8 relative rounded-xl overflow-hidden border border-outline-variant bg-surface-container-low specular-top">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCg3QDZ-qH6hHBZrfV4dck9WwGxJaRa72yhHddT-YJPkDV_yqtwUSKmRdT4uYjnuADzxbLI0iJ3JR0KLC1KZMYeQ-J8dR5FLzqxq5qdGeJBbfF3rKA1TxAHzTRfLicqbFWnEfBI_3TaONUwAPZPgN1q-iHritLHWOGB_UXixnUfqcbIWDVGsEw3dn4tzjfO6KPEXIEbqIOGzJnqk7smnOQ64yiLx4LC6E1bEfJfj8xpdnSr" alt="Desk setup minimalista de @LucasCS" class="w-full h-[560px] object-cover block">
+
+          <!-- Hotspot 1: Monitor (Selected with Glassmorphism Tooltip) -->
+          <div class="absolute left-[38%] top-[34%]">
+            <button type="button" aria-label="Inspecionar Monitor" class="relative w-7 h-7 rounded-full border-2 border-primary bg-surface/60 backdrop-blur-md flex items-center justify-center shadow-lg">
+              <span class="w-2 h-2 rounded-full bg-primary"></span>
+            </button>
+            <!-- Floating Glassmorphism Tooltip -->
+            <div class="mt-2.5 -translate-x-1/3 w-64 bg-surface-container/90 backdrop-blur-xl border border-outline rounded-md p-3.5 specular-top shadow-xl">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-mono text-mono-xs text-info">MONITOR</span>
+                  <span class="font-title text-title-md text-on-surface">LG UltraGear 27&#34; OLED</span>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums shrink-0">R$ 4.790</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hotspot 2: Braço Articulado -->
+          <button type="button" aria-label="Inspecionar Braço Articulado" class="absolute left-[48%] top-[52%] w-6 h-6 rounded-full border border-primary/80 bg-surface/40 backdrop-blur-sm flex items-center justify-center hover:scale-110 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          </button>
+
+          <!-- Hotspot 3: Teclado -->
+          <button type="button" aria-label="Inspecionar Teclado" class="absolute left-[40%] top-[69%] w-6 h-6 rounded-full border border-primary/80 bg-surface/40 backdrop-blur-sm flex items-center justify-center hover:scale-110 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          </button>
+
+          <!-- Hotspot 4: Mouse -->
+          <button type="button" aria-label="Inspecionar Mouse" class="absolute left-[58%] top-[71%] w-6 h-6 rounded-full border border-primary/80 bg-surface/40 backdrop-blur-sm flex items-center justify-center hover:scale-110 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          </button>
+
+          <!-- Hotspot 5: Gabinete -->
+          <button type="button" aria-label="Inspecionar Gabinete" class="absolute left-[79%] top-[48%] w-6 h-6 rounded-full border border-primary/80 bg-surface/40 backdrop-blur-sm flex items-center justify-center hover:scale-110 transition-transform">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          </button>
+        </section>
+
+        <!-- Right (35%): Fixed Panel "Raio-X do Setup" -->
+        <aside aria-label="Raio-X do Setup" class="lg:col-span-4 bg-surface-container-low border border-outline-variant rounded-xl specular-top overflow-hidden flex flex-col">
+          <header class="p-6 border-b border-outline-variant flex flex-col gap-4 bg-surface-container/60">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-mono-xs text-on-surface-variant" data-design-text-token="mono-xs">RAIO-X DO SETUP</span>
+              <span class="font-mono text-mono-sm text-info" data-design-text-token="mono-sm">@LucasCS</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="font-body text-body-sm text-on-surface-variant">Valor total estimado</span>
+              <span class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">R$ 13.428</span>
+            </div>
+          </header>
+
+          <div class="divide-y divide-outline-variant">
+            <!-- Item 1: Monitor (Active) -->
+            <div class="p-4 bg-surface-container-high/50 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-10 rounded bg-surface border border-outline p-1 shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAZnAVzKTM6frOnydjhqtTSibe3ykratBO-X32vtRH0xM5uhx5sfCLy1gWzy4oeoJCLNW9fC_fSAjGDGs5_OfYFnP5DB45wtNrTT4zfLfqHDbPobNic58CLF2NaMmpRPOC1_-bGn1fEUc_ZtamxY4DOfrg2L4EoEZLjlNtK2eUmDRuBCUaBAbhEqgW2XQwrPjjUftJe4nJXcg0VvMbU_t0bAe6c8BpDvBbWlQxHTpxkBKzqUQ" alt="LG UltraGear OLED" class="w-full h-full object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface">LG UltraGear 27&#34; OLED</span>
+                  <span class="font-mono text-mono-xs text-on-surface-variant tabular-nums">R$ 4.790</span>
+                </div>
+              </div>
+              <button type="button" class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-outline font-label text-label-sm text-on-surface transition-colors shrink-0">Ver na loja</button>
+            </div>
+
+            <!-- Item 2: Teclado -->
+            <div class="p-4 hover:bg-surface-container/60 flex items-center justify-between gap-3 transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-10 rounded bg-surface border border-outline-variant p-1 shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_iLiHPHH4q_rFkSjDMaluTPF1HkXhCYmwgJDr2l34tLLHZykw2n63Gqetlol76dFGPwmlvNDmEg8sqpOgp_W5HVDCQNlw3uc2UlFwCO-j0z8baVZfFq0t60jq3r4OWcvGeiH8gFJdw8CF8T7hm4TV_Ehr9399N9RHUxHHlRAMfzQ9zl52iBIOxMc5y_82IZ86FqLyWGKkp_V6gcPacqi1QE1hbbXayvul7q_54oxmkXMujCk" alt="Wooting 60HE+" class="w-full h-full object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface">DrunkDeer A75 HE</span>
+                  <span class="font-mono text-mono-xs text-on-surface-variant tabular-nums">R$ 549</span>
+                </div>
+              </div>
+              <button type="button" class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-outline font-label text-label-sm text-on-surface transition-colors shrink-0">Ver na loja</button>
+            </div>
+
+            <!-- Item 3: Mouse -->
+            <div class="p-4 hover:bg-surface-container/60 flex items-center justify-between gap-3 transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-10 rounded bg-surface border border-outline-variant p-1 shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf6vH_pY7Gx1pPApvYtZJJ4VL42g2iQFb3wftIBOWuqJNavsUdbx9fBH3VKOXv8hFJMS-OHKotpQ3yWKYaikmxBvkv0vWn_KJUsbR3LTnRxAZHgOButl03upcpYQXOZpMbvptXJE1oYphL6ytjJpByNONRgsa13onM0mPlKf2_g5n_TDLy86uI7H7VrLL9YEwf3X1FkgbEPQ60Lj9cccdLh7GUTACRTpInFL2sJ-qFZQ" alt="VXE R1 Pro" class="w-full h-full object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface">VXE Dragonfly R1 Pro</span>
+                  <span class="font-mono text-mono-xs text-on-surface-variant tabular-nums">R$ 219</span>
+                </div>
+              </div>
+              <button type="button" class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-outline font-label text-label-sm text-on-surface transition-colors shrink-0">Ver na loja</button>
+            </div>
+
+            <!-- Item 4: Braço Articulado -->
+            <div class="p-4 hover:bg-surface-container/60 flex items-center justify-between gap-3 transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-10 rounded bg-surface border border-outline-variant p-1 shrink-0 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">precision_manufacturing</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface">Braço ELG F80N Pistão</span>
+                  <span class="font-mono text-mono-xs text-on-surface-variant tabular-nums">R$ 190</span>
+                </div>
+              </div>
+              <button type="button" class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-outline font-label text-label-sm text-on-surface transition-colors shrink-0">Ver na loja</button>
+            </div>
+
+            <!-- Item 5: Gabinete / PC -->
+            <div class="p-4 hover:bg-surface-container/60 flex items-center justify-between gap-3 transition-colors">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-10 rounded bg-surface border border-outline-variant p-1 shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAYz_0pXPbHfwiRVx_d7PXCfn8KK6okZRBDzBZjlRQ56IkMj80ZB8Z8cIOKwy7FjzQD65pShdL_zjLBkwylrxtVqJ494hH9feUf3YsyiPcK0AKyMisavNNIhsfbIqYl43mgC49NVDjUmwlEvrhSq8-cs2dOt8C4nJCIb8gMvqysBUAU_M0rMk7BDCEufFVWt5FMim51GonoShBrhrhfZbQFrnYpXW_yjDMoChoMk8xFGlxP" alt="PC Build Completa" class="w-full h-full object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-on-surface">Build Ryzen 7 + RTX 4070S</span>
+                  <span class="font-mono text-mono-xs text-on-surface-variant tabular-nums">R$ 7.680</span>
+                </div>
+              </div>
+              <a href="../modo-bancada/ModoBancada.html" class="px-3 py-1.5 rounded bg-surface-container border border-outline-variant hover:border-outline font-label text-label-sm text-on-surface transition-colors shrink-0">Ver na loja</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

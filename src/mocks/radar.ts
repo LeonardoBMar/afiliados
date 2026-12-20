@@ -1,4 +1,4 @@
-import type { RadarCatalog } from "../features/radar/schemas";
+import { radarModelSchema, type RadarCatalog } from "../features/radar/schemas";
 import type { Catalog } from "../features/catalog/schemas";
 import { createCatalog, expiredAtBoundary } from "./catalog";
 import {
@@ -17,9 +17,12 @@ const stores = [
   marketplace("orbital", "Orbital Hardware", "Parceiro Orbital"),
   directStore("pulso", "Pulso Digital"),
 ];
-const models = [
+export const featuredProducts = [
   {
     id: "quartz-g8",
+    familyId: "quartz-g",
+    brand: "Quartz",
+    status: "published",
     name: "Quartz G8 Dual 8 GB",
     kind: "component",
     category: "graphics",
@@ -27,6 +30,10 @@ const models = [
   },
   {
     id: "nova-x4",
+    familyId: "nova-x",
+    brand: "Nova",
+    status: "published",
+    subcategory: "ssd",
     name: "Nova X4 NVMe 1 TB",
     kind: "component",
     category: "storage",
@@ -34,6 +41,10 @@ const models = [
   },
   {
     id: "vector-m2",
+    familyId: "vector-m",
+    brand: "Vector",
+    status: "published",
+    terms: ["sem fio"],
     name: "Vector M2 Wireless",
     kind: "peripheral",
     category: "mouse",
@@ -41,6 +52,9 @@ const models = [
   },
   {
     id: "axis-k75",
+    familyId: "axis-k",
+    brand: "Axis",
+    status: "published",
     name: "Axis K75 Mecânico",
     kind: "peripheral",
     category: "keyboard",
@@ -48,11 +62,24 @@ const models = [
   },
   {
     id: "flux-d16",
+    familyId: "flux-d",
+    brand: "Flux",
+    status: "published",
     name: "Flux D16 DDR5 16 GB",
     kind: "component",
     category: "memory",
   },
-] satisfies RadarCatalog["models"];
+] as const;
+
+const models = featuredProducts.map((product) =>
+  radarModelSchema.parse({
+    id: product.id,
+    name: product.name,
+    kind: product.kind,
+    category: product.category,
+    illustration: "illustration" in product ? product.illustration : undefined,
+  }),
+);
 
 function offer(
   modelId: string,
@@ -150,8 +177,15 @@ const scenarioTransforms: Partial<
       : data,
 };
 
+export function radarListings() {
+  return structuredClone({ offers, stores });
+}
+
 function radarProducts(catalog: Catalog) {
-  const data: RadarCatalog = structuredClone({ models, offers, stores });
+  const data: RadarCatalog = {
+    models: structuredClone(models),
+    ...radarListings(),
+  };
   const gpu = catalog.models.find(({ id }) => id === "video-b");
   if (gpu?.status !== "published" || gpu.role !== "graphics") return data;
   data.models.push({
