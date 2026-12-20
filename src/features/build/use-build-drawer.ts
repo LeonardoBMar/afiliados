@@ -67,15 +67,21 @@ export function useBuildDrawer() {
     trigger.focus({ preventScroll: true });
     originRef.current = trigger;
     dialog.showModal();
-    const { id, origin } = pushDialogEntry();
-    previousRef.current = origin;
-    entry.current = id;
+    try {
+      const { id, origin } = pushDialogEntry();
+      previousRef.current = origin;
+      entry.current = id;
+    } catch {
+      // O navegador pode bloquear a escrita no histórico.
+      previousRef.current = null;
+      entry.current = null;
+    }
     setHighlight(modelId);
     setOpened(true);
   }
 
   function requestClose() {
-    if (!entry.current) return;
+    if (!entry.current) return dialogRef.current?.close();
     // Espere o popstate antes de liberar o foco para uma nova ação na página.
     if (dialogEntry()?.id !== entry.current) return dialogRef.current?.close();
     entry.current = null;

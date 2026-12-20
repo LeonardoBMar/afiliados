@@ -10,11 +10,12 @@ export function nativeEntryKey() {
   return navigationSchema.safeParse(navigation).data?.currentEntry.key;
 }
 
+const marker = z.string().regex(/^\d+-\d+-\d+$/);
 const stateSchema = z.object({
-  kurotechOrigin: z.uuidv4().optional(),
+  kurotechOrigin: marker.optional(),
   kurotechDialog: z
     .object({
-      id: z.uuidv4(),
+      id: marker,
       source: z.string().trim().min(1).optional(),
     })
     .optional(),
@@ -34,7 +35,8 @@ export function currentEntry() {
 }
 
 export function pushDialogEntry() {
-  const id = crypto.randomUUID();
+  // A demonstração também roda no celular pela rede local, sem HTTPS.
+  const id = crypto.getRandomValues(new Uint32Array(3)).join("-");
   const key = nativeEntryKey();
   const origin = key ?? id;
   if (!key)
