@@ -1,56 +1,90 @@
 import { z } from "zod";
 import { hasUniqueValues } from "../../lib/unique-values";
+import {
+  coolingTypeSchema,
+  modelSchema,
+  modelStatusSchema,
+  storageTypeSchema,
+} from "../catalog/schemas";
 
 const nonEmptyText = z.string().trim().min(1);
 const positiveInt = z.int().positive();
 
-export const searchableCatalogRoleSchema = z.enum([
-  "cpu",
-  "motherboard",
-  "memory",
-  "storage",
-  "powerSupply",
-  "case",
-  "graphics",
-  "cooling",
-]);
+export const searchableCatalogRoleSchema = modelSchema.shape.role;
 export type SearchableCatalogRole = z.infer<typeof searchableCatalogRoleSchema>;
 
-export const searchableCatalogStatusSchema = z.enum([
-  "draft",
-  "in-review",
-  "published",
-  "archived",
-]);
+export const searchableCatalogStatusSchema = modelStatusSchema;
 
-export const searchableCatalogSubcategorySchema = z.enum([
-  "ssd",
-  "hdd",
-  "air-cooler",
-  "liquid-cooler",
-  "fan",
+export const searchableCatalogSubcategorySchema = z.union([
+  storageTypeSchema,
+  coolingTypeSchema,
 ]);
+export type SearchableCatalogSubcategory = z.infer<
+  typeof searchableCatalogSubcategorySchema
+>;
 
-export const searchableCatalogModelSchema = z.object({
-  id: nonEmptyText,
-  familyId: nonEmptyText,
-  name: nonEmptyText,
-  role: searchableCatalogRoleSchema,
-  status: searchableCatalogStatusSchema,
-  subcategory: searchableCatalogSubcategorySchema.optional(),
-  capacityGb: positiveInt.optional(),
-  color: nonEmptyText.optional(),
-  hardwareRevision: nonEmptyText.optional(),
-  unitsPerKit: z.int().min(2).optional(),
-  alternativeNames: z.array(nonEmptyText).optional(),
-  specifications: z
-    .object({
-      summary: nonEmptyText,
-      detail: nonEmptyText.optional(),
-    })
-    .optional(),
-  technical: z.record(z.string(), z.unknown()).optional(),
-});
+export const searchableCatalogModelSchema = z
+  .object({
+    id: nonEmptyText,
+    familyId: nonEmptyText,
+    name: nonEmptyText,
+    role: searchableCatalogRoleSchema,
+    status: searchableCatalogStatusSchema,
+    subcategory: searchableCatalogSubcategorySchema.optional(),
+    capacityGb: positiveInt.optional(),
+    color: nonEmptyText.optional(),
+    hardwareRevision: nonEmptyText.optional(),
+    unitsPerKit: z.int().min(2).optional(),
+    alternativeNames: z.array(nonEmptyText).optional(),
+    specifications: z
+      .object({
+        summary: nonEmptyText,
+        detail: nonEmptyText.optional(),
+      })
+      .optional(),
+    technical: z.record(z.string(), z.unknown()).optional(),
+  })
+  .superRefine((model, ctx) => {
+    if (model.role === "storage") {
+      if (!storageTypeSchema.safeParse(model.subcategory).success) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["subcategory"],
+          message:
+            "Modelos de armazenamento exigem subcategoria válida de armazenamento.",
+        });
+      }
+      return;
+    }
+
+    if (model.capacityGb !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["capacityGb"],
+        message: "Apenas modelos de armazenamento aceitam capacityGb.",
+      });
+    }
+
+    if (model.role === "cooling") {
+      if (!coolingTypeSchema.safeParse(model.subcategory).success) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["subcategory"],
+          message:
+            "Modelos de refrigeração exigem subcategoria válida de refrigeração.",
+        });
+      }
+      return;
+    }
+
+    if (model.subcategory !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["subcategory"],
+        message: `Modelos com papel ${model.role} não aceitam subcategoria.`,
+      });
+    }
+  });
 export type SearchableCatalogModel = z.infer<
   typeof searchableCatalogModelSchema
 >;

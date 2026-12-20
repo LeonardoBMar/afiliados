@@ -3,9 +3,14 @@ import { catalogSchema } from "../catalog/schemas";
 import {
   createCatalog,
   createDetailedCompositionCatalog,
+  createOfferComparisonCatalog,
 } from "../../mocks/catalog";
+import { createCatalogSample } from "../../mocks/catalog-sample";
 import { matchCatalogModels } from "./text-match";
-import type { SearchableCatalogModel } from "./schemas";
+import {
+  searchableCatalogModelsSchema,
+  type SearchableCatalogModel,
+} from "./schemas";
 
 const graphicsModels: SearchableCatalogModel[] = [
   {
@@ -587,18 +592,28 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
     ).toThrow("Identificador de modelo duplicado");
   });
 
-  it("aceita diretamente registros validados pelo schema do catálogo unificado", () => {
-    const catalog = catalogSchema.parse(createCatalog("full"));
+  it("aceita diretamente registros validados pelo schema do catálogo unificado em todas as fixtures reais", () => {
+    const full = catalogSchema.parse(createCatalog("full"));
+    const two = catalogSchema.parse(createCatalog("two"));
+    const single = catalogSchema.parse(createCatalog("single"));
     const detailed = catalogSchema.parse(createDetailedCompositionCatalog());
+    const comparison = catalogSchema.parse(createOfferComparisonCatalog());
+    const sample = catalogSchema.parse(createCatalogSample());
+
+    for (const fixture of [full, two, single, detailed, comparison, sample]) {
+      expect(searchableCatalogModelsSchema.parse(fixture.models)).toHaveLength(
+        fixture.models.length,
+      );
+    }
 
     expect(
-      matchCatalogModels("ssd 1 tera", catalog.models).matches.map(
+      matchCatalogModels("ssd 1 tera", full.models).matches.map(
         (item) => item.modelId,
       ),
     ).toEqual(["storage"]);
 
     expect(
-      matchCatalogModels("placa de video 8 gb", catalog.models).matches.map(
+      matchCatalogModels("placa de video 8 gb", full.models).matches.map(
         (item) => item.modelId,
       ),
     ).toEqual(["video-c"]);
@@ -608,6 +623,40 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
         (item) => item.modelId,
       ),
     ).toEqual(["memory-kit"]);
+
+    expect(
+      matchCatalogModels("cooler 120mm", detailed.models).matches.map(
+        (item) => item.modelId,
+      ),
+    ).toEqual(["cooling"]);
+  });
+
+  it("rejeita combinações inválidas de papel, estado, subcategoria e capacidade", () => {
+    const base = {
+      id: "modelo-teste",
+      familyId: "familia-teste",
+      name: "Modelo Teste",
+      status: "published",
+    };
+
+    const invalidModels: unknown[] = [
+      { ...base, role: "storage" },
+      { ...base, role: "storage", subcategory: "air-cooler" },
+      { ...base, role: "storage", subcategory: "nvme" },
+      { ...base, role: "cooling" },
+      { ...base, role: "cooling", subcategory: "ssd" },
+      { ...base, role: "cooling", subcategory: "air-cooler", capacityGb: 1000 },
+      { ...base, role: "graphics", subcategory: "ssd" },
+      { ...base, role: "graphics", capacityGb: 1000 },
+      { ...base, role: "peripheral" },
+      { ...base, role: "cpu", status: "deleted" },
+    ];
+
+    for (const invalidModel of invalidModels) {
+      expect(() =>
+        matchCatalogModels("Modelo Teste", [invalidModel]),
+      ).toThrow();
+    }
   });
 
   it("exclui HD de 1 TB na busca por SSD 1 TB mesmo quando a descrição menciona alternativa a um SSD", () => {

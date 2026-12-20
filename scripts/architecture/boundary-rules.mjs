@@ -3,6 +3,10 @@ export const PURE_CONTRACT = /(?:^|\/)(?:[\w-]+-)?(?:schemas|scenarios)\.ts$/;
 
 const PURE_DOMAIN_MODULES = new Set([
   "src/features/recommendations/queries.ts",
+  "src/features/search/identity-rules.ts",
+  "src/features/search/model-index.ts",
+  "src/features/search/normalize.ts",
+  "src/features/search/text-match.ts",
   "src/features/showcase/queries.ts",
   "src/features/guided-setup/consultation/attempt-lifecycle.ts",
   "src/features/guided-setup/offers/offer-selection.ts",
@@ -54,6 +58,7 @@ export const ALLOWED_FEATURE_DEPENDENCIES = {
   navigation: new Set(["appearance"]),
   radar: new Set(["catalog"]),
   recommendations: new Set(["catalog"]),
+  search: new Set(["catalog"]),
   showcase: new Set(["catalog", "recommendations"]),
 };
 

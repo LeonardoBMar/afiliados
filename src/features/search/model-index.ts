@@ -3,7 +3,11 @@ import {
   splitCompatibilityClause,
   type ParsedText,
 } from "./normalize";
-import type { SearchableCatalogModel, SearchableCatalogRole } from "./schemas";
+import type {
+  SearchableCatalogModel,
+  SearchableCatalogRole,
+  SearchableCatalogSubcategory,
+} from "./schemas";
 
 const ROLE_SYNONYMS: Record<SearchableCatalogRole, readonly string[]> = {
   cpu: ["processador", "processadores", "cpu", "cpus"],
@@ -16,7 +20,10 @@ const ROLE_SYNONYMS: Record<SearchableCatalogRole, readonly string[]> = {
   cooling: ["refrigeracao"],
 };
 
-const SUBCATEGORY_SYNONYMS: Record<string, readonly string[]> = {
+const SUBCATEGORY_SYNONYMS: Record<
+  SearchableCatalogSubcategory,
+  readonly string[]
+> = {
   ssd: ["ssd", "ssds"],
   hdd: ["hd", "hds", "hdd", "hdds", "disco", "rigido"],
   "air-cooler": ["cooler", "coolers", "aircooler", "ar"],

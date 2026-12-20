@@ -132,6 +132,34 @@ describe("limites arquiteturais — casos positivos", () => {
       [],
     );
   });
+
+  it("permite que search dependa apenas de catalog e bloqueia outras features", () => {
+    expect([...ALLOWED_FEATURE_DEPENDENCIES.search]).toEqual(["catalog"]);
+
+    const allowedFiles = new Map([
+      ["src/features/catalog/schemas.ts", "export const modelSchema = {};"],
+      [
+        "src/features/search/schemas.ts",
+        'import { modelSchema } from "../catalog/schemas"; export const s = modelSchema;',
+      ],
+    ]);
+    expect(
+      analyzeArchitecture(allowedFiles, { exceptions: [] }).violations,
+    ).toEqual([]);
+
+    const blockedFiles = new Map([
+      ["src/features/build/schemas.ts", "export const buildSchema = {};"],
+      [
+        "src/features/search/text-match.ts",
+        'import { buildSchema } from "../build/schemas"; export const x = buildSchema;',
+      ],
+    ]);
+    expect(
+      analyzeArchitecture(blockedFiles, { exceptions: [] }).violations.map(
+        (v) => v.rule,
+      ),
+    ).toEqual(["cross-feature-boundary"]);
+  });
 });
 
 describe("limites arquiteturais — casos negativos", () => {
@@ -393,6 +421,10 @@ describe("limites arquiteturais — casos negativos", () => {
 
   it.each([
     "recommendations/queries",
+    "search/identity-rules",
+    "search/model-index",
+    "search/normalize",
+    "search/text-match",
     "showcase/queries",
     "guided-setup/consultation/attempt-lifecycle",
     "guided-setup/offers/offer-selection",
