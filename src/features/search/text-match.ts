@@ -183,7 +183,7 @@ function evaluateCombinedFields(
       ? "category"
       : "terms";
   const hasVariantSuffix = hasSuffixAfterNumericCode(
-    indexed.parsedName.tokens,
+    indexed.primaryName.tokens,
     new Set(query.tokens),
   );
 
@@ -273,7 +273,9 @@ function scoreModel(
 
   if (allowDirectIdentity) {
     const canonical = evaluateTitle(
-      indexed.parsedName,
+      query.normalized === indexed.parsedName.normalized
+        ? indexed.parsedName
+        : indexed.primaryName,
       query,
       indexed.identityAttributeTokens,
       extraCapacities,

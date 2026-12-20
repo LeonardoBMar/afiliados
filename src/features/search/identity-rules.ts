@@ -80,11 +80,11 @@ function hasVariantPairInIdentity(
   code: string,
   suffix: string,
 ): boolean {
-  const identities = [indexed.parsedName, ...indexed.parsedAlternatives];
-  return identities.some((identity) => {
-    const tokens = new Set(identity.tokens);
-    return tokens.has(code) && tokens.has(suffix);
-  });
+  if (suffix === "ti" && indexed.model.role !== "graphics") return false;
+  const identities = [indexed.primaryName, ...indexed.parsedAlternatives];
+  return identities.some(({ tokens }) =>
+    tokens.some((token, i) => token === code && tokens[i + 1] === suffix),
+  );
 }
 
 export function satisfiesVariantIdentity(
@@ -110,10 +110,12 @@ export function matchesOnlyCompatibilityClause(
   queryTokens: readonly string[],
 ): boolean {
   if (queryTokens.length === 0) return false;
-  if (indexed.primaryNameTokens.size === indexed.parsedName.tokens.length) {
+  if (indexed.primaryName.tokens.length === indexed.parsedName.tokens.length) {
     return false;
   }
-  return queryTokens.every((token) => !indexed.primaryNameTokens.has(token));
+  return queryTokens.every(
+    (token) => !indexed.primaryName.tokens.includes(token),
+  );
 }
 
 export function hasSuffixAfterNumericCode(

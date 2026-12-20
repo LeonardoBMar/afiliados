@@ -582,6 +582,107 @@ describe("matchCatalogModels — correspondência textual da Busca livre", () =>
     ).toEqual(["gpu-4060-white", "gpu-4060-ti-white"]);
   });
 
+  it.each(["cpu", "graphics"])(
+    "rejeita memória de vídeo sem evidência válida em %s",
+    (role) => {
+      const model = {
+        ...graphicsModels[0],
+        role,
+        technical: { videoMemory: { value: 16, unit: "GB" } },
+      };
+      expect(() => matchCatalogModels("16 GB", [model])).toThrow();
+    },
+  );
+
+  it("rejeita uma ficha de placa de vídeo associada ao processador", () => {
+    const cpu = {
+      ...graphicsModels[0],
+      role: "cpu",
+      name: "Ryzen 5600",
+      technical: {
+        videoMemory: {
+          value: 16,
+          unit: "GB",
+          source: { kind: "manual", reference: "Ficha" },
+        },
+      },
+    };
+    expect(() => matchCatalogModels("Ryzen 5600 16 GB", [cpu])).toThrow();
+  });
+
+  it.each([
+    { name: "GeForce RTX 4060 / RTX 4070 Ti" },
+    { name: "GeForce RTX 4060 para PCs com GTX 1050 Ti" },
+    { name: "GeForce RTX 4060 para RTX 4060 Ti" },
+    { name: "Cooler RTX 4060 Ti", role: "cooling", subcategory: "fan" },
+  ])("não atribui o sufixo Ti a outra peça em $name", (fields) => {
+    expect(
+      matchCatalogModels("4060 Ti", [{ ...graphicsModels[0], ...fields }])
+        .matches,
+    ).toEqual([]);
+  });
+
+  it("não atribui ao produto uma capacidade citada após para", () => {
+    expect(
+      matchCatalogModels("1 TB", [
+        {
+          ...graphicsModels[0],
+          role: "powerSupply",
+          name: "Fonte 650 W para SSD 1 TB",
+        },
+      ]).matches,
+    ).toEqual([]);
+  });
+
+  it("reconhece milhares em GB e não arredonda frações de GB", () => {
+    expect(matchCatalogModels("SSD 1.000 GB", storageModels).matches).toEqual(
+      matchCatalogModels("SSD 1 TB", storageModels).matches,
+    );
+    expect(matchCatalogModels("SSD 0.9999 TB", storageModels).matches).toEqual(
+      [],
+    );
+  });
+
+  it("trata constructor como texto comum", () => {
+    expect(
+      matchCatalogModels("constructor", [
+        { ...graphicsModels[0], name: "Constructor" },
+      ]).matches[0]?.matchKind,
+    ).toBe("exact");
+  });
+
+  it("mantém a placa base à frente da Ti citada só após para", () => {
+    const base = {
+      ...graphicsModels[3],
+      name: "GeForce RTX 4060 para RTX 4060 Ti",
+    };
+    const result = matchCatalogModels("RTX4060", [graphicsModels[1], base]);
+    expect(
+      result.matches.map((item) => [item.modelId, item.matchKind]),
+    ).toEqual([
+      [base.id, "exact"],
+      ["gpu-rtx-4060-ti", "variant"],
+    ]);
+  });
+
+  it("não usa capacidade insegura do kit nem interrompe outras buscas", () => {
+    const kit = {
+      ...ram16GbModel,
+      unitsPerKit: 2,
+      technical: {
+        moduleCapacity: {
+          value: Number.MAX_SAFE_INTEGER,
+          unit: "GB",
+          source: { kind: "manual", reference: "Ficha" },
+        },
+      },
+    };
+    expect(
+      matchCatalogModels("RTX4060", [kit, graphicsModels[3]]).matches,
+    ).toHaveLength(1);
+    expect(matchCatalogModels("16 GB", [kit]).matches).toEqual([]);
+  });
+
   it("rejeita entradas inválidas e modelos com identificadores duplicados", () => {
     expect(() => matchCatalogModels(4060, graphicsModels)).toThrow();
     expect(() =>

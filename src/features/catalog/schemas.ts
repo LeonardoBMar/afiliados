@@ -205,6 +205,16 @@ const catalogModelSchema = z
       path: ["technical", "cooler"],
     },
   );
+export function hasValidTechnicalSpecs(
+  role: Model["role"],
+  technical: unknown,
+) {
+  const schema = catalogModelSchema.options.find(
+    (option) => option.shape.role.value === role,
+  )?.shape.technical;
+  return schema?.safeParse(technical).success === true;
+}
+
 export const catalogItemSchema = z.strictObject({
   modelId: text,
   quantity: positive,

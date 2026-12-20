@@ -1,3 +1,9 @@
+import { ZodError } from "zod";
+import {
+  graphicsSpecs,
+  memoryComposition,
+  memorySpecs,
+} from "../catalog/specifications";
 import {
   parseSearchText,
   splitCompatibilityClause,
@@ -86,7 +92,7 @@ const LINE_ROLE_HINTS: Record<string, SearchableCatalogRole> = {
 export type IndexedCatalogModel = {
   model: SearchableCatalogModel;
   parsedName: ParsedText;
-  primaryNameTokens: ReadonlySet<string>;
+  primaryName: ParsedText;
   parsedAlternatives: readonly ParsedText[];
   categoryTokens: ReadonlySet<string>;
   identityAttributeTokens: ReadonlySet<string>;
@@ -99,6 +105,7 @@ export function extractCategoryRequirements(
 ): CategoryRequirement[] {
   const requirements: CategoryRequirement[] = [];
   for (const token of tokens) {
+    if (!Object.hasOwn(CATEGORY_INDICATORS, token)) continue;
     const match = CATEGORY_INDICATORS[token];
     if (match) requirements.push(match);
   }
@@ -110,6 +117,7 @@ export function extractLineRoleHints(
 ): SearchableCatalogRole[] {
   const roles = new Set<SearchableCatalogRole>();
   for (const token of tokens) {
+    if (!Object.hasOwn(LINE_ROLE_HINTS, token)) continue;
     const role = LINE_ROLE_HINTS[token];
     if (role) roles.add(role);
   }
@@ -130,19 +138,19 @@ export function matchesCategoryRequirement(
   return true;
 }
 
-function readPositiveGbMeasurement(
-  technical: Record<string, unknown> | undefined,
-  key: string,
-): number | undefined {
-  const entry = technical?.[key];
-  if (!entry || typeof entry !== "object") return undefined;
-  const record = entry as Record<string, unknown>;
-  if (record.unit !== "GB" || typeof record.value !== "number") {
-    return undefined;
+function memoryCapacities(model: SearchableCatalogModel, name: ParsedText) {
+  const technical = memorySpecs.parse(model.technical);
+  try {
+    const { capacityGb } = memoryComposition(
+      { role: "memory", unitsPerKit: model.unitsPerKit, technical },
+      1,
+    );
+    return new Set(capacityGb === undefined ? name.capacitiesGb : [capacityGb]);
+  } catch (error) {
+    // O total pode exceder o limite seguro mesmo com módulos válidos.
+    if (error instanceof ZodError) return new Set<number>();
+    throw error;
   }
-  return Number.isSafeInteger(record.value) && record.value > 0
-    ? record.value
-    : undefined;
 }
 
 function collectModelCapacities(
@@ -156,15 +164,12 @@ function collectModelCapacities(
     return capacities;
   }
 
-  const videoMemory = readPositiveGbMeasurement(model.technical, "videoMemory");
-  if (videoMemory !== undefined) capacities.add(videoMemory);
-
-  const moduleCapacity = readPositiveGbMeasurement(
-    model.technical,
-    "moduleCapacity",
-  );
-  if (moduleCapacity !== undefined) {
-    capacities.add(moduleCapacity * (model.unitsPerKit ?? 1));
+  if (model.role === "graphics" && model.technical) {
+    const { videoMemory } = graphicsSpecs.parse(model.technical);
+    if ("value" in videoMemory) capacities.add(videoMemory.value);
+  }
+  if (model.role === "memory" && model.technical) {
+    return memoryCapacities(model, parsedName);
   }
 
   if (capacities.size === 0) {
@@ -248,21 +253,19 @@ export function indexCatalogModel(
   model: SearchableCatalogModel,
 ): IndexedCatalogModel {
   const parsedName = parseSearchText(model.name);
-  const primaryNameTokens = new Set(
-    parseSearchText(splitCompatibilityClause(model.name)).tokens,
-  );
-  const parsedAlternatives = (model.alternativeNames ?? []).map(
-    parseSearchText,
+  const primaryName = parseSearchText(splitCompatibilityClause(model.name));
+  const parsedAlternatives = (model.alternativeNames ?? []).map((name) =>
+    parseSearchText(splitCompatibilityClause(name)),
   );
   const identityAttributeTokens = collectIdentityAttributeTokens(model);
   return {
     model,
     parsedName,
-    primaryNameTokens,
+    primaryName,
     parsedAlternatives,
     categoryTokens: collectCategoryTokens(model),
     identityAttributeTokens,
     attributeTokens: collectAttributeTokens(model, identityAttributeTokens),
-    capacitiesGb: collectModelCapacities(model, parsedName),
+    capacitiesGb: collectModelCapacities(model, primaryName),
   };
 }

@@ -54,10 +54,15 @@ function normalizeCompoundTerms(text: string): string {
 }
 
 function parseCapacityToGb(rawValue: string, unit: string): number | undefined {
-  const numeric = Number(rawValue.replace(",", "."));
-  if (!Number.isFinite(numeric) || numeric <= 0) return undefined;
-  const multiplier = unit.startsWith("t") ? 1000 : 1;
-  const gb = Math.round(numeric * multiplier);
+  const isTb = unit.startsWith("t");
+  const value =
+    !isTb && /^[1-9]\d{0,2}\.\d{3}$/.test(rawValue)
+      ? rawValue.replace(".", "")
+      : rawValue;
+  const [whole, fraction = ""] = value.split(/[.,]/);
+  const decimals = isTb ? 3 : 0;
+  if (/[1-9]/.test(fraction.slice(decimals))) return undefined;
+  const gb = Number(whole + fraction.slice(0, decimals).padEnd(decimals, "0"));
   return Number.isSafeInteger(gb) && gb > 0 ? gb : undefined;
 }
 

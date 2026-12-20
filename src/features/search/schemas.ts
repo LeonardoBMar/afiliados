@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { hasUniqueValues } from "../../lib/unique-values";
 import {
+  hasValidTechnicalSpecs,
   coolingTypeSchema,
   modelSchema,
   modelStatusSchema,
@@ -43,6 +44,10 @@ export const searchableCatalogModelSchema = z
       })
       .optional(),
     technical: z.record(z.string(), z.unknown()).optional(),
+  })
+  .refine((model) => hasValidTechnicalSpecs(model.role, model.technical), {
+    path: ["technical"],
+    message: "Ficha técnica inválida para o papel do modelo.",
   })
   .superRefine((model, ctx) => {
     if (model.role === "storage") {
