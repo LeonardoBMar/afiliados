@@ -215,3 +215,20 @@ it("mantém desconhecida a inclusão omitida no manual, mesmo com cooler no tít
     technical: { cooler: { state: "unknown" } },
   });
 });
+
+it("aceita soquete comprovado na CPU sem deduzir a presença do cooler", () => {
+  const cpu = {
+    id: "p",
+    familyId: "f",
+    role: "cpu",
+    status: "published",
+    name: "CPU",
+  };
+  const socket = { value: "AM5", source };
+  expect(parseModel({ ...cpu, technical: { socket } })).toMatchObject({
+    technical: { socket, cooler: { state: "unknown" } },
+  });
+  expect(() =>
+    parseModel({ ...cpu, technical: { socket: { value: "AM5" } } }),
+  ).toThrow(ZodError);
+});

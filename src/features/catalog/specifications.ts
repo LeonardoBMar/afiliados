@@ -16,7 +16,12 @@ const unavailableFact = z.discriminatedUnion("state", [
   }),
 ]);
 
+const textFact = z
+  .strictObject({ value: z.string().trim().min(1), source: technicalSource })
+  .or(unavailableFact);
+
 export const processorSpecs = z.strictObject({
+  socket: textFact.optional(),
   cooler: z
     .strictObject({ state: z.literal("present"), source: technicalSource })
     .or(unavailableFact)
@@ -33,9 +38,6 @@ function measurement<const Unit extends string>(unit: Unit) {
     .or(unavailableFact);
 }
 
-const textFact = z
-  .strictObject({ value: z.string().trim().min(1), source: technicalSource })
-  .or(unavailableFact);
 export const motherboardSpecs = z.strictObject({ socket: textFact });
 export const caseSpecs = z.strictObject({ boardFormat: textFact });
 export const storageSpecs = z.strictObject({ protocol: textFact.optional() });
