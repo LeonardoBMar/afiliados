@@ -278,7 +278,12 @@ export function createBuildEditor({ clock, modelFor, assess }: Context) {
     const snapshot = JSON.stringify(build);
     return {
       status: "confirmation",
-      ...structuredClone({ build, previous, proposed }),
+      ...structuredClone({
+        build,
+        previous,
+        proposed,
+        proposedBuild: result.next,
+      }),
       count: countBuildModels(build),
       impact,
       compositionChanged,

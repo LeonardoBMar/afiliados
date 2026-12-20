@@ -38,6 +38,8 @@ export default function config(phase: string): NextConfig {
         ? {}
         : {
             resolveAlias: {
+              "@/app/build-development-provider":
+                "./src/app/build-development-provider.prod.tsx",
               "@/features/radar/radar-demo-link":
                 "./src/features/radar/radar-demo-link.prod.ts",
             },

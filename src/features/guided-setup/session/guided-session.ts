@@ -1,3 +1,4 @@
+import { dialogEntry, nativeEntryKey } from "@/lib/dialog-history";
 import { z } from "zod";
 import { formatDecimalBudget } from "@/lib/brl-budget";
 import type { GamingGuidedRequest } from "../../catalog/schemas";
@@ -60,16 +61,6 @@ const memoryLimit = 256;
 const entrySchema = z.object({
   [historyKey]: z.uuidv4().optional(),
 });
-const navigationSchema = z.object({
-  currentEntry: z.object({ key: z.string().min(1) }),
-});
-
-function nativeEntryKey() {
-  // A chave continua associada à entrada quando o App Router reescreve history.state.
-  const navigation: unknown = Reflect.get(window, "navigation");
-  return navigationSchema.safeParse(navigation).data?.currentEntry.key;
-}
-
 export function sameGuidedAnswers(
   request: GamingGuidedRequest | null,
   answers: GuidedAnswers,
@@ -84,7 +75,11 @@ export function sameGuidedAnswers(
 
 function entryKey() {
   const state: unknown = window.history.state;
-  return nativeEntryKey() ?? entrySchema.safeParse(state).data?.[historyKey];
+  return (
+    dialogEntry()?.source ??
+    nativeEntryKey() ??
+    entrySchema.safeParse(state).data?.[historyKey]
+  );
 }
 
 type Mode = "pushState" | "replaceState";

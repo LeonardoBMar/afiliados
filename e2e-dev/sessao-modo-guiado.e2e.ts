@@ -111,6 +111,26 @@ test("E13 preserva os três envios no histórico, inclusive após recarregar o d
   }
 });
 
+test("Avançar à entrada do painel não impede retornar à consulta anterior", async ({
+  page,
+}) => {
+  await submit(page);
+  await page.getByRole("button", { name: "Minha Build", exact: true }).click();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.goForward();
+  const profile = page.getByRole("region", {
+    name: "Configuração recomendada",
+  });
+  await expect(profile).toContainText("CS2 · Fluidez");
+  await page.getByRole("radio", { name: "Valorant" }).press("Space");
+  await page.getByRole("button", { name: "Atualizar recomendação" }).click();
+  await expect(profile).toContainText("Valorant · Fluidez");
+  await page.goBack();
+  await expect(page).toHaveURL(start);
+  await expect(profile).toContainText("CS2 · Fluidez");
+});
+
 test("editar suspende saídas, descartar e desfazer preservam a escolha confirmada", async ({
   page,
 }) => {
@@ -120,6 +140,13 @@ test("editar suspende saídas, descartar e desfazer preservam a escolha confirma
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await expect(exit).toBeDisabled();
   await expect(page).toHaveURL(start);
+  const build = page.getByRole("button", { name: "Minha Build", exact: true });
+  await build.click();
+  await expect(page.getByRole("dialog", { name: "Minha Build" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(build).toBeFocused();
+  await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
+  await expect(exit).toBeDisabled();
   await page.getByRole("button", { name: "Descartar alterações" }).click();
   await expect(choice).toBeChecked();
   await expect(exit).toBeEnabled();

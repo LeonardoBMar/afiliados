@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from "react";
+import { dialogEntry } from "@/lib/dialog-history";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import {
   decideClear,
@@ -98,6 +99,7 @@ function useNavigation(onEntry: (source: NavigationSource) => void) {
       restoreEntry(initial ? "initial" : "navigate");
     });
     function restoreOnRoute(source: "navigate" | "push") {
+      if (source === "push" && dialogEntry()) return;
       if (window.location.pathname === pathname) restoreEntry(source);
     }
     const navigate = () => restoreOnRoute("navigate");

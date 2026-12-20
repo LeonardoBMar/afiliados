@@ -1,0 +1,44 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import {
+  openBuildStore,
+  type BuildSnapshot,
+  type ReadBuild,
+} from "./local-store";
+
+const initial: BuildSnapshot = {
+  build: { formatVersion: 1, editRevision: 0, items: [] },
+  prices: { status: "empty" },
+};
+
+function createSubscription(read: ReadBuild) {
+  let store: ReturnType<typeof openBuildStore> | undefined;
+  return {
+    subscribe(onChange: () => void) {
+      store = openBuildStore(read);
+      const unsubscribe = store.subscribe(onChange);
+      onChange();
+      return () => {
+        unsubscribe();
+        store?.close();
+        store = undefined;
+      };
+    },
+    getSnapshot: () => store?.getSnapshot() ?? initial,
+    getServerSnapshot: () => initial,
+    getStore: () => store,
+  };
+}
+
+export function useBuildPanelStore(read: ReadBuild) {
+  const [source] = useState(() => createSubscription(read));
+  return {
+    snapshot: useSyncExternalStore(
+      source.subscribe,
+      source.getSnapshot,
+      source.getServerSnapshot,
+    ),
+    getStore: source.getStore,
+  };
+}

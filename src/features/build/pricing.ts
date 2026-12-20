@@ -19,10 +19,15 @@ import { validateCatalogReferences } from "../catalog/catalog-integrity";
 import { storeSchema, validateSellers } from "../catalog/sellers";
 import { buildSchema, type Build, type BuildItem } from "./schemas";
 import type { BuildImpact } from "./operations";
+import type { Context } from "./coordination";
 
-const identity = modelSchema
-  .pick({ id: true, name: true })
-  .extend({ status: z.enum(["published", "archived"]) });
+const identity = modelSchema.pick({ id: true, name: true }).extend({
+  status: z.enum(["published", "archived"]),
+  thumbnail: z
+    .string()
+    .regex(/^\/radar\/[a-z]+\.webp$/)
+    .optional(),
+});
 const sliceSchema = z
   .strictObject({
     configurations: z.array(configurationSchema).default([]),
@@ -91,6 +96,8 @@ type DisplayOffer = ReturnType<typeof presentOffer>["offer"] & {
 };
 type Line = BuildItem & {
   name?: string;
+  thumbnail?: string;
+  position?: ReturnType<Context["modelFor"]>;
   status:
     | "missing"
     | "archived"
@@ -103,17 +110,32 @@ type Line = BuildItem & {
   offer?: DisplayOffer;
 };
 
+function describeModel(
+  model: Slice["models"][number],
+): Pick<Line, "name" | "thumbnail" | "position"> {
+  const { name, thumbnail } = model;
+  if (model.kind !== "component") {
+    return { name, thumbnail, position: { kind: model.kind } };
+  }
+  const { role, subcategory } = model;
+  if (role !== "cooling") return { name, thumbnail, position: { role } };
+  return {
+    name,
+    thumbnail,
+    position: subcategory ? { role, subcategory } : undefined,
+  };
+}
+
 function createPricing({ models, offers, stores }: Slice, now: number) {
   const byId = new Map(models.map((model) => [model.id, model]));
   const names = new Map(stores.map((store) => [store.id, store.name]));
   const select = indexOffers({ offers, stores }, now);
   function buy(
-    item: Extract<BuildItem, { mode: "buy" }>,
+    row: Extract<BuildItem, { mode: "buy" }> & ReturnType<typeof describeModel>,
     model: Slice["models"][number],
     previous?: string | null,
   ): Line {
-    const row = { ...item, name: model.name };
-    const ranked = select(item.modelId, item.quantity, item.offerId).offers;
+    const ranked = select(row.modelId, row.quantity, row.offerId).offers;
     const visible = (entry: (typeof ranked)[number]) => {
       const { offer, selection } = presentOffer(
         model,
@@ -126,13 +148,13 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     const reference = best && visible(best);
     if (previous === null)
       return { ...row, status: "selection-unavailable", reference };
-    const selected = item.offerId
-      ? ranked.find((entry) => entry.id === item.offerId)
+    const selected = row.offerId
+      ? ranked.find((entry) => entry.id === row.offerId)
       : best;
     if (!selected)
       return {
         ...row,
-        status: item.offerId ? "selection-unavailable" : "no-offer",
+        status: row.offerId ? "selection-unavailable" : "no-offer",
         reference,
       };
     const offer =
@@ -151,10 +173,10 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
       const model = byId.get(item.modelId);
       if (!model) return { ...item, status: "missing" };
       if (model.kind === "component") roles.push(...providedRoles(model));
-      const row = { ...item, name: model.name };
+      const row = { ...item, ...describeModel(model) };
       if (model.status === "archived") return { ...row, status: "archived" };
-      if (item.mode === "reuse") return { ...row, status: "owned" };
-      return buy(item, model, prior?.get(item.modelId));
+      if (row.mode === "reuse") return { ...row, status: "owned" };
+      return buy(row, model, prior?.get(item.modelId));
     });
     return summarize(items, coversRequiredRoles(roles), build.budgetCents);
   };
@@ -292,15 +314,26 @@ export async function readBuildImpact(
   current: unknown,
   proposed: unknown,
 ): Promise<BuildImpact> {
+  return (await readBuildComparison(source, current, proposed)).impact;
+}
+
+export async function readBuildComparison(
+  source: CatalogSource,
+  current: unknown,
+  proposed: unknown,
+) {
   const before = buildSchema.parse(current);
   const after = buildSchema.parse(proposed);
   const impact: BuildImpact = { compatibility: "unknown" };
   const models = collectModels(before, after);
-  if (!models?.size) return impact;
+  if (!models?.size) return { impact };
   const slice = await fetchModels(source, [...models.values()]);
-  if (!slice) return impact;
+  if (!slice) return { impact };
   const price = createPricing(slice.catalog, slice.now);
-  return comparePrices(price(before), price(after));
+  return {
+    impact: comparePrices(price(before), price(after)),
+    labels: slice.catalog.models.map(({ id, name }) => ({ id, name })),
+  };
 }
 
 function comparePrices(
