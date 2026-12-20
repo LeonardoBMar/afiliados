@@ -44,6 +44,7 @@ export const graphicsSpecs = z.strictObject({ videoMemory: measurement("GB") });
 export const coolingSpecs = z.strictObject({ fanDiameter: measurement("mm") });
 
 export const memorySpecs = z.strictObject({
+  generation: textFact.optional(),
   moduleCapacity: measurement("GB").optional(),
   transferRate: measurement("MT/s").optional(),
 });

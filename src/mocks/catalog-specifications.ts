@@ -23,6 +23,7 @@ export function dataSheet(id: string) {
 export function memorySpecsFor(id: string) {
   const source = dataSheet(id);
   return {
+    generation: { value: "DDR4", source },
     moduleCapacity: { value: 8, unit: "GB", source },
     transferRate: { value: 3200, unit: "MT/s", source },
   } as const;
