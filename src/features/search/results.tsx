@@ -1,0 +1,229 @@
+import Image from "next/image";
+import {
+  ArrowDownWideNarrow,
+  Cpu,
+  MemoryStick,
+  Monitor,
+  Package,
+  PcCase,
+  CircuitBoard,
+  Plug,
+  SearchX,
+} from "lucide-react";
+import { formatBrlFromCents } from "@/lib/format-currency";
+import { Card, CardBody, CardFooter } from "@/components/ui/card";
+import { searchUrl } from "./navigation";
+import { categoryLabels } from "./search-panel";
+import type { ResultItem, SearchResult } from "./result-schemas";
+
+const typeLabels = {
+  component: "Componente",
+  peripheral: "Periférico",
+  accessory: "Acessório",
+  desktop: "PC montado",
+  configuration: "PC para montar",
+};
+const icons: Record<string, typeof Cpu> = {
+  memory: MemoryStick,
+  case: PcCase,
+  motherboard: CircuitBoard,
+  powerSupply: Plug,
+  accessory: Package,
+  desktop: Monitor,
+};
+
+function Illustration({
+  item,
+  preload = false,
+}: {
+  item: ResultItem;
+  preload?: boolean;
+}) {
+  const Icon =
+    icons[item.category ?? item.kind] ??
+    (item.kind === "accessory" ? Package : Cpu);
+  return (
+    <div className="grid w-full max-w-96 place-items-center rounded-md border border-outline-variant bg-surface p-2">
+      {item.thumbnail ? (
+        <Image
+          src={item.thumbnail}
+          alt=""
+          preload={preload}
+          width={320}
+          height={240}
+          sizes="(max-width:640px) 85vw, 260px"
+          className="h-36 w-full rounded-sm object-cover"
+        />
+      ) : (
+        <div className="grid h-36 place-items-center text-on-surface-variant">
+          <Icon size={64} strokeWidth={1} aria-hidden />
+        </div>
+      )}
+    </div>
+  );
+}
+function ItemPrice({ item }: { item: ResultItem }) {
+  if (!item.pixCents)
+    return (
+      <span className="text-body-sm text-on-surface-variant">
+        Preço pendente
+      </span>
+    );
+  return (
+    <span className="grid gap-1">
+      <span className="font-mono text-mono-md tabular-nums">
+        {formatBrlFromCents(item.pixCents)}
+      </span>
+      <span className="text-label-sm text-on-surface-variant">
+        {item.kind === "configuration"
+          ? "Soma das peças no PIX"
+          : [item.store, "PIX"].filter(Boolean).join(" · ")}
+      </span>
+    </span>
+  );
+}
+
+export function PreviewItem({
+  item,
+  query,
+}: {
+  item?: ResultItem;
+  query: string;
+}) {
+  return (
+    <div className="grid justify-items-start gap-5">
+      <a className="py-2 text-label-lg underline" href={searchUrl(query)}>
+        Voltar à busca
+      </a>
+      {item ? (
+        <>
+          <Illustration item={item} preload />
+          <p className="text-label-lg text-on-surface-variant">
+            {typeLabels[item.kind]} · Detalhe simulado
+          </p>
+          <h2 className="text-headline-md">{item.name}</h2>
+          {item.summary && <p>{item.summary}</p>}
+          <ItemPrice item={item} />
+        </>
+      ) : (
+        <p>Este item não está mais disponível.</p>
+      )}
+    </div>
+  );
+}
+
+function ResultCard({
+  item,
+  query,
+  first,
+}: {
+  item: ResultItem;
+  query: string;
+  first: boolean;
+}) {
+  const label = typeLabels[item.kind];
+  const category = item.category && categoryLabels[item.category];
+  return (
+    <li className="min-w-0">
+      <article className="h-full">
+        <a
+          href={searchUrl(query, item.id)}
+          className="group block h-full rounded-lg"
+        >
+          <Card className="h-full justify-between gap-4! p-5! wrap-anywhere group-hover:border-outline-control">
+            <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-mono-xs text-on-surface-variant">
+              <span>
+                {[item.brand, category || label].filter(Boolean).join(" • ")}
+              </span>
+              {item.revision && <span>Revisão {item.revision}</span>}
+              {item.hardwareRevision && <span>{item.hardwareRevision}</span>}
+            </div>
+            <Illustration item={item} preload={first} />
+            <CardBody className="space-y-1.5">
+              <h3 className="text-title-md text-balance">{item.name}</h3>
+              <p className="font-mono text-mono-xs text-on-surface-variant">
+                {item.summary || label}
+              </p>
+            </CardBody>
+            <CardFooter className="justify-between gap-2! pt-3!">
+              <ItemPrice item={item} />
+              <span className="rounded-control bg-primary px-3 py-2 text-label-md text-on-primary group-hover:bg-primary-hover">
+                Ver
+              </span>
+            </CardFooter>
+          </Card>
+        </a>
+      </article>
+    </li>
+  );
+}
+
+export function SearchResults({ result }: { result: SearchResult }) {
+  const { query, items, game, correction } = result;
+  return (
+    <section
+      className="grid min-w-0 content-start gap-5 lg:col-start-2"
+      aria-label="Resultados"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant">
+        <h2 className="font-mono text-mono-sm" aria-live="polite">
+          {items.length
+            ? items.length +
+              (items.length === 1
+                ? " resultado encontrado"
+                : " resultados encontrados")
+            : "Nenhum resultado"}
+        </h2>
+        <div className="flex flex-wrap items-center gap-3 text-label-md">
+          <span>Catálogo simulado</span>
+          {!!items.length && (
+            <span className="flex items-center gap-2 py-2 text-on-surface">
+              <ArrowDownWideNarrow aria-hidden size={16} />
+              {query ? "Mais relevantes" : "Todo o catálogo"}
+            </span>
+          )}
+        </div>
+      </div>
+      {game && (
+        <a
+          className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
+          href={"/modo-guiado?jogo=" + game}
+        >
+          Encontrar meu PC ideal para {game === "cs2" ? "CS2" : "Valorant"}
+        </a>
+      )}
+      {correction && (
+        <p>
+          Você quis dizer{" "}
+          <a className="text-info underline" href={searchUrl(correction)}>
+            {correction}
+          </a>
+          ?
+        </p>
+      )}
+      {!items.length && (
+        <p className="rounded-lg border border-outline-variant bg-surface-container-low p-8 text-center">
+          <SearchX
+            aria-hidden
+            className="mx-auto mb-4 text-on-surface-variant"
+          />
+          Revise os termos ou{" "}
+          <a className="underline" href="/busca">
+            explore todo o catálogo
+          </a>
+          .
+        </p>
+      )}
+      <ul className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4">
+        {items.map((item, index) => (
+          <ResultCard
+            first={index === 0}
+            key={item.kind + item.id}
+            item={item}
+            query={query}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
