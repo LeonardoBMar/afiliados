@@ -1,9 +1,32 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import {
+  dialogHistoryKey as historyKey,
+  nativeEntryKey,
+} from "@/lib/dialog-history";
 import { focusWithinViewport, restoreDialogTrigger } from "@/lib/focus";
 
-const historyKey = "kurotechBuildPanel";
+function currentEntry() {
+  return nativeEntryKey() ?? window.location.href;
+}
+
+function useDialogReturn(dialogRef: React.RefObject<HTMLDialogElement | null>) {
+  const previousRef = useRef<string | null>(null);
+  useEffect(() => {
+    function syncHistory(event: PopStateEvent) {
+      if (!dialogRef.current?.open) return;
+      // Só a volta à entrada que abriu o painel pertence ao diálogo. Se o
+      // roteador a restaurar, o Guiado perde as respostas ainda em edição.
+      if (previousRef.current === currentEntry())
+        event.stopImmediatePropagation();
+      dialogRef.current.close();
+    }
+    window.addEventListener("popstate", syncHistory, true);
+    return () => window.removeEventListener("popstate", syncHistory, true);
+  }, [dialogRef]);
+  return previousRef;
+}
 
 function useDrawerFocus(dialogId: string, opened: boolean, highlight?: string) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -39,14 +62,7 @@ export function useBuildDrawer() {
   const [highlight, setHighlight] = useState<string>();
   const { dialogRef, originRef } = useDrawerFocus(dialogId, opened, highlight);
 
-  useEffect(() => {
-    function syncHistory() {
-      if (window.history.state?.[historyKey] !== entry.current)
-        dialogRef.current?.close();
-    }
-    window.addEventListener("popstate", syncHistory);
-    return () => window.removeEventListener("popstate", syncHistory);
-  }, [dialogRef]);
+  const previousRef = useDialogReturn(dialogRef);
 
   function open(trigger: HTMLButtonElement, modelId?: string) {
     const dialog = dialogRef.current;
@@ -55,6 +71,7 @@ export function useBuildDrawer() {
     trigger.focus({ preventScroll: true });
     originRef.current = trigger;
     dialog.showModal();
+    previousRef.current = currentEntry();
     entry.current = `${dialogId}-${++sequence.current}`;
     window.history.pushState(
       { ...window.history.state, [historyKey]: entry.current },

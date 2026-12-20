@@ -120,6 +120,13 @@ test("editar suspende saídas, descartar e desfazer preservam a escolha confirma
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await expect(exit).toBeDisabled();
   await expect(page).toHaveURL(start);
+  const build = page.getByRole("button", { name: "Minha Build", exact: true });
+  await build.click();
+  await expect(page.getByRole("dialog", { name: "Minha Build" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(build).toBeFocused();
+  await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
+  await expect(exit).toBeDisabled();
   await page.getByRole("button", { name: "Descartar alterações" }).click();
   await expect(choice).toBeChecked();
   await expect(exit).toBeEnabled();
