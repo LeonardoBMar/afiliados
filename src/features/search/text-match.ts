@@ -19,7 +19,7 @@ import {
   type TextMatchResult,
 } from "./schemas";
 
-const KIND_PRIORITY: Record<TextMatchKind, number> = {
+export const KIND_PRIORITY: Record<TextMatchKind, number> = {
   exact: 0,
   variant: 1,
   terms: 2,

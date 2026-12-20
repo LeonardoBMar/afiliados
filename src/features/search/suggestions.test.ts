@@ -32,3 +32,16 @@ it("agrupa prefixos, respeita o modelo exato e omite preços expirados", async (
     (await later("mouse")).find((item) => item.id === "vector-m2")?.pixCents,
   ).toBeUndefined();
 });
+it("mostra o PIX da loja na sugestão e respeita o teto aplicado", async () => {
+  const suggest = createSuggestionQuery({
+    clock: catalogClock,
+    load: async () => createProductCatalog(),
+  });
+  const selected = { stores: ["loja-b"] };
+  expect((await suggest("RTX4060", selected))[0]).toMatchObject({
+    pixCents: 189900,
+  });
+  expect(
+    await suggest("RTX4060", { ...selected, maxPriceCents: 185000 }),
+  ).toEqual([]);
+});

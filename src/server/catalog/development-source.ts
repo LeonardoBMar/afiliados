@@ -113,6 +113,7 @@ async function loadSearch(input: unknown) {
     ...recordsForModels(catalog, ids),
     configurations: towers,
     brands: publishedBrands(catalog.models),
+    storeOptions: catalog.stores.map(({ id, name }) => ({ id, name })),
   });
 }
 function searchCandidates(

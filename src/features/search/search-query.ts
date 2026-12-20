@@ -225,11 +225,13 @@ export function matchComponentQuery(rawQuery: unknown, rawModels: unknown) {
   const models = searchableCatalogModelsSchema
     .parse(rawModels)
     .filter((model) => matchesCriteria(model, query.criteria));
-  const modelIds =
+  const matches =
     query.mode === "text"
-      ? matchCatalogModels(query.remainingQuery, models).matches.map(
-          (item) => item.modelId,
-        )
-      : models.map((model) => model.id).sort();
-  return { ...query, modelIds };
+      ? matchCatalogModels(query.remainingQuery, models).matches
+      : undefined;
+  const modelIds =
+    matches?.map((item) => item.modelId) ??
+    models.map((model) => model.id).sort();
+  const relevance = new Map(matches?.map((m) => [m.modelId, m.matchKind]));
+  return { ...query, modelIds, relevance };
 }

@@ -70,6 +70,7 @@ it("compartilha as identidades da Busca, Radar e Minha Build sem duplicar a GPU 
   );
   expect(items.filter((i) => i.id === "video-b")).toHaveLength(1);
   const source = developmentCatalog({ journey: "build" });
+  expect(addable.some((i) => i.pixCents === undefined)).toBe(true);
   for (const item of addable) {
     const result = await readBuildPrices(source, {
       formatVersion: 1,
@@ -78,7 +79,12 @@ it("compartilha as identidades da Busca, Radar e Minha Build sem duplicar a GPU 
     });
     expect(result).toMatchObject({
       status: "available",
-      items: [{ name: item.name }],
+      items: [
+        {
+          name: item.name,
+          ...(item.pixCents === undefined ? { status: "no-offer" } : {}),
+        },
+      ],
     });
   }
 });
@@ -339,11 +345,9 @@ it("limita anúncios e modelos ao recorte solicitado pela busca e pelas sugestõ
     "gpu-4060",
     "gpu-4060-ti",
   ]);
-  expect(
-    data.offers.every(
-      (offer: { modelId: string }) => offer.modelId === "gpu-4060",
-    ),
-  ).toBe(true);
+  expect(data.offers.map((o: { modelId: string }) => o.modelId).sort()).toEqual(
+    ["gpu-4060", "gpu-4060", "gpu-4060-ti"],
+  );
   expect(data.configurations).toHaveLength(0);
   expect((await search("ryzem 5600")).correction).toBe("Ryzen 5600");
   const suggest = createSuggestionQuery({ ...source, load });

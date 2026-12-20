@@ -1,3 +1,4 @@
+import { storeIdSchema } from "../features/catalog/sellers";
 import { productCatalogSchema } from "../features/catalog/products";
 import { createCatalog } from "./catalog";
 import { dataSheet } from "./catalog-specifications";
@@ -104,6 +105,14 @@ const additionalModels = [
   },
 ];
 
+function storeB(modelId: string, pixCents: number) {
+  return {
+    ...offer(modelId, 1, pixCents),
+    id: modelId + "-b",
+    storeId: storeIdSchema.parse("loja-b"),
+    url: "https://loja-b.example/" + modelId,
+  };
+}
 export function createProductCatalog() {
   const base = createCatalog();
   const radar = radarListings();
@@ -123,6 +132,8 @@ export function createProductCatalog() {
         return copy;
       }),
       offer("gpu-4060", 1, 184900),
+      storeB("gpu-4060", 189900),
+      storeB("gpu-4060-ti", 187500),
       offer("cpu-5600", 1, 64900),
       offer("atlas-g", 1, 475000),
     ],
