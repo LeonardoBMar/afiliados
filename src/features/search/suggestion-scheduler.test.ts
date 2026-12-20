@@ -62,8 +62,31 @@ describe("agendador de sugestões de busca — entrada e limite mínimo", () => 
     });
   });
 
-  it.each(["", "   ", "r", " r ", "🎮"])(
-    "limpa sem consultar quando a entrada %j tem menos de dois caracteres após trim",
+  it("consulta ao completar dois grafemas e mantém a grafia da entrada", () => {
+    vi.useFakeTimers();
+    const query = vi.fn<SuggestionQuery>(async () => []);
+    const scheduler = createSuggestionScheduler({ query });
+
+    scheduler.update("  a\u0301s  ");
+    vi.advanceTimersByTime(250);
+
+    expect(scheduler.getState().rawQuery).toBe("  a\u0301s  ");
+    expect(query.mock.calls[0]?.[0]).toBe("a\u0301s");
+  });
+
+  it.each([
+    "",
+    "   ",
+    "r",
+    " r ",
+    "🎮",
+    "á",
+    "a\u0301",
+    "\u200B\u200C",
+    "x\u200B",
+    "👩‍💻",
+  ])(
+    "limpa sem consultar quando a entrada %j tem menos de dois caracteres visíveis",
     (rawInput) => {
       vi.useFakeTimers();
       const query = vi.fn(async () => []);

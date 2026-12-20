@@ -160,8 +160,17 @@ function createEmptyState(
   return Object.freeze({ status, rawQuery, query, items: EMPTY_ITEMS });
 }
 
-function countCharacters(value: string): number {
-  return Array.from(value).length;
+const graphemes = new Intl.Segmenter("pt-BR", { granularity: "grapheme" });
+
+function hasMinimumLength(value: string, minimum: number): boolean {
+  let count = 0;
+  for (const { segment } of graphemes.segment(value)) {
+    // Um grafema apenas de marcas, espaços ou caracteres invisíveis não conta.
+    if (!/[^\p{C}\p{M}\p{Z}\p{Default_Ignorable_Code_Point}]/u.test(segment))
+      continue;
+    if (++count >= minimum) return true;
+  }
+  return false;
 }
 
 function selectUniqueSuggestions<TSuggestion extends SuggestionOption>(
@@ -240,7 +249,7 @@ class SuggestionSchedulerController<TSuggestion extends SuggestionOption> {
     const nextVersion = this.invalidatePending();
     if (!this.isCurrent(nextVersion)) return this.state;
 
-    if (countCharacters(trimmedQuery) < this.config.minQueryLength) {
+    if (!hasMinimumLength(trimmedQuery, this.config.minQueryLength)) {
       this.publish(createEmptyState("idle", parsedInput, trimmedQuery));
       return this.state;
     }
