@@ -10,7 +10,7 @@ declare const checkPrices: Parameters<typeof openBuildStore>[0];
 const key = "kurotech:minha-build";
 const saved = savedDiskBuild();
 let script: string;
-// Exercita a camada real no Chromium sem criar uma rota ou antecipar o painel de MB08.
+// Controla a fonte de preços no Chromium sem criar uma rota de teste.
 test.beforeAll(async () => {
   const { build } = await import("vite");
   const result = await build({
@@ -41,7 +41,7 @@ async function open(page: Page) {
   await page.addScriptTag({ content: script });
 }
 
-test("reabre a montagem, retém a escolha sem catálogo e recalcula preço e estoque", async ({
+test("E2E-11 reabre a montagem, retém a escolha sem catálogo e recalcula preço e estoque", async ({
   page,
   context,
 }) => {
