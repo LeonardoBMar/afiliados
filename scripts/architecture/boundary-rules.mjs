@@ -37,6 +37,7 @@ const UI_FEATURES = new Set([
 ]);
 const ALLOWED_MOCK_ADAPTERS = new Set([
   "src/server/catalog/development-source.ts",
+  "src/server/build/development-fixtures.ts",
   "src/features/radar/dal.ts",
 ]);
 

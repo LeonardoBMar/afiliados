@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { focusWithinViewport } from "@/lib/focus";
 import { navigationLinkFor, type NavigationLink } from "./navigation-link";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
+import { BuildShortcut } from "./build-access";
 import { NavigationDrawer } from "./navigation-drawer";
 
 const shortcuts = [
@@ -126,6 +127,7 @@ export function HeaderControls({
         <div className="hidden md:flex">
           <ThemeSwitch />
         </div>
+        <BuildShortcut />
         <NavigationDrawer
           links={[
             {

@@ -8,7 +8,7 @@ import { HeaderExample } from "./header-example";
 import { HomeExample } from "./home-example";
 import { ColorScale, TypeScale, Measures } from "./scales";
 
-export function Catalog() {
+export function Catalog({ buildCounts }: { buildCounts: readonly number[] }) {
   return (
     <div
       id="inicio"
@@ -36,7 +36,7 @@ export function Catalog() {
           <Layers />
         </div>
         <div className="grid min-w-0 gap-section">
-          <HeaderExample />
+          <HeaderExample buildCounts={buildCounts} />
           <HomeExample />
           <CatalogSection {...catalogSections.components}>
             <div className="grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3">
