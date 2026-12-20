@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { centsSchema, parseBrlBudget } from "../../lib/brl-budget";
+import { stripDiacriticsAndCase } from "./normalize";
 
 const NON_WHITESPACE_TOKEN = /\S+/g;
 const ATTACHED_BRL_PREFIX = /^r\$/i;
@@ -25,6 +26,7 @@ const TECHNICAL_UNITS = new Set(
     "w watt watts kw v volt volts a mah wh va kva db dba",
     "mm cm m pol polegada polegadas g gr grama gramas kg quilo quilos l litro litros %",
     "bit bits core cores nucleo nucleos thread threads slot slots fan fans ventoinha ventoinhas",
+    "botao botoes cooler coolers conector conectores modulo modulos unidade unidades",
     "baia baias porta portas pino pinos ano anos mes meses dia dias hora horas h min minuto minutos seg segundo segundos",
   ]
     .join(" ")
@@ -123,12 +125,6 @@ const removalInputSchema = z
     "O critério informado não corresponde ao trecho da consulta original.",
   );
 
-const foldToken = (token: string) =>
-  token
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
 function tokenizeQuery(query: string): Tokens {
   const tokens: QueryToken[] = [];
   for (const match of query.matchAll(NON_WHITESPACE_TOKEN)) {
@@ -136,7 +132,7 @@ function tokenizeQuery(query: string): Tokens {
     const start = match.index;
     tokens.push({
       raw,
-      folded: foldToken(raw),
+      folded: stripDiacriticsAndCase(raw),
       start,
       end: start + raw.length,
     });
