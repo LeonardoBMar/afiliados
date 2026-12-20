@@ -83,7 +83,7 @@ const sections = [
   },
 ] satisfies readonly EditorialSection[];
 
-export function Privacy({ controls }: { controls: ReactNode }) {
+export function Privacy({ controls }: { controls?: ReactNode }) {
   const local: EditorialSection = {
     id: "dados-locais",
     title: "Dados neste navegador",

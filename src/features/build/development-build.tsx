@@ -152,6 +152,7 @@ export function DevelopmentBuild({
       <DemoEdits
         value={{
           onClear: () => {
+            if (snapshot.warning) return window.location.reload();
             editing.expire();
             editing.refresh();
           },

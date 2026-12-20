@@ -35,6 +35,12 @@ function clearSession() {
   }
 }
 
+function removeUnchanged(key: string, expected: string | null) {
+  if (localStorage.getItem(key) !== expected) return false;
+  if (expected !== null) localStorage.removeItem(key);
+  return localStorage.getItem(key) === null;
+}
+
 export function removeLocalData(request: Removal, themeCookie: string) {
   return exclusive(() => {
     const current = prepareRemoval(request.scope);
@@ -47,8 +53,16 @@ export function removeLocalData(request: Removal, themeCookie: string) {
       clearSession();
       document.cookie = `${themeCookie}=; Path=/; Max-Age=0; SameSite=Lax`;
     }
-    if (request.searches !== null) localStorage.removeItem(searchesKey);
-    if (request.build !== null) localStorage.removeItem(buildKey);
+    if (
+      request.scope !== "build" &&
+      !removeUnchanged(searchesKey, request.searches)
+    )
+      return "changed";
+    if (
+      request.scope !== "searches" &&
+      !removeUnchanged(buildKey, request.build)
+    )
+      return "changed";
     return "removed";
   });
 }

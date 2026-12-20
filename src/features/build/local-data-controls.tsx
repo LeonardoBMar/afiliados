@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { focusWithinViewport } from "@/lib/focus";
 import { Button } from "@/components/ui/button";
-import { useBuildDemoEdits } from "./development-build";
 import { buildKey } from "./storage";
 import {
   prepareRemoval,
@@ -38,7 +38,7 @@ function description({ scope, count, recovery, build }: Removal) {
     return "Apagar apenas as buscas locais? A montagem e o tema serão mantidos.";
   const models = count === 1 ? "1 modelo" : `${count} modelos`;
   const detail = recovery
-    ? "Apagar o registro original da montagem, inclusive dados que não puderam ser lidos."
+    ? `Remover ${models} da Minha Build e apagar o registro original, inclusive dados que não puderam ser lidos.`
     : `Remover ${models} da Minha Build.`;
   const impact =
     scope === "all"
@@ -51,8 +51,8 @@ function description({ scope, count, recovery, build }: Removal) {
 
 const unavailable =
   "Não foi possível acessar todos os dados. Confira as permissões e os dados do site nas configurações do navegador.";
-function useLocalDataRemoval(themeCookie: string) {
-  const edits = useBuildDemoEdits();
+type ControlProps = { themeCookie: string; onClear?: () => void };
+function useLocalDataRemoval({ themeCookie, onClear }: ControlProps) {
   const data = useSyncExternalStore(subscribe, availability, () => undefined);
   const [request, setRequest] = useState<Removal>();
   const [message, setMessage] = useState("");
@@ -64,12 +64,12 @@ function useLocalDataRemoval(themeCookie: string) {
 
   useEffect(() => {
     if (request) question.current?.focus();
-    else if (message) status.current?.focus();
+    else if (message) focusWithinViewport(status.current);
     else if (origin.current) {
       const button = group.current?.querySelector<HTMLButtonElement>(
         `[data-scope="${origin.current}"]`,
       );
-      (button ?? group.current)?.focus();
+      focusWithinViewport(button ?? group.current);
     }
   }, [request, message]);
 
@@ -88,11 +88,11 @@ function useLocalDataRemoval(themeCookie: string) {
       const result = await removeLocalData(removal, themeCookie);
       if (result === "changed")
         return setMessage(
-          "Os dados mudaram em outra aba. Confira antes de limpar.",
+          "Os dados mudaram em outra aba. Confira os dados restantes antes de tentar novamente.",
         );
       if (removal.scope === "all" || removal.recovery)
         return window.location.reload();
-      if (removal.scope === "build") edits?.onClear();
+      if (removal.scope === "build") onClear?.();
       setMessage(
         removal.scope === "build" ? "Montagem apagada." : "Buscas apagadas.",
       );
@@ -117,7 +117,7 @@ function useLocalDataRemoval(themeCookie: string) {
   };
 }
 
-export function LocalDataControls({ themeCookie }: { themeCookie: string }) {
+export function LocalDataControls(props: ControlProps) {
   const {
     data,
     request,
@@ -129,7 +129,7 @@ export function LocalDataControls({ themeCookie }: { themeCookie: string }) {
     status,
     start,
     confirm,
-  } = useLocalDataRemoval(themeCookie);
+  } = useLocalDataRemoval(props);
   function option(scope: Scope, label: string) {
     return (
       <Button tone="neutral" data-scope={scope} onClick={() => start(scope)}>
@@ -140,7 +140,7 @@ export function LocalDataControls({ themeCookie }: { themeCookie: string }) {
   if (!data) return null;
   if (data === "blocked") return <p role="status">{unavailable}</p>;
   return (
-    <div className="space-y-gutter-sm text-on-surface">
+    <div className="space-y-gutter-sm text-on-surface [&_button]:scroll-mt-28">
       {request ? (
         <div
           className="space-y-gutter-sm"
@@ -169,7 +169,11 @@ export function LocalDataControls({ themeCookie }: { themeCookie: string }) {
           </div>
         </div>
       ) : (
-        <div ref={group} tabIndex={-1} className="flex flex-wrap gap-gutter-xs">
+        <div
+          ref={group}
+          tabIndex={-1}
+          className="flex scroll-mt-28 flex-wrap gap-gutter-xs"
+        >
           {(data === "build" || data === "both") &&
             option("build", "Limpar montagem")}
           {(data === "searches" || data === "both") &&

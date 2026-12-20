@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { savedDiskBuild } from "../../mocks/build";
 import { buildKey } from "./storage";
 import { prepareRemoval, removeLocalData, searchesKey } from "./local-data";
@@ -46,4 +46,22 @@ it("limpa só chaves conhecidas e a preferência de tema", async () => {
   expect(sessionStorage.length).toBe(1);
   expect(sessionStorage.getItem("kurotech:guided:v10:abc")).toBe("manter");
   expect(document.cookie).not.toContain("theme=");
+});
+it("sem trava não apaga uma edição gravada durante a limpeza da sessão", async () => {
+  const saved = savedDiskBuild();
+  localStorage.setItem(buildKey, JSON.stringify(saved));
+  const next = JSON.stringify({ ...saved, editRevision: 2 });
+  sessionStorage.setItem("kurotech:guided:v1:abc", "teste");
+  const pending = prepareRemoval("all");
+  const remove = Storage.prototype.removeItem;
+  const hook = vi
+    .spyOn(Storage.prototype, "removeItem")
+    .mockImplementation(function (this: Storage, key) {
+      if (this === sessionStorage) localStorage.setItem(buildKey, next);
+      remove.call(this, key);
+    });
+  const result = await removeLocalData(pending, "theme");
+  hook.mockRestore();
+  expect(localStorage.getItem(buildKey)).toBe(next);
+  expect(result).toBe("changed");
 });

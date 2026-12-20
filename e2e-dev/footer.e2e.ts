@@ -111,3 +111,36 @@ test("E2E-11 Privacidade separa montagem, buscas e limpeza geral confirmada", as
     ]),
   ).toEqual([null, null, "manter", "manter"]);
 });
+test("E2E-11 ao cancelar a limpeza em tela baixa, o botão em foco fica abaixo do cabeçalho", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 232 });
+  await page.goto("/design-system/minha-build");
+  await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
+  await expect(
+    page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
+  ).toBeVisible();
+  await page.goto("/privacidade");
+  const trigger = page.getByRole("button", { name: "Limpar dados locais" });
+  await trigger.press("Enter");
+  await expect(page.getByText(/Remover 1 modelo/)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Confirmar limpeza" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  const header = page.getByRole("navigation", { name: "Navegação principal" });
+  await expect
+    .poll(async () => {
+      const bottom = await header.evaluate(
+        (node) => node.getBoundingClientRect().bottom,
+      );
+      return trigger.evaluate((node, edge) => {
+        const { top, bottom } = node.getBoundingClientRect();
+        return top > edge && bottom < window.innerHeight;
+      }, bottom);
+    })
+    .toBe(true);
+});
