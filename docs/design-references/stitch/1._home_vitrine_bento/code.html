@@ -1,0 +1,817 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KuroTech BR — Hardware de precisão. Escolhas sem erro.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': 'rgb(var(--color-surface) / <alpha-value>)',
+        'on-surface': 'rgb(var(--color-on-surface) / <alpha-value>)',
+        'surface-container-low': 'rgb(var(--color-surface-container-low) / <alpha-value>)',
+        'surface-container': 'rgb(var(--color-surface-container) / <alpha-value>)',
+        'surface-container-high': 'rgb(var(--color-surface-container-high) / <alpha-value>)',
+        'on-surface-variant': 'rgb(var(--color-on-surface-variant) / <alpha-value>)',
+        'primary': 'rgb(var(--color-primary) / <alpha-value>)',
+        'on-primary': 'rgb(var(--color-on-primary) / <alpha-value>)',
+        'secondary': 'rgb(var(--color-secondary) / <alpha-value>)',
+        'on-secondary': 'rgb(var(--color-on-secondary) / <alpha-value>)',
+        'outline': 'rgb(var(--color-outline) / <alpha-value>)',
+        'outline-variant': 'rgb(var(--color-outline-variant) / <alpha-value>)',
+        'success': 'rgb(var(--color-success) / <alpha-value>)',
+        'on-success': 'rgb(var(--color-on-success) / <alpha-value>)',
+        'success-container': 'rgb(var(--color-success-container) / <alpha-value>)',
+        'on-success-container': 'rgb(var(--color-on-success-container) / <alpha-value>)',
+        'info': 'rgb(var(--color-info) / <alpha-value>)',
+        'on-info': 'rgb(var(--color-on-info) / <alpha-value>)',
+        'warning': 'rgb(var(--color-warning) / <alpha-value>)',
+        'on-warning': 'rgb(var(--color-on-warning) / <alpha-value>)',
+        'error': 'rgb(var(--color-error) / <alpha-value>)',
+        'on-error': 'rgb(var(--color-on-error) / <alpha-value>)',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+
+if (typeof document !== 'undefined' && !document.getElementById('kuro-theme-vars')) {
+  var style = document.createElement('style');
+  style.id = 'kuro-theme-vars';
+  style.textContent = [
+    ':root {',
+    '  --color-surface: 9 9 11;',
+    '  --color-on-surface: 244 244 245;',
+    '  --color-surface-container-low: 17 17 20;',
+    '  --color-surface-container: 22 22 26;',
+    '  --color-surface-container-high: 31 31 37;',
+    '  --color-on-surface-variant: 161 161 170;',
+    '  --color-primary: 255 255 255;',
+    '  --color-on-primary: 9 9 11;',
+    '  --color-secondary: 24 24 27;',
+    '  --color-on-secondary: 244 244 245;',
+    '  --color-outline: 63 63 70;',
+    '  --color-outline-variant: 35 35 41;',
+    '  --color-success: 16 185 129;',
+    '  --color-on-success: 9 9 11;',
+    '  --color-success-container: 6 78 59;',
+    '  --color-on-success-container: 110 231 183;',
+    '  --color-info: 96 165 250;',
+    '  --color-on-info: 9 9 11;',
+    '  --color-warning: 245 158 11;',
+    '  --color-on-warning: 9 9 11;',
+    '  --color-error: 239 68 68;',
+    '  --color-on-error: 28 28 28;',
+    '}',
+    'html.light {',
+    '  --color-surface: 250 250 250;',
+    '  --color-on-surface: 9 9 11;',
+    '  --color-surface-container-low: 255 255 255;',
+    '  --color-surface-container: 244 244 245;',
+    '  --color-surface-container-high: 228 228 231;',
+    '  --color-on-surface-variant: 82 82 91;',
+    '  --color-primary: 9 9 11;',
+    '  --color-on-primary: 255 255 255;',
+    '  --color-secondary: 244 244 245;',
+    '  --color-on-secondary: 9 9 11;',
+    '  --color-outline: 212 212 216;',
+    '  --color-outline-variant: 228 228 231;',
+    '  --color-success: 6 95 70;',
+    '  --color-on-success: 255 255 255;',
+    '  --color-success-container: 236 253 245;',
+    '  --color-on-success-container: 6 95 70;',
+    '  --color-info: 29 78 216;',
+    '  --color-on-info: 255 255 255;',
+    '  --color-warning: 217 119 6;',
+    '  --color-on-warning: 255 255 255;',
+    '  --color-error: 220 38 38;',
+    '  --color-on-error: 255 255 255;',
+    '}',
+    'html.light .bg-dot-grid {',
+    '  background-image: radial-gradient(rgba(9, 9, 11, 0.07) 1px, transparent 1px) !important;',
+    '}',
+    'html.light .specular-top {',
+    '  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(9, 9, 11, 0.04) !important;',
+    '}',
+    'html.light .hero-radial {',
+    '  background: radial-gradient(ellipse 65% 50% at 50% 0%, rgba(37, 99, 235, 0.06), transparent 70%) !important;',
+    '}'
+  ].join('\n');
+  document.head.appendChild(style);
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+    if (!btn) return;
+    var mode = btn.getAttribute('data-theme-toggle');
+    var isLight = mode === 'light';
+    document.documentElement.classList.toggle('light', isLight);
+    document.documentElement.classList.toggle('dark', !isLight);
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (el) {
+      var active = el.getAttribute('data-theme-toggle') === mode;
+      el.setAttribute('aria-pressed', active ? 'true' : 'false');
+      el.classList.toggle('bg-surface-container-high', active);
+      el.classList.toggle('text-on-surface', active);
+      el.classList.toggle('text-on-surface-variant', !active);
+    });
+  });
+}
+
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-dot-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .hero-radial {
+      background: radial-gradient(ellipse 65% 50% at 50% 0%, rgba(96, 165, 250, 0.08), transparent 70%);
+    }
+    .specular-top {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] bg-surface bg-dot-grid relative flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="hero-radial pointer-events-none absolute inset-x-0 top-0 h-96"></div>
+
+    <!-- Floating Glassmorphism Top Navigation -->
+    <header class="sticky top-4 z-50 w-full max-w-7xl mx-auto px-page-margin">
+      <nav aria-label="Navegação principal" class="bg-surface-container/80 backdrop-blur-xl border border-outline-variant rounded-full px-5 py-2.5 flex items-center justify-between gap-6 specular-top">
+        <a href="../home/Home.html" class="flex items-center gap-2.5 text-on-surface">
+          <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.75"></rect>
+            <path d="M8 8v8M8 12l5-4M10.5 10.5L15.5 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span class="font-title text-title-md tracking-tight text-on-surface" data-design-text-token="title-md">kuro.tech</span>
+        </a>
+
+        <div class="hidden md:flex items-center gap-1">
+          <a href="../modo-bancada/ModoBancada.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Montar PC</a>
+          <a href="../perifericos/Perifericos.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Periféricos</a>
+          <a href="../modo-guiado/ModoGuiado.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Builds</a>
+          <a href="../setups/SetupsComunidade.html" class="px-3.5 py-1.5 rounded-full font-label text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change" data-design-text-token="label-lg">Setups</a>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div role="group" aria-label="Configurar tema" class="inline-flex items-center p-0.5 rounded-full bg-surface-container-low border border-outline-variant">
+            <button type="button" data-theme-toggle="dark" aria-label="Tema escuro" aria-pressed="true" class="w-7 h-7 rounded-full inline-flex items-center justify-center bg-surface-container-high text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">dark_mode</span>
+            </button>
+            <button type="button" data-theme-toggle="light" aria-label="Tema claro" aria-pressed="false" class="w-7 h-7 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">light_mode</span>
+            </button>
+          </div>
+
+          <button type="button" class="hidden sm:inline-flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-outline transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Buscar peça...</span>
+            <kbd class="font-mono text-mono-xs px-1.5 py-0.5 rounded-sm bg-surface-container-high border border-outline-variant text-on-surface-variant">⌘K</kbd>
+          </button>
+
+          <a href="../modo-bancada/ModoBancada.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-high border border-outline-variant hover:border-outline text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">memory</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Minha Build</span>
+            <span class="font-mono text-mono-xs px-1.5 py-0.5 rounded-full bg-primary text-on-primary tabular-nums">7</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-page-margin pt-16 pb-20 flex flex-col gap-16">
+      <!-- Hero Section -->
+      <section class="text-center max-w-3xl mx-auto flex flex-col items-center gap-8">
+        <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">
+          Seu setup dos sonhos, dentro do seu orçamento.
+        </h1>
+
+        <!-- Input Group de Pesquisa -->
+        <form action="../busca/Busca.html" method="get" class="w-full max-w-2xl">
+          <label for="hero-search" class="sr-only">Pesquisar peças, jogos ou setups</label>
+          <div class="flex items-center w-full rounded-lg bg-surface-container-low border border-outline-variant focus-within:border-outline specular-top px-4 py-2.5 gap-3 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-headline-md text-on-surface-variant shrink-0" aria-hidden="true">search</span>
+            <input id="hero-search" name="q" type="search" placeholder="Buscar placa de vídeo, processador, periférico ou jogo..." class="w-full bg-transparent border-0 p-0 font-body text-body-lg text-on-surface placeholder:text-on-surface-variant focus:ring-0 focus:outline-none">
+            <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors shrink-0">
+              Buscar
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Dual Entry Bento Grid -->
+      <section aria-label="Modos de montagem" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <!-- Card 1: Modo Guiado (Iniciante) -->
+        <a href="../modo-guiado/ModoGuiado.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-8 specular-top transition-colors duration-state-change flex flex-col justify-between gap-6 h-full">
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-4">
+              <div class="w-11 h-11 rounded-md bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">person</span>
+              </div>
+              <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" aria-hidden="true">arrow_forward</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Modo Guiado (Iniciante)</h2>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Diga o que joga e quanto quer investir. Nós montamos o PC ideal.
+              </p>
+            </div>
+          </div>
+        </a>
+
+        <!-- Card 2: Modo Bancada (Avançado) -->
+        <a href="../modo-bancada/ModoBancada.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-8 specular-top transition-colors duration-state-change flex flex-col justify-between gap-6 h-full">
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-4">
+              <div class="w-11 h-11 rounded-md bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">build</span>
+              </div>
+              <span class="material-symbols-outlined text-on-surface-variant group-hover:text-on-surface transition-colors" aria-hidden="true">arrow_forward</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Modo Bancada (Avançado)</h2>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Controle absoluto peça por peça com histórico real de preços.
+              </p>
+            </div>
+          </div>
+        </a>
+      </section>
+
+      <!-- Seção: Escolha um Jogo -> Lista de PCs com FPS + Filtros -->
+      <section id="explorar-por-jogo" aria-label="Escolha um jogo para ver PCs recomendados" class="flex flex-col gap-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-mono-xs text-info" data-design-text-token="mono-xs">TELEMETRIA POR JOGO</span>
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Qual jogo você quer rodar?</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Selecione um título para comparar PCs montados e o FPS estimado em tempo real.</p>
+          </div>
+          <span id="selected-game-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-mono text-mono-xs text-success">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            Jogo ativo: Counter-Strike 2
+          </span>
+        </div>
+
+        <!-- Seletor de Jogos (4 cards cinematográficos) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" role="radiogroup" aria-label="Escolha um jogo">
+          <button type="button" data-game="cs2" aria-checked="true" class="game-card group relative rounded-md overflow-hidden border border-primary bg-surface-container text-left transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBdvE2Vj9pYyyXxH9tUSMs1dWa4Y5elRVCWWIvNiDo1-jWcosP3GLG9i_U8GfWM2gDZ5x50LZV3TCzlhKjILnZZdvC7F5Pb_HOoDDugAvmc5bweXqHipa8hLNItnAUidOQflibjy2U_tRa79Iltc44Jn_ghpwoHU7ljm0eHSiuJdWovoHxYeU6w20JxtfTMECm-jfKRwPk-E4kTid8CvvVhG9zEriB6vdqdiQ0QMDRGeQ" alt="Counter-Strike 2" class="w-full h-28 object-cover opacity-90">
+            <div class="p-3.5 bg-surface-container-low flex items-center justify-between gap-2">
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Counter-Strike 2</span>
+                <span class="font-mono text-mono-xs text-on-surface-variant">Competitivo • DX11</span>
+              </div>
+              <span class="game-dot w-2 h-2 rounded-full bg-success shrink-0"></span>
+            </div>
+          </button>
+
+          <button type="button" data-game="gta6" aria-checked="false" class="game-card group relative rounded-md overflow-hidden border border-outline-variant hover:border-outline bg-surface-container-low text-left transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDYEr8K0M-RV3l_ZQ77ele_lhkDVuKrGG95591pNaWMVqAT7LA0vbE6Gh5uRCV0RltW-f0rTEYLOzT0jIflmjaCC_YliPLi_B535ih7uCJdmqsL0h_hf8fYqEdsy9OzLOoCGkVjPvGaAUMiBy4KaoS2iZCNrqbNyegV1I5qQknZaGS32tD2UfW3FL9pYfErlndFmtvWDC_20m_A0ALy4WtRcVy6e3WGR5fiCBpNE0tr0U8f" alt="GTA VI" class="w-full h-28 object-cover opacity-75 group-hover:opacity-90 transition-opacity">
+            <div class="p-3.5 bg-surface-container-low flex items-center justify-between gap-2">
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">GTA VI</span>
+                <span class="font-mono text-mono-xs text-on-surface-variant">Mundo Aberto • RT</span>
+              </div>
+              <span class="game-dot w-2 h-2 rounded-full bg-outline shrink-0"></span>
+            </div>
+          </button>
+
+          <button type="button" data-game="valorant" aria-checked="false" class="game-card group relative rounded-md overflow-hidden border border-outline-variant hover:border-outline bg-surface-container-low text-left transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB4Kt17n8Rd7FjLikM36TBT96ujg3ARt0bM3B4E3y5C7BIOCIOI0zzM8SsbMzf9-DgsH_0KWRLJ9LbsvyiBJoxp4PrIelkL-bU-5Qv-PTkxhpLq-umG57uuBa6uwLHsAN4vgAgAT48_lxsULcO86XyPBHrON9nF-I90DL7UxczKSiQML-n4hlpXbnHia5y8aFYghMwuHgQAZE483Y2yucJ4XkmTcyEKOsSyK9vMVjF9G-z_wtsHIQ" alt="Valorant" class="w-full h-28 object-cover opacity-75 group-hover:opacity-90 transition-opacity">
+            <div class="p-3.5 bg-surface-container-low flex items-center justify-between gap-2">
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Valorant</span>
+                <span class="font-mono text-mono-xs text-on-surface-variant">Tático • 240Hz+</span>
+              </div>
+              <span class="game-dot w-2 h-2 rounded-full bg-outline shrink-0"></span>
+            </div>
+          </button>
+
+          <button type="button" data-game="warzone" aria-checked="false" class="game-card group relative rounded-md overflow-hidden border border-outline-variant hover:border-outline bg-surface-container-low text-left transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDnHZ51WPmPe1mgOzzSaCEuqYaGYA-1HrMRn6R0wogg9dquC989x2hdjcURZZ7S7hFSpJPoJzVFf6u89xNZjhN9oaYjNyqKfM9I_NMhhCIHCtJ3rcADMiaOtwRGxx4g6eUNt66gHmLZRWmDz76g5ljQ9zzy5hvWMECIqc97xj-1ywN6YIAjiS75oW5kxTqV_8jO4s1LYWvRhjxVhtnoPTUK0de02t9zmFPgzqwOMSlz3_oomGE" alt="Call of Duty: Warzone" class="w-full h-28 object-cover opacity-75 group-hover:opacity-90 transition-opacity">
+            <div class="p-3.5 bg-surface-container-low flex items-center justify-between gap-2">
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Warzone</span>
+                <span class="font-mono text-mono-xs text-on-surface-variant">Battle Royale • Heavy</span>
+              </div>
+              <span class="game-dot w-2 h-2 rounded-full bg-outline shrink-0"></span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Barra de Filtros -->
+        <div class="bg-surface-container-low border border-outline-variant rounded-lg p-4 specular-top flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="font-label text-label-md text-on-surface-variant">Orçamento:</span>
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtro de orçamento">
+              <button type="button" data-budget="all" class="filter-budget px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm transition-colors">Todos</button>
+              <button type="button" data-budget="4000" class="filter-budget px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors">Até R$ 4.000</button>
+              <button type="button" data-budget="6000" class="filter-budget px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors">Até R$ 6.000</button>
+              <button type="button" data-budget="99999" class="filter-budget px-3 py-1 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors">R$ 6.000+</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-2">
+              <span class="font-label text-label-md text-on-surface-variant">Resolução:</span>
+              <div class="inline-flex p-0.5 rounded-full bg-surface border border-outline-variant">
+                <button type="button" data-res="1080p" class="filter-res px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-mono text-mono-xs">1080p</button>
+                <button type="button" data-res="1440p" class="filter-res px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-mono text-mono-xs">1440p</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="font-label text-label-md text-on-surface-variant">GPU:</span>
+              <div class="inline-flex p-0.5 rounded-full bg-surface border border-outline-variant">
+                <button type="button" data-gpu="all" class="filter-gpu px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-mono text-mono-xs">Todas</button>
+                <button type="button" data-gpu="nvidia" class="filter-gpu px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-mono text-mono-xs">NVIDIA</button>
+                <button type="button" data-gpu="amd" class="filter-gpu px-3 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-mono text-mono-xs">AMD</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de PCs com FPS do Jogo Escolhido -->
+        <div id="pc-list" class="flex flex-col gap-3">
+          <!-- PC 1 -->
+          <article data-price="3890" data-gpu="amd" data-fps-cs2-1080="265" data-fps-cs2-1440="185" data-fps-gta6-1080="58" data-fps-gta6-1440="42" data-fps-valorant-1080="320" data-fps-valorant-1440="240" data-fps-warzone-1080="118" data-fps-warzone-1440="84" class="pc-row bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-wrap items-center justify-between gap-6 transition-colors">
+            <div class="flex items-center gap-4 min-w-[260px] flex-1">
+              <div class="w-24 h-16 rounded-md bg-surface border border-outline-variant p-1 shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAbmfH9vRUyKSLkKYq6YKjF5wfniO8BsNOnyLR_RY2KQTlmM2ukS_2L66G13-ao5eQ22QSzNec7xZxgQDcZ98AHLP5EuWJHUK2esb1-SMF5_485SEiyIQHYxFO_qdOLUuPzcKmB6C2CW-XHWUqZFQ7B1CpGEc3WERLwG6YSu1kOYiwZRoNmJDwnE3LbKq7ukW2X597z-qK5G_OrzZCLoJf0l9fMGXhbU_bkW3jupK4H_MNJ" alt="Kuro Entry Competitivo" class="w-full h-full object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Kuro Entry Competitivo</h3>
+                  <span class="font-mono text-mono-xs px-2 py-0.5 rounded-sm bg-surface-container-high border border-outline-variant text-on-surface-variant">AMD</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Ryzen 5 5600 • RX 6600 8GB • 16GB DDR4 • NVMe 1TB</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+              <div class="flex flex-col items-end gap-1 min-w-[140px]">
+                <span class="pc-fps-label font-mono text-mono-xs text-on-surface-variant">CS2 • 1080p</span>
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-success"></span>
+                  <span class="pc-fps-value font-mono text-mono-md text-success tabular-nums">~265 FPS</span>
+                </div>
+              </div>
+
+              <div class="h-8 w-px bg-outline-variant hidden sm:block"></div>
+
+              <div class="flex items-center gap-4">
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">R$ 3.890</span>
+                <a href="../modo-bancada/ModoBancada.html" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">Montar PC</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- PC 2 -->
+          <article data-price="4890" data-gpu="nvidia" data-fps-cs2-1080="310" data-fps-cs2-1440="225" data-fps-gta6-1080="76" data-fps-gta6-1440="56" data-fps-valorant-1080="380" data-fps-valorant-1440="290" data-fps-warzone-1080="142" data-fps-warzone-1440="104" class="pc-row bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-wrap items-center justify-between gap-6 transition-colors">
+            <div class="flex items-center gap-4 min-w-[260px] flex-1">
+              <div class="w-24 h-16 rounded-md bg-surface border border-outline-variant p-1 shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAYz_0pXPbHfwiRVx_d7PXCfn8KK6okZRBDzBZjlRQ56IkMj80ZB8Z8cIOKwy7FjzQD65pShdL_zjLBkwylrxtVqJ494hH9feUf3YsyiPcK0AKyMisavNNIhsfbIqYl43mgC49NVDjUmwlEvrhSq8-cs2dOt8C4nJCIb8gMvqysBUAU_M0rMk7BDCEufFVWt5FMim51GonoShBrhrhfZbQFrnYpXW_yjDMoChoMk8xFGlxP" alt="Kuro Balanced 4060" class="w-full h-full object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Kuro Balanced 4060</h3>
+                  <span class="font-mono text-mono-xs px-2 py-0.5 rounded-sm bg-surface-container-high border border-outline-variant text-info">NVIDIA DLSS 3</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Ryzen 7 5700X • RTX 4060 8GB • 32GB DDR4 • NVMe 1TB</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+              <div class="flex flex-col items-end gap-1 min-w-[140px]">
+                <span class="pc-fps-label font-mono text-mono-xs text-on-surface-variant">CS2 • 1080p</span>
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-success"></span>
+                  <span class="pc-fps-value font-mono text-mono-md text-success tabular-nums">~310 FPS</span>
+                </div>
+              </div>
+
+              <div class="h-8 w-px bg-outline-variant hidden sm:block"></div>
+
+              <div class="flex items-center gap-4">
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">R$ 4.890</span>
+                <a href="../modo-bancada/ModoBancada.html" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">Montar PC</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- PC 3 -->
+          <article data-price="6490" data-gpu="nvidia" data-fps-cs2-1080="420" data-fps-cs2-1440="315" data-fps-gta6-1080="105" data-fps-gta6-1440="82" data-fps-valorant-1080="520" data-fps-valorant-1440="410" data-fps-warzone-1080="185" data-fps-warzone-1440="142" class="pc-row bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg p-5 specular-top flex flex-wrap items-center justify-between gap-6 transition-colors">
+            <div class="flex items-center gap-4 min-w-[260px] flex-1">
+              <div class="w-24 h-16 rounded-md bg-surface border border-outline-variant p-1 shrink-0">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBVGO0Xz1yXN-Cnp_3B9D-2PA0dePdJ2zAYABZbhqZ52J_8XIVWcC0nRfm99aj16ajyses_s9ZYoTEW5R3S3jQMMlCj-ZL7ot7dRwvnQKkHcH4Iq0lFgIfUEB0bcdFFuz6704tk4eeYgklABwCqrTSDg-FdkHovQEBE7H-4nzqxbrUXIIxTblw8_R_Z1vW3zBqAG032vW9C3Swd2zwEZ4Fol5VNMZmiKdiilJrJykE4Fw" alt="Kuro Pro X3D" class="w-full h-full object-cover rounded-sm">
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Kuro Pro X3D 1440p</h3>
+                  <span class="font-mono text-mono-xs px-2 py-0.5 rounded-sm bg-surface-container-high border border-outline-variant text-info">NVIDIA</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Ryzen 7 5700X3D • RTX 4070 Super 12GB • 32GB • 1TB Gen4</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+              <div class="flex flex-col items-end gap-1 min-w-[140px]">
+                <span class="pc-fps-label font-mono text-mono-xs text-on-surface-variant">CS2 • 1080p</span>
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-success"></span>
+                  <span class="pc-fps-value font-mono text-mono-md text-success tabular-nums">~420 FPS</span>
+                </div>
+              </div>
+
+              <div class="h-8 w-px bg-outline-variant hidden sm:block"></div>
+
+              <div class="flex items-center gap-4">
+                <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">R$ 6.490</span>
+                <a href="../modo-bancada/ModoBancada.html" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-surface transition-colors">Montar PC</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Seção: Promoções do Dia (2 categorias: Periféricos e PCs) -->
+      <section aria-label="Promoções do Dia" class="flex flex-col gap-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-mono-xs text-success" data-design-text-token="mono-xs">RADAR DE OFERTAS • ATUALIZADO HOJE</span>
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Promoções do Dia</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Quedas reais de preço verificadas em 90 dias, divididas por categoria.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          <!-- Categoria 1: Periféricos -->
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+              <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Periféricos</h3>
+              <a href="../perifericos/Perifericos.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Ver todos →</a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+              <article class="bg-surface-container-low border border-outline-variant rounded-lg p-5 specular-top flex flex-col justify-between gap-4 h-full">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-on-surface-variant">Mouse Ultraleve</span>
+                  <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                    -32% 90d
+                  </span>
+                </div>
+                <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf6vH_pY7Gx1pPApvYtZJJ4VL42g2iQFb3wftIBOWuqJNavsUdbx9fBH3VKOXv8hFJMS-OHKotpQ3yWKYaikmxBvkv0vWn_KJUsbR3LTnRxAZHgOButl03upcpYQXOZpMbvptXJE1oYphL6ytjJpByNONRgsa13onM0mPlKf2_g5n_TDLy86uI7H7VrLL9YEwf3X1FkgbEPQ60Lj9cccdLh7GUTACRTpInFL2sJ-qFZQ" alt="VXE R1 Pro Wireless" class="w-full h-32 object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col gap-2">
+                  <h4 class="font-title text-title-md text-on-surface">VXE R1 Pro Wireless</h4>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 219</span>
+                    <span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant">Amazon</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="bg-surface-container-low border border-outline-variant rounded-lg p-5 specular-top flex flex-col justify-between gap-4 h-full">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-on-surface-variant">Teclado Magnético</span>
+                  <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                    Mínima 90d
+                  </span>
+                </div>
+                <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_iLiHPHH4q_rFkSjDMaluTPF1HkXhCYmwgJDr2l34tLLHZykw2n63Gqetlol76dFGPwmlvNDmEg8sqpOgp_W5HVDCQNlw3uc2UlFwCO-j0z8baVZfFq0t60jq3r4OWcvGeiH8gFJdw8CF8T7hm4TV_Ehr9399N9RHUxHHlRAMfzQ9zl52iBIOxMc5y_82IZ86FqLyWGKkp_V6gcPacqi1QE1hbbXayvul7q_54oxmkXMujCk" alt="DrunkDeer A75 HE" class="w-full h-32 object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col gap-2">
+                  <h4 class="font-title text-title-md text-on-surface">DrunkDeer A75 HE</h4>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 549</span>
+                    <span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant">Mercado Livre</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Categoria 2: PCs & Hardware -->
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+              <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">PCs &amp; Hardware</h3>
+              <a href="../modo-bancada/ModoBancada.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Abrir bancada →</a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+              <article class="bg-surface-container-low border border-outline-variant rounded-lg p-5 specular-top flex flex-col justify-between gap-4 h-full">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-on-surface-variant">Placa de Vídeo</span>
+                  <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                    Mínima 90d
+                  </span>
+                </div>
+                <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBFaecK7z3BFnAK1-4J-ts24AxAF4ZYiP0Kf-L5LICM4sxWc30o76ME9BgOkF1mE2u1iFQdnV9eVTIbKAETUV-BrfC6mPltRmtco_3Qyw3dWcyB-4TfdK5CqoRWjXOaoB7yeP-VFucIPf9cBYuJ5_rpcFhOmGbXZtDzgvfM-DYFqKRajPaVcgKXcVBw17QmSjA5Ut4RuxWcQJn1IWlttJAcm3xJylYBCjJZiAxFRbyg" alt="RTX 4060 8GB OC" class="w-full h-32 object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col gap-2">
+                  <h4 class="font-title text-title-md text-on-surface">RTX 4060 8GB OC</h4>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 1.849</span>
+                    <span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant">Kabum</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="bg-surface-container-low border border-outline-variant rounded-lg p-5 specular-top flex flex-col justify-between gap-4 h-full">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-on-surface-variant">PC Completo</span>
+                  <span class="inline-flex items-center gap-1.5 font-mono text-mono-xs text-success">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+                    -18% Hoje
+                  </span>
+                </div>
+                <div class="bg-surface rounded-md p-2 border border-outline-variant">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAbmfH9vRUyKSLkKYq6YKjF5wfniO8BsNOnyLR_RY2KQTlmM2ukS_2L66G13-ao5eQ22QSzNec7xZxgQDcZ98AHLP5EuWJHUK2esb1-SMF5_485SEiyIQHYxFO_qdOLUuPzcKmB6C2CW-XHWUqZFQ7B1CpGEc3WERLwG6YSu1kOYiwZRoNmJDwnE3LbKq7ukW2X597z-qK5G_OrzZCLoJf0l9fMGXhbU_bkW3jupK4H_MNJ" alt="PC Gamer CS2 240Hz" class="w-full h-32 object-cover rounded-sm">
+                </div>
+                <div class="flex flex-col gap-2">
+                  <h4 class="font-title text-title-md text-on-surface">PC CS2 Competitivo</h4>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-md text-on-surface tabular-nums">R$ 3.690</span>
+                    <span class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant">Pichau</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção: Galeria de Builds da Comunidade -->
+      <section aria-label="Galeria de Builds da Comunidade" class="flex flex-col gap-6">
+        <div class="flex items-end justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-mono-xs text-on-surface-variant" data-design-text-token="mono-xs">INSPIRAÇÃO &amp; RAIO-X DE PEÇAS</span>
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Builds da Comunidade</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Setups reais enviados por usuários com lista completa de hardware e periféricos.</p>
+          </div>
+          <a href="../setups/SetupsComunidade.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Explorar galeria →</a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <a href="../setups/SetupsComunidade.html" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg overflow-hidden specular-top flex flex-col justify-between h-full transition-colors">
+            <div class="bg-surface p-3 border-b border-outline-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCg3QDZ-qH6hHBZrfV4dck9WwGxJaRa72yhHddT-YJPkDV_yqtwUSKmRdT4uYjnuADzxbLI0iJ3JR0KLC1KZMYeQ-J8dR5FLzqxq5qdGeJBbfF3rKA1TxAHzTRfLicqbFWnEfBI_3TaONUwAPZPgN1q-iHritLHWOGB_UXixnUfqcbIWDVGsEw3dn4tzjfO6KPEXIEbqIOGzJnqk7smnOQ64yiLx4LC6E1bEfJfj8xpdnSr" alt="Setup Minimalista de @LucasCS" class="w-full h-48 object-cover rounded-md group-hover:scale-[1.01] transition-transform">
+            </div>
+            <div class="p-6 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-xs text-info">@LucasCS</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums">R$ 13.428</span>
+              </div>
+              <h3 class="font-title text-title-lg text-on-surface">Setup Minimalista OLED</h3>
+              <p class="font-body text-body-sm text-on-surface-variant">Ryzen 7 + RTX 4070S • LG 27&#34; OLED 240Hz</p>
+            </div>
+          </a>
+
+          <a href="../setups/SetupsComunidade.html" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg overflow-hidden specular-top flex flex-col justify-between h-full transition-colors">
+            <div class="bg-surface p-3 border-b border-outline-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAYz_0pXPbHfwiRVx_d7PXCfn8KK6okZRBDzBZjlRQ56IkMj80ZB8Z8cIOKwy7FjzQD65pShdL_zjLBkwylrxtVqJ494hH9feUf3YsyiPcK0AKyMisavNNIhsfbIqYl43mgC49NVDjUmwlEvrhSq8-cs2dOt8C4nJCIb8gMvqysBUAU_M0rMk7BDCEufFVWt5FMim51GonoShBrhrhfZbQFrnYpXW_yjDMoChoMk8xFGlxP" alt="Build Obsidian de @RafaelDev" class="w-full h-48 object-cover rounded-md group-hover:scale-[1.01] transition-transform">
+            </div>
+            <div class="p-6 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-xs text-info">@RafaelDev</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums">R$ 7.890</span>
+              </div>
+              <h3 class="font-title text-title-lg text-on-surface">Workstation &amp; 1440p</h3>
+              <p class="font-body text-body-sm text-on-surface-variant">Ryzen 7 5700X3D • RTX 4060 Ti • 32GB</p>
+            </div>
+          </a>
+
+          <a href="../setups/SetupsComunidade.html" class="group bg-surface-container-low border border-outline-variant hover:border-outline rounded-lg overflow-hidden specular-top flex flex-col justify-between h-full transition-colors">
+            <div class="bg-surface p-3 border-b border-outline-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBWWveOvtCxrczoBWUtweonLmbqiOG9VIuj-YU344OS5QLGRtYk2_tW0FQuzQbJmmv2Wp99g038Sb47aI8GdmUXwxWRqoVf9oVe7Jk0nM41WSLr0DtWFGLzvu3wx7GoWGlPtZN9HLIIB_YPCbJ9FwzCKBtQPoVTzR9fDMnp2jMg0xTeE3QVvTQOgCgpmdmEkgq6f3rNtoa0PWQId5dvIYiYMikhDwmRACO_4ibKP6M7OJzmrlD1XsVVKP5m" alt="Setup Competitivo de @MarinaFPS" class="w-full h-48 object-cover rounded-md group-hover:scale-[1.01] transition-transform">
+            </div>
+            <div class="p-6 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-xs text-info">@MarinaFPS</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums">R$ 5.240</span>
+              </div>
+              <h3 class="font-title text-title-lg text-on-surface">Kit Esports 8KHz</h3>
+              <p class="font-body text-body-sm text-on-surface-variant">VXE R1 Pro • DrunkDeer A75 • Ryzen 5 5600</p>
+            </div>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-outline-variant bg-surface-container-low/60">
+      <div class="w-full max-w-7xl mx-auto px-page-margin py-12 flex flex-col gap-10">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+          <div class="md:col-span-5 flex flex-col gap-3">
+            <a href="../home/Home.html" class="flex items-center gap-2.5 text-on-surface w-fit">
+              <svg class="w-5 h-5 text-on-surface" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.75"></rect>
+                <path d="M8 8v8M8 12l5-4M10.5 10.5L15.5 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <span class="font-title text-title-md tracking-tight text-on-surface">kuro.tech</span>
+            </a>
+            <p class="font-body text-body-sm text-on-surface-variant max-w-sm text-balance">
+              Plataforma brasileira de precisão para montagem de PCs, comparação de periféricos e monitoramento real de preços em Reais.
+            </p>
+          </div>
+
+          <div class="md:col-span-2 flex flex-col gap-2.5">
+            <span class="font-label text-label-md text-on-surface">Plataforma</span>
+            <a href="../modo-guiado/ModoGuiado.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Modo Guiado</a>
+            <a href="../modo-bancada/ModoBancada.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Modo Bancada Pro</a>
+            <a href="../perifericos/Perifericos.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Periféricos</a>
+          </div>
+
+          <div class="md:col-span-2 flex flex-col gap-2.5">
+            <span class="font-label text-label-md text-on-surface">Comunidade</span>
+            <a href="../setups/SetupsComunidade.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Galeria de Setups</a>
+            <a href="../setups/SetupsComunidade.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Enviar meu Setup</a>
+            <a href="#explorar-por-jogo" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">FPS por Jogo</a>
+          </div>
+
+          <div class="md:col-span-3 flex flex-col gap-2.5">
+            <span class="font-label text-label-md text-on-surface">Lojas Monitoradas</span>
+            <span class="font-mono text-mono-xs text-on-surface-variant">Amazon BR • Kabum • Pichau • Terabyte • Mercado Livre</span>
+          </div>
+        </div>
+
+        <div class="pt-6 border-t border-outline-variant flex flex-wrap items-center justify-between gap-4">
+          <span class="font-mono text-mono-xs text-on-surface-variant">© 2026 kuro.tech Brasil. Todos os valores em R$ (PIX / à vista).</span>
+          <span class="inline-flex items-center gap-2 font-mono text-mono-xs text-success">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            14 lojas sincronizadas
+          </span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var gameNames = {
+        cs2: 'Counter-Strike 2',
+        gta6: 'GTA VI',
+        valorant: 'Valorant',
+        warzone: 'Warzone'
+      };
+      var shortNames = {
+        cs2: 'CS2',
+        gta6: 'GTA VI',
+        valorant: 'Valorant',
+        warzone: 'Warzone'
+      };
+      var state = { game: 'cs2', res: '1080p', budget: 'all', gpu: 'all' };
+
+      function updateView() {
+        var badge = document.getElementById('selected-game-badge');
+        if (badge) {
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-success"></span>Jogo ativo: ' + gameNames[state.game];
+        }
+
+        document.querySelectorAll('.pc-row').forEach(function (row) {
+          var price = parseInt(row.getAttribute('data-price'), 10);
+          var gpu = row.getAttribute('data-gpu');
+          var showBudget = state.budget === 'all' || (state.budget === '99999' ? price >= 6000 : price <= parseInt(state.budget, 10));
+          var showGpu = state.gpu === 'all' || gpu === state.gpu;
+          row.classList.toggle('hidden', !(showBudget && showGpu));
+
+          var fpsKey = 'data-fps-' + state.game + '-' + state.res.replace('p', '');
+          var fps = row.getAttribute(fpsKey) || '120';
+          var labelEl = row.querySelector('.pc-fps-label');
+          var valEl = row.querySelector('.pc-fps-value');
+          if (labelEl) labelEl.textContent = shortNames[state.game] + ' • ' + state.res;
+          if (valEl) valEl.textContent = '~' + fps + ' FPS';
+        });
+      }
+
+      document.querySelectorAll('.game-card').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.game = btn.getAttribute('data-game');
+          document.querySelectorAll('.game-card').forEach(function (other) {
+            var active = other === btn;
+            other.setAttribute('aria-checked', active ? 'true' : 'false');
+            other.classList.toggle('border-primary', active);
+            other.classList.toggle('bg-surface-container', active);
+            other.classList.toggle('border-outline-variant', !active);
+            other.classList.toggle('bg-surface-container-low', !active);
+            var dot = other.querySelector('.game-dot');
+            if (dot) {
+              dot.classList.toggle('bg-success', active);
+              dot.classList.toggle('bg-outline', !active);
+            }
+          });
+          updateView();
+        });
+      });
+
+      document.querySelectorAll('.filter-budget').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.budget = btn.getAttribute('data-budget');
+          document.querySelectorAll('.filter-budget').forEach(function (other) {
+            var active = other === btn;
+            other.classList.toggle('bg-primary', active);
+            other.classList.toggle('text-on-primary', active);
+            other.classList.toggle('bg-surface', !active);
+            other.classList.toggle('border', !active);
+            other.classList.toggle('border-outline-variant', !active);
+            other.classList.toggle('text-on-surface-variant', !active);
+          });
+          updateView();
+        });
+      });
+
+      document.querySelectorAll('.filter-res').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.res = btn.getAttribute('data-res');
+          document.querySelectorAll('.filter-res').forEach(function (other) {
+            var active = other === btn;
+            other.classList.toggle('bg-surface-container-high', active);
+            other.classList.toggle('text-on-surface', active);
+            other.classList.toggle('text-on-surface-variant', !active);
+          });
+          updateView();
+        });
+      });
+
+      document.querySelectorAll('.filter-gpu').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.gpu = btn.getAttribute('data-gpu');
+          document.querySelectorAll('.filter-gpu').forEach(function (other) {
+            var active = other === btn;
+            other.classList.toggle('bg-surface-container-high', active);
+            other.classList.toggle('text-on-surface', active);
+            other.classList.toggle('text-on-surface-variant', !active);
+          });
+          updateView();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
