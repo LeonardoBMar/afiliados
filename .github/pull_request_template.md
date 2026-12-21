@@ -1,6 +1,6 @@
 ## Objetivo
 
-<!-- Vincule a issue com Closes #123 quando esta entrega resolver o ticket. -->
+<!-- Para staging, use #123. Para main, liste PRs do lote e Closes #123 por ticket concluído. -->
 <!-- Resuma o problema e o resultado observável. -->
 
 ## Como verificar
@@ -16,7 +16,7 @@
 ## Antes do merge
 
 - [ ] Conferi os critérios de aceite e o escopo do diff.
-- [ ] Registrei os resultados das verificações e confirmei o CI na revisão atual.
+- [ ] Registrei SHA, base e evidências do CI local para staging ou dos cinco jobs do Actions para main.
 - [ ] Revisei os achados de `/code-review` e resolvi os bloqueadores.
 - [ ] Atualizei a documentação e os ADRs afetados, quando aplicável.
 - [ ] Comparei os módulos alterados com [as convenções](../blob/main/docs/code-conventions.md) e procurei uma implementação equivalente antes de criar outra.

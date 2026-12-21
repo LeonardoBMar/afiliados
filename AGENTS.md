@@ -90,20 +90,26 @@ Vitest, Testing Library, Playwright e Axe estão instalados. Use `/implement` co
 
 ### Git e colaboração entre agentes
 
-- Parta da `main` atualizada. Use uma branch por ticket, como `codex/12-catalogo`, `claude/13-ofertas` ou `gemini/14-painel`. Para execução simultânea, use um worktree por agente com `git worktree add`. Combine antes quem editará arquivos compartilhados.
-- Confira `git status` e o diff antes de trabalhar e antes de cada commit. Preserve mudanças de outros agentes, inclua apenas arquivos da entrega e nunca faça force push na `main`.
+- A `main` contém os lotes publicados. A `staging` é permanente e reúne as entregas em integração. Execute `git fetch origin --prune` e crie uma branch por ticket a partir de `origin/staging`, como `codex/162-consulta-produto`. Para execução simultânea, use um worktree por agente com `git worktree add`. Combine antes quem editará arquivos compartilhados.
+- Confira `git status` e o diff antes de trabalhar e antes de cada commit. Preserve mudanças de outros agentes, inclua apenas arquivos da entrega e nunca faça force push na `main` ou na `staging`.
 - Procure implementações existentes antes de criar abstrações. Preserve a API pública dos componentes e respeite os limites entre features. Justifique novas dependências e registre decisões duradouras em ADRs.
 - Faça commits pequenos e atômicos em Conventional Commits. Use tipo em inglês, escopo opcional e descrição em português, como `fix(ofertas): respeitar a validade de 24 horas`. Use `feat`, `fix`, `test`, `refactor`, `docs`, `ci` ou `chore` conforme a intenção.
-- Vincule o PR ao ticket e apresente evidências das verificações. Antes do merge, execute `/code-review` contra a base do PR, resolva bloqueadores e confira o CI do último commit. Registre qualquer validação pendente com o motivo.
+
+### Integração e publicação
+
+1. Abra o PR da tarefa com `--base staging` e referência simples ao ticket, como #162. Confira o escopo, execute `/code-review` contra a base e resolva os bloqueadores antes de cada merge. Aplique o QA independente às mudanças visuais ou de jornada.
+2. Incorpore a base atual na branch da tarefa. Em checkout limpo, rode [`npm run ci:local`](README.md#ci-local) e registre no PR o SHA, a base, resultados e limitações. O comando cobre as verificações de `npm run check` e segurança. Não exija checks do Actions nos PRs para `staging`. Sem CI local aprovado, não integre.
+3. Serialize merges e confira novamente o HEAD remoto do PR e a base. Se a base avançar, atualize a branch, revise o delta e revalide. Use `gh pr merge <PR> --merge --match-head-commit <SHA>`. Compare os IDs de árvore de `git rev-parse <SHA>^{tree}` e do merge para confirmar a integração. Reutilize a evidência apenas para árvore idêntica. Em divergência, interrompa a publicação, valide a integração e corrija falhas.
+4. Para publicar um lote autorizado, confirme que `origin/main` é ancestral de `origin/staging`. Crie uma branch temporária como `codex/lote-m05-1` no SHA validado de `origin/staging`. Abra PR dela para `main` com os PRs e um `Closes #...` por ticket aceito. O GitHub apaga a branch de origem após o merge, por isso nunca use a própria `staging` como origem. Não acrescente tarefas à cópia do lote.
+5. Aguarde os cinco jobs do Actions na revisão final contra a `main` atualizada. Não publique se faltar um resultado ou se a base mudar. Correções urgentes podem partir de `origin/main` com PR direto para `main`, revisão, validação local e os mesmos checks remotos. Reintegre a correção em `staging` antes do lote seguinte.
 
 ### Limpeza pós-merge
 
-Após cada merge, conclua a limpeza da entrega e informe qualquer pendência.
-
-1. Confirme o merge do PR e o CI da `main`. Execute `git fetch origin --prune`. No checkout principal limpo, execute `git switch main` e, somente se a troca funcionar, `git merge --ff-only origin/main`. Se algum passo falhar, preserve os worktrees e as branches até resolver a pendência.
-2. Confira `git worktree list`, o estado da branch e os PRs abertos. Preserve a `main`, branches compartilhadas, trabalho em andamento e commits ausentes de `origin/main`. Se houver dúvida sobre a integração, mantenha a branch e o worktree para revisão.
-3. Antes de remover o worktree da entrega, verifique alterações locais, arquivos não rastreados e ignorados. Preserve arquivos únicos e evidências de QA necessárias. Encerre apenas os processos da entrega. Fora do diretório, use `git worktree remove <caminho>` sem forçar.
-4. Na `main`, remova a branch local integrada com `git branch -d <branch>`. O GitHub está configurado para excluir automaticamente a branch de origem. Confirme a exclusão no remoto, investigue exceções antes de agir e execute `git fetch origin --prune`. Confira o resultado com `git status -sb`, `git branch -a` e `git worktree list`.
+1. Confirme o merge e a validação correspondente ao destino. Execute `git fetch origin --prune`. No checkout principal limpo, use `git switch <destino>` e, somente se funcionar, `git merge --ff-only origin/<destino>`. Em caso de falha, preserve branches e worktrees até resolver a pendência.
+2. Após publicar na `main`, confira os tickets e sincronize a `staging` por avanço rápido quando possível. Se já houver novas tarefas, preserve-as e use uma branch de sincronização criada de `origin/staging` com merge de `origin/main` e PR validado para `staging`. Não use reset para descartar trabalho.
+3. Confira `git worktree list`, o estado da branch e os PRs abertos. Preserve `main`, `staging`, branches compartilhadas, trabalho em andamento e commits ausentes do destino remoto. Se houver dúvida sobre a integração, mantenha a branch e o worktree para revisão.
+4. Antes de remover o worktree da entrega, verifique alterações locais, arquivos não rastreados e ignorados. Preserve arquivos únicos e evidências de QA necessárias. Encerre apenas os processos da entrega. Fora do diretório, use `git worktree remove <caminho>` sem forçar.
+5. Na branch de destino, remova a branch local integrada com `git branch -d <branch>`. Confirme a exclusão automática no remoto, investigue exceções antes de agir e execute `git fetch origin --prune`. Confira o resultado com `git status -sb`, `git branch -a` e `git worktree list`.
 
 ## Agent skills
 
