@@ -5,6 +5,11 @@ export class HttpError extends Error {
     super(`HTTP ${status}`);
   }
 }
+
+/**
+ * Faz GET ou, com corpo, POST em JSON sem cache. O prazo de dez segundos
+ * também cobre a leitura do corpo. Respostas fora de 2xx geram HttpError.
+ */
 export async function sendRequest(
   url: string,
   { signal, body, keepalive }: Options = {},
@@ -23,7 +28,8 @@ export async function sendRequest(
   if (!response.ok) throw new HttpError(response.status);
   return response;
 }
-// Contratos que dependem da tentativa são conferidos no consumidor.
+
+/** Entrega JSON sem validação para quem precisa conferir a tentativa ou a consulta. */
 export async function readJson(
   url: string,
   options?: Options,
@@ -31,6 +37,8 @@ export async function readJson(
   const response = await sendRequest(url, options);
   return response.json();
 }
+
+/** Se o schema rejeitar o JSON, lança um erro sem incluir os dados recebidos. */
 export async function requestJson<T>(
   url: string,
   schema: ZodType<T>,

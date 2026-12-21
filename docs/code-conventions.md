@@ -8,6 +8,7 @@ Este contrato vale para as features, rotas, componentes, biblioteca, servidor e 
 2. Declare funções nomeadas com `function`. Use arrows como callbacks anônimos. Retorne métodos de objetos com sintaxe de método ou referência à função existente. Prefira verbos da jornada, como `confirm`. Use `onConfirm` na API do componente. Use `event.currentTarget` para o controle e `event.target` para identificar a origem em delegação, foco ou backdrop.
 3. Use `type`, uniões literais, `as const` e inferência. Declare retornos públicos em DAL e ações. Tipos React são imports nomeados. Reserve default export aos arquivos convencionais do App Router. Sem barrels, enums, asserções não nulas ou `any`. Use camelCase para valores, PascalCase para componentes, tipos e classes, nomes de arquivo em kebab-case, template literals para interpolar e `10_000` para inteiros decimais com cinco ou mais algarismos.
 4. Ordene por pacote, alias, relativo e tipo. Ordene pelo caminho dentro do grupo e pelos membros do import. Preserve a sequência de imports de efeito colateral, incluindo CSS e `server-only`. Use caminho relativo dentro da feature, alias ao sair. Use sempre `@/app/build-development-provider` e `@/features/radar/radar-demo-link`. O Turbopack substitui esses dois aliases em produção para isolar as demonstrações.
+5. Use `//` para explicar uma decisão local ou uma recuperação de falha. Reserve JSDoc a contratos públicos cujo uso exija conhecer garantias ou restrições ausentes na assinatura, como prazo, validação e erros do transporte HTTP.
 
 ```tsx
 // Incorreto

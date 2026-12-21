@@ -66,7 +66,7 @@ export function useGuidedActions(
   const { confirm, wait, expired, canUndo } = consultation;
   const { editing, ...state } = submissionState(draft.answers, consultation);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const { request, field } = validateAnswers(draft.answers);
     if (request) {
@@ -109,7 +109,7 @@ export function useGuidedActions(
     : { onClick: reset, children: "Limpar respostas" };
   return {
     editing,
-    handleSubmit,
+    submit,
     expired,
     submitButton,
     hydrated,

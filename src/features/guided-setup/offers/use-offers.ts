@@ -113,7 +113,7 @@ function useSaveOffers(
   const persist = useEffectEvent((snapshot: GuidedSavedSelection) =>
     save?.(snapshot),
   );
-  const enabled = !!save;
+  const enabled = Boolean(save);
   useLayoutEffect(() => {
     if (!enabled) return;
     const snapshot = saveOffers(config, choices, {
