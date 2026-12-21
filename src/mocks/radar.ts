@@ -1,17 +1,18 @@
-import { radarModelSchema, type RadarCatalog } from "../features/radar/schemas";
-import type { Catalog } from "../features/catalog/schemas";
+import { storeIdSchema } from "@/features/catalog/sellers";
+import { radarModelSchema } from "@/features/radar/schemas";
 import { createCatalog, expiredAtBoundary } from "./catalog";
 import {
-  directStore,
   offer as catalogOffer,
-  partnerId,
+  directStore,
   marketplace,
+  partnerId,
 } from "./stores";
-import { storeIdSchema } from "../features/catalog/sellers";
+import type { Catalog } from "@/features/catalog/schemas";
 import type {
-  RadarScenario,
   RadarPhase,
-} from "../features/radar/preview-scenarios";
+  RadarScenario,
+} from "@/features/radar/preview-scenarios";
+import type { RadarCatalog } from "@/features/radar/schemas";
 
 const stores = [
   marketplace("orbital", "Orbital Hardware", "Parceiro Orbital"),

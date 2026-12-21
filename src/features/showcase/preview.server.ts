@@ -1,16 +1,12 @@
 import "server-only";
-import { isDevelopment } from "../../lib/env/server";
-
+import { isDevelopment } from "@/lib/env/server";
+import { developmentCatalog } from "@/server/catalog/development-source";
+import { showcaseScenarioSchema } from "./preview-scenarios";
 import { createShowcaseQuery } from "./queries";
-import { pricedShowcaseSchema, type TowerIllustration } from "./schemas";
-import {
-  developmentCatalog,
-  type CatalogProvider,
-} from "@/server/catalog/development-source";
-import {
-  showcaseScenarioSchema,
-  type ShowcaseScenario,
-} from "./preview-scenarios";
+import { pricedShowcaseSchema } from "./schemas";
+import type { ShowcaseScenario } from "./preview-scenarios";
+import type { TowerIllustration } from "./schemas";
+import type { CatalogProvider } from "@/server/catalog/development-source";
 
 const illustrations = new Map<string, TowerIllustration>([
   ["torre-a", "essencial"],

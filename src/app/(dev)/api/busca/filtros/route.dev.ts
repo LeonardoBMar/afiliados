@@ -1,11 +1,11 @@
-import { readFilters } from "@/features/search/navigation";
-import { isDevelopment } from "@/lib/env/server";
 import { readResults } from "@/features/search/dal";
+import { readFilters } from "@/features/search/navigation";
 import { filterPreview, searchInput } from "@/features/search/result-schemas";
+import { isDevelopment } from "@/lib/env/server";
 
+const headers = { "Cache-Control": "no-store" };
 export async function GET(request: Request) {
-  if (!isDevelopment) return new Response(null, { status: 404 });
-  const headers = { "Cache-Control": "no-store" };
+  if (!isDevelopment) return new Response(null, { status: 404, headers });
   const params = new URL(request.url).searchParams;
   const filters = readFilters(params);
   const values = params.getAll("q");

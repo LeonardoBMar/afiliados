@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { Methodology } from "@/features/institutional/methodology";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Como funciona",

@@ -1,14 +1,15 @@
 import { CompactFooter, FullFooter } from "@/features/footer/footer";
-import { catalogSections } from "./sections";
 import { Layers } from "./artwork";
-import { ButtonExample, InputExample, CardExample } from "./card-examples";
+import { ButtonExample, CardExample, InputExample } from "./card-examples";
 import { CatalogSection } from "./catalog-section";
-import { Navigation } from "./navigation";
 import { HeaderExample } from "./header-example";
 import { HomeExample } from "./home-example";
-import { ColorScale, TypeScale, Measures } from "./scales";
+import { Navigation } from "./navigation";
+import { ColorScale, Measures, TypeScale } from "./scales";
+import { catalogSections } from "./sections";
 
-export function Catalog({ buildCounts }: { buildCounts: readonly number[] }) {
+type CatalogProps = { buildCounts: readonly number[] };
+export function Catalog({ buildCounts }: CatalogProps) {
   return (
     <div
       id="inicio"

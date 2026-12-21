@@ -1,14 +1,13 @@
-import { createShowcaseCatalog } from "./showcase";
-import { createRecommendationQuery } from "../features/recommendations/queries";
+import { createRecommendationQuery } from "@/features/recommendations/queries";
 import {
+  catalogClock,
   createCatalog,
   createDetailedCompositionCatalog,
   createOfferComparisonCatalog,
   expiredAtBoundary,
-  catalogClock,
 } from "./catalog";
-
-import type { Scenario } from "../features/recommendations/preview-scenarios";
+import { createShowcaseCatalog } from "./showcase";
+import type { Scenario } from "@/features/recommendations/preview-scenarios";
 
 const outOfStockModels: Partial<Record<Scenario, string>> = {
   "torre-a-sem-estoque": "cpu",

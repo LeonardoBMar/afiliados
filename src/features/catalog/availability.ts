@@ -1,17 +1,18 @@
-import { sellerDirectory, type Seller } from "./sellers";
-import {
-  profileKey,
-  offerDestinationSchema,
-  type Catalog,
-  type Configuration,
-  type Model,
-  type Offer,
-  type UsageProfile,
+import { offerDestinationSchema, profileKey } from "./schemas";
+import { sellerDirectory } from "./sellers";
+import type {
+  Catalog,
+  Configuration,
+  Model,
+  Offer,
+  UsageProfile,
 } from "./schemas";
+import type { Seller } from "./sellers";
 
 const validityMs = 24 * 60 * 60 * 1000;
 export function compareId(a: string, b: string) {
-  return a < b ? -1 : a > b ? 1 : 0;
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }
 
 export function compareOffers(a: Offer, b: Offer) {
@@ -172,8 +173,9 @@ export function indexOffers<T extends Offer>(
   const groups = new Map<string, Selection>();
   const seen = new Set<string>();
   const alternatives = new Map<string, Ranked>();
-  const key = (modelId: string, quantity: number) =>
-    JSON.stringify([modelId, quantity]);
+  function key(modelId: string, quantity: number) {
+    return JSON.stringify([modelId, quantity]);
+  }
   for (const offer of ranked) {
     const { modelId, quantity, storeId, sellerId, fulfilledBy } = offer;
     // O PIX já é incondicional. A entrega diferencia condições de compra.

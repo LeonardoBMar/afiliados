@@ -1,7 +1,4 @@
 "use client";
-
-import { brlBudgetShortcuts } from "@/lib/brl-budget";
-import { focusWithinViewport } from "@/lib/focus";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -9,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { GameScenery } from "@/components/games/game-scenery";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { gameLabels, priorityLabels } from "../catalog/profile-labels";
-import { gameSchema, prioritySchema } from "../catalog/schemas";
+import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
+import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
+import { brlBudgetShortcuts } from "@/lib/brl-budget";
+import { focusWithinViewport } from "@/lib/focus";
 import { CustomBudget } from "./custom-budget";
 import {
   defaultShowcaseFilters,
@@ -18,12 +17,10 @@ import {
   readShowcaseFilters,
   writeShowcaseFilters,
 } from "./filters";
+import { ShowcaseResultPanel } from "./showcase-result-panel";
 import type { ShowcaseFilters } from "./schemas";
-import {
-  type InitialShowcase,
-  ShowcaseResultPanel,
-} from "./showcase-result-panel";
-
+import type { InitialShowcase } from "./showcase-result-panel";
+import type { RefObject } from "react";
 const quickBudgets = [
   { value: undefined, label: "Qualquer orçamento" },
   ...brlBudgetShortcuts.map(({ cents, shortLabel }) => ({
@@ -31,53 +28,78 @@ const quickBudgets = [
     label: `Até ${shortLabel}`,
   })),
 ];
+type FilterControls = ReturnType<typeof useShowcaseFilters>;
+type ShowcaseControlsProps = {
+  initialKey: string;
+  initialResult: InitialShowcase;
+  initialScenario: string | null;
+  simulation: boolean;
+  guidedAvailable: boolean;
+};
+export function ShowcaseControls({
+  initialKey,
+  initialResult,
+  initialScenario,
+  simulation,
+  guidedAvailable,
+}: ShowcaseControlsProps) {
+  const params = useSearchParams();
+  const controls = useShowcaseFilters(params);
+  const { filters, setEditingBudget, applyFilters } = controls;
+  const selectionKey = writeShowcaseFilters(filters).toString();
+  const scenario = simulation ? params.get("vitrineCenario") : null;
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const otherGame = useRef<HTMLButtonElement>(null);
 
-function selectionUrl(patch: Partial<ShowcaseFilters> = {}) {
-  // A URL já reflete o último clique, mesmo antes da próxima renderização.
-  const url = new URL(window.location.href);
-  const current = readShowcaseFilters(url.searchParams);
-  url.search = writeShowcaseFilters(
-    { ...current, ...patch },
-    url.searchParams,
-  ).toString();
-  return url;
-}
+  const useInitial =
+    !simulation ||
+    (selectionKey === initialKey && scenario === initialScenario);
 
-function useShowcaseFilters(params: URLSearchParams) {
-  const filters = readShowcaseFilters(params);
-  const [editingBudget, setEditingBudget] = useState(false);
-  useEffect(() => {
-    const url = selectionUrl();
-    if (url.href !== window.location.href)
-      window.history.replaceState(null, "", url);
-  }, [params]);
-
-  useEffect(() => {
-    function resetBudgetEditor() {
-      setEditingBudget(false);
-    }
-    window.addEventListener("popstate", resetBudgetEditor);
-    return () => window.removeEventListener("popstate", resetBudgetEditor);
-  }, []);
-
-  function applyFilters(patch: Partial<ShowcaseFilters>) {
-    setEditingBudget(false);
-    const url = selectionUrl(patch);
-    if (url.href !== window.location.href)
-      window.history.pushState(null, "", url);
+  function focusResults() {
+    focusWithinViewport(resultHeading.current);
   }
 
-  return { filters, editingBudget, setEditingBudget, applyFilters };
+  return (
+    <>
+      <GamePicker
+        filters={filters}
+        applyFilters={applyFilters}
+        otherGame={otherGame}
+      />
+      <FilterPanel controls={controls} guidedAvailable={guidedAvailable} />
+      <div className="grid gap-gutter-md">
+        <h2
+          ref={resultHeading}
+          tabIndex={-1}
+          className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
+        >
+          Configurações para {gameLabels[filters.game]} em 1080p
+        </h2>
+        {simulation && (
+          <p className="text-body-sm text-on-surface-variant">
+            Dados de demonstração
+          </p>
+        )}
+        <ShowcaseResultPanel
+          key={JSON.stringify([selectionKey, scenario])}
+          selectionKey={selectionKey}
+          initialResult={useInitial ? initialResult : undefined}
+          scenario={scenario}
+          simulation={simulation}
+          onRetry={focusResults}
+          onChangeBudget={() => setEditingBudget(true)}
+          onViewGames={() => otherGame.current?.focus()}
+        />
+      </div>
+    </>
+  );
 }
-
-type FilterControls = ReturnType<typeof useShowcaseFilters>;
-
 function GamePicker({
   filters,
   applyFilters,
   otherGame,
 }: Pick<FilterControls, "filters" | "applyFilters"> & {
-  otherGame: React.RefObject<HTMLButtonElement | null>;
+  otherGame: RefObject<HTMLButtonElement | null>;
 }) {
   return (
     <div
@@ -113,7 +135,6 @@ function GamePicker({
     </div>
   );
 }
-
 function BudgetFilters({
   filters,
   editingBudget,
@@ -155,7 +176,6 @@ function BudgetFilters({
     </div>
   );
 }
-
 function FilterPanel({
   controls,
   guidedAvailable,
@@ -214,68 +234,39 @@ function FilterPanel({
     </Card>
   );
 }
+function selectionUrl(patch: Partial<ShowcaseFilters> = {}) {
+  // A URL já reflete o último clique, mesmo antes da próxima renderização.
+  const url = new URL(window.location.href);
+  const current = readShowcaseFilters(url.searchParams);
+  url.search = writeShowcaseFilters(
+    { ...current, ...patch },
+    url.searchParams,
+  ).toString();
+  return url;
+}
+function useShowcaseFilters(params: URLSearchParams) {
+  const filters = readShowcaseFilters(params);
+  const [editingBudget, setEditingBudget] = useState(false);
+  useEffect(() => {
+    const url = selectionUrl();
+    if (url.href !== window.location.href)
+      window.history.replaceState(null, "", url);
+  }, [params]);
 
-export function ShowcaseControls({
-  initialKey,
-  initialResult,
-  initialScenario,
-  simulation,
-  guidedAvailable,
-}: {
-  initialKey: string;
-  initialResult: InitialShowcase;
-  initialScenario: string | null;
-  simulation: boolean;
-  guidedAvailable: boolean;
-}) {
-  const params = useSearchParams();
-  const controls = useShowcaseFilters(params);
-  const { filters, setEditingBudget, applyFilters } = controls;
-  const selectionKey = writeShowcaseFilters(filters).toString();
-  const scenario = simulation ? params.get("vitrineCenario") : null;
-  const resultHeading = useRef<HTMLHeadingElement>(null);
-  const otherGame = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    function resetBudgetEditor() {
+      setEditingBudget(false);
+    }
+    window.addEventListener("popstate", resetBudgetEditor);
+    return () => window.removeEventListener("popstate", resetBudgetEditor);
+  }, []);
 
-  const useInitial =
-    !simulation ||
-    (selectionKey === initialKey && scenario === initialScenario);
-
-  function focusResults() {
-    focusWithinViewport(resultHeading.current);
+  function applyFilters(patch: Partial<ShowcaseFilters>) {
+    setEditingBudget(false);
+    const url = selectionUrl(patch);
+    if (url.href !== window.location.href)
+      window.history.pushState(null, "", url);
   }
 
-  return (
-    <>
-      <GamePicker
-        filters={filters}
-        applyFilters={applyFilters}
-        otherGame={otherGame}
-      />
-      <FilterPanel controls={controls} guidedAvailable={guidedAvailable} />
-      <div className="grid gap-gutter-md">
-        <h2
-          ref={resultHeading}
-          tabIndex={-1}
-          className="scroll-mt-28 text-headline-lg-mobile md:text-headline-lg"
-        >
-          Configurações para {gameLabels[filters.game]} em 1080p
-        </h2>
-        {simulation && (
-          <p className="text-body-sm text-on-surface-variant">
-            Dados de demonstração
-          </p>
-        )}
-        <ShowcaseResultPanel
-          key={JSON.stringify([selectionKey, scenario])}
-          selectionKey={selectionKey}
-          initialResult={useInitial ? initialResult : undefined}
-          scenario={scenario}
-          simulation={simulation}
-          onRetry={focusResults}
-          onChangeBudget={() => setEditingBudget(true)}
-          onViewGames={() => otherGame.current?.focus()}
-        />
-      </div>
-    </>
-  );
+  return { filters, editingBudget, setEditingBudget, applyFilters };
 }

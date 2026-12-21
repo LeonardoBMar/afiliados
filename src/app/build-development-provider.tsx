@@ -1,26 +1,24 @@
 "use client";
-
-import type { ReactNode } from "react";
+import { themeCookie } from "@/features/appearance/theme.mts";
 import {
   DevelopmentBuild,
   useBuildDemoEdits,
 } from "@/features/build/development-build";
-import { BuildAccessContext } from "@/features/navigation/build-access";
 import { LocalDataControls } from "@/features/build/local-data-controls";
-import { themeCookie } from "@/features/appearance/theme.mts";
-
+import { BuildAccessContext } from "@/features/navigation/build-access";
+import type { ReactNode } from "react";
+type BuildDevelopmentProviderProps = {
+  children: ReactNode;
+};
 export function BuildPrivacyControls() {
   const edits = useBuildDemoEdits();
   return (
     <LocalDataControls themeCookie={themeCookie} onClear={edits?.onClear} />
   );
 }
-
 export function BuildDevelopmentProvider({
   children,
-}: {
-  children: ReactNode;
-}) {
+}: BuildDevelopmentProviderProps) {
   return (
     <DevelopmentBuild
       renderNavigation={(access) => (

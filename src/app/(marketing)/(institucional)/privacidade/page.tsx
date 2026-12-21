@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import { Privacy } from "@/features/institutional/privacy";
 import { BuildPrivacyControls } from "@/app/build-development-provider";
+import { Privacy } from "@/features/institutional/privacy";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Privacidade",

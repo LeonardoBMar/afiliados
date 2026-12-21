@@ -1,12 +1,12 @@
-import type { Catalog, Offer } from "../../catalog/schemas";
-import { sellerDirectory } from "../../catalog/sellers";
 import {
+  isApprovedOffer,
   isOfferDestinationValid,
   isOfferExpired,
-  isApprovedOffer,
-  type AvailableTower,
-} from "../../catalog/availability";
+} from "@/features/catalog/availability";
+import { sellerDirectory } from "@/features/catalog/sellers";
 import type { GuidedReconfirmationChange } from "./reconfirmation-schemas";
+import type { AvailableTower } from "@/features/catalog/availability";
+import type { Catalog, Offer } from "@/features/catalog/schemas";
 type PresentedOffer = AvailableTower["items"][number]["offers"][number] & {
   sellerId: Offer["sellerId"];
   quantity: number;

@@ -1,12 +1,66 @@
-import { useId, type Ref } from "react";
+"use client";
+import { useId } from "react";
 import { flushSync } from "react-dom";
+import { OfferParties } from "@/components/catalog/offer-parties";
 import { Button } from "@/components/ui/button";
-import { OfferParties } from "../../catalog/offer-parties";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatBrasiliaDateTime } from "@/lib/format-date";
 import { formatPartQuantity } from "../result/guided-parts";
-import type { GuidedPart, GuidedOffer } from "./offer-selection";
+import type { GuidedOffer, GuidedPart } from "./offer-selection";
+import type { Ref } from "react";
+type PartProps = {
+  part: GuidedPart;
+  expanded: boolean;
+  onExpand: () => void;
+  selection: GuidedOffer;
+  disabled: boolean;
+  noticeId: string;
+  onChoose: (offer: GuidedOffer) => void;
+  leave?: { ref?: Ref<HTMLButtonElement>; blocked: boolean; run: () => void };
+  review: { total: number; onReview: () => void } | undefined;
+};
+export function PartOffers(props: PartProps) {
+  const { part, expanded, disabled, review } = props;
+  const titleId = useId();
+  const choicesId = useId();
+  const quantity = formatPartQuantity(part) ?? "1 unidade";
+  const alternatives = part.offers.length - 1;
 
+  return (
+    <article
+      aria-labelledby={titleId}
+      className="grid gap-gutter-sm rounded-md border border-outline-variant bg-surface-container p-gutter-sm sm:p-gutter-md"
+    >
+      <div>
+        <h3 id={titleId} className="text-title-md">
+          {part.name}
+        </h3>
+        <p className="text-body-sm text-on-surface-variant">{quantity}</p>
+      </div>
+      {alternatives > 0 && (
+        <Button
+          aria-controls={choicesId}
+          aria-describedby={titleId}
+          aria-expanded={expanded}
+          tone="neutral"
+          className="w-fit"
+          data-guided-focus={`comparar-${part.id}`}
+          onClick={props.onExpand}
+        >
+          {expanded
+            ? "Ocultar outras ofertas"
+            : `Ver mais ${alternatives} ${alternatives === 1 ? "oferta" : "ofertas"}`}
+        </Button>
+      )}
+      <StoreChoices {...props} choicesId={choicesId} quantity={quantity} />
+      {expanded && review && (
+        <Button disabled={disabled} tone="neutral" onClick={review.onReview}>
+          Revisar total de {formatBrlFromCents(review.total)}
+        </Button>
+      )}
+    </article>
+  );
+}
 function OfferDetails({ offer, id }: { offer: GuidedOffer; id: string }) {
   return (
     <div className="grid gap-gutter-xs">
@@ -38,25 +92,6 @@ function OfferDetails({ offer, id }: { offer: GuidedOffer; id: string }) {
     </div>
   );
 }
-
-function chooseAndReveal(input: HTMLInputElement, choose: () => void) {
-  const label = input.labels?.[0];
-  flushSync(choose);
-  label?.scrollIntoView?.({ block: "nearest" });
-}
-
-type PartProps = {
-  part: GuidedPart;
-  expanded: boolean;
-  onExpand: () => void;
-  selection: GuidedOffer;
-  disabled: boolean;
-  noticeId: string;
-  onChoose: (offer: GuidedOffer) => void;
-  leave?: { ref?: Ref<HTMLButtonElement>; blocked: boolean; run: () => void };
-  review: { total: number; onReview: () => void } | undefined;
-};
-
 function StoreChoices(
   props: PartProps & { choicesId: string; quantity: string },
 ) {
@@ -86,7 +121,7 @@ function StoreChoices(
                   <input
                     type="radio"
                     name={choicesId}
-                    data-guided-focus={"loja-" + part.id + "-" + offer.id}
+                    data-guided-focus={`loja-${part.id}-${offer.id}`}
                     value={offer.id}
                     checked={selected}
                     disabled={disabled}
@@ -115,7 +150,7 @@ function StoreChoices(
                   aria-describedby={[`${detailsId}-partes`, affiliate]
                     .filter(Boolean)
                     .join(" ")}
-                  data-guided-focus={"saida-" + part.id}
+                  data-guided-focus={`saida-${part.id}`}
                   onClick={leave.run}
                 >
                   Ir para {offer.store} · nova aba
@@ -128,48 +163,8 @@ function StoreChoices(
     </fieldset>
   );
 }
-
-export function PartOffers(props: PartProps) {
-  const { part, expanded, disabled, review } = props;
-  const titleId = useId();
-  const choicesId = useId();
-  const quantity = formatPartQuantity(part) ?? "1 unidade";
-  const alternatives = part.offers.length - 1;
-
-  return (
-    <article
-      aria-labelledby={titleId}
-      className="grid gap-gutter-sm rounded-md border border-outline-variant bg-surface-container p-gutter-sm sm:p-gutter-md"
-    >
-      <div>
-        <h3 id={titleId} className="text-title-md">
-          {part.name}
-        </h3>
-        <p className="text-body-sm text-on-surface-variant">{quantity}</p>
-      </div>
-      {alternatives > 0 && (
-        <Button
-          aria-controls={choicesId}
-          aria-describedby={titleId}
-          aria-expanded={expanded}
-          tone="neutral"
-          className="w-fit"
-          data-guided-focus={"comparar-" + part.id}
-          onClick={props.onExpand}
-        >
-          {expanded
-            ? "Ocultar outras ofertas"
-            : alternatives === 1
-              ? "Ver mais 1 oferta"
-              : `Ver mais ${alternatives} ofertas`}
-        </Button>
-      )}
-      <StoreChoices {...props} choicesId={choicesId} quantity={quantity} />
-      {expanded && review && (
-        <Button disabled={disabled} tone="neutral" onClick={review.onReview}>
-          Revisar total de {formatBrlFromCents(review.total)}
-        </Button>
-      )}
-    </article>
-  );
+function chooseAndReveal(input: HTMLInputElement, choose: () => void) {
+  const label = input.labels?.[0];
+  flushSync(choose);
+  label?.scrollIntoView?.({ block: "nearest" });
 }

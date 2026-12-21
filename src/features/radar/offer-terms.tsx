@@ -1,16 +1,14 @@
 "use client";
-
 import { ExternalLink, Store } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState, useTransition } from "react";
-import { focusWithinViewport } from "@/lib/focus";
-import { OfferParties } from "../catalog/offer-parties";
+import { OfferParties } from "@/components/catalog/offer-parties";
 import { Button } from "@/components/ui/button";
+import { focusWithinViewport } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatBrasiliaDateAtTime } from "@/lib/format-date";
 import { verifyRadarSelection } from "./actions";
 import type { RadarScenario } from "./preview-scenarios";
 import type { RadarCard } from "./schemas";
-
 const feedback = {
   changed:
     "As condições da oferta mudaram. Confira o valor e escolha novamente.",
@@ -18,47 +16,12 @@ const feedback = {
   unavailable: "Esta oferta ficou indisponível.",
   error: "Não foi possível conferir a oferta. Tente novamente.",
 };
-
-function OfferPrice({
-  offer,
-  unavailable,
-}: {
-  offer: RadarCard["offer"];
-  unavailable: boolean;
-}) {
-  return (
-    <div className="mt-auto grid gap-gutter-xs">
-      {!unavailable && (
-        <p className="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
-          <span className="font-mono text-mono-md font-semibold tabular-nums">
-            {formatBrlFromCents(offer.pixCents)}
-          </span>
-          <span className="text-label-sm text-on-surface-variant">no PIX</span>
-        </p>
-      )}
-      <p className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
-        <Store size={13} aria-hidden="true" className="shrink-0" />{" "}
-        {offer.store}
-      </p>
-      <p className="text-body-sm text-on-surface-variant">
-        Conferida{" "}
-        <time dateTime={offer.checkedAt}>
-          {formatBrasiliaDateAtTime(offer.checkedAt)}
-        </time>
-      </p>
-    </div>
-  );
-}
-
-export function OfferTerms({
-  initial,
-  scenario,
-  category,
-}: {
+type OfferTermsProps = {
   initial: RadarCard;
   category: string;
   scenario: RadarScenario;
-}) {
+};
+export function OfferTerms({ initial, scenario, category }: OfferTermsProps) {
   const [card, setCard] = useState(initial);
   const [status, setStatus] = useState<keyof typeof feedback>();
   const [pending, startTransition] = useTransition();
@@ -130,6 +93,36 @@ export function OfferTerms({
           {status && feedback[status]}
         </div>
       </div>
+    </div>
+  );
+}
+function OfferPrice({
+  offer,
+  unavailable,
+}: {
+  offer: RadarCard["offer"];
+  unavailable: boolean;
+}) {
+  return (
+    <div className="mt-auto grid gap-gutter-xs">
+      {!unavailable && (
+        <p className="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
+          <span className="font-mono text-mono-md font-semibold tabular-nums">
+            {formatBrlFromCents(offer.pixCents)}
+          </span>
+          <span className="text-label-sm text-on-surface-variant">no PIX</span>
+        </p>
+      )}
+      <p className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+        <Store size={13} aria-hidden="true" className="shrink-0" />{" "}
+        {offer.store}
+      </p>
+      <p className="text-body-sm text-on-surface-variant">
+        Conferida{" "}
+        <time dateTime={offer.checkedAt}>
+          {formatBrasiliaDateAtTime(offer.checkedAt)}
+        </time>
+      </p>
     </div>
   );
 }

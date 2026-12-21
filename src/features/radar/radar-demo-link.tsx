@@ -11,13 +11,14 @@ import type { RadarScenario } from "./preview-scenarios";
 
 const previewPath = "/design-system/radar";
 
+type RadarDemoLinkProps = {
+  destination: "home" | "offers";
+  previewScenario?: RadarScenario;
+};
 export function RadarDemoLink({
   destination,
   previewScenario,
-}: {
-  destination: "home" | "offers";
-  previewScenario?: RadarScenario;
-}) {
+}: RadarDemoLinkProps) {
   const params = useSearchParams();
   const filters = readShowcaseFilters(params);
   const query = writeShowcaseFilters(
@@ -29,7 +30,7 @@ export function RadarDemoLink({
     const path = previewScenario ? previewPath : "/";
     return (
       <Link
-        href={`${path}${query.size ? "?" + query : ""}#radar-de-ofertas`}
+        href={`${path}${query.size ? `?${query}` : ""}#radar-de-ofertas`}
         className="mx-auto w-full max-w-6xl rounded-sm text-body-md underline underline-offset-4"
       >
         Voltar ao Radar

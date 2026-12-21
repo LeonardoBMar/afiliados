@@ -2,10 +2,10 @@ import { guidedReconfirmationInputSchema } from "@/features/guided-setup/reconfi
 import { reconfirmGuidedSetup } from "@/features/guided-setup/reconfirmation/reconfirmation.server";
 import { isDevelopment } from "@/lib/env/server";
 
+const headers = { "Cache-Control": "no-store" };
 export async function POST(request: Request) {
-  if (!isDevelopment) return new Response(null, { status: 404 });
+  if (!isDevelopment) return new Response(null, { status: 404, headers });
 
-  const headers = { "Cache-Control": "no-store" };
   const body: unknown = await request.json().catch(() => null);
   const input = guidedReconfirmationInputSchema.safeParse(body);
   if (!input.success) return new Response(null, { status: 400, headers });

@@ -1,26 +1,23 @@
 import "server-only";
-import { ExpiringMap } from "../consultation/expiring-map";
 import { randomUUID } from "node:crypto";
-import {
-  developmentCatalog,
-  type CatalogProvider,
-} from "@/server/catalog/development-source";
+import { profileKey } from "@/features/catalog/schemas";
+import { recommendationSchema } from "@/features/recommendations/schemas";
 import { isDevelopment } from "@/lib/env/server";
-import { recommendationSchema } from "../../recommendations/schemas";
-import { profileKey } from "../../catalog/schemas";
+import { developmentCatalog } from "@/server/catalog/development-source";
 import { guidedReadFailureReason } from "../consultation/consultation";
 import { toGuidedConsultationResult } from "../consultation/consultation-result";
-import {
-  createGuidedReconfirmationQuery,
-  type presentedTower,
-} from "./reconfirmation";
+import { ExpiringMap } from "../consultation/expiring-map";
+import { guidedRecoveryMs } from "../schemas";
+import { createGuidedReconfirmationQuery } from "./reconfirmation";
 import {
   guidedDemoExitDestination,
-  guidedReconfirmationResultSchema,
   guidedReconfirmationInputSchema,
-  type GuidedReconfirmationResult,
+  guidedReconfirmationResultSchema,
 } from "./reconfirmation-schemas";
-import { guidedRecoveryMs, type GuidedDemoRead } from "../schemas";
+import type { GuidedDemoRead } from "../schemas";
+import type { presentedTower } from "./reconfirmation";
+import type { GuidedReconfirmationResult } from "./reconfirmation-schemas";
+import type { CatalogProvider } from "@/server/catalog/development-source";
 
 type Snapshot = {
   key: string;

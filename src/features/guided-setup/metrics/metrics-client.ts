@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { pendingMetricsPrefix as pendingKey } from "@/lib/guided-storage-keys";
+import { requestJson, sendRequest } from "@/lib/http";
 import { guidedRecoveryMs } from "../schemas";
 import {
-  guidedMetricsSummarySchema,
   guidedMetricsEventSchema,
-  type GuidedMetricsPeriod,
-  type GuidedMetricsEvent,
+  guidedMetricsSummarySchema,
+} from "./metrics-schemas";
+import type {
+  GuidedMetricsEvent,
+  GuidedMetricsPeriod,
 } from "./metrics-schemas";
 
 const endpoint = "/api/modo-guiado/metricas";
@@ -24,7 +27,8 @@ function restore(scope: string) {
   try {
     const raw = sessionStorage.getItem(pendingKey + scope);
     if (!raw) return;
-    const deliveries = buffered.parse(JSON.parse(raw));
+    const deliveries = buffered.safeParse(JSON.parse(raw)).data;
+    if (!deliveries) return;
     for (const item of deliveries) queue.push({ ...item, scope });
   } catch {
     // A navegação também funciona sem armazenamento.
@@ -55,14 +59,10 @@ function flush() {
         continue;
       }
       try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ scope: item.scope, event: item.event }),
+        await sendRequest(endpoint, {
+          body: { scope: item.scope, event: item.event },
           keepalive: true,
-          signal: AbortSignal.timeout(10000),
         });
-        if (!response.ok) throw new Error("Registro indisponível");
       } catch {
         persist(item.scope);
         window.addEventListener("online", flush, { once: true });
@@ -94,13 +94,8 @@ export async function readMetrics(
   restore(scope);
   await flush();
   if (queue.length) throw new Error("Registro pendente");
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ scope, period }),
+  return requestJson(endpoint, guidedMetricsSummarySchema, {
+    body: { scope, period },
     signal,
   });
-  if (!response.ok) throw new Error("Resumo indisponível");
-  const raw: unknown = await response.json();
-  return guidedMetricsSummarySchema.parse(raw);
 }

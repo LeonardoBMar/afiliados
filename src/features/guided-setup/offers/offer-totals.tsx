@@ -1,20 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import type { useOffers, useOfferHeading } from "./use-offers";
+import type { useOfferHeading, useOffers } from "./use-offers";
 const confirmationText = {
   pending: "Confirme o novo total para manter suas escolhas.",
   confirmed: "Escolha confirmada.",
 };
 
-export function OfferTotals({
-  model,
-  totals,
-  budgetCents,
-}: {
+type OfferTotalsProps = {
   model: ReturnType<typeof useOffers>;
   totals: ReturnType<typeof useOfferHeading>;
   budgetCents: number;
-}) {
+};
+export function OfferTotals({ model, totals, budgetCents }: OfferTotalsProps) {
   const {
     selectedTotal,
     totalCents,
@@ -89,12 +86,14 @@ function TotalActions({
 }) {
   const { review, pending, frozen, selectedTotal, totalCents, dispatch } =
     model;
-  const confirm = () =>
-    totals.updateAndReveal(() => dispatch({ type: "confirm" }));
-  const reset = () =>
-    totals.updateAndReveal(() =>
+  function confirm() {
+    return totals.updateAndReveal(() => dispatch({ type: "confirm" }));
+  }
+  function reset() {
+    return totals.updateAndReveal(() =>
       dispatch({ type: "reset", items: model.items }),
     );
+  }
   return (
     <>
       {" "}

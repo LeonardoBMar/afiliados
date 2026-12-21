@@ -1,9 +1,9 @@
 "use client";
-
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { focusAndScroll } from "@/lib/focus";
 import { retryRadar } from "./actions";
-import { RadarOfferGrid, radarEmptyMessage } from "./offer-grid";
+import { radarEmptyMessage, RadarOfferGrid } from "./offer-grid";
 import type { RadarScenario } from "./preview-scenarios";
 import type { RadarRequest, RadarResult } from "./schemas";
 
@@ -16,14 +16,14 @@ const messages = {
   available: "Ofertas carregadas.",
 } satisfies Record<RetryState["status"], string>;
 
-export function RadarRetry({
-  scenario,
-  view,
-}: {
+type RadarRetryProps = {
   scenario: RadarScenario;
   view: RadarRequest["view"];
-}) {
-  const [result, setResult] = useState<RetryState>({ status: "initial" });
+};
+export function RadarRetry({ scenario, view }: RadarRetryProps) {
+  const [result, setResult] = useState<RetryState>(() => ({
+    status: "initial",
+  }));
   const [pending, startTransition] = useTransition();
 
   const canRetry = result.status === "initial" || result.status === "failed";
@@ -32,8 +32,7 @@ export function RadarRetry({
 
   useEffect(() => {
     if (!canRetry && resultRef.current) {
-      resultRef.current.focus({ preventScroll: true });
-      resultRef.current.scrollIntoView({ block: "start" });
+      focusAndScroll(resultRef.current, "start");
     }
   }, [canRetry]);
 

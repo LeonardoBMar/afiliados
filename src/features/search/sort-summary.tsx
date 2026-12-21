@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { focusWithinViewport } from "@/lib/focus";
+import type { ReactNode } from "react";
 
-export function SortSummary({ children }: { children: ReactNode }) {
+type SortSummaryProps = { children: ReactNode };
+export function SortSummary({ children }: SortSummaryProps) {
   const summary = useRef<HTMLElement>(null);
   useEffect(() => {
     const element = summary.current;

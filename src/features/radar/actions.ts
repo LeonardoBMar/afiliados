@@ -2,13 +2,26 @@
 
 import { readRadar, revalidateRadar } from "./dal";
 import { radarScenarioSchema } from "./preview-scenarios";
-import { radarRequestSchema } from "./schemas";
+import { radarRequestSchema, radarSelectionSchema } from "./schemas";
+import type { RadarResult, RadarRevalidation } from "./schemas";
 
-export async function verifyRadarSelection(input: unknown, scenario: unknown) {
-  return revalidateRadar(input, radarScenarioSchema.parse(scenario));
+export async function verifyRadarSelection(
+  input: unknown,
+  scenario: unknown,
+): Promise<RadarRevalidation> {
+  const selected = radarSelectionSchema.safeParse(input);
+  const parsed = radarScenarioSchema.safeParse(scenario);
+  if (!selected.success || !parsed.success) return { status: "unavailable" };
+  return revalidateRadar(selected.data, parsed.data);
 }
 
-export async function retryRadar(input: unknown, scenario: unknown) {
-  const { view } = radarRequestSchema.parse(input);
-  return readRadar(view, radarScenarioSchema.parse(scenario), true);
+export async function retryRadar(
+  input: unknown,
+  scenario: unknown,
+): Promise<RadarResult> {
+  const request = radarRequestSchema.safeParse(input);
+  const parsed = radarScenarioSchema.safeParse(scenario);
+  if (!request.success || !parsed.success)
+    throw new Error("Consulta inválida.");
+  return readRadar(request.data.view, parsed.data, true);
 }

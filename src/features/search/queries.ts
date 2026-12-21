@@ -1,38 +1,38 @@
 import { z } from "zod";
 import {
-  productCatalogSchema,
-  productThumbnail,
-  type ProductCatalog,
-} from "../catalog/products";
-import {
-  attributes,
-  otherAttributes,
-  queryPlan,
-  matchesFacets,
-  facetResults,
-  meetsPrice,
-  pageSize,
-} from "./facets";
-import {
   comparableBenchmark,
   compareId,
   indexOffers,
   referencePrice,
-} from "../catalog/availability";
-import { gameSchema, type Game } from "../catalog/schemas";
-import type { CatalogSource } from "../catalog/read";
-import { matchComponentQuery } from "./search-query";
-
+} from "@/features/catalog/availability";
+import {
+  productCatalogSchema,
+  productThumbnail,
+} from "@/features/catalog/products";
+import { gameSchema } from "@/features/catalog/schemas";
+import { emptyReason } from "./empty-reason";
+import {
+  attributes,
+  facetResults,
+  matchesFacets,
+  meetsPrice,
+  otherAttributes,
+  pageSize,
+  queryPlan,
+} from "./facets";
 import { parseSearchText } from "./normalize";
 import {
   commercialSchema,
-  type CommercialFilters,
-  storeOptionSchema,
   previewSchema,
   resultSchema,
   searchInput,
-  type ResultItem,
+  storeOptionSchema,
 } from "./result-schemas";
+import { matchComponentQuery } from "./search-query";
+import type { CommercialFilters, ResultItem } from "./result-schemas";
+import type { ProductCatalog } from "@/features/catalog/products";
+import type { CatalogSource } from "@/features/catalog/read";
+import type { Game } from "@/features/catalog/schemas";
 
 const labels: Record<string, string> = {
   mouse: "mouse",
@@ -134,7 +134,7 @@ function matchingTowers(data: ProductCatalog, match: Match, game?: Game) {
         ? !evidence
         : !includesTerms(
             match.remainingQuery,
-            name + " configuração configurações PC para montar",
+            `${name} configuração configurações PC para montar`,
           )
     )
       continue;
@@ -294,25 +294,6 @@ function countStores(
   );
 }
 
-function emptyReason(
-  items: ResultItem[],
-  filters: CommercialFilters,
-  total: number,
-  match: Match,
-) {
-  if (total) return;
-  const candidates = items.filter((i) => matchesFacets(i, filters));
-  if (!items.length) return "text";
-  if (
-    filters.inStock &&
-    candidates.some((i) => i.pixCents === undefined) &&
-    !filters.minPriceCents &&
-    !filters.maxPriceCents &&
-    !match.criteria.maxPriceCents
-  )
-    return "stock";
-  return "filters";
-}
 export function searchCatalog(
   data: z.infer<typeof searchSliceSchema>,
   query: string,
@@ -326,10 +307,9 @@ export function searchCatalog(
     ...matchComponentQuery(text, parts),
     criteria: { maxPriceCents: criteria.maxPriceCents },
   };
-  const { modelIds } = match;
   const models = new Map(parts.map((model) => [model.id, model]));
   const items: ResultItem[] = [];
-  for (const id of modelIds) {
+  for (const id of match.modelIds) {
     const model = models.get(id);
     if (model)
       items.push({
@@ -355,7 +335,6 @@ export function searchCatalog(
     items.push(...configurations(data, match, select, game));
   if (!query) browseOrder(items);
 
-  const correction = items.length ? undefined : correctionFor(query, parts);
   const { order, ...results } = facetResults(items, effective, match);
   return resultSchema.parse({
     query,
@@ -363,10 +342,15 @@ export function searchCatalog(
     stores: storeOptions(data),
     criteria,
     brands: data.brands ?? publishedBrands(data.models),
-    correction,
+    correction: items.length ? undefined : correctionFor(query, parts),
     game,
     ...results,
-    emptyReason: emptyReason(items, effective, results.total, match),
+    emptyReason: emptyReason(
+      items,
+      effective,
+      results.total,
+      match.criteria.maxPriceCents,
+    ),
     storeCounts: countStores(data, items, effective, { match, now, game }),
   });
 }

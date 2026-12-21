@@ -1,5 +1,5 @@
-import { formatDecimalBudget } from "../../lib/brl-budget";
-import { readGuidedAnswers } from "../recommendations/url-answers";
+import { readGuidedAnswers } from "@/features/recommendations/url-answers";
+import { formatDecimalBudget } from "@/lib/brl-budget";
 import type { ShowcaseFilters } from "./schemas";
 
 export const defaultShowcaseFilters: ShowcaseFilters = {

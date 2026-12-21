@@ -1,11 +1,7 @@
 import { z } from "zod";
 import { centsSchema, formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
-import {
-  facetKeys,
-  type FacetKey,
-  commercialSchema,
-  type CommercialFilters,
-} from "./result-schemas";
+import { commercialSchema, facetKeys } from "./result-schemas";
+import type { CommercialFilters, FacetKey } from "./result-schemas";
 
 const price = z
   .string()
@@ -117,7 +113,7 @@ export function searchUrl(
   if (query) params.set("q", query);
   if (item) params.set("item", item);
   if (revision) params.set("revisao", String(revision));
-  return params.size ? "/busca?" + params.toString() : "/busca";
+  return params.size ? `/busca?${params.toString()}` : "/busca";
 }
 export function listUrl(query: string, filters?: CommercialFilters) {
   return searchUrl(query, undefined, undefined, {

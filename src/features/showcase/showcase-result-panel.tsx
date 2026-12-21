@@ -1,12 +1,25 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { showcaseSchema, type Showcase } from "./schemas";
+"use client";
+import { useEffect, useState } from "react";
+import { requestJson } from "@/lib/http";
+import { showcaseSchema } from "./schemas";
 import { ShowcaseResults } from "./showcase-results";
+import type { Showcase } from "./schemas";
+import type { ReactNode } from "react";
 
 export type InitialShowcase =
   | Exclude<Showcase, { status: "available" }>
   | { status: "rendered"; content: ReactNode }
   | null;
 
+type ShowcaseResultPanelProps = {
+  initialResult: InitialShowcase | undefined;
+  selectionKey: string;
+  scenario: string | null;
+  simulation: boolean;
+  onRetry: () => void;
+  onChangeBudget: () => void;
+  onViewGames: () => void;
+};
 export function ShowcaseResultPanel({
   initialResult,
   selectionKey,
@@ -15,15 +28,7 @@ export function ShowcaseResultPanel({
   onRetry,
   onChangeBudget,
   onViewGames,
-}: {
-  initialResult: InitialShowcase | undefined;
-  selectionKey: string;
-  scenario: string | null;
-  simulation: boolean;
-  onRetry: () => void;
-  onChangeBudget: () => void;
-  onViewGames: () => void;
-}) {
+}: ShowcaseResultPanelProps) {
   const [result, setResult] = useState<InitialShowcase | Showcase | undefined>(
     initialResult,
   );
@@ -39,12 +44,11 @@ export function ShowcaseResultPanel({
 
     async function load() {
       try {
-        const response = await fetch(`/api/vitrine?${params}`, {
-          signal: abort.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error("Resposta da vitrine indisponível");
-        const data = showcaseSchema.parse(await response.json());
+        const data = await requestJson(
+          `/api/vitrine?${params}`,
+          showcaseSchema,
+          { signal: abort.signal },
+        );
         if (!abort.signal.aborted) setResult(data);
       } catch {
         if (!abort.signal.aborted) setResult(null);

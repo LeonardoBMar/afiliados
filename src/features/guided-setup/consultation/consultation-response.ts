@@ -1,9 +1,7 @@
-import { profileKey, type GuidedRequest } from "../../catalog/schemas";
-import {
-  guidedConsultationResultSchema,
-  matchesBudget,
-  type GuidedConsultationResult,
-} from "../schemas";
+import { profileKey } from "@/features/catalog/schemas";
+import { guidedConsultationResultSchema, matchesBudget } from "../schemas";
+import type { GuidedConsultationResult } from "../schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 
 export function responseMismatch(
   result: GuidedConsultationResult,

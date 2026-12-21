@@ -1,12 +1,10 @@
-import { profileRequest } from "../catalog/slices";
-import { readCatalog, type CatalogSource } from "../catalog/read";
-import {
-  evaluateTowers,
-  overBudget,
-  type AvailableTower,
-} from "../catalog/availability";
-import { isSimulatedReference } from "../catalog/schemas";
-import { showcaseFiltersSchema, pricedShowcaseSchema } from "./schemas";
+import { evaluateTowers, overBudget } from "@/features/catalog/availability";
+import { readCatalog } from "@/features/catalog/read";
+import { isSimulatedReference } from "@/features/catalog/schemas";
+import { profileRequest } from "@/features/catalog/slices";
+import { pricedShowcaseSchema, showcaseFiltersSchema } from "./schemas";
+import type { AvailableTower } from "@/features/catalog/availability";
+import type { CatalogSource } from "@/features/catalog/read";
 
 const comparisonFields = [
   "methodology",
@@ -47,7 +45,9 @@ function highlights(towers: GamingTower[]) {
   if (cheapest.id !== balanced.id)
     cards.unshift(card(cheapest, "Essencial", comparable));
   if (comparable) {
-    const fps = (tower: GamingTower) => tower.profile.benchmark?.fps ?? 0;
+    function fps(tower: GamingTower) {
+      return tower.profile.benchmark?.fps ?? 0;
+    }
     const fastest = towers.reduce((best, tower) =>
       fps(tower) > fps(best) ? tower : best,
     );

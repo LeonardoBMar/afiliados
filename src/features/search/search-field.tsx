@@ -1,194 +1,19 @@
 "use client";
-
-import Image from "next/image";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Search, X } from "lucide-react";
+import Image from "next/image";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { focusWithinViewport } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import {
-  createSuggestionScheduler,
-  type SuggestionScheduler,
-  type SuggestionSchedulerState,
-} from "./suggestion-scheduler";
-import {
-  optionSchema,
-  type CommercialFilters,
-  type SearchOption,
-} from "./result-schemas";
-import { listUrl, filterParams, searchUrl } from "./navigation";
-
-async function requestOptions(
-  query: string,
-  signal: AbortSignal,
-  filters?: CommercialFilters,
-): Promise<unknown> {
-  const params = filterParams(filters);
-  params.set("q", query);
-  const response = await fetch("/api/busca/sugestoes?" + params, {
-    signal,
-    cache: "no-store",
-  });
-  if (!response.ok) throw Error("Falha na consulta de sugestões");
-  return response.json();
-}
-
-function useSuggestions(filters?: CommercialFilters) {
-  const scheduler = useRef<SuggestionScheduler<SearchOption> | null>(null);
-  const [state, setState] = useState<SuggestionSchedulerState<SearchOption>>();
-  const [active, highlight] = useState(-1);
-  useEffect(() => {
-    const current = createSuggestionScheduler({
-      query: (term, signal) => requestOptions(term, signal, filters),
-      itemSchema: optionSchema,
-      onStateChange: (next) => {
-        setState(next);
-        highlight(-1);
-      },
-    });
-    scheduler.current = current;
-    // Publica o estado inicial sem disparar uma consulta para o termo restaurado.
-    current.clear();
-    return () => current.dispose();
-  }, [filters]);
-  return { state, active, highlight, scheduler };
-}
-
-function choose(
-  option: SearchOption,
-  query: string,
-  filters?: CommercialFilters,
-) {
-  const detail = option.kind === "product" || option.kind === "configuration";
-  if (detail && window.location.pathname === "/busca") {
-    window.history.replaceState(null, "", listUrl(query, filters));
-  }
-  window.location.assign(
-    detail
-      ? searchUrl(query, option.id, option.revision, filters)
-      : listUrl(option.label, filters),
-  );
-}
-
-function OptionList({
-  id,
-  items,
-  active,
-  select,
-}: {
+import { filterParams, listUrl } from "./navigation";
+import { choose, useSearchField } from "./use-search-field";
+import type { CommercialFilters, SearchOption } from "./result-schemas";
+import type { SuggestionSchedulerState } from "./suggestion-scheduler";
+type OptionListProps = {
   id: string;
   items: readonly SearchOption[];
   active: number;
   select: (o: SearchOption) => void;
-}) {
-  useEffect(() => {
-    if (active >= 0)
-      document
-        .getElementById(id + "-" + active)
-        ?.scrollIntoView({ block: "nearest" });
-  }, [id, active]);
-  return (
-    <ul
-      id={id}
-      role="listbox"
-      aria-label="Sugestões"
-      className="max-h-64 overflow-y-auto rounded-control border border-outline bg-surface-container-low p-2"
-    >
-      {items.map((item, i) => (
-        <li
-          key={item.kind + item.id}
-          role="option"
-          id={id + "-" + i}
-          aria-selected={active === i}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => select(item)}
-          className="flex min-h-11 cursor-pointer scroll-mt-24 scroll-mb-2 flex-wrap items-center gap-2 rounded-control px-3 py-2 hover:bg-surface-container aria-selected:bg-surface-container-high aria-selected:outline-2 aria-selected:-outline-offset-2 aria-selected:outline-info"
-        >
-          {items[i - 1]?.group !== item.group && (
-            <span className="w-full text-label-md text-on-surface-variant">
-              {item.group}
-            </span>
-          )}
-          {item.thumbnail && (
-            <Image
-              src={item.thumbnail}
-              alt=""
-              width={36}
-              height={36}
-              className="size-9 object-contain"
-            />
-          )}
-          <span className="min-w-0 flex-1 wrap-anywhere">{item.label}</span>
-          {item.pixCents && (
-            <span className="font-mono text-mono-sm tabular-nums">
-              {formatBrlFromCents(item.pixCents)}
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function useSearchField(initial: string, filters?: CommercialFilters) {
-  const [value, setValue] = useState(initial);
-  const input = useRef<HTMLInputElement>(null);
-  const id = useId();
-  const { state, active, highlight, scheduler } = useSuggestions(filters);
-  const items = state?.items ?? [];
-  function move(step: number) {
-    highlight(
-      active < 0 && step < 0
-        ? items.length - 1
-        : (active + step + items.length) % items.length,
-    );
-  }
-  function keyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return;
-    const selected = items[active];
-    if (event.key === "Enter" && selected) {
-      event.preventDefault();
-      choose(selected, value, filters);
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      scheduler.current?.clear();
-      focusWithinViewport(input.current);
-    }
-    if (!items.length || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
-    event.preventDefault();
-    move(event.key === "ArrowDown" ? 1 : -1);
-  }
-  function clear() {
-    setValue("");
-    scheduler.current?.clear();
-    input.current?.focus();
-  }
-  function retry() {
-    input.current?.focus();
-    scheduler.current?.retry();
-  }
-  function update(text: string) {
-    focusWithinViewport(input.current);
-    setValue(text);
-    scheduler.current?.update(text);
-  }
-  return {
-    id,
-    input,
-    state,
-    items,
-    active,
-    value,
-    keyDown,
-    clear,
-    retry,
-    update,
-    close: () => scheduler.current?.clear(),
-  };
-}
-
+};
 type SearchFieldProps = { initial?: string; filters?: CommercialFilters };
 export function SearchField({ initial = "", filters }: SearchFieldProps) {
   const field = useSearchField(initial, filters);
@@ -211,7 +36,7 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
           aria-label="Buscar"
           className="grid size-11 shrink-0 place-items-center rounded-md text-on-surface-variant hover:text-on-surface"
         >
-          <Search size={22} aria-hidden />
+          <Search size={22} aria-hidden="true" />
         </button>
         <input
           id="campo-busca"
@@ -226,11 +51,11 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
           role="combobox"
           readOnly={!field.state}
           aria-autocomplete="list"
-          aria-expanded={!!items.length}
+          aria-expanded={items.length > 0}
           aria-controls={items.length ? id : undefined}
-          aria-activedescendant={items[active] ? id + "-" + active : undefined}
+          aria-activedescendant={items[active] ? `${id}-${active}` : undefined}
           onKeyDown={field.keyDown}
-          onChange={(event) => field.update(event.target.value)}
+          onChange={(event) => field.update(event.currentTarget.value)}
         />
         {value && (
           <button
@@ -240,7 +65,7 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
             disabled={!field.state}
             onClick={field.clear}
           >
-            <X size={18} aria-hidden />
+            <X size={18} aria-hidden="true" />
           </button>
         )}
         <EscapeHint />
@@ -265,7 +90,55 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
     </form>
   );
 }
-
+function OptionList({ id, items, active, select }: OptionListProps) {
+  useEffect(() => {
+    if (active >= 0)
+      document
+        .getElementById(`${id}-${active}`)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [id, active]);
+  return (
+    <ul
+      id={id}
+      role="listbox"
+      aria-label="Sugestões"
+      className="max-h-64 overflow-y-auto rounded-control border border-outline bg-surface-container-low p-2"
+    >
+      {items.map((item, i) => (
+        <li
+          key={item.kind + item.id}
+          role="option"
+          id={`${id}-${i}`}
+          aria-selected={active === i}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => select(item)}
+          className="flex min-h-11 cursor-pointer scroll-mt-24 scroll-mb-2 flex-wrap items-center gap-2 rounded-control px-3 py-2 hover:bg-surface-container aria-selected:bg-surface-container-high aria-selected:outline-2 aria-selected:-outline-offset-2 aria-selected:outline-info"
+        >
+          {items[i - 1]?.group !== item.group && (
+            <span className="w-full text-label-md text-on-surface-variant">
+              {item.group}
+            </span>
+          )}
+          {item.thumbnail && (
+            <Image
+              src={item.thumbnail}
+              alt=""
+              width={36}
+              height={36}
+              className="size-9 object-contain"
+            />
+          )}
+          <span className="min-w-0 flex-1 wrap-anywhere">{item.label}</span>
+          {item.pixCents !== undefined && (
+            <span className="font-mono text-mono-sm tabular-nums">
+              {formatBrlFromCents(item.pixCents)}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
 function SuggestionStatus({
   state,
   retry,
@@ -298,7 +171,7 @@ function SuggestionStatus({
 function EscapeHint() {
   return (
     <kbd
-      aria-hidden
+      aria-hidden="true"
       className="hidden rounded-sm border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-mono-xs text-on-surface-variant sm:block"
     >
       ESC

@@ -1,16 +1,14 @@
-import { compareId } from "../catalog/availability";
+import { compareId } from "@/features/catalog/availability";
 import { compareRelevance } from "./text-match";
 import type { matchComponentQuery } from "./search-query";
 type Match = ReturnType<typeof matchComponentQuery>;
-import { memoryComposition } from "../catalog/specifications";
-import type { ProductCatalog } from "../catalog/products";
-import {
-  facetKeys,
-  type FacetKey,
-  type CommercialFilters,
-  type ResultItem,
-} from "./result-schemas";
-import { interpretSearchQuery, type SearchCriteria } from "./search-query";
+import { memoryComposition } from "@/features/catalog/specifications";
+import { facetKeys } from "./result-schemas";
+import { interpretSearchQuery } from "./search-query";
+import type { CommercialFilters, FacetKey, ResultItem } from "./result-schemas";
+import type { SearchCriteria } from "./search-query";
+import type { ProductCatalog } from "@/features/catalog/products";
+
 export function otherAttributes(
   model: Extract<ProductCatalog["models"][number], { kind: string }>,
 ): Attributes {
@@ -53,7 +51,7 @@ export function recognizedFacets(criteria: SearchCriteria): Attributes {
     values.categoria = categorySlug(criteria.category);
   if (criteria.memoryGeneration) values.geracao = criteria.memoryGeneration;
   if (criteria.memoryCapacityGb)
-    values.capacidade = criteria.memoryCapacityGb + " GB";
+    values.capacidade = `${criteria.memoryCapacityGb} GB`;
   return values;
 }
 export function queryPlan(query: string, filters: CommercialFilters = {}) {
@@ -169,13 +167,13 @@ function addProductSpecs(model: Component, spec: Attributes) {
       spec.geracao = fact(generation);
       spec.frequencia = fact(transferRate);
       const { capacityGb } = memoryComposition(model, 1);
-      if (capacityGb) spec.capacidade = capacityGb + " GB";
+      if (capacityGb) spec.capacidade = `${capacityGb} GB`;
       break;
     }
     case "storage":
       spec.protocolo = fact(model.technical?.protocol);
       if (model.capacityGb && model.capacitySource)
-        spec.capacidade = model.capacityGb + " GB";
+        spec.capacidade = `${model.capacityGb} GB`;
       break;
   }
 }
@@ -226,8 +224,9 @@ export function facetResults(
   filters: CommercialFilters,
   match: Match,
 ) {
-  const within = (item: ResultItem, options: CommercialFilters) =>
-    meetsPrice(item.pixCents, options, match.criteria.maxPriceCents);
+  function within(item: ResultItem, options: CommercialFilters) {
+    return meetsPrice(item.pixCents, options, match.criteria.maxPriceCents);
+  }
   const priced = items.filter((i) => within(i, filters));
   const filtered = priced.filter((i) => matchesFacets(i, filters));
   const hasDiscount = filtered.some((item) => discount(item) > 0);

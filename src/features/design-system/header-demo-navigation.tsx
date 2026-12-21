@@ -1,5 +1,4 @@
 "use client";
-
 import { ChevronDown, Search } from "lucide-react";
 import {
   useEffect,
@@ -13,7 +12,6 @@ import { ThemeSwitch } from "@/features/appearance/theme-switch";
 import { BuildShortcut } from "@/features/navigation/build-access";
 import { HeaderCapsule } from "@/features/navigation/header-capsule";
 import { NavigationDrawer } from "@/features/navigation/navigation-drawer";
-
 import {
   destinations,
   headerExampleSection,
@@ -21,32 +19,58 @@ import {
   searchDestination,
   sectionDestinations,
 } from "./header-destinations";
-
 const start = headerExampleSection.id;
-
 const navigationControlClasses =
   "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-label-lg whitespace-nowrap text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-expanded:bg-surface-container-high aria-expanded:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui";
-
 const shortcutClasses = `${navigationControlClasses} border border-outline-variant bg-surface-container-low max-md:w-10 max-md:px-0`;
+export function HeaderDemoNavigation() {
+  const active = useSyncExternalStore(
+    subscribeToHash,
+    () => window.location.hash.slice(1) || start,
+    () => start,
+  );
 
-function subscribeToHash(onChange: () => void) {
-  const sections = new Set<string>([
-    start,
-    ...destinations.map(({ id }) => id),
-  ]);
-  function syncLocation(event: HashChangeEvent) {
-    onChange();
-    // Leitores de tela devem acompanhar também Voltar e Avançar.
-    const id = window.location.hash.slice(1);
-    if (!id && !sections.has(new URL(event.oldURL).hash.slice(1))) return;
-    const target = id || start;
-    if (sections.has(target))
-      document.getElementById(target)?.focus({ preventScroll: true });
-  }
-  window.addEventListener("hashchange", syncLocation);
-  return () => window.removeEventListener("hashchange", syncLocation);
+  return (
+    <HeaderCapsule>
+      <div className="flex min-w-0 text-title-md">
+        <Brand
+          href={`#${start}`}
+          compact
+          current={active === start ? "location" : undefined}
+        />
+      </div>
+      <DesktopNavigation active={active} />
+      <div className="flex shrink-0 items-center gap-1 md:gap-2">
+        <a
+          href={`#${searchDestination.id}`}
+          aria-label={searchDestination.name}
+          aria-current={
+            active === searchDestination.id ? "location" : undefined
+          }
+          className={shortcutClasses}
+        >
+          <Search aria-hidden="true" size={16} />
+          <span className="hidden md:max-lg:inline xl:inline">
+            {searchDestination.name}
+          </span>
+        </a>
+        <div className="hidden md:flex">
+          <ThemeSwitch />
+        </div>
+        <BuildShortcut />
+        <NavigationDrawer
+          links={[{ id: start, name: "Início" }, ...destinations].map(
+            ({ id, name }) => ({
+              href: `#${id}`,
+              name,
+              current: active === id ? "location" : undefined,
+            }),
+          )}
+        />
+      </div>
+    </HeaderCapsule>
+  );
 }
-
 function DesktopNavigation({ active }: { active: string }) {
   const [open, setOpen] = useState(false);
   const disclosure = useRef<HTMLDivElement>(null);
@@ -127,52 +151,20 @@ function DesktopNavigation({ active }: { active: string }) {
     </div>
   );
 }
-
-export function HeaderDemoNavigation() {
-  const active = useSyncExternalStore(
-    subscribeToHash,
-    () => window.location.hash.slice(1) || start,
-    () => start,
-  );
-
-  return (
-    <HeaderCapsule>
-      <div className="flex min-w-0 text-title-md">
-        <Brand
-          href={`#${start}`}
-          compact
-          current={active === start ? "location" : undefined}
-        />
-      </div>
-      <DesktopNavigation active={active} />
-      <div className="flex shrink-0 items-center gap-1 md:gap-2">
-        <a
-          href={`#${searchDestination.id}`}
-          aria-label={searchDestination.name}
-          aria-current={
-            active === searchDestination.id ? "location" : undefined
-          }
-          className={shortcutClasses}
-        >
-          <Search aria-hidden="true" size={16} />
-          <span className="hidden md:max-lg:inline xl:inline">
-            {searchDestination.name}
-          </span>
-        </a>
-        <div className="hidden md:flex">
-          <ThemeSwitch />
-        </div>
-        <BuildShortcut />
-        <NavigationDrawer
-          links={[{ id: start, name: "Início" }, ...destinations].map(
-            ({ id, name }) => ({
-              href: `#${id}`,
-              name,
-              current: active === id ? "location" : undefined,
-            }),
-          )}
-        />
-      </div>
-    </HeaderCapsule>
-  );
+function subscribeToHash(onChange: () => void) {
+  const sections = new Set<string>([
+    start,
+    ...destinations.map(({ id }) => id),
+  ]);
+  function syncLocation(event: HashChangeEvent) {
+    onChange();
+    // Leitores de tela devem acompanhar também Voltar e Avançar.
+    const id = window.location.hash.slice(1);
+    if (!id && !sections.has(new URL(event.oldURL).hash.slice(1))) return;
+    const target = id || start;
+    if (sections.has(target))
+      document.getElementById(target)?.focus({ preventScroll: true });
+  }
+  window.addEventListener("hashchange", syncLocation);
+  return () => window.removeEventListener("hashchange", syncLocation);
 }

@@ -1,13 +1,13 @@
-import { pageRequestSchema } from "../catalog/slices";
 import { z } from "zod";
-import { storeSchema, validateSellers } from "../catalog/sellers";
-import { validateCatalogReferences } from "../catalog/catalog-integrity";
+import { validateCatalogReferences } from "@/features/catalog/catalog-integrity";
 import {
   centsSchema,
   modelSchema,
   offerSchema,
   offerSelectionSchema as selection,
-} from "../catalog/schemas";
+} from "@/features/catalog/schemas";
+import { storeSchema, validateSellers } from "@/features/catalog/sellers";
+import { pageRequestSchema } from "@/features/catalog/slices";
 
 const id = z.string().trim().min(1);
 const storeName = z.string().trim().min(1);

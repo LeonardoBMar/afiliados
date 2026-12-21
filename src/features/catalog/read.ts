@@ -1,10 +1,7 @@
-import {
-  towerRequestSchema,
-  type TowerRequest,
-  type CatalogRequest,
-} from "./slices";
 import { z } from "zod";
 import { catalogSchema } from "./schemas";
+import { towerRequestSchema } from "./slices";
+import type { CatalogRequest, TowerRequest } from "./slices";
 
 export type CatalogSource = {
   load: (request?: CatalogRequest) => Promise<unknown>;

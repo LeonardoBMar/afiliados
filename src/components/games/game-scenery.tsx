@@ -1,11 +1,11 @@
 "use client";
 
 import { Gamepad2 } from "lucide-react";
-import { useState } from "react";
 import Image from "next/image";
+import { useState } from "react";
+import cs2 from "@/components/games/covers/cs2.jpg";
+import valorant from "@/components/games/covers/valorant.jpg";
 import type { Game } from "@/features/catalog/schemas";
-import cs2 from "./covers/cs2.jpg";
-import valorant from "./covers/valorant.jpg";
 
 const covers = { cs2, valorant } satisfies Record<Game, typeof cs2>;
 const opacityClasses = {
@@ -13,17 +13,18 @@ const opacityClasses = {
   idle: "opacity-80",
 };
 
+type GameSceneryProps = {
+  game: Game;
+  sizes?: string;
+  selected?: boolean;
+  loading?: "eager" | "lazy";
+};
 export function GameScenery({
   game,
   sizes = "(min-width: 1280px) 594px, (min-width: 640px) calc(50vw - 46px), calc(100vw - 34px)",
   selected = false,
   loading = "lazy",
-}: {
-  game: Game;
-  sizes?: string;
-  selected?: boolean;
-  loading?: "eager" | "lazy";
-}) {
+}: GameSceneryProps) {
   const [failed, setFailed] = useState(false);
   const opacity = opacityClasses[selected ? "selected" : "idle"];
   return (

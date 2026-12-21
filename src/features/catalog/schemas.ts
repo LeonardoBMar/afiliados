@@ -1,7 +1,12 @@
 import { z } from "zod";
+import { centsSchema } from "@/lib/brl-budget";
 import {
-  storeIdSchema,
+  hasUniqueValues,
+  validateCatalogReferences,
+} from "./catalog-integrity";
+import {
   sellerIdSchema,
+  storeIdSchema,
   storeSchema,
   validateSellers,
 } from "./sellers";
@@ -16,11 +21,6 @@ import {
   storageSpecs,
   technicalSource,
 } from "./specifications";
-import { centsSchema } from "../../lib/brl-budget";
-import {
-  hasUniqueValues,
-  validateCatalogReferences,
-} from "./catalog-integrity";
 
 export { centsSchema };
 

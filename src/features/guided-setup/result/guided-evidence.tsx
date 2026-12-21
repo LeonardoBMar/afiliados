@@ -1,97 +1,20 @@
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatUtcCalendarDate } from "@/lib/format-date";
 import type { Configuration } from "../offers/offer-recheck";
-
 type Evidence = Configuration["evidence"];
 type Benchmark = Extract<Evidence, { game: string }>["benchmark"];
 type SourceData = Pick<Evidence, "reference" | "date" | "methodology">;
-
 const fpsFormat = new Intl.NumberFormat("pt-BR");
-
-function knownText(value?: string) {
-  return value === "unknown" ? undefined : value;
-}
-
-function technologyDescription(name: string, setting?: string) {
-  if (!knownText(setting)) return;
-  if (setting === "disabled") return `${name} desativada`;
-  if (setting === "not-applicable") return `${name} inaplicável`;
-  return `${name} com ${setting}`;
-}
-
-function Measurement({
-  benchmark,
-  profile,
-}: {
-  benchmark: Benchmark;
+type GuidedEvidenceProps = {
+  configuration: Configuration;
+  budgetCents: number;
   profile: string;
-}) {
-  const detail = "text-body-sm text-on-surface-variant";
-  if (!benchmark)
-    return (
-      <p className={detail}>
-        Ainda não temos uma medição comparável de FPS para esta configuração.
-      </p>
-    );
-  const version = knownText(benchmark.gameVersion);
-  const simulated = benchmark.reference.simulated ? " · medição simulada" : "";
-  const conditions = [
-    `${profile} · ajuste ${benchmark.preset}${simulated}`,
-    version && `Versão do jogo ${version}`,
-    technologyDescription("Reconstrução de imagem", benchmark.upscaling),
-    technologyDescription("Geração de quadros", benchmark.frameGeneration),
-  ].filter(Boolean);
-  return (
-    <>
-      <p className="font-mono text-mono-md tabular-nums">
-        {fpsFormat.format(benchmark.fps)} FPS médios
-      </p>
-      {conditions.map((condition) => (
-        <p key={condition} className={detail}>
-          {condition}
-        </p>
-      ))}
-    </>
-  );
-}
-
-function EvidenceSource({
-  kind,
-  source,
-}: {
-  kind: "avaliação" | "medição";
-  source: SourceData;
-}) {
-  const { reference, date, methodology } = source;
-  const label = `Fonte da ${kind}`;
-  return (
-    <div className="grid gap-gutter-xs">
-      {reference.simulated ? (
-        <p className="text-label-lg text-on-surface">{label} simulada</p>
-      ) : (
-        <a
-          data-guided-focus={`fonte-${kind}`}
-          className="w-fit rounded-control py-2 text-label-lg text-info underline underline-offset-2"
-          href={reference.url}
-        >
-          {label}
-        </a>
-      )}
-      {date && <time dateTime={date}>{formatUtcCalendarDate(date)}</time>}
-      {knownText(methodology) && <p>{methodology}</p>}
-    </div>
-  );
-}
-
+};
 export function GuidedEvidence({
   configuration,
   budgetCents,
   profile,
-}: {
-  configuration: Configuration;
-  budgetCents: number;
-  profile: string;
-}) {
+}: GuidedEvidenceProps) {
   const { name, revision, evidence } = configuration;
   const gameEvidence = evidence.purpose === "study-work" ? undefined : evidence;
   const { benchmark, preset, gameVersion } = gameEvidence ?? {};
@@ -140,4 +63,75 @@ export function GuidedEvidence({
       </details>
     </div>
   );
+}
+function Measurement({
+  benchmark,
+  profile,
+}: {
+  benchmark: Benchmark;
+  profile: string;
+}) {
+  const detail = "text-body-sm text-on-surface-variant";
+  if (!benchmark)
+    return (
+      <p className={detail}>
+        Ainda não temos uma medição comparável de FPS para esta configuração.
+      </p>
+    );
+  const version = knownText(benchmark.gameVersion);
+  const simulated = benchmark.reference.simulated ? " · medição simulada" : "";
+  const conditions = [
+    `${profile} · ajuste ${benchmark.preset}${simulated}`,
+    version && `Versão do jogo ${version}`,
+    technologyDescription("Reconstrução de imagem", benchmark.upscaling),
+    technologyDescription("Geração de quadros", benchmark.frameGeneration),
+  ].filter(Boolean);
+  return (
+    <>
+      <p className="font-mono text-mono-md tabular-nums">
+        {fpsFormat.format(benchmark.fps)} FPS médios
+      </p>
+      {conditions.map((condition) => (
+        <p key={condition} className={detail}>
+          {condition}
+        </p>
+      ))}
+    </>
+  );
+}
+function EvidenceSource({
+  kind,
+  source,
+}: {
+  kind: "avaliação" | "medição";
+  source: SourceData;
+}) {
+  const { reference, date, methodology } = source;
+  const label = `Fonte da ${kind}`;
+  return (
+    <div className="grid gap-gutter-xs">
+      {reference.simulated ? (
+        <p className="text-label-lg text-on-surface">{label} simulada</p>
+      ) : (
+        <a
+          data-guided-focus={`fonte-${kind}`}
+          className="w-fit rounded-control py-2 text-label-lg text-info underline underline-offset-2"
+          href={reference.url}
+        >
+          {label}
+        </a>
+      )}
+      {date && <time dateTime={date}>{formatUtcCalendarDate(date)}</time>}
+      {knownText(methodology) && <p>{methodology}</p>}
+    </div>
+  );
+}
+function knownText(value?: string) {
+  return value === "unknown" ? undefined : value;
+}
+function technologyDescription(name: string, setting?: string) {
+  if (!knownText(setting)) return;
+  if (setting === "disabled") return `${name} desativada`;
+  if (setting === "not-applicable") return `${name} inaplicável`;
+  return `${name} com ${setting}`;
 }

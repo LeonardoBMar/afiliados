@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 
-export function ShowcaseSkeleton({ initial = false }: { initial?: boolean }) {
+type ShowcaseSkeletonProps = { initial?: boolean };
+export function ShowcaseSkeleton({ initial = false }: ShowcaseSkeletonProps) {
   return (
     <div className="grid w-full gap-gutter-md" role="status">
       <p className="text-body-md text-on-surface-variant">

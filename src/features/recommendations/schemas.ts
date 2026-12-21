@@ -1,13 +1,13 @@
 import { z } from "zod";
 import {
   centsSchema,
-  overBudgetSchema,
-  unavailableSchema,
   configurationSchema,
-  usageEvidenceSchema,
   modelSchema,
   offerSchema,
-} from "../catalog/schemas";
+  overBudgetSchema,
+  unavailableSchema,
+  usageEvidenceSchema,
+} from "@/features/catalog/schemas";
 
 export const publicOfferSchema = offerSchema
   .pick({

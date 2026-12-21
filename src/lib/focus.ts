@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from "react";
 export function focusAndScroll(
   element: HTMLElement | null | undefined,
   block: ScrollLogicalPosition,
@@ -61,4 +62,16 @@ export function restoreDialogTrigger(
   focusWithinViewport(
     trigger?.getClientRects().length ? trigger : (fallback ?? null),
   );
+}
+
+export function cycleDialogFocus(event: KeyboardEvent<HTMLDialogElement>) {
+  if (event.key !== "Tab") return;
+  const controls = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>(
+      "button:enabled, input:enabled, a[href], select:enabled",
+    ),
+  ).filter(
+    (element) => element.tabIndex >= 0 && !element.closest("[hidden], [inert]"),
+  );
+  cycleFocusEdges(event, controls[0] ?? null, controls.at(-1) ?? null);
 }

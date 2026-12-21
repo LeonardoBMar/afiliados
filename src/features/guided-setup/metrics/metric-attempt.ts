@@ -1,10 +1,10 @@
+import { brasiliaDay, canRecover } from "./metrics-calendar";
 import type {
-  GuidedMetricsEvent,
   Counts,
+  GuidedMetricsEvent,
   Profile,
   Started,
 } from "./metrics-schemas";
-import { brasiliaDay, canRecover } from "./metrics-calendar";
 type Presented = Extract<GuidedMetricsEvent, { type: "presented" }>;
 type ExitEvent = Extract<GuidedMetricsEvent, { type: "exited" | "blocked" }>;
 

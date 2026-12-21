@@ -1,3 +1,4 @@
+import { HttpError, sendRequest } from "@/lib/http";
 import type { GuidedDemoScenario, GuidedSubmission } from "../schemas";
 
 export function connectionFailure() {
@@ -15,24 +16,21 @@ export async function requestGuidedConsultation(
 ): Promise<unknown> {
   let response;
   try {
-    response = await fetch("/api/modo-guiado/consulta", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    response = await sendRequest("/api/modo-guiado/consulta", {
+      body: {
         scope,
         scenario,
         submission,
         ...(restoring && { restoring: true }),
-      }),
+      },
       signal,
     });
-  } catch {
-    return connectionFailure();
+  } catch (error) {
+    if (!(error instanceof HttpError)) return connectionFailure();
+    if ([502, 503, 504].includes(error.status))
+      return { status: "error", reason: "service-unavailable" };
+    return { status: "error", reason: "rejected" };
   }
-
-  if ([502, 503, 504].includes(response.status))
-    return { status: "error", reason: "service-unavailable" };
-  if (!response.ok) return { status: "error", reason: "rejected" };
 
   try {
     const payload: unknown = await response.json();

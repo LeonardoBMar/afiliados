@@ -1,11 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import {
-  openBuildStore,
-  type BuildSnapshot,
-  type ReadBuild,
-} from "./local-store";
+import { openBuildStore } from "./local-store";
+import type { BuildSnapshot, ReadBuild } from "./local-store";
 
 const initial: BuildSnapshot = {
   build: { formatVersion: 1, editRevision: 0, items: [] },

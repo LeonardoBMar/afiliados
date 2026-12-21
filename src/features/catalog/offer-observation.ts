@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { offerDestinationSchema, offerSchema, type Offer } from "./schemas";
+import { offerDestinationSchema, offerSchema } from "./schemas";
+import type { Offer } from "./schemas";
 
 export const observedConditions = offerSchema.omit({
   previousObservationIds: true,

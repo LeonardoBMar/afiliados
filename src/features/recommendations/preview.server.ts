@@ -1,15 +1,11 @@
 import "server-only";
 
-import { isDevelopment } from "../../lib/env/server";
-import {
-  developmentCatalog,
-  type CatalogProvider,
-} from "@/server/catalog/development-source";
+import { isDevelopment } from "@/lib/env/server";
+import { developmentCatalog } from "@/server/catalog/development-source";
+import { recommendationPreviewScenarioSchema } from "./preview-scenarios";
 import { createRecommendationQuery } from "./queries";
-import {
-  recommendationPreviewScenarioSchema,
-  type Scenario,
-} from "./preview-scenarios";
+import type { Scenario } from "./preview-scenarios";
+import type { CatalogProvider } from "@/server/catalog/development-source";
 
 export async function previewRecommendation(
   input: unknown,

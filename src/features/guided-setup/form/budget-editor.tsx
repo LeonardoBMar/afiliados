@@ -1,7 +1,5 @@
 "use client";
-import { focusAndScroll } from "@/lib/focus";
-import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
-import { BudgetSlider } from "./budget-slider";
+import { useId, useImperativeHandle, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   brlBudgetErrors,
@@ -9,62 +7,14 @@ import {
   formatGroupedBrlBudget,
   parseBrlBudget,
 } from "@/lib/brl-budget";
-
+import { focusAndScroll } from "@/lib/focus";
+import { BudgetSlider } from "./budget-slider";
+import type { Ref } from "react";
 const budgetErrors = {
   ...brlBudgetErrors,
   empty: "Informe quanto você pode gastar nas peças da torre.",
 };
-
 export type BudgetEditorHandle = { edit: (suggestedCents?: number) => void };
-
-function useBudgetEditor({
-  ref,
-  defaultCents,
-  onBudgetChange,
-  showError = false,
-}: {
-  ref?: Ref<BudgetEditorHandle>;
-  defaultCents?: number;
-  onBudgetChange?: (cents: number | undefined) => void;
-  showError?: boolean;
-}) {
-  const errorId = useId();
-  const input = useRef<HTMLInputElement>(null);
-  const [touched, setTouched] = useState(false);
-  const [draft, setDraft] = useState(() =>
-    defaultCents === undefined ? "" : formatGroupedBrlBudget(defaultCents),
-  );
-  const { cents, error } = parseBrlBudget(draft);
-  const message =
-    (showError || touched) && error ? budgetErrors[error] : undefined;
-  const hasCurrencyPrefix = draft.trimStart().startsWith("R$");
-
-  function applyBudget(value: number) {
-    setDraft(formatGroupedBrlBudget(value));
-    onBudgetChange?.(value);
-  }
-
-  useImperativeHandle(ref, () => ({
-    edit(suggestedCents) {
-      if (suggestedCents !== undefined) applyBudget(suggestedCents);
-      focusAndScroll(input.current, "nearest");
-    },
-  }));
-
-  return {
-    errorId,
-    input,
-    setTouched,
-    draft,
-    setDraft,
-    cents,
-    message,
-    hasCurrencyPrefix,
-    applyBudget,
-    onBudgetChange,
-  };
-}
-
 export function BudgetEditor(props: Parameters<typeof useBudgetEditor>[0]) {
   const {
     errorId,
@@ -137,4 +87,51 @@ export function BudgetEditor(props: Parameters<typeof useBudgetEditor>[0]) {
       </div>
     </div>
   );
+}
+function useBudgetEditor({
+  ref,
+  defaultCents,
+  onBudgetChange,
+  showError = false,
+}: {
+  ref?: Ref<BudgetEditorHandle>;
+  defaultCents?: number;
+  onBudgetChange?: (cents: number | undefined) => void;
+  showError?: boolean;
+}) {
+  const errorId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [touched, setTouched] = useState(false);
+  const [draft, setDraft] = useState(() =>
+    defaultCents === undefined ? "" : formatGroupedBrlBudget(defaultCents),
+  );
+  const { cents, error } = parseBrlBudget(draft);
+  const message =
+    (showError || touched) && error ? budgetErrors[error] : undefined;
+  const hasCurrencyPrefix = draft.trimStart().startsWith("R$");
+
+  function applyBudget(value: number) {
+    setDraft(formatGroupedBrlBudget(value));
+    onBudgetChange?.(value);
+  }
+
+  useImperativeHandle(ref, () => ({
+    edit(suggestedCents) {
+      if (suggestedCents !== undefined) applyBudget(suggestedCents);
+      focusAndScroll(input.current, "nearest");
+    },
+  }));
+
+  return {
+    errorId,
+    input,
+    setTouched,
+    draft,
+    setDraft,
+    cents,
+    message,
+    hasCurrencyPrefix,
+    applyBudget,
+    onBudgetChange,
+  };
 }

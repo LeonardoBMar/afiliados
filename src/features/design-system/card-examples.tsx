@@ -54,7 +54,7 @@ export function InputExample() {
 }
 
 export function CardExample() {
-  const price = formatBrlFromCents(189900);
+  const price = formatBrlFromCents(189_900);
 
   return (
     <Card tone="highlight" role="article" aria-labelledby="cartao-de-produto">

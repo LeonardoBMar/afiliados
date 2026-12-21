@@ -1,12 +1,26 @@
 "use client";
-
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatBrlFromCents } from "@/lib/format-currency";
 import { formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
 import { cycleFocusEdges } from "@/lib/focus";
-
+import { formatBrlFromCents } from "@/lib/format-currency";
+import type { KeyboardEvent, RefObject } from "react";
+import type { FormEvent } from "react";
+type CustomBudgetProps = {
+  budgetCents: number | undefined;
+  selected: boolean;
+  editing: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onApply: (cents: number) => void;
+};
+type BudgetEditorProps = {
+  id: string;
+  initialValue: number | undefined;
+  onApply: (cents: number) => void;
+  onClose: () => void;
+};
 export function CustomBudget({
   budgetCents,
   selected,
@@ -14,14 +28,7 @@ export function CustomBudget({
   onOpen,
   onClose,
   onApply,
-}: {
-  budgetCents: number | undefined;
-  selected: boolean;
-  editing: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-  onApply: (cents: number) => void;
-}) {
+}: CustomBudgetProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialogId = useId();
 
@@ -61,63 +68,14 @@ export function CustomBudget({
     </>
   );
 }
-
-function useBudgetDialog() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const panel = dialog.current;
-    if (!panel) return;
-    const desktop = window.matchMedia("(min-width: 40rem)");
-
-    function openEditor() {
-      if (!panel) return;
-      if (panel.open) panel.close();
-      if (desktop.matches) panel.show();
-      else panel.showModal();
-      input.current?.focus();
-    }
-
-    openEditor();
-    desktop.addEventListener("change", openEditor);
-    return () => {
-      desktop.removeEventListener("change", openEditor);
-      panel.close();
-    };
-  }, []);
-
-  return { dialog, input, cancel };
-}
-
-function keepFocusInDialog(
-  event: React.KeyboardEvent<HTMLDialogElement>,
-  input: React.RefObject<HTMLInputElement | null>,
-  cancel: React.RefObject<HTMLButtonElement | null>,
-  close: () => void,
-) {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    close();
-    return;
-  }
-  if (!event.currentTarget.matches(":modal")) return;
-  cycleFocusEdges(event, input.current, cancel.current);
-}
-
 function BudgetEditor({
   id,
   initialValue,
   onApply,
   onClose,
-}: {
-  id: string;
-  initialValue: number | undefined;
-  onApply: (cents: number) => void;
-  onClose: () => void;
-}) {
+}: BudgetEditorProps) {
   const { dialog, input, cancel } = useBudgetDialog();
-  const [draft, setDraft] = useState(
+  const [draft, setDraft] = useState(() =>
     initialValue === undefined ? "" : formatBrlBudget(initialValue),
   );
   const [edited, setEdited] = useState(false);
@@ -168,7 +126,7 @@ function BudgetEditor({
           hint="O teto cobre somente as peças da torre."
           value={draft}
           onChange={(event) => {
-            setDraft(event.target.value);
+            setDraft(event.currentTarget.value);
             setEdited(true);
           }}
           error={
@@ -186,4 +144,45 @@ function BudgetEditor({
       </form>
     </dialog>
   );
+}
+function useBudgetDialog() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const panel = dialog.current;
+    if (!panel) return;
+    const desktop = window.matchMedia("(min-width: 40rem)");
+
+    function openEditor() {
+      if (!panel) return;
+      if (panel.open) panel.close();
+      if (desktop.matches) panel.show();
+      else panel.showModal();
+      input.current?.focus();
+    }
+
+    openEditor();
+    desktop.addEventListener("change", openEditor);
+    return () => {
+      desktop.removeEventListener("change", openEditor);
+      panel.close();
+    };
+  }, []);
+
+  return { dialog, input, cancel };
+}
+function keepFocusInDialog(
+  event: KeyboardEvent<HTMLDialogElement>,
+  input: RefObject<HTMLInputElement | null>,
+  cancel: RefObject<HTMLButtonElement | null>,
+  close: () => void,
+) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    close();
+    return;
+  }
+  if (!event.currentTarget.matches(":modal")) return;
+  cycleFocusEdges(event, input.current, cancel.current);
 }

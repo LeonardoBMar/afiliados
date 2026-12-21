@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { SkipLink } from "@/components/skip-link";
 import { HomeCuration } from "@/features/home/curation";
 import { HomeHero } from "@/features/home/hero";
 import { MountingModes } from "@/features/home/mounting-modes";
@@ -6,6 +6,7 @@ import { Header } from "@/features/navigation/header";
 import { RadarSection } from "@/features/radar/radar-section";
 import { ShowcaseSection } from "@/features/showcase/showcase-section";
 import { env, isDevelopment } from "@/lib/env/server";
+import type { Metadata } from "next";
 
 const siteName = "KuroTech BR";
 const homeUrl = new URL("/", env.SITE_URL);
@@ -68,12 +69,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           __html: JSON.stringify(siteIdentity).replace(/</g, "\\u003c"),
         }}
       />
-      <a
-        href="#conteudo"
-        className="sr-only rounded-control bg-primary text-on-primary focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-30 focus-visible:p-4"
-      >
-        Ir para o conteúdo
-      </a>
+      <SkipLink />
       <Header guidedAvailable={isDevelopment} />
       <main
         id="conteudo"

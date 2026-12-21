@@ -1,7 +1,11 @@
-import { storeIdSchema, storeSchema } from "../catalog/sellers";
-import { searchRequestSchema } from "../catalog/slices";
 import { z } from "zod";
-import { centsSchema, gameSchema, modelSchema } from "../catalog/schemas";
+import {
+  centsSchema,
+  gameSchema,
+  modelSchema,
+} from "@/features/catalog/schemas";
+import { storeIdSchema, storeSchema } from "@/features/catalog/sellers";
+import { searchRequestSchema } from "@/features/catalog/slices";
 import { searchCriteriaSchema } from "./search-query";
 import { suggestionOptionSchema } from "./suggestion-scheduler";
 const thumbnail = z

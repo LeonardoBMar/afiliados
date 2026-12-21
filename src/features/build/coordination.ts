@@ -28,8 +28,10 @@ export function sameSnapshot<T>(a: T, b: T) {
 }
 function changedTarget(base: Build, current: Build, command: Command) {
   if (!("modelId" in command)) return false;
-  const item = (build: Build) =>
-    build.items.find((row) => row.modelId === command.modelId);
+  const { modelId } = command;
+  function item(build: Build) {
+    return build.items.find((row) => row.modelId === modelId);
+  }
   return !sameSnapshot(item(base), item(current));
 }
 export function coordinatedEditor(

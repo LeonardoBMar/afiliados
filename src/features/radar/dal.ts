@@ -1,8 +1,7 @@
 import "server-only";
-import { highlightIds } from "./product-page";
-
-import { developmentCatalog } from "@/server/catalog/development-source";
 import { isDevelopment } from "@/lib/env/server";
+import { developmentCatalog } from "@/server/catalog/development-source";
+import { highlightIds } from "./product-page";
 import { createRadarQuery, createRadarRevalidation } from "./queries";
 import type { RadarScenario } from "./preview-scenarios";
 import type { RadarRequest, RadarResult, RadarRevalidation } from "./schemas";

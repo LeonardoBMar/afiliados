@@ -1,7 +1,4 @@
-export function OfferParties({
-  offer,
-  id,
-}: {
+type OfferPartiesProps = {
   offer: {
     store: string;
     seller: string;
@@ -9,7 +6,8 @@ export function OfferParties({
     fulfilledBy: "seller" | "platform";
   };
   id: string;
-}) {
+};
+export function OfferParties({ offer, id }: OfferPartiesProps) {
   const { store, seller, fulfilledBy } = offer;
   return (
     <p

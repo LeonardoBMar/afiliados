@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import type { Command, Context } from "./coordination";
-import type { ReadBuild, openBuildStore } from "./local-store";
-import type { Build } from "./schemas";
+import type { openBuildStore, ReadBuild } from "./local-store";
 import type { readBuildComparison } from "./pricing";
+import type { Build } from "./schemas";
 
 type Store = ReturnType<typeof openBuildStore>;
 type GetStore = () => Store | undefined;

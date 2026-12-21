@@ -1,41 +1,37 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { isInternalRoute } from "@/components/link-for";
 import { EditorialFragmentFocus } from "./editorial-fragment-focus";
-
+import type { ReactNode } from "react";
 export type EditorialSection = {
   id: string;
   title: string;
   content: ReactNode;
 };
-
 const inlineLinkClasses =
   "rounded-sm font-medium text-on-surface underline decoration-outline-control underline-offset-4 hover:text-info";
-
-export function EditorialLink({
-  href,
-  children,
-}: {
+type EditorialLinkProps = {
   href: string;
   children: ReactNode;
-}) {
-  const Destination = href.startsWith("/") && !href.includes("#") ? Link : "a";
+};
+type EditorialPageProps = {
+  title: string;
+  introduction: string;
+  sections: readonly EditorialSection[];
+};
+export function EditorialLink({ href, children }: EditorialLinkProps) {
+  const Destination = isInternalRoute(href) ? Link : "a";
   return (
     <Destination href={href} className={inlineLinkClasses}>
       {children}
     </Destination>
   );
 }
-
 export function EditorialPage({
   title,
   introduction,
   sections,
-}: {
-  title: string;
-  introduction: string;
-  sections: readonly EditorialSection[];
-}) {
+}: EditorialPageProps) {
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-gutter-md py-gutter-xl sm:px-page-margin lg:py-section">
       <div className="space-y-gutter-md rounded-lg border border-outline-variant bg-surface-container-low p-gutter-lg inset-shadow-specular sm:p-gutter-xl lg:px-section lg:py-12">

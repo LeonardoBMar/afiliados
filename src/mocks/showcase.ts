@@ -1,5 +1,5 @@
-import type { ShowcaseScenario } from "../features/showcase/preview-scenarios";
 import { createCatalog, expiredAtBoundary } from "./catalog";
+import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
 
 const longTitleCode = "RX8900XTREMEOCEDITIONDUALFAN40960";
 

@@ -1,3 +1,4 @@
+"use client";
 import {
   CircuitBoard,
   Computer,
@@ -12,12 +13,10 @@ import { useId } from "react";
 import { CardFooter } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { GuidedConsultationResult } from "../schemas";
-
 type Composition = Extract<
   GuidedConsultationResult,
   { status: "recommended" }
 >["configuration"];
-
 const categories = {
   cpu: { label: "Processador", Icon: Cpu },
   graphics: { label: "Placa de vídeo", Icon: Gpu },
@@ -31,7 +30,6 @@ const categories = {
   Composition["items"][number]["role"],
   { label: string; Icon: typeof Cpu }
 >;
-
 const functions = {
   cpu: "Executa as instruções do jogo e coordena tarefas como física e comandos.",
   graphics:
@@ -45,12 +43,11 @@ const functions = {
   case: "Abriga e protege as peças e direciona a circulação de ar.",
   cooling: "Retira calor das peças para manter a temperatura de operação.",
 } satisfies Record<Composition["items"][number]["role"], string>;
-
 const inclusions = {
   graphics: "Vídeo integrado",
   cooling: "Cooler incluído",
 };
-
+type PartsProps = { configuration: Composition; budgetCents: number };
 export function formatPartQuantity({
   quantity,
   role,
@@ -63,8 +60,6 @@ export function formatPartQuantity({
   }
   return quantity > 1 ? `${quantity} unidades` : undefined;
 }
-
-type PartsProps = { configuration: Composition; budgetCents: number };
 export function GuidedParts({ configuration, budgetCents }: PartsProps) {
   const partsTitle = useId();
   return (
@@ -142,7 +137,6 @@ export function GuidedParts({ configuration, budgetCents }: PartsProps) {
     </>
   );
 }
-
 function PartsTotal({
   configuration,
   budgetCents,

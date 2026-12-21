@@ -1,18 +1,16 @@
-import type { CatalogSource } from "../catalog/read";
-import type { ProductRequest } from "../catalog/slices";
-
-import { presentOffer } from "../catalog/present-offer";
 import { z } from "zod";
+import { presentOffer } from "@/features/catalog/present-offer";
 import { productPage } from "./product-page";
 import {
   radarCatalogSchema,
   radarRequestSchema,
   radarResultSchema,
-  radarSelectionSchema,
   radarRevalidationSchema,
-  type RadarCard,
-  type RadarCatalog,
+  radarSelectionSchema,
 } from "./schemas";
+import type { RadarCard, RadarCatalog } from "./schemas";
+import type { CatalogSource } from "@/features/catalog/read";
+import type { ProductRequest } from "@/features/catalog/slices";
 
 type RadarOffer = RadarCatalog["offers"][number] & {
   seller: string;

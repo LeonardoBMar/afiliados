@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const SUGGESTION_MIN_QUERY_LENGTH = 2;
-export const SUGGESTION_DEBOUNCE_MS = 250;
-export const SUGGESTION_MAX_ITEMS = 8;
+export const suggestionMinQueryLength = 2;
+export const suggestionDebounceMs = 250;
+export const suggestionMaxItems = 8;
 
 const nonBlankStringSchema = z
   .string()
@@ -21,16 +21,16 @@ export const suggestionOptionSchema = z.strictObject({
 export type SuggestionOption = z.infer<typeof suggestionOptionSchema>;
 
 export const suggestionSchedulerConfigSchema = z.strictObject({
-  debounceMs: z.int().nonnegative().default(SUGGESTION_DEBOUNCE_MS),
+  debounceMs: z.int().nonnegative().default(suggestionDebounceMs),
   minQueryLength: z
     .int()
-    .min(SUGGESTION_MIN_QUERY_LENGTH)
-    .default(SUGGESTION_MIN_QUERY_LENGTH),
+    .min(suggestionMinQueryLength)
+    .default(suggestionMinQueryLength),
   maxSuggestions: z
     .int()
     .positive()
-    .max(SUGGESTION_MAX_ITEMS)
-    .default(SUGGESTION_MAX_ITEMS),
+    .max(suggestionMaxItems)
+    .default(suggestionMaxItems),
 });
 
 export type SuggestionSchedulerConfig = z.infer<
@@ -129,7 +129,7 @@ type ResolvedControllerOptions<TSuggestion extends SuggestionOption> = {
   readonly onStateChange?: SuggestionSchedulerListener<TSuggestion>;
 };
 
-const EMPTY_ITEMS: readonly [] = Object.freeze([]);
+const emptyItems: readonly [] = Object.freeze([]);
 
 const baseOptionContract = z.object(suggestionOptionSchema.shape);
 
@@ -157,7 +157,7 @@ function createEmptyState(
   rawQuery = "",
   query = "",
 ): SuggestionSchedulerState<never> {
-  return Object.freeze({ status, rawQuery, query, items: EMPTY_ITEMS });
+  return Object.freeze({ status, rawQuery, query, items: emptyItems });
 }
 
 const graphemes = new Intl.Segmenter("pt-BR", { granularity: "grapheme" });
@@ -380,7 +380,7 @@ class SuggestionSchedulerController<TSuggestion extends SuggestionOption> {
         status: "error" as const,
         rawQuery: request.rawQuery,
         query: request.query,
-        items: EMPTY_ITEMS,
+        items: emptyItems,
         reason,
         error,
       }),

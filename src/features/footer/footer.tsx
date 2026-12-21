@@ -1,37 +1,16 @@
-import { Suspense } from "react";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { Brand } from "@/features/appearance/brand";
 import { formatBrasiliaYear } from "@/lib/format-date";
 import { FooterLink } from "./footer-link";
 import { HomeSectionLink } from "./home-section-link";
-
 const initialYear = formatBrasiliaYear(new Date());
-
-async function CurrentYear() {
-  await connection();
-  return formatBrasiliaYear(new Date());
-}
-
-function Copyright() {
-  return (
-    <p>
-      ©{" "}
-      <Suspense fallback={initialYear}>
-        <CurrentYear />
-      </Suspense>{" "}
-      KuroTech BR
-    </p>
-  );
-}
-
 const footerSurfaceClasses =
   "border-t border-outline-variant bg-secondary text-on-secondary";
-
 const layoutClasses = {
   regular: "space-y-gutter-sm lg:col-span-2",
   wide: "space-y-gutter-sm lg:col-span-3",
 };
-
 const linkGroups = [
   {
     title: "Plataforma",
@@ -62,16 +41,14 @@ const linkGroups = [
     ],
   },
 ] as const;
-
-function isHomeSection(href: string): href is `#${string}` {
-  return href.startsWith("#");
-}
-
-export function FullFooter({
-  heading: Heading = "h2",
-}: {
+type FullFooterProps = {
   heading?: "h2" | "h4";
-} = {}) {
+};
+type CompactFooterProps = {
+  privacyHref?: string;
+  transparencyHref?: string;
+};
+export function FullFooter({ heading: Heading = "h2" }: FullFooterProps = {}) {
   return (
     <footer className={footerSurfaceClasses}>
       <div className="mx-auto w-full max-w-7xl space-y-gutter-xl px-gutter-md py-12 sm:px-page-margin">
@@ -128,14 +105,10 @@ export function FullFooter({
     </footer>
   );
 }
-
 export function CompactFooter({
   privacyHref = "/privacidade",
   transparencyHref = "/transparencia",
-}: {
-  privacyHref?: string;
-  transparencyHref?: string;
-} = {}) {
+}: CompactFooterProps = {}) {
   return (
     <footer className={footerSurfaceClasses}>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-gutter-xl gap-y-gutter-md px-gutter-md py-gutter-lg sm:px-page-margin">
@@ -159,4 +132,22 @@ export function CompactFooter({
       </div>
     </footer>
   );
+}
+async function CurrentYear() {
+  await connection();
+  return formatBrasiliaYear(new Date());
+}
+function Copyright() {
+  return (
+    <p>
+      ©{" "}
+      <Suspense fallback={initialYear}>
+        <CurrentYear />
+      </Suspense>{" "}
+      KuroTech BR
+    </p>
+  );
+}
+function isHomeSection(href: string): href is `#${string}` {
+  return href.startsWith("#");
 }

@@ -1,5 +1,5 @@
-import type { MetadataRoute } from "next";
 import { env, isDevelopment } from "@/lib/env/server";
+import type { MetadataRoute } from "next";
 
 const indexablePaths = ["/", "/sobre", "/como-funciona", "/transparencia"];
 

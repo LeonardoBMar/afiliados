@@ -69,7 +69,7 @@ export function BuildDemoProducts() {
                   );
               }}
             >
-              {added ? "Adicionado" : "Adicionar " + name}
+              {added ? "Adicionado" : `Adicionar ${name}`}
             </Button>
           </li>
         );

@@ -1,31 +1,26 @@
 import "server-only";
-import { ExpiringMap } from "./expiring-map";
 import { z } from "zod";
+import { readRecommendation } from "@/features/recommendations/queries";
+import { recommendationSchema } from "@/features/recommendations/schemas";
 import { isDevelopment } from "@/lib/env/server";
-import { recommendationSchema } from "../../recommendations/schemas";
-import { readRecommendation } from "../../recommendations/queries";
-import {
-  developmentCatalog,
-  type CatalogProvider,
-} from "@/server/catalog/development-source";
+import { developmentCatalog } from "@/server/catalog/development-source";
 import { presentedTower } from "../reconfirmation/reconfirmation";
+import { guidedQuoteStore } from "../reconfirmation/reconfirmation.server";
 import {
-  guidedQuoteStore,
-  type createGuidedQuoteStore,
-} from "../reconfirmation/reconfirmation.server";
+  guidedDemoScenarioSchema,
+  guidedRecoveryMs,
+  guidedSubmissionSchema,
+} from "../schemas";
 import {
   createGuidedConsultation,
   GuidedReadError,
   guidedReadFailureReason,
 } from "./consultation";
 import { toGuidedConsultationResult } from "./consultation-result";
-import {
-  guidedRecoveryMs,
-  guidedDemoScenarioSchema,
-  guidedSubmissionSchema,
-  type GuidedDemoScenario,
-  type GuidedSubmission,
-} from "../schemas";
+import { ExpiringMap } from "./expiring-map";
+import type { createGuidedQuoteStore } from "../reconfirmation/reconfirmation.server";
+import type { GuidedDemoScenario, GuidedSubmission } from "../schemas";
+import type { CatalogProvider } from "@/server/catalog/development-source";
 
 const maxSessions = 128;
 type Session = {

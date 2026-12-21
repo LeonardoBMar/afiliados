@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { Terms } from "@/features/institutional/terms";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Termos de uso",

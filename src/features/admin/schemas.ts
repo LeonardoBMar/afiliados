@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { profileKey, profileSchema } from "../catalog/schemas";
+import { profileKey, profileSchema } from "@/features/catalog/schemas";
 
 const id = z.string().trim().min(1);
 const revision = z.int().positive();

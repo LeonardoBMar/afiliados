@@ -1,28 +1,28 @@
-import { SearchNavigation, ViewSwitch } from "./presentation";
-import { discount, pageSize } from "./facets";
-import { SortSummary } from "./sort-summary";
-import Image from "next/image";
 import {
   ChevronDown,
+  CircuitBoard,
   Cpu,
   MemoryStick,
   Monitor,
   Package,
   PcCase,
-  CircuitBoard,
   Plug,
   SearchX,
 } from "lucide-react";
-import { formatBrlFromCents } from "@/lib/format-currency";
+import Image from "next/image";
+import Link from "next/link";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
-import { listUrl, searchUrl } from "./navigation";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { categoryLabels } from "./facet-labels";
+import { discount, pageSize } from "./facets";
+import { listUrl, searchUrl } from "./navigation";
+import { SearchNavigation, ViewSwitch } from "./presentation";
+import { SortSummary } from "./sort-summary";
 import type {
   CommercialFilters,
   ResultItem,
   SearchResult,
 } from "./result-schemas";
-
 const typeLabels = {
   component: "Componente",
   peripheral: "Periférico",
@@ -38,7 +38,116 @@ const icons: Record<string, typeof Cpu> = {
   accessory: Package,
   desktop: Monitor,
 };
-
+type PreviewItemProps = {
+  item?: ResultItem;
+  query: string;
+  filters: CommercialFilters;
+};
+type ResultCardProps = {
+  item: ResultItem;
+  query: string;
+  filters: CommercialFilters;
+  first: boolean;
+};
+type SearchResultsProps = { result: SearchResult };
+export function PreviewItem({ item, query, filters }: PreviewItemProps) {
+  return (
+    <div className="grid justify-items-start gap-5">
+      <a
+        className="py-2 text-label-lg underline"
+        href={
+          searchUrl(query, undefined, undefined, filters) +
+          (item ? `#${productId(item)}` : "")
+        }
+      >
+        Voltar à busca
+      </a>
+      {item ? (
+        <>
+          <Illustration item={item} preload />
+          <p className="text-label-lg text-on-surface-variant">
+            {typeLabels[item.kind]} · Detalhe simulado
+          </p>
+          <h2 className="text-headline-md">{item.name}</h2>
+          {item.summary && <p>{item.summary}</p>}
+          <ItemPrice item={item} />
+        </>
+      ) : (
+        <p>Este item não está mais disponível.</p>
+      )}
+    </div>
+  );
+}
+export function SearchResults({ result }: SearchResultsProps) {
+  const { query, items, game, correction } = result;
+  return (
+    <section
+      className="grid min-w-0 content-start gap-5 lg:col-start-2"
+      aria-label="Resultados"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant">
+        <h2 className="font-mono text-mono-sm" aria-live="polite">
+          {items.length
+            ? result.total +
+              (result.total === 1
+                ? " resultado encontrado"
+                : " resultados encontrados")
+            : "Nenhum resultado"}
+        </h2>
+        <div className="flex flex-wrap items-center gap-3 text-label-md">
+          <span>Catálogo simulado</span>
+          <SortOrder result={result} />
+          <ViewSwitch />
+        </div>
+      </div>
+      <SearchNavigation />
+      {game && (
+        <Link
+          className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
+          href={`/modo-guiado?jogo=${game}`}
+        >
+          Encontrar meu PC ideal para {game === "cs2" ? "CS2" : "Valorant"}
+        </Link>
+      )}
+      {correction && (
+        <p>
+          Você quis dizer{" "}
+          <a
+            className="text-info underline"
+            href={listUrl(correction, result.filters)}
+          >
+            {correction}
+          </a>
+          ?
+        </p>
+      )}
+      {items.length === 0 && (
+        <p className="rounded-lg border border-outline-variant bg-surface-container-low p-8 text-center">
+          <SearchX
+            aria-hidden="true"
+            className="mx-auto mb-4 text-on-surface-variant"
+          />
+          <Recovery result={result} />
+        </p>
+      )}
+      <ul
+        data-search-items
+        className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
+      >
+        {items.map((item, index) => (
+          <ResultCard
+            first={index === 0}
+            key={item.kind + item.id}
+            item={item}
+            query={query}
+            filters={result.filters}
+          />
+        ))}
+      </ul>
+      <Pages result={result} />
+    </section>
+  );
+}
 function Illustration({
   item,
   preload = false,
@@ -66,17 +175,11 @@ function Illustration({
         />
       ) : (
         <div className="grid aspect-square w-full place-items-center text-on-surface-variant">
-          <Icon size={64} strokeWidth={1} aria-hidden />
+          <Icon size={64} strokeWidth={1} aria-hidden="true" />
         </div>
       )}
     </div>
   );
-}
-function description(item: ResultItem) {
-  const facts = Object.entries(item.attributes ?? {}).map(([key, value]) =>
-    key === "chip" ? "Chip " + value : value,
-  );
-  return facts.length ? facts.slice(0, 3).join(" · ") : item.summary;
 }
 function ItemPrice({ item }: { item: ResultItem }) {
   if (!item.pixCents)
@@ -87,7 +190,7 @@ function ItemPrice({ item }: { item: ResultItem }) {
     );
   return (
     <span className="grid gap-1">
-      {item.referenceCents && (
+      {item.referenceCents !== undefined && (
         <span className="text-label-sm text-on-surface-variant">
           <s>{formatBrlFromCents(item.referenceCents)}</s> ·{" "}
           {Math.floor(100 * discount(item))}% de desconto
@@ -101,7 +204,7 @@ function ItemPrice({ item }: { item: ResultItem }) {
           ? "Soma das peças no PIX"
           : [item.store, "PIX"].filter(Boolean).join(" · ")}
       </span>
-      {!!item.otherStoreCount && (
+      {(item.otherStoreCount ?? 0) > 0 && (
         <span className="text-label-sm text-on-surface-variant">
           + {item.otherStoreCount}{" "}
           {item.otherStoreCount === 1 ? "outra loja" : "outras lojas"}
@@ -110,58 +213,7 @@ function ItemPrice({ item }: { item: ResultItem }) {
     </span>
   );
 }
-
-function productId(item: ResultItem) {
-  return "produto-" + (item.revision ?? 0) + "-" + encodeURIComponent(item.id);
-}
-export function PreviewItem({
-  item,
-  query,
-  filters,
-}: {
-  item?: ResultItem;
-  query: string;
-  filters: CommercialFilters;
-}) {
-  return (
-    <div className="grid justify-items-start gap-5">
-      <a
-        className="py-2 text-label-lg underline"
-        href={
-          searchUrl(query, undefined, undefined, filters) +
-          (item ? "#" + productId(item) : "")
-        }
-      >
-        Voltar à busca
-      </a>
-      {item ? (
-        <>
-          <Illustration item={item} preload />
-          <p className="text-label-lg text-on-surface-variant">
-            {typeLabels[item.kind]} · Detalhe simulado
-          </p>
-          <h2 className="text-headline-md">{item.name}</h2>
-          {item.summary && <p>{item.summary}</p>}
-          <ItemPrice item={item} />
-        </>
-      ) : (
-        <p>Este item não está mais disponível.</p>
-      )}
-    </div>
-  );
-}
-
-function ResultCard({
-  item,
-  query,
-  filters,
-  first,
-}: {
-  item: ResultItem;
-  query: string;
-  filters: CommercialFilters;
-  first: boolean;
-}) {
+function ResultCard({ item, query, filters, first }: ResultCardProps) {
   const label = typeLabels[item.kind];
   const category = item.category && categoryLabels[item.category];
   return (
@@ -180,13 +232,15 @@ function ResultCard({
               <span>
                 {[item.brand, category || label].filter(Boolean).join(" • ")}
               </span>
-              {item.revision && <span>Revisão {item.revision}</span>}
+              {item.revision !== undefined && (
+                <span>Revisão {item.revision}</span>
+              )}
               {item.hardwareRevision && <span>{item.hardwareRevision}</span>}
             </div>
             <Illustration item={item} preload={first} />
             <CardBody className="space-y-1.5">
               <h3 className="text-title-md text-balance">{item.name}</h3>
-              {item.fps && (
+              {item.fps !== undefined && (
                 <p className="text-label-sm">
                   {item.fps} FPS médios · {item.preset}
                 </p>
@@ -207,7 +261,6 @@ function ResultCard({
     </li>
   );
 }
-
 function SortOrder({
   result: { filters, query, hasDiscount },
 }: {
@@ -226,7 +279,7 @@ function SortOrder({
       <details className="rounded-control border border-outline-variant bg-surface-container-low text-on-surface">
         <SortSummary>
           {options.find((o) => o.order === filters.order)?.label}
-          <ChevronDown size={16} aria-hidden />
+          <ChevronDown size={16} aria-hidden="true" />
         </SortSummary>
         {options
           .filter(
@@ -238,83 +291,13 @@ function SortOrder({
             <a
               key={label}
               className="block px-3 py-2 hover:bg-surface-container-high"
-              href={listUrl(query, { ...filters, order }) + "#ordenar"}
+              href={`${listUrl(query, { ...filters, order })}#ordenar`}
             >
               {label}
             </a>
           ))}
       </details>
     </div>
-  );
-}
-export function SearchResults({ result }: { result: SearchResult }) {
-  const { query, items, game, correction } = result;
-  return (
-    <section
-      className="grid min-w-0 content-start gap-5 lg:col-start-2"
-      aria-label="Resultados"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant">
-        <h2 className="font-mono text-mono-sm" aria-live="polite">
-          {items.length
-            ? result.total +
-              (result.total === 1
-                ? " resultado encontrado"
-                : " resultados encontrados")
-            : "Nenhum resultado"}
-        </h2>
-        <div className="flex flex-wrap items-center gap-3 text-label-md">
-          <span>Catálogo simulado</span>
-          <SortOrder result={result} />
-          <ViewSwitch />
-        </div>
-      </div>
-      <SearchNavigation />
-      {game && (
-        <a
-          className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
-          href={"/modo-guiado?jogo=" + game}
-        >
-          Encontrar meu PC ideal para {game === "cs2" ? "CS2" : "Valorant"}
-        </a>
-      )}
-      {correction && (
-        <p>
-          Você quis dizer{" "}
-          <a
-            className="text-info underline"
-            href={listUrl(correction, result.filters)}
-          >
-            {correction}
-          </a>
-          ?
-        </p>
-      )}
-      {!items.length && (
-        <p className="rounded-lg border border-outline-variant bg-surface-container-low p-8 text-center">
-          <SearchX
-            aria-hidden
-            className="mx-auto mb-4 text-on-surface-variant"
-          />
-          <Recovery result={result} />
-        </p>
-      )}
-      <ul
-        data-search-items
-        className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
-      >
-        {items.map((item, index) => (
-          <ResultCard
-            first={index === 0}
-            key={item.kind + item.id}
-            item={item}
-            query={query}
-            filters={result.filters}
-          />
-        ))}
-      </ul>
-      <Pages result={result} />
-    </section>
   );
 }
 function Recovery({
@@ -387,4 +370,13 @@ function Pages({
       )}
     </nav>
   );
+}
+function description(item: ResultItem) {
+  const facts = Object.entries(item.attributes ?? {}).map(([key, value]) =>
+    key === "chip" ? `Chip ${value}` : value,
+  );
+  return facts.length ? facts.slice(0, 3).join(" · ") : item.summary;
+}
+function productId(item: ResultItem) {
+  return `produto-${item.revision ?? 0}-${encodeURIComponent(item.id)}`;
 }

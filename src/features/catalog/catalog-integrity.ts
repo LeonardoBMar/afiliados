@@ -1,5 +1,5 @@
+import { hasUniqueValues } from "@/lib/unique-values";
 import type { z } from "zod";
-import { hasUniqueValues } from "../../lib/unique-values";
 
 export { hasUniqueValues };
 

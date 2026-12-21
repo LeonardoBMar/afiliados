@@ -1,9 +1,9 @@
 import { recordMetric } from "../metrics/metrics-client";
 import { requestGuidedConsultation } from "./consultation-client";
-import type { Action, AttemptRecord } from "./consultation-reducer";
 import { startConsultation } from "./consultation-runner";
-import type { GuidedSession } from "../session/guided-session";
 import type { GuidedConsultationAction, GuidedSubmission } from "../schemas";
+import type { GuidedSession } from "../session/guided-session";
+import type { Action, AttemptRecord } from "./consultation-reducer";
 
 export function readerFor(
   session: GuidedSession,

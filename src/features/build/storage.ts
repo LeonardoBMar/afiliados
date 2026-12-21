@@ -1,6 +1,6 @@
 import { recordSchema, restoreBuild } from "./stored-record";
-import type { Build } from "./schemas";
 import type { Command } from "./coordination";
+import type { Build } from "./schemas";
 
 const key = "kurotech:minha-build";
 export { key as buildKey };

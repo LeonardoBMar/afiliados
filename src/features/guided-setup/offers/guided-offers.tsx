@@ -1,94 +1,16 @@
+"use client";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { selectedOffer } from "./offer-selection";
 import { OfferTotals } from "./offer-totals";
 import { PartOffers } from "./part-offers";
-import { selectedOffer } from "./offer-selection";
 import {
-  useOffers,
-  useOfferHeading,
   focusAndReveal,
   isApproval,
-  type Props,
+  useOfferHeading,
+  useOffers,
 } from "./use-offers";
-function ExitFeedback({
-  notice,
-  checking,
-  leave,
-  retryDisabled,
-}: Pick<
-  ReturnType<typeof useOffers>,
-  "notice" | "checking" | "leave" | "retryDisabled"
->) {
-  const changeId = useId();
-  const detailsId = useId();
-  if (checking)
-    return (
-      <p key="checking" role="status">
-        Conferindo as ofertas da torre inteira…
-      </p>
-    );
-  if (!notice) return null;
-  if (isApproval(notice))
-    return (
-      <p role="status">
-        {notice.kind === "opened"
-          ? `Saída simulada para ${notice.store} em nova aba.`
-          : "Condições conferidas. Acione a oferta para sair em nova aba."}
-      </p>
-    );
-  const needsReview = notice.kind === "review";
-  return (
-    <div
-      key={notice.kind}
-      className="grid gap-gutter-sm rounded-md border border-outline p-gutter-sm"
-    >
-      <div
-        role="region"
-        aria-labelledby={changeId}
-        className="grid gap-gutter-xs"
-      >
-        <h3
-          data-guided-change
-          id={changeId}
-          aria-describedby={detailsId}
-          ref={focusAndReveal}
-          tabIndex={-1}
-          className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
-        >
-          {needsReview ? notice.title : "Saída interrompida"}
-        </h3>
-        <div id={detailsId} className="grid gap-gutter-xs">
-          {needsReview ? (
-            <>
-              {notice.details.map((detail) => (
-                <p key={detail}>{detail}</p>
-              ))}
-              <p>
-                Confira as peças e as lojas. Confirme sua escolha para liberar
-                uma nova conferência.
-              </p>
-            </>
-          ) : (
-            <p>
-              {notice.popupBlocked
-                ? "Permita a abertura de uma nova aba e confira novamente."
-                : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências. Confira novamente antes de sair."}
-            </p>
-          )}
-        </div>
-      </div>
-      {notice.kind === "failed" && (
-        <Button
-          onClick={() => leave(notice.target, true)}
-          disabled={retryDisabled}
-        >
-          Conferir novamente
-        </Button>
-      )}
-    </div>
-  );
-}
-
+import type { Props } from "./use-offers";
 export function GuidedOffers(props: Props) {
   const model = useOffers(props);
   const { visible, expanded, choices } = model.state;
@@ -165,5 +87,83 @@ export function GuidedOffers(props: Props) {
         )}
       </section>
     </>
+  );
+}
+function ExitFeedback({
+  notice,
+  checking,
+  leave,
+  retryDisabled,
+}: Pick<
+  ReturnType<typeof useOffers>,
+  "notice" | "checking" | "leave" | "retryDisabled"
+>) {
+  const changeId = useId();
+  const detailsId = useId();
+  if (checking)
+    return (
+      <p key="checking" role="status">
+        Conferindo as ofertas da torre inteira…
+      </p>
+    );
+  if (!notice) return null;
+  if (isApproval(notice))
+    return (
+      <p role="status">
+        {notice.kind === "opened"
+          ? `Saída simulada para ${notice.store} em nova aba.`
+          : "Condições conferidas. Acione a oferta para sair em nova aba."}
+      </p>
+    );
+  const needsReview = notice.kind === "review";
+  return (
+    <div
+      key={notice.kind}
+      className="grid gap-gutter-sm rounded-md border border-outline p-gutter-sm"
+    >
+      <div
+        role="region"
+        aria-labelledby={changeId}
+        className="grid gap-gutter-xs"
+      >
+        <h3
+          data-guided-change
+          id={changeId}
+          aria-describedby={detailsId}
+          ref={focusAndReveal}
+          tabIndex={-1}
+          className="scroll-mt-28 rounded-control text-title-md [@media(max-height:300px)]:scroll-mt-21"
+        >
+          {needsReview ? notice.title : "Saída interrompida"}
+        </h3>
+        <div id={detailsId} className="grid gap-gutter-xs">
+          {needsReview ? (
+            <>
+              {notice.details.map((detail) => (
+                <p key={detail}>{detail}</p>
+              ))}
+              <p>
+                Confira as peças e as lojas. Confirme sua escolha para liberar
+                uma nova conferência.
+              </p>
+            </>
+          ) : (
+            <p>
+              {notice.popupBlocked
+                ? "Permita a abertura de uma nova aba e confira novamente."
+                : "Não conseguimos conferir a torre. Os preços anteriores são apenas referências. Confira novamente antes de sair."}
+            </p>
+          )}
+        </div>
+      </div>
+      {notice.kind === "failed" && (
+        <Button
+          onClick={() => leave(notice.target, true)}
+          disabled={retryDisabled}
+        >
+          Conferir novamente
+        </Button>
+      )}
+    </div>
   );
 }

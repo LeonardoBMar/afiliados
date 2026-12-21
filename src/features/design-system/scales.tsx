@@ -1,9 +1,8 @@
-import { catalogSections } from "./sections";
-import { CatalogSection } from "./catalog-section";
-import { createMeasureLookup } from "./measures";
 import { Card } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
-
+import { CatalogSection } from "./catalog-section";
+import { createMeasureLookup } from "./measures.server";
+import { catalogSections } from "./sections";
 const colorSwatchClasses = {
   surface: "bg-surface",
   "surface-container-low": "bg-surface-container-low",
@@ -33,7 +32,66 @@ const colorSwatchClasses = {
   disabled: "bg-disabled",
   "on-disabled": "bg-on-disabled",
 };
-
+const typographyClasses = {
+  "text-display-lg": "text-display-lg",
+  "text-display-lg-mobile": "text-display-lg-mobile",
+  "text-headline-lg": "text-headline-lg",
+  "text-headline-lg-mobile": "text-headline-lg-mobile",
+  "text-headline-md": "text-headline-md",
+  "text-title-lg": "text-title-lg",
+  "text-title-md": "text-title-md",
+  "text-body-lg": "text-body-lg",
+  "text-body-md": "text-body-md",
+  "text-body-sm": "text-body-sm",
+  "text-label-lg": "text-label-lg",
+  "text-label-md": "text-label-md",
+  "text-label-sm": "text-label-sm",
+  "text-mono-lg": "font-mono text-mono-lg tabular-nums",
+  "text-mono-md": "font-mono text-mono-md tabular-nums",
+  "text-mono-sm": "font-mono text-mono-sm tabular-nums",
+  "text-mono-xs": "font-mono text-mono-xs tabular-nums",
+};
+type TypographyToken = keyof typeof typographyClasses;
+const typographySamples: Record<TypographyToken, string> = {
+  "text-display-lg": "Display",
+  "text-display-lg-mobile": "Display móvel",
+  "text-headline-lg": "Seção",
+  "text-headline-lg-mobile": "Seção móvel",
+  "text-headline-md": "Subseção",
+  "text-title-lg": "GeForce RTX 4060",
+  "text-title-md": "Placa de vídeo",
+  "text-body-lg": "Escolha as peças.",
+  "text-body-md": "Compare preços.",
+  "text-body-sm": "Sem frete",
+  "text-label-lg": "Ver na loja",
+  "text-label-md": "Disponível",
+  "text-label-sm": "Novo",
+  "text-mono-lg": formatBrlFromCents(189_900),
+  "text-mono-md": "420\u00a0W / 650\u00a0W",
+  "text-mono-sm": "180\u00a0FPS",
+  "text-mono-xs": "AM4 · DDR4",
+};
+const typographyEntries = Object.entries(typographyClasses) as [
+  TypographyToken,
+  string,
+][];
+const radiusClasses = {
+  "rounded-sm": "rounded-sm",
+  "rounded-control": "rounded-control",
+  "rounded-md": "rounded-md",
+  "rounded-lg": "rounded-lg",
+  "rounded-xl": "rounded-xl",
+  "rounded-full": "rounded-full",
+};
+const spacingClasses = {
+  "gutter-xs": "w-gutter-xs",
+  "gutter-sm": "w-gutter-sm",
+  "gutter-md": "w-gutter-md",
+  "gutter-lg": "w-gutter-lg",
+  "gutter-xl": "w-gutter-xl",
+  "page-margin": "w-page-margin",
+  section: "w-section",
+};
 export function ColorScale() {
   return (
     <CatalogSection {...catalogSections.colors}>
@@ -55,54 +113,6 @@ export function ColorScale() {
     </CatalogSection>
   );
 }
-
-const typographyClasses = {
-  "text-display-lg": "text-display-lg",
-  "text-display-lg-mobile": "text-display-lg-mobile",
-  "text-headline-lg": "text-headline-lg",
-  "text-headline-lg-mobile": "text-headline-lg-mobile",
-  "text-headline-md": "text-headline-md",
-  "text-title-lg": "text-title-lg",
-  "text-title-md": "text-title-md",
-  "text-body-lg": "text-body-lg",
-  "text-body-md": "text-body-md",
-  "text-body-sm": "text-body-sm",
-  "text-label-lg": "text-label-lg",
-  "text-label-md": "text-label-md",
-  "text-label-sm": "text-label-sm",
-  "text-mono-lg": "font-mono text-mono-lg tabular-nums",
-  "text-mono-md": "font-mono text-mono-md tabular-nums",
-  "text-mono-sm": "font-mono text-mono-sm tabular-nums",
-  "text-mono-xs": "font-mono text-mono-xs tabular-nums",
-};
-
-type TypographyToken = keyof typeof typographyClasses;
-
-const typographySamples: Record<TypographyToken, string> = {
-  "text-display-lg": "Display",
-  "text-display-lg-mobile": "Display móvel",
-  "text-headline-lg": "Seção",
-  "text-headline-lg-mobile": "Seção móvel",
-  "text-headline-md": "Subseção",
-  "text-title-lg": "GeForce RTX 4060",
-  "text-title-md": "Placa de vídeo",
-  "text-body-lg": "Escolha as peças.",
-  "text-body-md": "Compare preços.",
-  "text-body-sm": "Sem frete",
-  "text-label-lg": "Ver na loja",
-  "text-label-md": "Disponível",
-  "text-label-sm": "Novo",
-  "text-mono-lg": formatBrlFromCents(189900),
-  "text-mono-md": "420\u00a0W / 650\u00a0W",
-  "text-mono-sm": "180\u00a0FPS",
-  "text-mono-xs": "AM4 · DDR4",
-};
-
-const typographyEntries = Object.entries(typographyClasses) as [
-  TypographyToken,
-  string,
-][];
-
 export function TypeScale() {
   return (
     <CatalogSection {...catalogSections.typography}>
@@ -130,26 +140,6 @@ export function TypeScale() {
     </CatalogSection>
   );
 }
-
-const radiusClasses = {
-  "rounded-sm": "rounded-sm",
-  "rounded-control": "rounded-control",
-  "rounded-md": "rounded-md",
-  "rounded-lg": "rounded-lg",
-  "rounded-xl": "rounded-xl",
-  "rounded-full": "rounded-full",
-};
-
-const spacingClasses = {
-  "gutter-xs": "w-gutter-xs",
-  "gutter-sm": "w-gutter-sm",
-  "gutter-md": "w-gutter-md",
-  "gutter-lg": "w-gutter-lg",
-  "gutter-xl": "w-gutter-xl",
-  "page-margin": "w-page-margin",
-  section: "w-section",
-};
-
 export function Measures() {
   const measure = createMeasureLookup();
   return (
@@ -189,7 +179,7 @@ export function Measures() {
                   <div className={`h-3 rounded-sm bg-info ${spacingClass}`} />
                 </div>
                 <span className="w-12 shrink-0 text-right text-on-surface-variant">
-                  {measure("--spacing-" + name)}&nbsp;px
+                  {measure(`--spacing-${name}`)}&nbsp;px
                 </span>
               </li>
             ))}

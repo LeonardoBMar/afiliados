@@ -1,7 +1,9 @@
+"use client";
 import { useId } from "react";
 import { Card, CardBody } from "@/components/ui/card";
 
-export function GuidedWaiting({ slow }: { slow: boolean }) {
+type GuidedWaitingProps = { slow: boolean };
+export function GuidedWaiting({ slow }: GuidedWaitingProps) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="min-w-0">

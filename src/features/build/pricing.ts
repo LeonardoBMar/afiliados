@@ -1,25 +1,29 @@
 import { z } from "zod";
-import { comparableBenchmark, indexOffers } from "../catalog/availability";
-import type { CatalogSource } from "../catalog/read";
-import { modelsRequestSchema } from "../catalog/slices";
-import { presentOffer } from "../catalog/present-offer";
-import { hasUniqueValues } from "../../lib/unique-values";
 import {
-  validateConfigurations,
+  comparableBenchmark,
+  indexOffers,
+} from "@/features/catalog/availability";
+import { validateCatalogReferences } from "@/features/catalog/catalog-integrity";
+import { presentOffer } from "@/features/catalog/present-offer";
+import {
   configurationSchema,
-  profileKey,
-  coversRequiredRoles,
-  providedRoles,
   coolingTypeSchema,
-  offerSelectionSchema,
+  coversRequiredRoles,
   modelSchema,
   offerSchema,
-} from "../catalog/schemas";
-import { validateCatalogReferences } from "../catalog/catalog-integrity";
-import { storeSchema, validateSellers } from "../catalog/sellers";
-import { buildSchema, type Build, type BuildItem } from "./schemas";
-import type { BuildImpact } from "./operations";
+  offerSelectionSchema,
+  profileKey,
+  providedRoles,
+  validateConfigurations,
+} from "@/features/catalog/schemas";
+import { storeSchema, validateSellers } from "@/features/catalog/sellers";
+import { modelsRequestSchema } from "@/features/catalog/slices";
+import { hasUniqueValues } from "@/lib/unique-values";
+import { buildSchema } from "./schemas";
 import type { Context } from "./coordination";
+import type { BuildImpact } from "./operations";
+import type { Build, BuildItem } from "./schemas";
+import type { CatalogSource } from "@/features/catalog/read";
 
 const identity = modelSchema.pick({ id: true, name: true }).extend({
   status: z.enum(["published", "archived"]),
@@ -136,14 +140,12 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     previous?: string | null,
   ): Line {
     const ranked = select(row.modelId, row.quantity, row.offerId).offers;
-    const visible = (entry: (typeof ranked)[number]) => {
-      const { offer, selection } = presentOffer(
-        model,
-        entry,
-        names.get(entry.storeId)!,
-      );
+    function visible(entry: (typeof ranked)[number]) {
+      const store = names.get(entry.storeId);
+      if (!store) throw new Error("Loja ausente no catálogo.");
+      const { offer, selection } = presentOffer(model, entry, store);
       return { ...offer, selection };
-    };
+    }
     const best = ranked[0];
     const reference = best && visible(best);
     if (previous === null)
@@ -190,11 +192,8 @@ function subtotal(items: Line[], complete = true) {
     if (row.status === "priced" && row.offer) knownCents += row.offer.pixCents;
     else pending++;
   }
-  const status = !items.length
-    ? "empty"
-    : pending || !complete
-      ? "subtotal"
-      : "total";
+  const pricedStatus = pending || !complete ? "subtotal" : "total";
+  const status = !items.length ? "empty" : pricedStatus;
   return { status, knownCents, pending } as const;
 }
 
@@ -242,9 +241,13 @@ export async function readBuildPrices(
   input: unknown,
   previous: unknown = [],
 ) {
-  const build = buildSchema.parse(input);
+  const parsed = buildSchema.safeParse(input);
+  const priorInput = priorSchema.safeParse(previous);
+  if (!parsed.success || !priorInput.success)
+    throw new Error("Dados inválidos para a consulta de preços.");
+  const build = parsed.data;
   const prior = new Map(
-    priorSchema.parse(previous).map((row) => [row.modelId, row.selection]),
+    priorInput.data.map((row) => [row.modelId, row.selection]),
   );
   if (!build.items.length) return { status: "empty" } as const;
   const slice = await fetchModels(source, build.items);
@@ -290,8 +293,9 @@ function collectModels(before: Build, after: Build) {
 }
 
 function samePending(before: Line[], after: Line[]) {
-  const pending = (rows: Line[]) =>
-    rows.filter((row) => row.mode === "buy" && row.status !== "priced");
+  function pending(rows: Line[]) {
+    return rows.filter((row) => row.mode === "buy" && row.status !== "priced");
+  }
   const previous = new Map(pending(before).map((row) => [row.modelId, row]));
   const next = pending(after);
   return (
@@ -322,8 +326,9 @@ export async function readBuildComparison(
   current: unknown,
   proposed: unknown,
 ) {
-  const before = buildSchema.parse(current);
-  const after = buildSchema.parse(proposed);
+  const before = buildSchema.safeParse(current).data;
+  const after = buildSchema.safeParse(proposed).data;
+  if (!before || !after) throw new Error("Montagem inválida.");
   const impact: BuildImpact = { compatibility: "unknown" };
   const models = collectModels(before, after);
   if (!models?.size) return { impact };

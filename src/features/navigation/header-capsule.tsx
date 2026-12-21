@@ -1,13 +1,8 @@
 "use client";
-
-import { useSyncExternalStore, type ReactNode } from "react";
-
-function subscribeToScroll(onChange: () => void) {
-  window.addEventListener("scroll", onChange, { passive: true });
-  return () => window.removeEventListener("scroll", onChange);
-}
-
-export function HeaderCapsule({ children }: { children: ReactNode }) {
+import { useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+type HeaderCapsuleProps = { children: ReactNode };
+export function HeaderCapsule({ children }: HeaderCapsuleProps) {
   const scrolled = useSyncExternalStore(
     subscribeToScroll,
     () => window.scrollY > 0,
@@ -23,4 +18,8 @@ export function HeaderCapsule({ children }: { children: ReactNode }) {
       {children}
     </nav>
   );
+}
+function subscribeToScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
 }

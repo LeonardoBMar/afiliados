@@ -2,13 +2,13 @@ import {
   extractCategoryRequirements,
   extractLineRoleHints,
   matchesCategoryRequirement,
-  type CategoryRequirement,
-  type IndexedCatalogModel,
 } from "./model-index";
+import type { CategoryRequirement, IndexedCatalogModel } from "./model-index";
+
 import type { ParsedText } from "./normalize";
 import type { SearchableCatalogModel, SearchableCatalogRole } from "./schemas";
 
-const MODEL_VARIANT_SUFFIXES = new Set([
+const modelVariantSuffixes = new Set([
   "ti",
   "super",
   "xt",
@@ -50,7 +50,7 @@ function extractRequiredVariantPairs(
       code &&
       suffix &&
       /^\d{3,5}$/.test(code) &&
-      MODEL_VARIANT_SUFFIXES.has(suffix)
+      modelVariantSuffixes.has(suffix)
     ) {
       pairs.push([code, suffix]);
     }
@@ -130,7 +130,7 @@ export function hasSuffixAfterNumericCode(
       next &&
       /^\d{3,5}$/.test(current) &&
       querySet.has(current) &&
-      MODEL_VARIANT_SUFFIXES.has(next) &&
+      modelVariantSuffixes.has(next) &&
       !querySet.has(next)
     ) {
       return true;
@@ -149,7 +149,7 @@ export function hasUnrequestedVariantSuffix(
     const afterContiguous = nameTokens[contiguousIndex + queryTokens.length];
     if (
       afterContiguous &&
-      MODEL_VARIANT_SUFFIXES.has(afterContiguous) &&
+      modelVariantSuffixes.has(afterContiguous) &&
       !querySet.has(afterContiguous)
     ) {
       return true;

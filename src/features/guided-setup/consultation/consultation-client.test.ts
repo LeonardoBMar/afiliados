@@ -32,7 +32,8 @@ it.each([
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ scope, scenario: "available", submission }),
-      signal,
+      cache: "no-store",
+      signal: expect.any(AbortSignal),
     });
   },
 );

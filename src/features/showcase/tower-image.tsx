@@ -5,13 +5,11 @@ import Image from "next/image";
 import { useState } from "react";
 import type { TowerIllustration } from "./schemas";
 
-export function TowerImage({
-  illustration,
-  sizes,
-}: {
+type TowerImageProps = {
   sizes: string;
   illustration: TowerIllustration | undefined;
-}) {
+};
+export function TowerImage({ illustration, sizes }: TowerImageProps) {
   const [failed, setFailed] = useState(false);
 
   return (

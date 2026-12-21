@@ -1,46 +1,18 @@
 "use client";
-
-import {
-  useLayoutEffect,
-  useRef,
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-} from "react";
 import { X } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { cycleFocusEdges } from "@/lib/focus";
-
-function usePanelFocus() {
-  const close = useRef<HTMLButtonElement>(null);
-
-  useLayoutEffect(() => {
-    const button = close.current;
-    const panel = button?.closest("dialog");
-    const focused = document.activeElement;
-    if (
-      panel?.open &&
-      (!panel.contains(focused) || focused?.matches(":disabled"))
-    ) {
-      button?.focus({ preventScroll: true });
-    }
-  });
-
-  return close;
-}
-
-function cyclePanelFocus(event: KeyboardEvent<HTMLDialogElement>) {
-  if (event.key !== "Tab") return;
-  const controls = Array.from(
-    event.currentTarget.querySelectorAll<HTMLElement>(
-      "button:enabled, input:enabled, a[href], select:enabled",
-    ),
-  ).filter(
-    (element) => element.tabIndex >= 0 && !element.closest("[hidden], [inert]"),
-  );
-  cycleFocusEdges(event, controls[0] ?? null, controls.at(-1) ?? null);
-}
-
+import { cycleDialogFocus } from "@/lib/focus";
+import { useDialogBackdrop } from "@/lib/use-dialog-backdrop";
+import type { ReactNode, Ref } from "react";
+type BuildPanelSurfaceProps = {
+  dialogId: string;
+  dialogRef?: Ref<HTMLDialogElement>;
+  children: ReactNode;
+  footer?: ReactNode;
+  onClose: () => void;
+  requestClose: () => void;
+};
 export function BuildPanelSurface({
   dialogId,
   dialogRef,
@@ -48,16 +20,9 @@ export function BuildPanelSurface({
   footer,
   onClose,
   requestClose,
-}: {
-  dialogId: string;
-  dialogRef?: Ref<HTMLDialogElement>;
-  children: ReactNode;
-  footer?: ReactNode;
-  onClose: () => void;
-  requestClose: () => void;
-}) {
-  const fromBackdrop = useRef(false);
-  const titleId = dialogId + "-title";
+}: BuildPanelSurfaceProps) {
+  const backdrop = useDialogBackdrop(requestClose);
+  const titleId = `${dialogId}-title`;
   const close = usePanelFocus();
 
   return (
@@ -73,18 +38,8 @@ export function BuildPanelSurface({
         event.preventDefault();
         requestClose();
       }}
-      onKeyDown={cyclePanelFocus}
-      onPointerDown={(event) => {
-        fromBackdrop.current = event.target === event.currentTarget;
-      }}
-      onClick={(event) => {
-        if (
-          !("closedBy" in event.currentTarget) &&
-          fromBackdrop.current &&
-          event.target === event.currentTarget
-        )
-          requestClose();
-      }}
+      onKeyDown={cycleDialogFocus}
+      {...backdrop}
     >
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-center justify-between gap-gutter-sm border-b border-outline-variant p-gutter-md">
@@ -112,4 +67,21 @@ export function BuildPanelSurface({
       </div>
     </dialog>
   );
+}
+function usePanelFocus() {
+  const close = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    const button = close.current;
+    const panel = button?.closest("dialog");
+    const focused = document.activeElement;
+    if (
+      panel?.open &&
+      (!panel.contains(focused) || focused?.matches(":disabled"))
+    ) {
+      button?.focus({ preventScroll: true });
+    }
+  });
+
+  return close;
 }

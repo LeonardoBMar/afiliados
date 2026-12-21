@@ -1,14 +1,16 @@
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
-import type { GuidedAnswers } from "@/features/recommendations/url-answers";
-import type { GuidedConsultationResult } from "../schemas";
 import {
   guidedSessionExpired,
   sameGuidedAnswers,
-  type GuidedDemoContext,
-  type GuidedPosition,
-  type GuidedSavedSelection,
-  type GuidedSession,
 } from "../session/guided-session";
+import type { GuidedConsultationResult } from "../schemas";
+import type {
+  GuidedDemoContext,
+  GuidedPosition,
+  GuidedSavedSelection,
+  GuidedSession,
+} from "../session/guided-session";
+import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 export type AttemptStatus = "pending" | GuidedConsultationResult["status"];
 export type NavigationSource = "initial" | "navigate" | "push";

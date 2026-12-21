@@ -1,12 +1,12 @@
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
-import type { ActiveAttempt } from "./attempt-lifecycle";
-import type { WaitStage } from "./consultation-runner";
+import type { ExitOutcome } from "../offers/use-guided-exit";
+import type { GuidedConsultationResult } from "../schemas";
 import type {
   GuidedDemoContext,
   GuidedSession,
 } from "../session/guided-session";
-import type { GuidedConsultationResult } from "../schemas";
-import type { ExitOutcome } from "../offers/use-guided-exit";
+import type { ActiveAttempt } from "./attempt-lifecycle";
+import type { WaitStage } from "./consultation-runner";
+import type { GamingGuidedRequest } from "@/features/catalog/schemas";
 
 export type Outcome = {
   demo?: GuidedDemoContext;

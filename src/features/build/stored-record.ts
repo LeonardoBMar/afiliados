@@ -1,6 +1,10 @@
 import { z } from "zod";
-import { buildSchema, buildItemSchema, type Build } from "./schemas";
-const isReference = (id: string) => !/[\s/@?#\\]/u.test(id);
+import { buildItemSchema, buildSchema } from "./schemas";
+import type { Build } from "./schemas";
+
+function isReference(id: string) {
+  return !/[\s/@?#\\]/u.test(id);
+}
 const localItem = buildItemSchema.refine(
   (item) =>
     isReference(item.modelId) &&

@@ -1,11 +1,12 @@
-import type { ReactNode } from "react";
 import { Header } from "@/features/navigation/header";
+import type { ReactNode } from "react";
 
+type InstitutionalLayoutProps = {
+  children: ReactNode;
+};
 export default function InstitutionalLayout({
   children,
-}: {
-  children: ReactNode;
-}) {
+}: InstitutionalLayoutProps) {
   return (
     <>
       <Header home={false} />

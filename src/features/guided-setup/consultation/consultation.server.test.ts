@@ -1,6 +1,9 @@
 import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "../../../mocks/catalog";
-import { consultGuidedSetup, createGuidedConsultationAction } from "./actions";
+import {
+  consultGuidedSetup,
+  createGuidedConsultationAction,
+} from "./consultation.server";
 import { createGuidedQuoteStore } from "../reconfirmation/reconfirmation.server";
 import {
   guidedConsultationResultSchema,

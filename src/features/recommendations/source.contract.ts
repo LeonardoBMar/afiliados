@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CatalogReadError, type CatalogSource } from "../catalog/read";
+import { CatalogReadError } from "@/features/catalog/read";
 import { createRecommendationQuery } from "./queries";
+import type { CatalogSource } from "@/features/catalog/read";
 
 const unavailable = [
   ["expired", "no-complete-offers"],
@@ -18,7 +19,7 @@ const input = {
   game: "cs2",
   priority: "fluidez",
   resolution: "1080p",
-  budgetCents: 450000,
+  budgetCents: 450_000,
 };
 
 export function recommendationContract(
@@ -38,12 +39,12 @@ export function recommendationContract(
     it("recalcula com a próxima oferta e preserva a leitura original", async () => {
       await expect(consult("price-change")).resolves.toEqual({
         status: "over-budget",
-        minimumCents: 453000,
+        minimumCents: 453_000,
         missingCents: 3000,
       });
       await expect(consult("available")).resolves.toMatchObject({
         status: "recommended",
-        configuration: { id: "torre-a", revision: 1, totalCents: 442000 },
+        configuration: { id: "torre-a", revision: 1, totalCents: 442_000 },
       });
     });
     it("distingue erro de leitura de indisponibilidade", async () => {
@@ -65,10 +66,10 @@ export function recommendationContract(
           seller,
         ]),
       ).toEqual([
-        ["memoria-b", 56000, true, "Loja B (simulação)"],
-        ["memoria-c", 56000, true, "Loja C (simulação)"],
-        ["oferta-memory", 56000, true, "Loja A (simulação)"],
-        ["memoria-d", 58000, false, "Parceiro D"],
+        ["memoria-b", 56_000, true, "Loja B (simulação)"],
+        ["memoria-c", 56_000, true, "Loja C (simulação)"],
+        ["oferta-memory", 56_000, true, "Loja A (simulação)"],
+        ["memoria-d", 58_000, false, "Parceiro D"],
       ]);
       for (const item of result.configuration.items)
         for (const offer of item.offers)

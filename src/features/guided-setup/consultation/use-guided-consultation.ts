@@ -1,8 +1,21 @@
 "use client";
-import { useEffect, useState, useRef, type RefObject } from "react";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
-import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+import { useEffect, useRef, useState } from "react";
 import { recordMetric } from "../metrics/metrics-client";
+import { useGuidedHistory } from "../session/use-guided-history";
+import {
+  decideConfirmation,
+  decideReconfirmation,
+  decideReconsult,
+  decideRecovery,
+  decideSavePosition,
+  decideSaveSelection,
+} from "./attempt-lifecycle";
+import { execute, readerFor } from "./consultation-execution";
+import {
+  activeAttempt,
+  consultationReducer,
+  consultationView,
+} from "./consultation-reducer";
 import type { ExitOutcome } from "../offers/use-guided-exit";
 import type {
   GuidedConsultationAction,
@@ -14,28 +27,15 @@ import type {
   GuidedSavedSelection,
   GuidedSession,
 } from "../session/guided-session";
-import { useGuidedHistory } from "../session/use-guided-history";
-import {
-  decideConfirmation,
-  decideReconfirmation,
-  decideReconsult,
-  decideRecovery,
-  decideSavePosition,
-  decideSaveSelection,
-} from "./attempt-lifecycle";
-import {
-  execute,
-  readerFor,
-  type ActiveRunner,
-} from "./consultation-execution";
-import {
-  activeAttempt,
-  consultationReducer,
-  consultationView,
-  type ConsultationState,
-  type Action,
-  type AttemptRecord,
+import type { ActiveRunner } from "./consultation-execution";
+import type {
+  Action,
+  AttemptRecord,
+  ConsultationState,
 } from "./consultation-reducer";
+import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+import type { RefObject } from "react";
 
 type Options = {
   demo?: GuidedDemoContext;
@@ -68,21 +68,21 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
   const { pendingRunId, ...presentation } = view;
   useExecutionCleanup(runnerRef, pendingRunId);
 
-  const send = (action: Action) => {
+  function send(action: Action) {
     const next = consultationReducer(stateRef.current, action);
     if (next === stateRef.current) return;
     stateRef.current = next;
     // Seleção e rolagem só serão usadas na próxima restauração.
     if (action.type !== "session-updated") setView(consultationView(next));
-  };
-  const stopRunner = () => {
+  }
+  function stopRunner() {
     runnerRef.current?.stop?.();
     runnerRef.current = null;
-  };
-  const onInterrupt = (interruptedRunId: number) => {
+  }
+  function onInterrupt(interruptedRunId: number) {
     if (runnerRef.current?.runId === interruptedRunId) runnerRef.current = null;
     send({ type: "interrupted", runId: interruptedRunId });
-  };
+  }
 
   function start(
     session: GuidedSession,
@@ -142,10 +142,9 @@ function createAttemptActions(
   run: (session: GuidedSession, restoring?: boolean) => void,
   demo?: GuidedDemoContext,
 ) {
-  const startNew = (
-    request: GamingGuidedRequest,
-    context?: GuidedDemoContext,
-  ) => run(createNewSession(request, history, context));
+  function startNew(request: GamingGuidedRequest, context?: GuidedDemoContext) {
+    return run(createNewSession(request, history, context));
+  }
 
   return {
     confirm(request: GamingGuidedRequest) {

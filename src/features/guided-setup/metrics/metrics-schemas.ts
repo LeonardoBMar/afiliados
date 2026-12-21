@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { gameSchema, prioritySchema } from "../../catalog/schemas";
-import { guidedSubmissionSchema } from "../schemas";
+import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
 import { guidedReconfirmationChangeSchema } from "../reconfirmation/reconfirmation-schemas";
+import { guidedSubmissionSchema } from "../schemas";
 
 export const guidedMetricsPeriodSchema = z.enum([
   "today",

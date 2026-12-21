@@ -1,20 +1,22 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { cycleFocusEdges, restoreDialogTrigger } from "@/lib/focus";
 import { BuildAccessContext } from "@/features/navigation/build-access";
+import { cycleDialogFocus, restoreDialogTrigger } from "@/lib/focus";
+import type { ReactNode } from "react";
 
+type HeaderBuildPreviewProps = {
+  children: ReactNode;
+  counts: readonly number[];
+};
 export function HeaderBuildPreview({
   children,
   counts,
-}: {
-  children: ReactNode;
-  counts: readonly number[];
-}) {
+}: HeaderBuildPreviewProps) {
   const [selected, setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
-  const origin = useRef<HTMLButtonElement | null>(null);
+  const origin = useRef<HTMLButtonElement>(null);
   const dialogId = useId();
   const titleId = useId();
   const count = counts[selected] ?? 0;
@@ -54,10 +56,7 @@ export function HeaderBuildPreview({
         aria-labelledby={titleId}
         data-navigation-preview
         className="m-auto w-11/12 max-w-sm rounded-lg border border-outline-control bg-surface-container p-gutter-md text-on-surface"
-        onKeyDown={(event) => {
-          const close = event.currentTarget.querySelector("button");
-          cycleFocusEdges(event, close, close);
-        }}
+        onKeyDown={cycleDialogFocus}
         onClose={() => {
           restoreDialogTrigger(origin.current, dialogId);
           origin.current = null;

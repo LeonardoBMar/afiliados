@@ -2,7 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { GuidedConsultationResult } from "../schemas";
-
+import type { ReactElement } from "react";
 type SummaryProps = {
   props: {
     result: GuidedConsultationResult;
@@ -11,9 +11,8 @@ type SummaryProps = {
     onRecover: () => void;
   };
   missingId: string;
-  reconsult: React.ReactElement;
+  reconsult: ReactElement;
 };
-
 const errorMessages = {
   timeout: "A consulta demorou mais do que o esperado.",
   offline: "Verifique sua conexão com a internet.",
@@ -21,7 +20,6 @@ const errorMessages = {
   "invalid-response": "Não conseguimos confirmar esta configuração.",
   rejected: "A consulta não pôde ser aceita.",
 };
-
 const unavailableMessages = {
   "empty-catalog": "Estamos preparando as configurações.",
   "no-profile-evidence":
@@ -29,18 +27,19 @@ const unavailableMessages = {
   "no-complete-offers":
     "Cada torre revisada para este perfil tem pelo menos uma peça sem oferta válida.",
 };
-
-function budgetRow(label: string, cents: number) {
-  return (
-    <div className="flex flex-wrap justify-between gap-x-gutter-sm">
-      <dt className="text-on-surface-variant">{label}</dt>
-      <dd className="font-mono wrap-anywhere tabular-nums">
-        {formatBrlFromCents(cents)}
-      </dd>
-    </div>
-  );
+export function ResultSummary(input: SummaryProps) {
+  const { result } = input.props;
+  switch (result.status) {
+    case "error":
+      return <ErrorSummary {...input} result={result} />;
+    case "recommended":
+      return <RecommendedSummary {...input} result={result} />;
+    case "unavailable":
+      return <UnavailableSummary {...input} result={result} />;
+    case "over-budget":
+      return <OverBudgetSummary {...input} result={result} />;
+  }
 }
-
 function ErrorSummary({
   result,
   props,
@@ -62,7 +61,6 @@ function ErrorSummary({
     </>
   );
 }
-
 function RecommendedSummary({
   result,
 }: SummaryProps & {
@@ -86,7 +84,6 @@ function RecommendedSummary({
     </>
   );
 }
-
 function UnavailableSummary({
   result,
   reconsult,
@@ -104,7 +101,6 @@ function UnavailableSummary({
     </>
   );
 }
-
 function OverBudgetSummary({
   result,
   props: { budgetCents, onEditBudget },
@@ -142,17 +138,13 @@ function OverBudgetSummary({
     </>
   );
 }
-
-export function ResultSummary(input: SummaryProps) {
-  const { result } = input.props;
-  switch (result.status) {
-    case "error":
-      return <ErrorSummary {...input} result={result} />;
-    case "recommended":
-      return <RecommendedSummary {...input} result={result} />;
-    case "unavailable":
-      return <UnavailableSummary {...input} result={result} />;
-    case "over-budget":
-      return <OverBudgetSummary {...input} result={result} />;
-  }
+function budgetRow(label: string, cents: number) {
+  return (
+    <div className="flex flex-wrap justify-between gap-x-gutter-sm">
+      <dt className="text-on-surface-variant">{label}</dt>
+      <dd className="font-mono wrap-anywhere tabular-nums">
+        {formatBrlFromCents(cents)}
+      </dd>
+    </div>
+  );
 }

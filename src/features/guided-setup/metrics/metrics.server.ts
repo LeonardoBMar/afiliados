@@ -40,19 +40,20 @@ function scheduleCleanup() {
   timer.unref();
 }
 
-const headers = { "Cache-Control": "no-store" };
 export function handleSimulation(raw: unknown) {
   const parsed = inputSchema.safeParse(raw);
-  if (!parsed.success) return new Response(null, { status: 400, headers });
+  if (!parsed.success) return { status: 400 } as const;
   const input = parsed.data;
   const simulation =
     simulations.get(input.scope) ??
     createGuidedMetrics({ now: () => new Date() });
   if ("period" in input)
-    return Response.json(
-      guidedMetricsSummarySchema.parse(simulation.summarize(input.period)),
-      { headers },
-    );
+    return {
+      status: 200,
+      data: guidedMetricsSummarySchema.parse(
+        simulation.summarize(input.period),
+      ),
+    } as const;
   const accepted = simulation.record(input.event);
   if (accepted && !simulations.has(input.scope)) {
     if (simulations.size >= 256) {
@@ -62,5 +63,5 @@ export function handleSimulation(raw: unknown) {
     simulations.set(input.scope, simulation);
   }
   if (accepted && input.event.type === "started") scheduleCleanup();
-  return new Response(null, { status: 204, headers });
+  return { status: 204 } as const;
 }
