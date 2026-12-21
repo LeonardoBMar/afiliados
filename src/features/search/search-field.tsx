@@ -1,8 +1,10 @@
 "use client";
 import { Search, X } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { focusWithinViewport } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { filterParams, listUrl } from "./navigation";
 import { rememberSearch } from "./recent-searches";
@@ -40,13 +42,26 @@ export function SearchField({
 
   const field = useSearchField(initial, filters);
   const { id, items, active, value } = field;
+  const onNavigate =
+    placement === "dialog"
+      ? () => field.input.current?.closest("dialog")?.close()
+      : undefined;
   return (
     <form
       action="/busca"
       role="search"
       onSubmit={() => rememberSearch(value)}
       onKeyDown={(event) => {
-        if (event.key === "Escape") setFocused(false);
+        if (
+          event.key !== "Escape" ||
+          event.nativeEvent.isComposing ||
+          placement === "dialog"
+        )
+          return;
+        event.preventDefault();
+        field.close();
+        focusWithinViewport(field.input.current);
+        setFocused(false);
       }}
       className="grid grid-cols-1 gap-2"
       onBlur={(event) => {
@@ -72,7 +87,9 @@ export function SearchField({
         placement={placement}
         onFocus={() => setFocused(true)}
       />
-      {focused && !value.trim() && <SearchStart filters={filters} />}
+      {focused && !value.trim() && (
+        <SearchStart onNavigate={onNavigate} filters={filters} />
+      )}
       <SuggestionStatus state={field.state} onRetry={field.retry} />
       {items.length > 0 && (
         <>
@@ -82,13 +99,15 @@ export function SearchField({
             active={active}
             onSelect={(option) => choose(option, value, filters)}
           />
-          <a
+          <Link
+            replace={!!onNavigate}
+            onNavigate={onNavigate}
             onClick={() => rememberSearch(value)}
             href={listUrl(value, filters)}
             className="w-fit py-2 text-label-lg underline"
           >
             Ver todos os resultados
-          </a>
+          </Link>
         </>
       )}
     </form>

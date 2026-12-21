@@ -96,3 +96,64 @@ test("uma busca aberta reflete a limpeza feita em outra aba", async ({
   await expect(other.getByText("Buscas apagadas.")).toBeVisible();
   await expect(recent).toHaveCount(0);
 });
+
+test("Escape retorna das categorias e das sugestões ao campo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const field = page.getByRole("combobox");
+  await expect(field).toBeEditable();
+  await field.click();
+  await page
+    .getByRole("link", { name: "Explorar todos os produtos" })
+    .press("Escape");
+  await expect(field).toBeFocused();
+  await expect(page.getByText("Sugestões da equipe")).toBeHidden();
+  await field.fill("mouse");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await page
+    .getByRole("link", { name: "Ver todos os resultados" })
+    .press("Escape");
+  await expect(field).toBeFocused();
+  await expect(page.getByRole("option")).toHaveCount(0);
+});
+test("explorar sai das ofertas na busca livre", async ({ page }) => {
+  await page.goto("/busca?ofertas=1");
+  await expect(page.getByRole("combobox")).toBeEditable();
+  await page.getByRole("combobox").click();
+  await page.getByRole("link", { name: "Explorar todos os produtos" }).click();
+  await expect(page).toHaveURL(/\/busca$/);
+});
+test("Privacidade acompanha limpeza no diálogo da própria aba", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem("kurotech:recent-searches", '["teste"]'),
+  );
+  await page.goto("/privacidade");
+  const clear = page.getByRole("button", { name: "Limpar buscas" });
+  await expect(clear).toBeVisible();
+  await page.getByRole("button", { name: "Buscar peça..." }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Limpar buscas" }).click();
+  await dialog.getByRole("button", { name: "Confirmar limpeza" }).click();
+  await expect(dialog.getByText("Buscas apagadas.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(clear).toHaveCount(0);
+});
+
+test("categoria substitui a entrada do diálogo e Voltar retorna à origem", async ({
+  page,
+}) => {
+  await page.goto("/privacidade");
+  await page.getByRole("button", { name: "Buscar peça..." }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("link", { name: "Mouse", exact: true }).click();
+  await expect(page).toHaveURL(/busca\?q=Mouse$/);
+  await expect(dialog).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(/privacidade$/);
+  await expect(dialog).toBeHidden();
+});

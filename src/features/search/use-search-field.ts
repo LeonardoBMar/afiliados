@@ -83,11 +83,6 @@ export function useSearchField(initial: string, filters?: CommercialFilters) {
       choose(selected, value, filters);
       return;
     }
-    if (event.key === "Escape" && !event.currentTarget.closest("dialog")) {
-      event.preventDefault();
-      scheduler.current?.clear();
-      focusWithinViewport(input.current);
-    }
     if (!items.length || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
     event.preventDefault();
     move(event.key === "ArrowDown" ? 1 : -1);

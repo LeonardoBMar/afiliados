@@ -17,7 +17,7 @@ export function HeroSearch() {
         aria-haspopup="dialog"
         id="busca-home-mobile"
         disabled={!hydrated}
-        className="flex min-h-14 w-full items-center gap-2 rounded-lg border border-outline-control bg-surface-container-low px-3 text-left text-body-md text-on-surface-variant md:hidden"
+        className="flex min-h-14 w-full items-center gap-2 rounded-control border border-outline-control bg-surface-container-low px-3 text-left text-body-md text-on-surface-variant disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled md:hidden"
         onClick={(event) => {
           event.currentTarget.focus({ preventScroll: true });
           document.getElementById("abrir-busca")?.click();
@@ -33,8 +33,9 @@ export function GlobalSearch() {
   const hydrated = useHydrated();
   const { open, show, dialog, requestClose } = useSearchDialog();
   const button = useRef<HTMLButtonElement>(null);
-  function activate(shortcut: boolean) {
+  function activate(shortcut?: KeyboardEvent) {
     if (document.querySelector("dialog[open]")) return;
+    shortcut?.preventDefault();
     const field = document.getElementById("campo-busca");
     if (
       field?.getClientRects().length &&
@@ -51,12 +52,10 @@ export function GlobalSearch() {
       show(current);
     else if (button.current) show(button.current);
   }
-  const shortcut = useEffectEvent(() => activate(true));
+  const shortcut = useEffectEvent(activate);
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (!isShortcut(event) || document.querySelector("dialog[open]")) return;
-      event.preventDefault();
-      shortcut();
+      if (isShortcut(event)) shortcut(event);
     }
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
@@ -76,8 +75,8 @@ export function GlobalSearch() {
         type="button"
         aria-label="Buscar peça..."
         aria-keyshortcuts="Control+k Meta+k"
-        className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-outline-control text-label-md hover:bg-surface-container-high xl:w-auto xl:px-4"
-        onClick={() => activate(false)}
+        className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-outline-control text-label-md hover:bg-surface-container-high disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled xl:w-auto xl:px-4"
+        onClick={() => activate()}
       >
         <Search aria-hidden="true" size={18} />
         <span className="hidden xl:inline">Buscar peça...</span>

@@ -1,13 +1,19 @@
 import { z } from "zod";
-import { searchesKey } from "@/lib/search-storage-keys";
+import { notifyLocalData, searchesKey } from "@/lib/search-storage-keys";
 import { parseSearchText } from "./normalize";
 import { searchInput } from "./result-schemas";
 const term = searchInput.min(1);
 const limit = 5;
 const historySchema = z.array(term).max(limit);
-export function readRecent(): string[] {
+export function recentSnapshot() {
   try {
-    const raw = localStorage.getItem(searchesKey);
+    return localStorage.getItem(searchesKey);
+  } catch {
+    return null;
+  }
+}
+export function readRecent(raw = recentSnapshot()): string[] {
+  try {
     if (!raw) return [];
     return historySchema.safeParse(JSON.parse(raw)).data ?? [];
   } catch {
@@ -26,6 +32,7 @@ export function rememberSearch(input: string) {
       searchesKey,
       JSON.stringify([query, ...others].slice(0, limit)),
     );
+    notifyLocalData();
   } catch {
     // O envio da consulta independe do armazenamento.
   }

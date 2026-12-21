@@ -2,7 +2,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { focusWithinViewport } from "@/lib/focus";
-import { searchesKey } from "@/lib/search-storage-keys";
+import {
+  notifyLocalData,
+  searchesKey,
+  subscribeLocalData,
+} from "@/lib/search-storage-keys";
 import { prepareRemoval, removeLocalData } from "./local-data";
 import { buildKey } from "./storage";
 import type { Removal, Scope } from "./local-data";
@@ -106,10 +110,6 @@ function ClearOption({ scope, label, onSelect }: ClearOptionProps) {
     </Button>
   );
 }
-function subscribe(refresh: () => void) {
-  window.addEventListener("storage", refresh);
-  return () => window.removeEventListener("storage", refresh);
-}
 function availability() {
   try {
     const build = localStorage.getItem(buildKey) !== null;
@@ -135,12 +135,12 @@ function description({ scope, count, recovery, build }: Removal) {
     ? "Apagar as buscas, o tema e os dados do Modo Guiado desta aba e recarregar a página?"
     : `${detail} ${impact}`;
 }
-function useLocalDataRemoval({
-  themeCookie,
-  onClear,
-  searchesOnly,
-}: ControlProps) {
-  const data = useSyncExternalStore(subscribe, availability, () => undefined);
+function useLocalDataRemoval({ themeCookie, onClear }: ControlProps) {
+  const data = useSyncExternalStore(
+    subscribeLocalData,
+    availability,
+    () => undefined,
+  );
   const [request, setRequest] = useState<Removal>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -179,10 +179,11 @@ function useLocalDataRemoval({
         );
       if (removal.scope === "all" || removal.recovery)
         return window.location.reload();
-      if (removal.scope === "build" || searchesOnly) onClear?.();
+      if (removal.scope === "build") onClear?.();
       setMessage(
         removal.scope === "build" ? "Montagem apagada." : "Buscas apagadas.",
       );
+      notifyLocalData();
     } catch {
       setMessage(unavailable);
     } finally {

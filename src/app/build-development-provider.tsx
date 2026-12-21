@@ -30,13 +30,7 @@ export function BuildDevelopmentProvider({
       renderNavigation={(access) => (
         <BuildAccessContext value={access}>
           <ClearHistoryContext
-            value={(clear) => (
-              <LocalDataControls
-                themeCookie={themeCookie}
-                searchesOnly
-                onClear={clear}
-              />
-            )}
+            value={<LocalDataControls themeCookie={themeCookie} searchesOnly />}
           >
             <SearchAccessContext value={<GlobalSearch />}>
               {children}
