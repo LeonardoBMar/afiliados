@@ -1,8 +1,13 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { groupLabels, optionLabel } from "./facet-labels";
 import { searchUrl } from "./navigation";
-import { comparisonLabels, useEvaluation } from "./part-evaluation";
+import {
+  comparisonLabels,
+  useBuildAction,
+  useEvaluation,
+} from "./part-evaluation";
 import { Illustration, ItemPrice } from "./product-summary";
 import { facetKeys } from "./result-schemas";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
@@ -23,8 +28,21 @@ export function ComparisonTable({
   query,
   filters,
 }: ComparisonTableProps) {
+  const build = useBuildAction();
+  const region = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = region.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLButtonElement && node.contains(focused))
+        reveal(focused);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div className="flex max-h-dvh flex-col">
+    <div className="flex max-h-dvh flex-col overflow-auto">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant p-3">
         <h2 className="text-title-lg">Comparar modelos</h2>
         <Button tone="neutral" size="sm" onClick={onReturn}>
@@ -36,10 +54,11 @@ export function ComparisonTable({
         <span className="lg:hidden"> · Deslize para ver mais</span>
       </p>
       <div
+        ref={region}
         role="region"
         aria-label="Tabela de comparação com rolagem"
         tabIndex={0}
-        className="min-h-0 overflow-auto overscroll-contain p-2"
+        className="min-h-16 overflow-auto overscroll-contain p-2"
       >
         <table className="w-full border-separate border-spacing-0 text-left text-body-sm">
           <caption className="sr-only">
@@ -62,11 +81,7 @@ export function ComparisonTable({
                   <a
                     className="mt-2 block scroll-ml-36 py-2 text-title-md underline"
                     onFocus={(event) =>
-                      event.currentTarget.lastElementChild?.scrollIntoView?.({
-                        block: "nearest",
-                        inline: "center",
-                        behavior: "instant",
-                      })
+                      reveal(event.currentTarget.lastElementChild)
                     }
                     href={searchUrl(query, item.id, item.revision, filters)}
                   >
@@ -82,10 +97,13 @@ export function ComparisonTable({
           <Specifications items={items} />
         </table>
       </div>
+      {build?.notice}
     </div>
   );
 }
 function Specifications({ items }: { items: ResultItem[] }) {
+  const build = useBuildAction();
+  const actions = items.map((item) => build?.action(item, "table"));
   return (
     <tbody>
       <Row
@@ -138,6 +156,25 @@ function Specifications({ items }: { items: ResultItem[] }) {
         label="Compatibilidade"
         values={comparisonLabels(items, useEvaluation())}
       />
+      {actions.some(Boolean) && (
+        <tr>
+          <th
+            scope="row"
+            className="sticky left-0 bg-surface-container-low p-2"
+          >
+            Montagem
+          </th>
+          {items.map((item, i) => (
+            <td
+              className="p-2"
+              key={item.id}
+              onFocus={(event) => reveal(event.target)}
+            >
+              {actions[i]}
+            </td>
+          ))}
+        </tr>
+      )}
     </tbody>
   );
 }
@@ -172,4 +209,12 @@ function Row({ label, values, numeric }: RowProps) {
 }
 function different(values: (string | undefined)[]) {
   return new Set(values.filter((value) => value !== undefined)).size > 1;
+}
+
+function reveal(element: Element | null) {
+  element?.scrollIntoView?.({
+    block: "nearest",
+    inline: "center",
+    behavior: "instant",
+  });
 }

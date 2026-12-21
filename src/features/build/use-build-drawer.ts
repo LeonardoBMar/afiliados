@@ -62,7 +62,13 @@ export function useBuildDrawer() {
 
   function open(trigger: HTMLButtonElement, modelId?: string) {
     const dialog = dialogRef.current;
-    if (!dialog || dialog.open || document.querySelector("dialog:modal"))
+    const modal = document.querySelector("dialog:modal");
+    if (
+      !dialog ||
+      dialog.open ||
+      (modal &&
+        (!modal.hasAttribute("data-build-host") || !modal.contains(trigger)))
+    )
       return;
     trigger.focus({ preventScroll: true });
     originRef.current = trigger;

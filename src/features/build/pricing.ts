@@ -19,6 +19,7 @@ import {
 import { storeSchema, validateSellers } from "@/features/catalog/sellers";
 import { modelsRequestSchema } from "@/features/catalog/slices";
 import { hasUniqueValues } from "@/lib/unique-values";
+import { buildPosition } from "./position";
 import { buildSchema } from "./schemas";
 import type { Context } from "./coordination";
 import type { BuildImpact } from "./operations";
@@ -117,17 +118,12 @@ type Line = BuildItem & {
 function describeModel(
   model: Slice["models"][number],
 ): Pick<Line, "name" | "thumbnail" | "position"> {
-  const { name, thumbnail } = model;
-  if (model.kind !== "component") {
-    return { name, thumbnail, position: { kind: model.kind } };
-  }
-  const { role, subcategory } = model;
-  if (role !== "cooling") return { name, thumbnail, position: { role } };
-  return {
-    name,
-    thumbnail,
-    position: subcategory ? { role, subcategory } : undefined,
-  };
+  const { name, thumbnail, kind } = model;
+  const position =
+    kind === "component"
+      ? buildPosition(kind, model.role, model.subcategory)
+      : buildPosition(kind);
+  return { name, thumbnail, position };
 }
 
 function createPricing({ models, offers, stores }: Slice, now: number) {

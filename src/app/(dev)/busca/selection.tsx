@@ -1,10 +1,13 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { BuildProductAction } from "@/features/build/build-product-action";
+import { useBuildDemoEdits } from "@/features/build/development-build";
 import {
   partChoice,
   simulatedAssessment,
 } from "@/features/build/part-selection";
+import { buildPosition } from "@/features/build/position";
 import {
   positionsFor,
   Preview,
@@ -16,7 +19,10 @@ import {
 } from "@/features/build/selection-review";
 import { useSelectionReference } from "@/features/build/use-selection-reference";
 import { optionLabel } from "@/features/search/facet-labels";
-import { EvaluationContext } from "@/features/search/part-evaluation";
+import {
+  BuildActionContext,
+  EvaluationContext,
+} from "@/features/search/part-evaluation";
 import { positions } from "@/features/search/selection";
 import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
@@ -73,7 +79,7 @@ export function Selection({ result, tower, children }: SelectionProps) {
             : null
         }
       >
-        {children}
+        <FreeSelection>{children}</FreeSelection>
       </EvaluationContext>
     );
   }
@@ -92,6 +98,20 @@ export function Selection({ result, tower, children }: SelectionProps) {
       result={result}
       assess={assess}
     />
+  );
+}
+function FreeSelection({ children }: { children: ReactNode }) {
+  const edits = useBuildDemoEdits();
+  const notice = (
+    <div className="max-h-28 shrink-0 overflow-auto">
+      <div ref={edits?.noticeTarget} />
+      {edits?.feedback && <p role="status">{edits.feedback}</p>}
+    </div>
+  );
+  return (
+    <BuildActionContext value={{ action: productAction, notice }}>
+      {children}
+    </BuildActionContext>
   );
 }
 function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
@@ -201,6 +221,22 @@ function SelectionAction({
   );
 }
 
+function productAction(
+  { id, name, kind, category, subcategory, offerId }: ResultItem,
+  placement: "card" | "table",
+) {
+  if (kind === "configuration" || kind === "desktop") return null;
+  return (
+    <BuildProductAction
+      inlineNotice={placement === "card"}
+      id={id}
+      name={name}
+      kind={kind}
+      offerId={offerId}
+      position={buildPosition(kind, category, subcategory)}
+    />
+  );
+}
 function positionDetails(
   { build, prices }: BuildSnapshot,
   entry: SelectionEntry,

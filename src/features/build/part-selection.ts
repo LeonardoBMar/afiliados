@@ -5,6 +5,7 @@ import {
 } from "@/features/catalog/schemas";
 import { createBuildEditor } from "./operations";
 import type { Context } from "./coordination";
+import type { BuildImpact } from "./operations";
 import type { Build } from "./schemas";
 import type { PartAssessment } from "@/features/catalog/part-assessment";
 import type { z } from "zod";
@@ -28,13 +29,17 @@ export function simulatedAssessment(
   id: string,
   reference: Build["items"] = [],
 ): PartAssessment {
-  const hasBoard = build.items.some((row) => row.modelId === "motherboard");
-  if (hasBoard && id === "cpu-b")
+  function paired(cpu: string) {
+    if (id !== "motherboard" && id !== cpu) return false;
+    const other = id === "motherboard" ? cpu : "motherboard";
+    return build.items.some((row) => row.modelId === other);
+  }
+  if (paired("cpu-b"))
     return {
       status: "conflict",
       evidence: "Cenário simulado de conflito · CPU AM5 e placa-mãe B AM4.",
     };
-  if (hasBoard && id === "cpu-5600")
+  if (paired("cpu-5600"))
     return {
       status: "attention",
       evidence: "Cenário simulado · confirme a versão da BIOS da placa-mãe B.",
@@ -60,6 +65,14 @@ export function simulatedAssessment(
   };
 }
 
+export function assessmentImpact(assessment: PartAssessment): BuildImpact {
+  if (assessment.status === "conflict")
+    return { compatibility: "conflict", conflicts: [assessment.evidence] };
+  return {
+    compatibility:
+      assessment.status === "compatible" ? "compatible" : "unknown",
+  };
+}
 export function planSelection(
   build: Build,
   choice: Choice,
@@ -81,12 +94,7 @@ export function planSelection(
       return model === id ? { role } : lookup(model);
     },
     assess() {
-      if (assessment.status === "conflict")
-        return { compatibility: "conflict", conflicts: [assessment.evidence] };
-      return {
-        compatibility:
-          assessment.status === "compatible" ? "compatible" : "unknown",
-      };
+      return assessmentImpact(assessment);
     },
   });
   const item = {

@@ -1,11 +1,13 @@
 "use client";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { focusWithinViewport } from "@/lib/focus";
 import { readDevelopmentBuild, readDevelopmentBuildImpact } from "./actions";
 import { BuildPanelConfirmation } from "./build-panel-confirmation";
 import { BuildPanelContent, BuildPanelTotals } from "./build-panel-content";
 import { BuildPanelSurface } from "./build-panel-surface";
 import { BuildUndoNotice } from "./build-undo-notice";
+import { sameSnapshot } from "./coordination";
 import { countBuildModels } from "./schemas";
 import { useBuildDrawer } from "./use-build-drawer";
 import { useBuildPanelEditing } from "./use-build-panel-editing";
@@ -13,6 +15,11 @@ import { useBuildPanelStore } from "./use-build-panel-store";
 import type { BuildItem } from "./schemas";
 import type { BuildPosition } from "./use-build-panel-editing";
 import type { ReactNode } from "react";
+type OutsideFeedbackProps = {
+  hidden: boolean;
+  target: (node: HTMLDivElement | null) => void;
+  message: string;
+};
 type PanelAccess = {
   count: number;
   dialogId: string;
@@ -22,6 +29,10 @@ const DemoEditsContext = createContext<
   | (ReturnType<typeof useBuildPanelStore> & {
       record: ReturnType<typeof useBuildPanelEditing>["record"];
       onClear: () => void;
+      noticeTarget: (node: HTMLDivElement | null) => void;
+      cardNotice: ReactNode;
+      noticeId?: string;
+      feedback: string;
       ids: readonly string[];
       busy: boolean;
       add: (
@@ -48,14 +59,22 @@ export function useBuildDemoEdits() {
 export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
   const { snapshot, getStore } = useBuildPanelStore(readDevelopmentBuild);
   const drawer = useBuildDrawer();
-  const editing = useBuildPanelEditing(
-    getStore,
-    readDevelopmentBuildImpact,
-    readDevelopmentBuild,
-  );
+  const editing = useDemoEditing(getStore);
   const [outside, setOutside] = useState<HTMLDivElement | null>(null);
   const [inside, setInside] = useState<HTMLDivElement | null>(null);
-  const notice = editing.notice;
+  const [card, setCard] = useState<HTMLDivElement | null>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const originRef = useRef<HTMLButtonElement>(null);
+  const { notice } = editing;
+  function restore() {
+    if (!drawer.opened)
+      restoreProduct(host, originRef.current, notice?.highlight);
+  }
+  function undo() {
+    restore();
+    editing.undo();
+  }
+
   const canView = !drawer.opened && notice?.highlight;
   return (
     <>
@@ -69,13 +88,19 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
             editing.expire();
             editing.refresh();
           },
+          noticeTarget: setHost,
+          cardNotice: <div className="mt-2 empty:hidden" ref={setCard} />,
+          noticeId: notice?.highlight,
+          feedback: editing.feedback,
           busy: editing.busy,
           ids: snapshot.build.items.map((item) => item.modelId),
-          add: (item, position, origin) =>
+          add: (item, position, origin) => {
+            originRef.current = origin;
             editing.edit(
               { type: "add", item },
               { position, onConfirmation: () => drawer.open(origin) },
-            ),
+            );
+          },
           open: drawer.open,
         }}
       >
@@ -85,20 +110,11 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
           open: drawer.open,
         })}
       </DemoEditsContext>
-      <div
-        hidden={drawer.opened || (!notice && !editing.feedback)}
-        className="fixed right-4 bottom-4 left-4 z-30 ml-auto max-w-md"
-      >
-        <div ref={setOutside} />
-        {editing.feedback && (
-          <p
-            role="status"
-            className="rounded-md bg-surface-container p-gutter-sm"
-          >
-            {editing.feedback}
-          </p>
-        )}
-      </div>
+      <OutsideFeedback
+        hidden={!!host || drawer.opened}
+        target={setOutside}
+        message={editing.feedback}
+      />
       <BuildDrawerView
         drawer={drawer}
         snapshot={snapshot}
@@ -107,17 +123,35 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
       />
       {notice && (
         <BuildUndoNotice
-          target={drawer.opened ? inside : outside}
-          key={notice.revision}
+          target={drawer.opened ? inside : (host ?? card ?? outside)}
+          key={notice.build.editRevision}
+          stale={!sameSnapshot(notice.build, snapshot.build)}
           message={notice.message}
-          onUndo={editing.undo}
+          onRestore={restore}
+          onUndo={undo}
           onExpire={editing.expire}
-          onView={
-            canView ? (origin) => drawer.open(origin, canView) : undefined
-          }
+          onView={canView ? (el) => drawer.open(el, canView) : undefined}
         />
       )}
     </>
+  );
+}
+function OutsideFeedback({ hidden, target, message }: OutsideFeedbackProps) {
+  return (
+    <div
+      hidden={hidden}
+      className="fixed right-4 bottom-4 left-4 z-30 ml-auto max-w-md"
+    >
+      <div ref={target} />
+      {message && (
+        <p
+          role="status"
+          className="rounded-md bg-surface-container p-gutter-sm"
+        >
+          {message}
+        </p>
+      )}
+    </div>
   );
 }
 function PendingBuildActions({
@@ -151,7 +185,11 @@ function BuildDrawerView({
     <BuildPanelSurface
       dialogRef={drawer.dialogRef}
       dialogId={drawer.dialogId}
-      onClose={drawer.onClose}
+      onClose={() => {
+        if (drawer.dialogRef.current?.open) return;
+        editing.dismissConfirmation();
+        drawer.onClose();
+      }}
       requestClose={drawer.requestClose}
       footer={
         !editing.confirmation &&
@@ -199,5 +237,29 @@ function BuildDrawerView({
         </Button>
       )}
     </BuildPanelSurface>
+  );
+}
+
+function restoreProduct(
+  host: HTMLElement | null,
+  origin: HTMLButtonElement | null,
+  id?: string,
+) {
+  const scope = host?.closest("dialog") ?? document;
+  if (origin?.isConnected && scope.contains(origin))
+    return focusWithinViewport(origin);
+  const target = Array.from(
+    scope.querySelectorAll<HTMLButtonElement>("button[data-build-product]"),
+  ).find((button) => button.dataset.buildProduct === id);
+  focusWithinViewport(
+    target ?? host?.closest("dialog")?.querySelector("button") ?? null,
+  );
+}
+
+function useDemoEditing(getStore: Parameters<typeof useBuildPanelEditing>[0]) {
+  return useBuildPanelEditing(
+    getStore,
+    readDevelopmentBuildImpact,
+    readDevelopmentBuild,
   );
 }
