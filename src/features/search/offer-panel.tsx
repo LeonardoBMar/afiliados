@@ -27,11 +27,17 @@ type OfferLineProps = {
   pending: boolean;
   choose: (row: Row) => void;
 };
-type State = { item: ResultItem; response?: OfferResponse; error?: boolean };
+type State = {
+  item: ResultItem;
+  response?: OfferResponse;
+  recovered?: boolean;
+  error?: boolean;
+};
 const OfferContext = createContext<
   ((item: ResultItem, button: HTMLButtonElement) => void) | null
 >(null);
 const feedback = {
+  recovered: "Ofertas atualizadas.",
   available: "",
   unavailable: "Oferta indisponível. Confira as opções atuais.",
   changed:
@@ -65,7 +71,7 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
   const [state, setState] = useState<State>();
   const [pending, start] = useTransition();
   const generation = useRef(0);
-  function load(item: ResultItem, row?: Row) {
+  function load(item: ResultItem, row?: Row, retry = false) {
     const token = ++generation.current;
     start(async () => {
       try {
@@ -81,7 +87,11 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
           if (!dialog.ref.current?.open) return;
           recordSearchEvent("exit");
         }
-        setState({ item, response });
+        setState({
+          item,
+          response,
+          recovered: retry && response.status === "available",
+        });
       } catch {
         if (token === generation.current) setState({ item, error: true });
       }
@@ -108,16 +118,15 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
           <>
             <OfferHeader name={state.item.name} close={requestClose} />
             {state.error && (
-              <>
-                <p role="alert" tabIndex={-1} ref={revealMessage}>
-                  Não foi possível conferir as ofertas.
-                </p>
-                <Button onClick={() => load(state.item)}>
-                  Tentar novamente
-                </Button>
-              </>
+              <RetryOffer
+                pending={pending}
+                retry={() => load(state.item, undefined, true)}
+              />
             )}
-            <OfferFeedback status={state.response?.status} pending={pending} />
+            <OfferFeedback
+              status={state.recovered ? "recovered" : state.response?.status}
+              pending={pending}
+            />
             {state.response?.offers.map((row) => (
               <OfferLine
                 row={row}
@@ -130,6 +139,29 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
         )}
       </dialog>
     </OfferContext>
+  );
+}
+function RetryOffer({
+  pending,
+  retry,
+}: {
+  pending: boolean;
+  retry: () => void;
+}) {
+  return (
+    <>
+      <p role="alert" tabIndex={-1} ref={revealMessage}>
+        Não foi possível conferir as ofertas.
+      </p>
+      <Button
+        aria-disabled={pending}
+        onClick={() => {
+          if (!pending) retry();
+        }}
+      >
+        Tentar novamente
+      </Button>
+    </>
   );
 }
 function OfferHeader({ name, close }: { name: string; close: () => void }) {
@@ -151,7 +183,7 @@ function OfferFeedback({
   status,
   pending,
 }: {
-  status?: OfferResponse["status"];
+  status?: keyof typeof feedback;
   pending: boolean;
 }) {
   const message = feedback[status ?? "available"];

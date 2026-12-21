@@ -9,7 +9,11 @@ it("reconfere o vendedor escolhido e impede saída com preço antigo ou vencido"
   const request = { modelId: "gpu-4060" };
   await expect(
     check({ ...request, url: "https://example.com" }),
-  ).rejects.toThrow();
+  ).resolves.toEqual({ status: "unavailable", offers: [] });
+  expect(await check({ ...request, offerId: "incompleta" })).toEqual({
+    status: "unavailable",
+    offers: [],
+  });
   expect(load).not.toHaveBeenCalled();
   const list = await check(request);
   expect(list.offers.map((row) => row.offer.pixCents)).toEqual([

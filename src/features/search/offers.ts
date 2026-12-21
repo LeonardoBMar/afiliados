@@ -20,7 +20,10 @@ const request = z
 
 export function createOfferCheck({ load, clock }: CatalogSource) {
   return async (input: unknown) => {
-    const query = request.parse(input);
+    const parsed = request.safeParse(input);
+    if (!parsed.success)
+      return offerResponse.parse({ status: "unavailable", offers: [] });
+    const query = parsed.data;
     const { modelId, offerId, selection } = query;
     const catalog = searchSliceSchema.parse(
       await load({

@@ -12,6 +12,12 @@ import {
 import { Illustration, ItemPrice } from "./product-summary";
 import { facetKeys } from "./result-schemas";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
+import type { ReactNode } from "react";
+type ActionRowProps = {
+  label: string;
+  items: ResultItem[];
+  actions: ReactNode[];
+};
 type ComparisonTableProps = {
   onReturn: () => void;
   items: ResultItem[];
@@ -157,26 +163,14 @@ function Specifications({ items }: { items: ResultItem[] }) {
         label="Compatibilidade"
         values={comparisonLabels(items, useEvaluation())}
       />
-      {actions.some(Boolean) && (
-        <tr>
-          <th
-            scope="row"
-            className="sticky left-0 bg-surface-container-low p-2"
-          >
-            Montagem
-          </th>
-          {items.map((item, i) => (
-            <td
-              className="p-2"
-              key={item.id}
-              onFocus={(event) => reveal(event.target)}
-            >
-              {actions[i]}
-            </td>
-          ))}
-        </tr>
-      )}
-      <OfferRow items={items} />
+      <ActionRow label="Montagem" items={items} actions={actions} />
+      <ActionRow
+        label="Ofertas"
+        items={items}
+        actions={items.map((item) =>
+          item.offerId ? <OfferButton key={item.id} item={item} /> : null,
+        )}
+      />
     </tbody>
   );
 }
@@ -209,32 +203,25 @@ function Row({ label, values, numeric }: RowProps) {
     </tr>
   );
 }
-function OfferRow({ items }: { items: ResultItem[] }) {
+function ActionRow({ label, items, actions }: ActionRowProps) {
+  if (!actions.some(Boolean)) return null;
   return (
-    <>
-      {items.some((item) => item.offerId) && (
-        <tr>
-          <th
-            scope="row"
-            className="sticky left-0 bg-surface-container-low p-2"
-          >
-            Ofertas
-          </th>
-          {items.map((item) => (
-            <td
-              key={item.id}
-              className="p-2"
-              onFocus={(event) => reveal(event.target)}
-            >
-              <OfferButton item={item} />
-            </td>
-          ))}
-        </tr>
-      )}
-    </>
+    <tr>
+      <th scope="row" className="sticky left-0 bg-surface-container-low p-2">
+        {label}
+      </th>
+      {items.map((item, i) => (
+        <td
+          key={item.id}
+          className="p-2"
+          onFocus={(event) => reveal(event.target)}
+        >
+          {actions[i]}
+        </td>
+      ))}
+    </tr>
   );
 }
-
 function different(values: (string | undefined)[]) {
   return new Set(values.filter((value) => value !== undefined)).size > 1;
 }
