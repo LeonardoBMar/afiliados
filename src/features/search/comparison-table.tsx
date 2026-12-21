@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { groupLabels, optionLabel } from "./facet-labels";
 import { searchUrl } from "./navigation";
+import { OfferButton } from "./offer-panel";
 import {
   comparisonLabels,
   useBuildAction,
@@ -11,6 +12,12 @@ import {
 import { Illustration, ItemPrice } from "./product-summary";
 import { facetKeys } from "./result-schemas";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
+import type { ReactNode } from "react";
+type ActionRowProps = {
+  label: string;
+  items: ResultItem[];
+  actions: ReactNode[];
+};
 type ComparisonTableProps = {
   onReturn: () => void;
   items: ResultItem[];
@@ -156,25 +163,14 @@ function Specifications({ items }: { items: ResultItem[] }) {
         label="Compatibilidade"
         values={comparisonLabels(items, useEvaluation())}
       />
-      {actions.some(Boolean) && (
-        <tr>
-          <th
-            scope="row"
-            className="sticky left-0 bg-surface-container-low p-2"
-          >
-            Montagem
-          </th>
-          {items.map((item, i) => (
-            <td
-              className="p-2"
-              key={item.id}
-              onFocus={(event) => reveal(event.target)}
-            >
-              {actions[i]}
-            </td>
-          ))}
-        </tr>
-      )}
+      <ActionRow label="Montagem" items={items} actions={actions} />
+      <ActionRow
+        label="Ofertas"
+        items={items}
+        actions={items.map((item) =>
+          item.offerId ? <OfferButton key={item.id} item={item} /> : null,
+        )}
+      />
     </tbody>
   );
 }
@@ -202,6 +198,25 @@ function Row({ label, values, numeric }: RowProps) {
           className={`border-t border-outline-variant p-2 wrap-anywhere ${numeric ? "text-right font-mono text-mono-sm tabular-nums" : ""}`}
         >
           {value ?? "Pendente"}
+        </td>
+      ))}
+    </tr>
+  );
+}
+function ActionRow({ label, items, actions }: ActionRowProps) {
+  if (!actions.some(Boolean)) return null;
+  return (
+    <tr>
+      <th scope="row" className="sticky left-0 bg-surface-container-low p-2">
+        {label}
+      </th>
+      {items.map((item, i) => (
+        <td
+          key={item.id}
+          className="p-2"
+          onFocus={(event) => reveal(event.target)}
+        >
+          {actions[i]}
         </td>
       ))}
     </tr>

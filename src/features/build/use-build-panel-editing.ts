@@ -17,6 +17,7 @@ export type BuildConfirmationRequest = Extract<
 > & { labels?: { id: string; name: string }[] };
 export type BuildPosition = ReturnType<Context["modelFor"]>;
 export type BuildEditOptions = {
+  onApplied?: () => void;
   base?: Build;
   position?: BuildPosition;
   onConfirmation?: () => void;
@@ -98,9 +99,14 @@ function useBuildOutcome(
   const [confirmation, setConfirmation] = useState<{
     request: BuildConfirmationRequest;
     command: Command;
+    onApplied?: () => void;
   }>();
   const [notice, setNotice] = useState<ReturnType<typeof noticeFor>>();
-  async function accept(result: Outcome, command: Command) {
+  async function accept(
+    result: Outcome,
+    command: Command,
+    onApplied?: () => void,
+  ) {
     setConfirmation(undefined);
     if (result.status === "confirmation") {
       setNotice(undefined);
@@ -116,8 +122,10 @@ function useBuildOutcome(
       setConfirmation({
         request: { ...result, ...comparison, impact },
         command,
+        onApplied,
       });
     } else if (result.status === "applied") {
+      onApplied?.();
       setNotice(noticeFor(result, command));
     } else if (result.status === "invalid" || result.status === "conflict") {
       setFeedback(
@@ -186,14 +194,17 @@ export function useBuildPanelEditing(
           editContext(getStore, modelId, options?.position),
         );
         const result = await editor(command, options?.base);
+
         if (result.status === "confirmation") options?.onConfirmation?.();
-        await accept(result, command);
+        await accept(result, command, options?.onApplied);
       });
     },
     decide(decision: "confirm" | "cancel") {
       if (!confirmation) return;
       const { request, command } = confirmation;
-      void run(async () => accept(await request.decide(decision), command));
+      void run(async () =>
+        accept(await request.decide(decision), command, confirmation.onApplied),
+      );
     },
     ...pendingActions(getStore, read, run, accept),
     undo() {

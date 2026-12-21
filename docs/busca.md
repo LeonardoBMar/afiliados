@@ -104,3 +104,5 @@ Validar os contratos de pesquisa com Zod e seguir o [ADR 0004](adr/0004-frontend
 Excluir da indexação a busca interna, combinações de filtros, seleções contextuais e comparações personalizadas. Destinar a indexação a páginas públicas de produtos, configurações publicadas e categorias editoriais com conteúdo próprio quando existirem.
 
 Agregar pesquisas, consultas sem resultados, filtros, acessos a produtos, adições, substituições iniciadas pela Bancada, comparações, saídas e recuperação após consulta vazia. Minimizar os dados, evitar registrar texto livre indiscriminadamente e manter as métricas separadas das tentativas do Guiado.
+
+Consulte as [evidências de aceite do M04](aceite-m04.md) para rastrear os tickets, as medições e os limites da simulação.

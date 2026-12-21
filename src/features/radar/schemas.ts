@@ -2,6 +2,7 @@ import { z } from "zod";
 import { validateCatalogReferences } from "@/features/catalog/catalog-integrity";
 import {
   centsSchema,
+  displayOfferSchema,
   modelSchema,
   offerSchema,
   offerSelectionSchema as selection,
@@ -10,7 +11,7 @@ import { storeSchema, validateSellers } from "@/features/catalog/sellers";
 import { pageRequestSchema } from "@/features/catalog/slices";
 
 const id = z.string().trim().min(1);
-const storeName = z.string().trim().min(1);
+
 const modelFields = modelSchema.pick({ id: true, name: true }).extend({
   illustration: z.enum(["mouse", "keyboard", "graphics", "storage"]).optional(),
 });
@@ -39,15 +40,7 @@ export const radarRequestSchema = pageRequestSchema.pick({ view: true });
 
 export const radarCardSchema = z.strictObject({
   model: radarModelSchema,
-  offer: offerSchema
-    .pick({
-      id: true,
-      affiliate: true,
-      pixCents: true,
-      checkedAt: true,
-      fulfilledBy: true,
-    })
-    .extend({ store: storeName, seller: storeName, directSale: z.boolean() }),
+  offer: displayOfferSchema,
   referenceCents: centsSchema.optional(),
   selection,
 });

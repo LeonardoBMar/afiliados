@@ -9,11 +9,13 @@ type ConfirmationDetails = Pick<
 >;
 type BuildPanelConfirmationProps = {
   request: ConfirmationDetails;
+  refreshing?: boolean;
   busy: boolean;
   onDecide: (decision: "confirm" | "cancel") => void;
 };
 export function BuildPanelConfirmation({
   request,
+  refreshing,
   busy,
   onDecide,
 }: BuildPanelConfirmationProps) {
@@ -39,7 +41,11 @@ export function BuildPanelConfirmation({
       ) : (
         <p>{describeChange(request)}</p>
       )}
-      <ImpactDetails impact={impact} />
+      {refreshing ? (
+        <p role="status">Atualizando a montagem…</p>
+      ) : (
+        <ImpactDetails impact={impact} />
+      )}
       <div className="flex flex-wrap gap-gutter-xs">
         <Button
           tone="neutral"
@@ -51,7 +57,10 @@ export function BuildPanelConfirmation({
         <Button
           tone={clearing ? "danger" : "primary"}
           disabled={busy}
-          onClick={() => onDecide("confirm")}
+          aria-disabled={refreshing || busy}
+          onClick={() => {
+            if (!refreshing) onDecide("confirm");
+          }}
         >
           {clearing ? "Confirmar limpeza" : "Confirmar alteração"}
         </Button>

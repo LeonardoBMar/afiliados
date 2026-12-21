@@ -38,6 +38,7 @@ export const groupLabels: Record<FacetKey, string> = {
   armazenamento: "Armazenamento do PC",
   resolucao: "Resolução",
   painel: "Painel",
+  beneficio: "Condições comprovadas",
   taxa: "Taxa de atualização",
   potencia: "Potência",
   formato: "Formato da placa",
@@ -53,6 +54,14 @@ const types: Record<string, string> = {
   desktop: "PCs montados",
 };
 export function optionLabel(key: FacetKey, value: string) {
+  if (key === "beneficio")
+    return (
+      new Map([
+        ["cupom", "Cupom disponível"],
+        ["minima-30", "Menor preço observado em 30 dias"],
+        ["minima-90", "Menor preço observado em 90 dias"],
+      ]).get(value) ?? value
+    );
   if (key === "tipo") return types[value] ?? value;
   if (key === "categoria" && Object.hasOwn(categoryLabels, value))
     return categoryLabels[value] ?? value;

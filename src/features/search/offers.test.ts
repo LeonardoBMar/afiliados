@@ -1,0 +1,44 @@
+import { expect, it, vi } from "vitest";
+import { catalogClock } from "../../mocks/catalog";
+import { createProductCatalog } from "../../mocks/products";
+import { createOfferCheck } from "./offers";
+it("reconfere o vendedor escolhido e impede saída com preço antigo ou vencido", async () => {
+  const data = createProductCatalog();
+  const load = vi.fn(async () => data);
+  const check = createOfferCheck({ load, clock: catalogClock });
+  const request = { modelId: "gpu-4060" };
+  await expect(
+    check({ ...request, url: "https://example.com" }),
+  ).resolves.toEqual({ status: "unavailable", offers: [] });
+  expect(await check({ ...request, offerId: "incompleta" })).toEqual({
+    status: "unavailable",
+    offers: [],
+  });
+  expect(load).not.toHaveBeenCalled();
+  const list = await check(request);
+  expect(list.offers.map((row) => row.offer.pixCents)).toEqual([
+    184900, 189900,
+  ]);
+  expect(JSON.stringify(list)).not.toContain("https:");
+  const second = list.offers[1]!;
+  const selection = {
+    ...request,
+    offerId: second.offer.id,
+    selection: second.selection,
+  };
+  expect((await check(selection)).status).toBe("confirmed");
+  const offer = data.offers.find((o) => o.id === second.offer.id)!;
+  offer.affiliate = !offer.affiliate;
+  expect((await check(selection)).status).toBe("changed");
+  offer.affiliate = !offer.affiliate;
+  offer.sellerSuspended = true;
+  expect((await check(selection)).status).toBe("unavailable");
+  offer.sellerSuspended = false;
+  offer.pixCents++;
+  expect((await check(selection)).status).toBe("changed");
+  offer.sourceExpiresAt = catalogClock().toISOString();
+  expect((await check(selection)).status).toBe("unavailable");
+  expect((await check({ ...request, stores: ["loja-b"] })).offers).toHaveLength(
+    0,
+  );
+});

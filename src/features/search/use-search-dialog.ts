@@ -13,6 +13,7 @@ export function useSearchDialog() {
     const element = dialog.current;
     element?.showModal();
     function close() {
+      if (entry.current && dialogEntry()?.id === entry.current) return;
       element?.close();
     }
     window.addEventListener("popstate", close);

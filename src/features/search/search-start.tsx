@@ -39,6 +39,16 @@ export function SearchStart({ filters, onNavigate }: SearchStartProps) {
         />
       )}
       {clear}
+      {!filters?.origin && (
+        <Link
+          className="w-fit py-2 text-label-lg underline"
+          href={listUrl("", { offersOnly: true })}
+          replace={!!onNavigate}
+          onNavigate={onNavigate}
+        >
+          Ofertas
+        </Link>
+      )}
       {groups.map((group) => (
         <Group
           key={group.title}

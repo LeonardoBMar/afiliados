@@ -13,6 +13,7 @@ test("a busca simulada e suas sugestões ficam fora do build público", async ({
   for (const path of [
     "/api/busca/filtros?q=mouse",
     "/busca?q=mouse",
+    "/busca?ofertas=1",
     "/api/busca/sugestoes?q=mouse",
   ]) {
     const response = await request.get(path);

@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ComparisonTable } from "./comparison-table";
 import { CompareProducts, CompareToggle } from "./compare-products";
 import type { ResultItem } from "./result-schemas";
+vi.mock("./actions", () => ({ checkSearchOffer: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(cleanup);
 it("compara variantes de PC sem preço, explica restrições e devolve foco ao limpar", async () => {

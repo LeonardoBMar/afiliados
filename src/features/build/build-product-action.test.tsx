@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { BuildProductAction } from "./build-product-action";
 const edits = {
@@ -43,4 +44,16 @@ it("impede reentrada e abre o item já adicionado pelo teclado", async () => {
   await user.keyboard("{Enter}");
   expect(edits.open).toHaveBeenCalledWith(button, "cpu");
   expect(edits.add).toHaveBeenCalledTimes(1);
+});
+
+it("bloqueia adição no HTML inicial até restaurar a montagem da aba", () => {
+  const html = renderToStaticMarkup(
+    <BuildProductAction
+      id="mouse"
+      name="Mouse"
+      kind="peripheral"
+      position={{ kind: "peripheral" }}
+    />,
+  );
+  expect(html).toContain('disabled=""');
 });

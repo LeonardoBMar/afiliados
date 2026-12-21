@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   centsSchema,
   configurationSchema,
+  displayOfferSchema,
   modelSchema,
   offerSchema,
   overBudgetSchema,
@@ -9,20 +10,9 @@ import {
   usageEvidenceSchema,
 } from "@/features/catalog/schemas";
 
-export const publicOfferSchema = offerSchema
-  .pick({
-    id: true,
-    storeId: true,
-    fulfilledBy: true,
-    pixCents: true,
-    checkedAt: true,
-    affiliate: true,
-  })
-  .extend({
-    store: z.string().min(1),
-    seller: z.string().min(1),
-    directSale: z.boolean(),
-  });
+export const publicOfferSchema = displayOfferSchema.extend({
+  storeId: offerSchema.shape.storeId,
+});
 
 export const recommendationSchema = z.discriminatedUnion("status", [
   unavailableSchema,
