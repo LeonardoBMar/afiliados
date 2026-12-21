@@ -231,7 +231,7 @@ test("loja e ordem acompanham o cartão, a prévia, as sugestões e o teto", asy
   await expect(cards.last()).toContainText("1.899");
   await cards.last().getByRole("link").click();
   await expect(page.getByRole("main")).toContainText("1.899");
-  await page.getByText("Voltar à busca").click();
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
   const field = page.getByRole("combobox");
   await field.fill("RTX 4060");
   await expect(page.getByRole("option").last()).toContainText("1.899");
@@ -305,7 +305,7 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await expect(cards.first()).toContainText("Vector M2");
   await cards.first().getByRole("link").click();
   expect(page.url()).not.toContain("privado");
-  await page.getByText("Voltar à busca").click();
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(cards).toHaveCount(1);
   await page.goto("/busca?q=rtx+4060");
   await expect(cards).toHaveCount(2);
@@ -316,7 +316,7 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await page.reload();
   await expect(cards).toHaveCount(1);
   await cards.first().getByRole("link").click();
-  await page.getByText("Voltar à busca").click();
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(page).toHaveURL(/pagina=2/);
   await page
     .getByRole("region", { name: "Resultados" })
@@ -390,7 +390,7 @@ test("lista retoma o produto e a posição após a prévia", async ({ page }) =>
   await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const before = (await card.boundingBox())!.y;
   await card.click();
-  await page.getByText("Voltar à busca").click();
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(card).toBeFocused();
   await expect
     .poll(async () => Math.abs((await card.boundingBox())!.y - before))
