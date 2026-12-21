@@ -1,22 +1,12 @@
-import {
-  ChevronDown,
-  CircuitBoard,
-  Cpu,
-  MemoryStick,
-  Monitor,
-  Package,
-  PcCase,
-  Plug,
-  SearchX,
-} from "lucide-react";
-import Image from "next/image";
+import { ChevronDown, SearchX } from "lucide-react";
 import Link from "next/link";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
-import { formatBrlFromCents } from "@/lib/format-currency";
+import { CompareProducts, CompareToggle } from "./compare-products";
 import { categoryLabels } from "./facet-labels";
-import { discount, pageSize } from "./facets";
+import { pageSize } from "./facets";
 import { listUrl, searchUrl } from "./navigation";
-import { SearchNavigation, ViewSwitch } from "./presentation";
+import { ViewSwitch } from "./presentation";
+import { Illustration, ItemPrice } from "./product-summary";
 import { SortSummary } from "./sort-summary";
 import type {
   CommercialFilters,
@@ -29,14 +19,6 @@ const typeLabels = {
   accessory: "Acessório",
   desktop: "PC montado",
   configuration: "PC para montar",
-};
-const icons: Record<string, typeof Cpu> = {
-  memory: MemoryStick,
-  case: PcCase,
-  motherboard: CircuitBoard,
-  powerSupply: Plug,
-  accessory: Package,
-  desktop: Monitor,
 };
 type PreviewItemProps = {
   item?: ResultItem;
@@ -95,7 +77,7 @@ export function SearchResults({ result }: SearchResultsProps) {
           <ViewSwitch />
         </div>
       </div>
-      <SearchNavigation />
+
       {game && (
         <Link
           className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
@@ -125,87 +107,24 @@ export function SearchResults({ result }: SearchResultsProps) {
           <Recovery result={result} />
         </p>
       )}
-      <ul
-        data-search-items
-        className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
-      >
-        {items.map((item, index) => (
-          <ResultCard
-            first={index === 0}
-            key={`${item.kind}:${item.id}`}
-            item={item}
-            query={query}
-            filters={result.filters}
-          />
-        ))}
-      </ul>
-      <Pages result={result} />
+      <CompareProducts available={items} query={query} filters={result.filters}>
+        <ul
+          data-search-items
+          className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
+        >
+          {items.map((item, index) => (
+            <ResultCard
+              first={index === 0}
+              key={`${item.kind}:${item.id}`}
+              item={item}
+              query={query}
+              filters={result.filters}
+            />
+          ))}
+        </ul>
+        <Pages result={result} />
+      </CompareProducts>
     </section>
-  );
-}
-function Illustration({
-  item,
-  preload = false,
-}: {
-  item: ResultItem;
-  preload?: boolean;
-}) {
-  const Icon =
-    icons[item.category ?? item.kind] ??
-    (item.kind === "accessory" ? Package : Cpu);
-  return (
-    <div
-      data-search-illustration
-      className="grid w-full max-w-96 place-items-center rounded-md border border-outline-variant bg-surface p-2"
-    >
-      {item.thumbnail ? (
-        <Image
-          src={item.thumbnail}
-          alt=""
-          preload={preload}
-          width={320}
-          height={240}
-          sizes="(max-width:640px) 85vw, 260px"
-          className="aspect-square w-full rounded-sm object-contain"
-        />
-      ) : (
-        <div className="grid aspect-square w-full place-items-center text-on-surface-variant">
-          <Icon size={64} strokeWidth={1} aria-hidden="true" />
-        </div>
-      )}
-    </div>
-  );
-}
-function ItemPrice({ item }: { item: ResultItem }) {
-  if (!item.pixCents)
-    return (
-      <span className="text-body-sm text-on-surface-variant">
-        Preço pendente
-      </span>
-    );
-  return (
-    <span className="grid gap-1">
-      {item.referenceCents !== undefined && (
-        <span className="text-label-sm text-on-surface-variant">
-          <s>{formatBrlFromCents(item.referenceCents)}</s> ·{" "}
-          {Math.floor(100 * discount(item))}% de desconto
-        </span>
-      )}
-      <span className="font-mono text-mono-md tabular-nums">
-        {formatBrlFromCents(item.pixCents)}
-      </span>
-      <span className="text-label-sm text-on-surface-variant">
-        {item.kind === "configuration"
-          ? "Soma das peças no PIX"
-          : [item.store, "PIX"].filter(Boolean).join(" · ")}
-      </span>
-      {(item.otherStoreCount ?? 0) > 0 && (
-        <span className="text-label-sm text-on-surface-variant">
-          + {item.otherStoreCount}{" "}
-          {item.otherStoreCount === 1 ? "outra loja" : "outras lojas"}
-        </span>
-      )}
-    </span>
   );
 }
 function ResultCard({ item, query, filters, first }: ResultCardProps) {
@@ -213,11 +132,11 @@ function ResultCard({ item, query, filters, first }: ResultCardProps) {
   const category = item.category && categoryLabels[item.category];
   return (
     <li className="min-w-0">
-      <article className="h-full">
+      <article className="flex h-full flex-col">
         <a
           id={productId(item)}
           href={searchUrl(query, item.id, item.revision, filters)}
-          className="group block h-full scroll-mt-24 rounded-lg"
+          className="group block grow scroll-mt-24 rounded-lg"
         >
           <Card
             data-search-card
@@ -252,6 +171,7 @@ function ResultCard({ item, query, filters, first }: ResultCardProps) {
             </CardFooter>
           </Card>
         </a>
+        <CompareToggle item={item} />
       </article>
     </li>
   );

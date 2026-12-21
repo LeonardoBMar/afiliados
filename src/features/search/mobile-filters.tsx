@@ -1,10 +1,11 @@
 "use client";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useTransition } from "react";
 import { formSearch } from "./form-search";
 import { listUrl } from "./navigation";
 import { useFilterDraft } from "./use-filter-draft";
+import { useSearchDialog } from "./use-search-dialog";
 import type { FilterPreview } from "./result-schemas";
 import type { ReactNode } from "react";
 type MobileFiltersProps = {
@@ -12,7 +13,7 @@ type MobileFiltersProps = {
   controls: (result: FilterPreview, mobile: boolean) => ReactNode;
 };
 export function MobileFilters({ initial, controls }: MobileFiltersProps) {
-  const { dialog, open, show } = useFilterDialog();
+  const { dialog, open, show } = useSearchDialog("filters");
   const state = useFilterDraft(initial);
   const { draft, dirty, reset, update } = state;
   function cancel() {
@@ -132,24 +133,4 @@ function Confirmation({
       </div>
     </footer>
   );
-}
-function useFilterDialog() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (open) dialog.current?.showModal();
-    function close() {
-      dialog.current?.close();
-      setOpen(false);
-    }
-    window.addEventListener("popstate", close);
-    return () => window.removeEventListener("popstate", close);
-  }, [open]);
-  function show() {
-    if (location.hash.startsWith("#produto-"))
-      history.replaceState(null, "", location.pathname + location.search);
-    history.pushState({ searchFiltersOpen: true }, "", location.href);
-    setOpen(true);
-  }
-  return { open, dialog, show };
 }
