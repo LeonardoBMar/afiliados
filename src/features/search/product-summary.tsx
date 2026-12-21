@@ -12,7 +12,8 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import { discount } from "./facets";
 import type { ResultItem } from "./result-schemas";
 type IllustrationProps = { item: ResultItem; preload?: boolean };
-type ItemPriceProps = { item: ResultItem; showStore?: boolean };
+type ItemPriceProps = { item: ResultItem; variant?: "card" | "table" };
+const priceSizes = { card: "text-mono-md", table: "text-mono-sm" };
 const icons: Record<string, typeof Cpu> = {
   memory: MemoryStick,
   case: PcCase,
@@ -49,7 +50,7 @@ export function Illustration({ item, preload = false }: IllustrationProps) {
     </div>
   );
 }
-export function ItemPrice({ item, showStore = true }: ItemPriceProps) {
+export function ItemPrice({ item, variant = "card" }: ItemPriceProps) {
   if (!item.pixCents)
     return (
       <span className="text-body-sm text-on-surface-variant">
@@ -64,17 +65,17 @@ export function ItemPrice({ item, showStore = true }: ItemPriceProps) {
           {Math.floor(100 * discount(item))}% de desconto
         </span>
       )}
-      <span className="font-mono text-mono-md tabular-nums">
+      <span className={`font-mono tabular-nums ${priceSizes[variant]}`}>
         {formatBrlFromCents(item.pixCents)}
       </span>
-      {showStore && (
+      {variant === "card" && (
         <span className="text-label-sm text-on-surface-variant">
           {item.kind === "configuration"
             ? "Soma das peças no PIX"
             : [item.store, "PIX"].filter(Boolean).join(" · ")}
         </span>
       )}
-      {showStore && (item.otherStoreCount ?? 0) > 0 && (
+      {variant === "card" && (item.otherStoreCount ?? 0) > 0 && (
         <span className="text-label-sm text-on-surface-variant">
           + {item.otherStoreCount}{" "}
           {item.otherStoreCount === 1 ? "outra loja" : "outras lojas"}

@@ -1,16 +1,18 @@
 "use client";
 import { X } from "lucide-react";
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useReducer, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { focusWithinViewport } from "@/lib/focus";
-import { addModel } from "./comparison";
+import { reduceComparison } from "./comparison";
 import { ComparisonTable } from "./comparison-table";
+import { SearchNavigation } from "./presentation";
 import { useSearchDialog } from "./use-search-dialog";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 type CompareProductsProps = {
   children: ReactNode;
+  available: ResultItem[];
   query: string;
   filters: CommercialFilters;
 };
@@ -18,31 +20,34 @@ type CompareToggleProps = { item: ResultItem };
 type Selection = { items: ResultItem[]; toggle: (item: ResultItem) => void };
 const ComparisonContext = createContext<Selection | null>(null);
 
-type ComparisonBarProps = Omit<CompareProductsProps, "children"> & {
+type ComparisonBarProps = Pick<CompareProductsProps, "filters" | "query"> & {
   items: ResultItem[];
   notice: string;
-  onChange: (next: ResultItem[]) => void;
+  onRemove: (item?: ResultItem) => void;
 };
 export function CompareProducts({
   children,
+  available,
   query,
   filters,
 }: CompareProductsProps) {
-  const [items, setItems] = useState<ResultItem[]>([]);
-  const [notice, setNotice] = useState("");
+  const [{ items, notice }, dispatch] = useReducer(reduceComparison, {
+    status: "ready",
+    items: [],
+    notice: "",
+  });
   function toggle(item: ResultItem) {
-    const next = items.some((model) => model.id === item.id)
-      ? items.filter((model) => model.id !== item.id)
-      : addModel(items, item);
-    if (typeof next === "string") {
-      setNotice(next);
-      return;
-    }
-    setItems(next);
-    setNotice("");
+    dispatch({
+      type: items.some((model) => model.id === item.id) ? "remove" : "add",
+      item,
+    });
   }
   return (
     <ComparisonContext value={{ items, toggle }}>
+      <SearchNavigation
+        selected={items.map((item) => item.id)}
+        onRestore={(ids) => dispatch({ type: "restore", ids, available })}
+      />
       {children}
       {items.length > 0 && (
         <ComparisonBar
@@ -50,10 +55,9 @@ export function CompareProducts({
           filters={filters}
           items={items}
           notice={notice}
-          onChange={(next) => {
-            setItems(next);
-            setNotice("");
-          }}
+          onRemove={(item) =>
+            dispatch(item ? { type: "remove", item } : { type: "clear" })
+          }
         />
       )}
     </ComparisonContext>
@@ -73,27 +77,23 @@ export function CompareToggle({ item }: CompareToggleProps) {
         onChange={() => selection.toggle(item)}
       />
       Comparar
-      <span className="sr-only">
-        {" "}
-        {item.name} {item.hardwareRevision}
-      </span>
+      <span className="sr-only"> {modelLabel(item)}</span>
     </label>
   );
 }
 function ComparisonBar({
   items,
   notice,
-  onChange,
+  onRemove,
   query,
   filters,
 }: ComparisonBarProps) {
   const { open, dialog, show } = useSearchDialog("comparison");
   const first = useRef<HTMLButtonElement>(null);
   function remove(item?: ResultItem) {
-    const next = items.filter((model) => item && item.id !== model.id);
     const origin = items[0];
-    flushSync(() => onChange(next));
-    if (next.length > 0) first.current?.focus();
+    flushSync(() => onRemove(item));
+    if (item && items.length > 1) first.current?.focus();
     else if (origin)
       focusWithinViewport(document.getElementById(controlId(origin)));
   }
@@ -104,20 +104,7 @@ function ComparisonBar({
         data-comparison-bar
         className="z-10 grid min-w-0 gap-1 rounded-lg border border-outline-control bg-surface-container-high p-2 text-label-md"
       >
-        <div className="flex min-w-0 gap-2 overflow-x-auto p-1">
-          {items.map((item, index) => (
-            <button
-              key={item.id}
-              ref={index === 0 ? first : undefined}
-              className="flex min-h-9 max-w-48 shrink-0 items-center gap-1 rounded-control bg-surface px-2"
-              aria-label={`Remover ${item.name} da comparação`}
-              onClick={() => remove(item)}
-            >
-              <span className="truncate">{item.name}</span>
-              <X aria-hidden="true" size={16} className="shrink-0" />
-            </button>
-          ))}
-        </div>
+        <SelectedModels items={items} first={first} remove={remove} />
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="ml-10 sm:ml-0" role="status">
             {items.length} de 4
@@ -162,4 +149,35 @@ function ComparisonBar({
 }
 function controlId(item: ResultItem) {
   return `comparar-${encodeURIComponent(item.id)}`;
+}
+
+function modelLabel(item: ResultItem) {
+  return [item.name, item.hardwareRevision].filter(Boolean).join(" ");
+}
+
+type SelectedModelsProps = {
+  items: ResultItem[];
+  first: RefObject<HTMLButtonElement | null>;
+  remove: (item: ResultItem) => void;
+};
+function SelectedModels({ items, first, remove }: SelectedModelsProps) {
+  return (
+    <div className="flex min-w-0 gap-2 overflow-x-auto p-1">
+      {items.map((item, index) => (
+        <button
+          key={item.id}
+          ref={index === 0 ? first : undefined}
+          className="flex min-h-9 max-w-48 shrink-0 items-center gap-1 rounded-control bg-surface px-2"
+          aria-label={`Remover ${modelLabel(item)} da comparação`}
+          onClick={() => remove(item)}
+        >
+          <span className="truncate">{item.name}</span>
+          {item.hardwareRevision && (
+            <span className="shrink-0">{item.hardwareRevision}</span>
+          )}
+          <X aria-hidden="true" size={16} className="shrink-0" />
+        </button>
+      ))}
+    </div>
+  );
 }

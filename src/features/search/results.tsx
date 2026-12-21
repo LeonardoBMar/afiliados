@@ -5,7 +5,7 @@ import { CompareProducts, CompareToggle } from "./compare-products";
 import { categoryLabels } from "./facet-labels";
 import { pageSize } from "./facets";
 import { listUrl, searchUrl } from "./navigation";
-import { SearchNavigation, ViewSwitch } from "./presentation";
+import { ViewSwitch } from "./presentation";
 import { Illustration, ItemPrice } from "./product-summary";
 import { SortSummary } from "./sort-summary";
 import type {
@@ -77,7 +77,7 @@ export function SearchResults({ result }: SearchResultsProps) {
           <ViewSwitch />
         </div>
       </div>
-      <SearchNavigation />
+
       {game && (
         <Link
           className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
@@ -107,7 +107,7 @@ export function SearchResults({ result }: SearchResultsProps) {
           <Recovery result={result} />
         </p>
       )}
-      <CompareProducts query={query} filters={result.filters}>
+      <CompareProducts available={items} query={query} filters={result.filters}>
         <ul
           data-search-items
           className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"

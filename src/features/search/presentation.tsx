@@ -3,6 +3,7 @@ import { LayoutGrid, List } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
+  useEffectEvent,
   useState,
   useSyncExternalStore,
   useTransition,
@@ -15,6 +16,7 @@ const viewSchema = z.enum(["grid", "list"]);
 type View = z.infer<typeof viewSchema>;
 const position = z.strictObject({
   id: z.string(),
+  selected: z.array(z.string()).max(4).optional(),
   top: z.number().finite(),
   url: z.string(),
 });
@@ -59,27 +61,43 @@ export function ViewSwitch() {
     </div>
   );
 }
-export function SearchNavigation() {
+type SearchNavigationProps = {
+  selected: string[];
+  onRestore: (ids: string[]) => void;
+};
+export function SearchNavigation({
+  selected,
+  onRestore,
+}: SearchNavigationProps) {
+  const resumeSelection = useEffectEvent(onRestore);
+  const remember = useEffectEvent((link: HTMLAnchorElement) =>
+    save(link, selected),
+  );
   const router = useRouter();
   const [pending, start] = useTransition();
   useEffect(() => {
     const main = document.querySelector("main[data-search]");
-    const frame = requestAnimationFrame(restore);
+    const frame = requestAnimationFrame(() => restore(resumeSelection));
     function navigate(event: Event) {
       if (
         event.defaultPrevented ||
         !(event.target instanceof Element) ||
-        event.target.closest("dialog")
+        event.target.closest("dialog:not([data-search-comparison])")
       )
         return;
       if (modified(event) || !main?.contains(event.target)) return;
+      const card = productCard(main, event.target);
+      if (card) {
+        remember(card);
+        return;
+      }
       const url = destination(event, event.target);
       if (!url) return;
       event.preventDefault();
       start(() => router.push(url));
     }
     function resume(event: PageTransitionEvent) {
-      if (event.persisted) restore();
+      if (event.persisted) restore(resumeSelection);
     }
     const controller = new AbortController();
     const { signal } = controller;
@@ -100,6 +118,15 @@ export function SearchNavigation() {
     </span>
   );
 }
+function productCard(main: Element, target: Element) {
+  const link = target.closest("a");
+  if (!link) return;
+  if (link.closest("article")) return link;
+  if (link.closest("dialog[data-search-comparison]"))
+    return Array.from(
+      main.querySelectorAll<HTMLAnchorElement>("article a"),
+    ).find((card) => card.href === link.href);
+}
 function readView(): View {
   try {
     return viewSchema.safeParse(localStorage.getItem(viewKey)).data ?? "grid";
@@ -111,12 +138,13 @@ function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
   return () => window.removeEventListener("storage", listener);
 }
-function save(link: HTMLAnchorElement) {
+function save(link: HTMLAnchorElement, selected: string[]) {
   try {
     sessionStorage.setItem(
       returnKey,
       JSON.stringify({
         id: link.id,
+        selected,
         top: link.getBoundingClientRect().top,
         url: link.href,
       }),
@@ -154,7 +182,7 @@ function restoreId(saved: ReturnType<typeof readPosition>) {
     return;
   return id;
 }
-function restore() {
+function restore(onRestore: (ids: string[]) => void) {
   const saved = readPosition();
   const id = restoreId(saved);
   if (!id) return;
@@ -165,11 +193,16 @@ function restore() {
     document.activeElement !== link
   )
     return;
-  if (saved?.url === link.href)
+  if (saved?.url === link.href) {
+    if (saved.selected) onRestore(saved.selected);
     window.scrollBy({
       top: link.getBoundingClientRect().top - saved.top,
       behavior: "instant",
     });
+  }
+  focusCard(link);
+}
+function focusCard(link: HTMLAnchorElement) {
   link.focus({ preventScroll: true });
   const bounds = link.getBoundingClientRect();
   if (bounds.top < 88 || bounds.top >= innerHeight)
@@ -177,10 +210,7 @@ function restore() {
 }
 function destination(event: Event, target: Element) {
   const link = target.closest("a");
-  if (link?.closest("article")) {
-    save(link);
-    return;
-  }
+
   if (
     link?.pathname === "/busca" &&
     link.origin === location.origin &&

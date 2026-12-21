@@ -10,7 +10,11 @@ type ComparisonTableProps = {
   query: string;
   filters: CommercialFilters;
 };
-type RowProps = { label: string; values: (string | undefined)[] };
+type RowProps = {
+  numeric?: boolean;
+  label: string;
+  values: (string | undefined)[];
+};
 export function ComparisonTable({
   items,
   query,
@@ -52,13 +56,13 @@ export function ComparisonTable({
                   scope="col"
                   className="min-w-44 scroll-ml-36 p-2 text-center align-bottom wrap-anywhere"
                 >
-                  <div className="mx-auto max-w-36">
-                    <Illustration item={item} />
-                  </div>
                   <a
                     className="mt-2 block scroll-ml-36 py-2 text-title-md underline"
                     href={searchUrl(query, item.id, item.revision, filters)}
                   >
+                    <div className="mx-auto max-w-36">
+                      <Illustration item={item} />
+                    </div>
                     {item.name}
                   </a>
                 </th>
@@ -97,17 +101,24 @@ function Specifications({ items }: { items: ResultItem[] }) {
         </th>
         {items.map((item) => (
           <td key={item.id} className="p-2 text-right wrap-anywhere">
-            <ItemPrice item={item} showStore={false} />
+            <ItemPrice item={item} variant="table" />
           </td>
         ))}
       </tr>
-      <Row
-        label="Loja"
-        values={items.map((item) => item.store ?? "Pendente")}
-      />
+      <Row label="Loja" values={items.map((item) => item.store)} />
       {facetKeys.map((key) => (
         <Row
           key={key}
+          numeric={[
+            "capacidade",
+            "video",
+            "potencia",
+            "diametro",
+            "frequencia",
+            "ram",
+            "armazenamento",
+            "taxa",
+          ].includes(key)}
           label={groupLabels[key]}
           values={items.map((item) => item.attributes?.[key])}
         />
@@ -120,7 +131,7 @@ function Specifications({ items }: { items: ResultItem[] }) {
 function Difference() {
   return <span className="block text-label-sm text-info">Diferença</span>;
 }
-function Row({ label, values }: RowProps) {
+function Row({ label, values, numeric }: RowProps) {
   if (values.every((value) => value === undefined)) return null;
   const changed = different(values);
   return (
@@ -138,7 +149,7 @@ function Row({ label, values }: RowProps) {
       {values.map((value, index) => (
         <td
           key={index}
-          className="border-t border-outline-variant p-2 wrap-anywhere"
+          className={`border-t border-outline-variant p-2 wrap-anywhere ${numeric ? "text-right font-mono text-mono-sm tabular-nums" : ""}`}
         >
           {value ?? "Pendente"}
         </td>

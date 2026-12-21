@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { ComparisonTable } from "./comparison-table";
 import { CompareProducts, CompareToggle } from "./compare-products";
 import type { ResultItem } from "./result-schemas";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(cleanup);
 it("compara variantes de PC sem preço, explica restrições e devolve foco ao limpar", async () => {
   const user = userEvent.setup();
@@ -33,7 +34,7 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
     },
   ];
   render(
-    <CompareProducts query="" filters={{}}>
+    <CompareProducts available={[]} query="" filters={{}}>
       {models.map((item) => (
         <CompareToggle key={item.id} item={item} />
       ))}
@@ -77,9 +78,22 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
           name: "PC 16 GB",
           attributes: { ram: "16 GB" },
           pixCents: 450000,
+          store: "Loja A",
         },
       ]}
     />,
+  );
+  expect(
+    screen.getByRole("row", { name: /Loja Pendente Loja A/ }),
+  ).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: "PC 16 GB" })
+      .querySelector("[data-search-illustration]"),
+  ).toBeTruthy();
+  expect(screen.getByText("16 GB").classList.contains("text-right")).toBe(true);
+  expect(screen.getByText(/4.500/).classList.contains("text-mono-sm")).toBe(
+    true,
   );
   expect(screen.getByText("Preço pendente")).toBeTruthy();
   expect(
@@ -88,4 +102,32 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
   expect(
     screen.getByRole("link", { name: "PC 16 GB" }).getAttribute("href"),
   ).toBe("/busca?q=torre&item=maior");
+});
+
+it("identifica revisões do mesmo modelo ao remover", async () => {
+  const user = userEvent.setup();
+  render(
+    <CompareProducts available={[]} query="" filters={{}}>
+      {["A", "B"].map((id) => (
+        <CompareToggle
+          key={id}
+          item={{
+            kind: "component",
+            name: "Placa",
+            id,
+            category: "graphics",
+            hardwareRevision: id,
+          }}
+        />
+      ))}
+    </CompareProducts>,
+  );
+  for (const choice of screen.getAllByRole("checkbox"))
+    await user.click(choice);
+  await user.click(
+    screen.getByRole("button", { name: "Remover Placa B da comparação" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Remover Placa A da comparação" }),
+  ).toBe(document.activeElement);
 });

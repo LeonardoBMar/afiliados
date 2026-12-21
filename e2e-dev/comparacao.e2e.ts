@@ -55,3 +55,29 @@ test("compara duas placas e volta para a mesma busca sem editar a montagem", asy
   await expect(choices.last()).toBeFocused();
   expect(await readBuild()).toBe(before);
 });
+
+test("retorna dos detalhes pela imagem ao card com os modelos selecionados", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=RTX4060");
+  const choices = page.getByRole("checkbox", { name: /Comparar/ });
+  await choices.first().check();
+  await choices.last().check();
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("link")
+    .first()
+    .locator("img")
+    .click();
+  await expect(page).toHaveURL(/item=gpu-4060/);
+  await page.goBack();
+  await expect(
+    page.getByRole("article").first().getByRole("link"),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Comparar", exact: true }),
+  ).toBeEnabled();
+  await expect(choices.first()).toBeChecked();
+  await expect(choices.last()).toBeChecked();
+});
