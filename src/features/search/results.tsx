@@ -185,7 +185,10 @@ function SortOrder({ result: { filters, query } }: { result: SearchResult }) {
     <div className="flex flex-wrap items-start gap-2">
       <span className="py-2">Ordenar</span>
       <details className="rounded-control border border-outline-variant bg-surface-container-low text-on-surface">
-        <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-3 px-3">
+        <summary
+          id="ordenar"
+          className="flex min-h-9 cursor-pointer scroll-mt-24 items-center justify-between gap-3 px-3"
+        >
           {options.find((o) => o.order === filters.order)?.label}
           <ChevronDown size={16} aria-hidden />
         </summary>
@@ -195,7 +198,7 @@ function SortOrder({ result: { filters, query } }: { result: SearchResult }) {
             <a
               key={label}
               className="block px-3 py-2 hover:bg-surface-container-high"
-              href={listUrl(query, { ...filters, order })}
+              href={listUrl(query, { ...filters, order }) + "#ordenar"}
             >
               {label}
             </a>

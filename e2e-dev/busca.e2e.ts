@@ -208,7 +208,10 @@ test("loja e ordem acompanham o cartão, a prévia, as sugestões e o teto", asy
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/busca?q=RTX4060");
   await page.getByText("Mais relevantes", { exact: true }).click();
-  await page.getByRole("link", { name: "Menor preço" }).click();
+  await page.getByRole("link", { name: "Menor preço" }).press("Enter");
+  await expect(
+    page.locator("summary").filter({ hasText: "Menor preço" }),
+  ).toBeFocused();
   const cards = page.getByRole("article");
   await expect(cards.first()).toContainText("1.849");
   await expect(cards.first()).toContainText("1 outra loja");
