@@ -333,6 +333,15 @@ export const offerSchema = currentOfferSchema.extend({
     .optional(),
 });
 export type Offer = z.infer<typeof offerSchema>;
+export const displayOfferSchema = offerSchema
+  .pick({
+    id: true,
+    affiliate: true,
+    pixCents: true,
+    checkedAt: true,
+    fulfilledBy: true,
+  })
+  .extend({ store: text, seller: text, directSale: z.boolean() });
 export const offerSelectionSchema = z.string().regex(/^[\w-]{43}$/);
 export type Configuration = z.infer<typeof configurationSchema>;
 
