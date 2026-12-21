@@ -105,3 +105,32 @@ it("preserva o modelo exato e prioriza ofertas quando a relevância empata", asy
   expect((await search("RTX4060")).items[0]?.id).toBe("gpu-4060");
   expect((await search("gpu")).items.at(-1)?.id).toBe("gpu-4060");
 });
+it("reserva ofertas para modelos com preço próprio", async () => {
+  const { search } = setup();
+  expect(
+    (await search("CS2", undefined, { offersOnly: true })).items.map(
+      (item) => item.id,
+    ),
+  ).toEqual(["atlas-g"]);
+});
+it("preserva o nome completo antes da disponibilidade entre modelos da mesma família", async () => {
+  const { search, data } = setup();
+  const model = data.models.find((m) => m.id === "gpu-4060")!;
+  data.models.push({
+    ...model,
+    id: "gpu-4060-asus",
+    name: "ASUS GeForce RTX 4060",
+  });
+  for (const o of data.offers)
+    if (o.modelId === model.id) o.modelId = "gpu-4060-asus";
+  expect((await search(model.name)).items[0]?.id).toBe(model.id);
+});
+it("desempata preços ausentes sem depender da ordem da fonte", async () => {
+  const { search, data } = setup();
+  const options = { stores: ["loja-a"], order: "price-asc" };
+  const initial = await search("periféricos", undefined, options);
+  data.models.reverse();
+  expect((await search("periféricos", undefined, options)).items).toEqual(
+    initial.items,
+  );
+});

@@ -19,7 +19,7 @@ import {
   type TextMatchResult,
 } from "./schemas";
 
-export const KIND_PRIORITY: Record<TextMatchKind, number> = {
+const KIND_PRIORITY: Record<TextMatchKind, number> = {
   exact: 0,
   variant: 1,
   terms: 2,
@@ -304,14 +304,19 @@ function rankMetrics(candidate: CandidateScore): readonly number[] {
   ];
 }
 
-function compareCandidates(a: CandidateScore, b: CandidateScore): number {
-  const left = rankMetrics(a);
-  const right = rankMetrics(b);
-  for (let index = 0; index < left.length; index += 1) {
+export function compareRelevance(
+  left: readonly number[] = [KIND_PRIORITY.terms],
+  right: readonly number[] = [KIND_PRIORITY.terms],
+) {
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
     const diff = (left[index] ?? 0) - (right[index] ?? 0);
     if (diff !== 0) return diff;
   }
+  return 0;
+}
+function compareCandidates(a: CandidateScore, b: CandidateScore) {
   return (
+    compareRelevance(rankMetrics(a), rankMetrics(b)) ||
     compareCodePoint(a.normalizedName, b.normalizedName) ||
     compareCodePoint(a.item.modelId, b.item.modelId)
   );
@@ -321,6 +326,13 @@ export function matchCatalogModels(
   rawQuery: unknown,
   rawModels: unknown,
 ): TextMatchResult {
+  const { query, normalizedQuery, scored } = rankCatalogModels(
+    rawQuery,
+    rawModels,
+  );
+  return { query, normalizedQuery, matches: scored.map((entry) => entry.item) };
+}
+export function rankCatalogModels(rawQuery: unknown, rawModels: unknown) {
   const query = searchQuerySchema.parse(rawQuery);
   const models = searchableCatalogModelsSchema.parse(rawModels);
   const parsedQuery = parseSearchText(query);
@@ -332,7 +344,7 @@ export function matchCatalogModels(
     return {
       query,
       normalizedQuery: parsedQuery.normalized,
-      matches: [],
+      scored: [],
     };
   }
 
@@ -347,6 +359,9 @@ export function matchCatalogModels(
   return {
     query,
     normalizedQuery: parsedQuery.normalized,
-    matches: scored.map((entry) => entry.item),
+    scored: scored.map((entry) => ({
+      item: entry.item,
+      metrics: rankMetrics(entry),
+    })),
   };
 }

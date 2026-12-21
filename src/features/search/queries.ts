@@ -4,11 +4,11 @@ import {
   productThumbnail,
   type ProductCatalog,
 } from "../catalog/products";
-import { indexOffers } from "../catalog/availability";
+import { compareId, indexOffers } from "../catalog/availability";
 import { gameSchema, type Game } from "../catalog/schemas";
 import type { CatalogSource } from "../catalog/read";
 import { matchComponentQuery } from "./search-query";
-import { KIND_PRIORITY } from "./text-match";
+import { compareRelevance } from "./text-match";
 import { parseSearchText } from "./normalize";
 import {
   commercialSchema,
@@ -96,7 +96,7 @@ function otherItems(data: ProductCatalog, match: Match, game?: Game) {
     const item = otherMatch(model, remainingQuery, game);
     if (item) items.push(item);
   }
-  return items;
+  return items.sort((a, b) => compareId(a.id, b.id));
 }
 
 function matchingTowers(data: ProductCatalog, match: Match, game?: Game) {
@@ -159,7 +159,7 @@ function configurations(
       summary: evidence?.rationale,
     });
   }
-  return result;
+  return result.sort((a, b) => compareId(a.id, b.id));
 }
 
 export const searchSliceSchema = productCatalogSchema.safeExtend({
@@ -250,13 +250,11 @@ function ordered(
   match: Match,
 ) {
   function rank(item: ResultItem) {
-    const kind =
-      item.kind === "component" ? match.relevance.get(item.id) : undefined;
-    return KIND_PRIORITY[kind ?? "terms"];
+    return item.kind === "component" ? match.relevance.get(item.id) : undefined;
   }
   return items.sort((a, b) => {
     if (!order) {
-      const difference = rank(a) - rank(b);
+      const difference = compareRelevance(rank(a), rank(b));
       if (difference) return difference;
     }
     if (a.pixCents === undefined || b.pixCents === undefined)
@@ -273,6 +271,13 @@ function storeOptions(data: z.infer<typeof searchSliceSchema>) {
   return data.storeOptions ?? data.stores.map(({ id, name }) => ({ id, name }));
 }
 
+function correctionFor(query: string, parts: ProductCatalog["models"]) {
+  const candidate = query.replace(/\bryzem\b/i, "Ryzen");
+  return candidate !== query &&
+    matchComponentQuery(candidate, parts).modelIds.length
+    ? candidate
+    : undefined;
+}
 export function searchCatalog(
   data: z.infer<typeof searchSliceSchema>,
   query: string,
@@ -305,16 +310,11 @@ export function searchCatalog(
   ).data;
   items.push(...otherItems(data, match, game));
   applyPrices(data, items, select);
-  items.push(...configurations(data, match, select, game));
+  if (!filters.offersOnly)
+    items.push(...configurations(data, match, select, game));
   if (!query) browseOrder(items);
   const limit = criteria.maxPriceCents;
-  const candidate = query.replace(/\bryzem\b/i, "Ryzen");
-  const correction =
-    !items.length &&
-    candidate !== query &&
-    matchComponentQuery(candidate, parts).modelIds.length
-      ? candidate
-      : undefined;
+  const correction = items.length ? undefined : correctionFor(query, parts);
   return resultSchema.parse({
     query,
     filters,
