@@ -218,6 +218,10 @@ function BuildDrawerView({
       <div ref={noticeTarget} hidden={!editing.notice} />
       {editing.confirmation ? (
         <BuildPanelConfirmation
+          refreshing={
+            snapshot.prices.status === "loading" &&
+            !!editing.confirmation.proposed
+          }
           request={editing.confirmation}
           busy={editing.busy}
           onDecide={editing.decide}
@@ -266,7 +270,7 @@ function useDemoEditing(getStore: Parameters<typeof useBuildPanelEditing>[0]) {
 }
 
 function clearFeedback(
-  warning: unknown,
+  warning: BuildDrawerViewProps["snapshot"]["warning"],
   editing: ReturnType<typeof useDemoEditing>,
 ) {
   if (warning) return window.location.reload();
