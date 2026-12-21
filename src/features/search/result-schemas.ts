@@ -1,12 +1,15 @@
 import { z } from "zod";
 import {
   centsSchema,
+  displayOfferSchema,
   gameSchema,
   modelSchema,
   offerSchema,
+  offerSelectionSchema,
 } from "@/features/catalog/schemas";
 import { storeIdSchema, storeSchema } from "@/features/catalog/sellers";
 import { searchRequestSchema } from "@/features/catalog/slices";
+import { benefitSchema } from "./benefits";
 import { searchCriteriaSchema } from "./search-query";
 import { suggestionOptionSchema } from "./suggestion-scheduler";
 const thumbnail = z
@@ -61,6 +64,7 @@ export const facetKeys = [
   "resolucao",
   "painel",
   "taxa",
+  "beneficio",
 ] as const;
 export type FacetKey = (typeof facetKeys)[number];
 const selections = z
@@ -96,6 +100,8 @@ export type CommercialFilters = z.infer<typeof commercialSchema>;
 export const storeOptionSchema = storeSchema.pick({ id: true, name: true });
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
+  benefits: z.array(benefitSchema).optional(),
+  coverage: z.string().optional(),
   kind: z.enum(kinds),
   fps: z.number().positive().optional(),
   preset: z.string().optional(),
@@ -139,3 +145,15 @@ export type FilterPreview = z.infer<typeof filterPreviewSchema>;
 export function filterPreview(result: SearchResult) {
   return filterPreviewSchema.strip().parse(result);
 }
+
+export const offerResponse = z.strictObject({
+  status: z.enum(["available", "confirmed", "changed", "unavailable"]),
+  offers: z.array(
+    z.strictObject({
+      offer: displayOfferSchema,
+      selection: offerSelectionSchema,
+      referenceCents: centsSchema.optional(),
+    }),
+  ),
+});
+export type OfferResponse = z.infer<typeof offerResponse>;

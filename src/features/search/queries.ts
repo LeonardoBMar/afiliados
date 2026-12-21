@@ -10,10 +10,12 @@ import {
   productThumbnail,
 } from "@/features/catalog/products";
 import { gameSchema } from "@/features/catalog/schemas";
+import { evidenceSchema, verifiedBenefits } from "./benefits";
 import { emptyReason } from "./empty-reason";
 import {
   attributes,
   facetResults,
+  matchesBenefits,
   matchesFacets,
   meetsPrice,
   otherAttributes,
@@ -183,6 +185,7 @@ function configurations(
 }
 
 export const searchSliceSchema = productCatalogSchema.safeExtend({
+  evidence: z.array(evidenceSchema).optional(),
   storeOptions: z.array(storeOptionSchema).optional(),
   brands: z.array(z.string().trim().min(1)).optional(),
 });
@@ -215,7 +218,8 @@ export function publishedBrands(models: ProductCatalog["models"]) {
 }
 
 function applyPrices(
-  data: ProductCatalog,
+  data: z.infer<typeof searchSliceSchema>,
+  now: number,
   items: ResultItem[],
   select: ReturnType<typeof indexOffers>,
 ) {
@@ -225,6 +229,7 @@ function applyPrices(
     const best = offers[0];
     item.pixCents = best?.pixCents;
     if (best) {
+      Object.assign(item, verifiedBenefits(data.evidence, best, now));
       item.referenceCents = referencePrice(best);
       item.store = stores.get(best.storeId);
       item.offerId = best.id;
@@ -245,7 +250,7 @@ function browseOrder(items: ResultItem[]) {
   return items.sort((a, b) => Number(first.has(b)) - Number(first.has(a)));
 }
 
-function inStores(data: ProductCatalog, { stores }: CommercialFilters) {
+export function inStores(data: ProductCatalog, { stores }: CommercialFilters) {
   if (!stores?.length) return data;
   const selected = new Set(stores);
   return {
@@ -270,7 +275,9 @@ function countStores(
   filters: CommercialFilters,
   { match, now, game }: { match: Match; now: number; game?: Game },
 ) {
-  const candidates = items.filter((i) => matchesFacets(i, filters));
+  const candidates = items.filter((i) =>
+    matchesFacets(i, filters, "beneficio"),
+  );
   return Object.fromEntries(
     storeOptions(data).map(({ id }) => {
       const select = indexOffers(inStores(data, { stores: [id] }), now);
@@ -281,10 +288,18 @@ function countStores(
         ]),
       );
       const count = candidates.filter((item) => {
+        const best = select(item.id, 1).offers[0];
+        if (
+          !matchesBenefits(
+            best
+              ? verifiedBenefits(data.evidence, best, now).benefits
+              : undefined,
+            filters,
+          )
+        )
+          return false;
         const price =
-          item.kind === "configuration"
-            ? towers.get(item.id)
-            : select(item.id, 1).offers[0]?.pixCents;
+          item.kind === "configuration" ? towers.get(item.id) : best?.pixCents;
         return (
           price !== undefined &&
           meetsPrice(price, filters, match.criteria.maxPriceCents)
@@ -331,7 +346,7 @@ export function searchCatalog(
     parseSearchText(match.remainingQuery).normalized,
   ).data;
   items.push(...otherItems(data, match, game));
-  applyPrices(data, items, select);
+  applyPrices(data, now, items, select);
   if (!filters.offersOnly)
     items.push(...configurations(data, match, select, game));
   if (!query) browseOrder(items);

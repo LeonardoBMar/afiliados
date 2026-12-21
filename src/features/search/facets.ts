@@ -115,6 +115,15 @@ function values(item: ResultItem): Attributes {
     categoria: categorySlug(item.category ?? item.kind),
   };
 }
+export function matchesBenefits(
+  benefits: ResultItem["benefits"],
+  filters: CommercialFilters,
+) {
+  const selected = filters.facets?.beneficio;
+  return (
+    !selected?.length || !!benefits?.some((value) => selected.includes(value))
+  );
+}
 export function matchesFacets(
   item: ResultItem,
   filters: CommercialFilters,
@@ -124,6 +133,7 @@ export function matchesFacets(
   return facetKeys.every((key) => {
     const group = filters.facets?.[key];
     if (key === except || !group?.length) return true;
+    if (key === "beneficio") return matchesBenefits(item.benefits, filters);
     if (
       key === "categoria" &&
       item.subcategory &&
@@ -136,8 +146,8 @@ export function matchesFacets(
 export function countsFor(items: ResultItem[], filters: CommercialFilters) {
   return Object.fromEntries(
     facetKeys.map((key) => {
-      const options = new Map<string, number>();
-      for (const value of filters.facets?.[key] ?? []) options.set(value, 0);
+      if (key === "beneficio") return [key, benefitCounts(items, filters)];
+      const options = initialCounts(filters, key);
       for (const item of items) {
         const value = values(item)[key];
         if (!value) continue;
@@ -258,4 +268,20 @@ export function facetResults(
     hasDiscount,
     items: ordered(filtered, { order }, match),
   };
+}
+
+function benefitCounts(items: ResultItem[], filters: CommercialFilters) {
+  const options = new Map<string, number>();
+  for (const item of items) {
+    if (!item.benefits || !matchesFacets(item, filters, "beneficio")) continue;
+    for (const value of item.benefits)
+      options.set(value, (options.get(value) ?? 0) + 1);
+  }
+  return Object.fromEntries(options);
+}
+
+function initialCounts(filters: CommercialFilters, key: FacetKey) {
+  const counts = new Map<string, number>();
+  for (const value of filters.facets?.[key] ?? []) counts.set(value, 0);
+  return counts;
 }

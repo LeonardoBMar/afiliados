@@ -158,3 +158,86 @@ it("separa ausência de texto, limite e estoque e projeta só os filtros", async
   expect(discount({ ...item, referenceCents: 100, pixCents: 90 })).toBe(0.1);
   expect(discount({ ...item, referenceCents: undefined })).toBe(0);
 });
+
+it("sem texto oferece mais de quatro modelos e descarta ofertas vencidas sem ocultar a peça na busca livre", async () => {
+  const data = createProductCatalog();
+  for (const offer of data.offers)
+    if (offer.modelId === "gpu-4060")
+      offer.sourceExpiresAt = catalogClock().toISOString();
+  const query = createSearchQuery({
+    load: async () => data,
+    clock: catalogClock,
+  });
+  const { items } = await query("", undefined, { offersOnly: true });
+  expect(items.length).toBeGreaterThan(4);
+  expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+  expect(
+    items.every(
+      (i) => i.pixCents && i.id !== "gpu-4060" && i.kind !== "configuration",
+    ),
+  ).toBe(true);
+  expect((await query("RTX4060")).items).toContainEqual(
+    expect.objectContaining({ id: "gpu-4060", pixCents: undefined }),
+  );
+});
+
+it("exige cobertura diária autorizada e cupom vigente da oferta representativa", async () => {
+  const data = createProductCatalog();
+  const best = (await search("RTX4060")).items[0]!;
+  const daily = Array.from({ length: 90 }, (_, i) => ({
+    date: new Date(catalogClock().getTime() - (i + 1) * 86400000)
+      .toISOString()
+      .slice(0, 10),
+    minimumCents: best.pixCents,
+  }));
+  const history = {
+    authorized: true,
+    coverage: "Duas lojas monitoradas",
+    daily,
+  };
+  const proof = {
+    modelId: best.id,
+    quantity: 1,
+    payment: "pix",
+    history,
+    coupon: {
+      offerId: best.offerId,
+      verifiedAt: "2026-12-13T14:00:00Z",
+      expiresAt: "2026-12-13T16:00:00Z",
+    },
+  };
+  const query = createSearchQuery({
+    load: async () => ({ ...data, evidence: [proof] }),
+    clock: catalogClock,
+  });
+  const filter = { facets: { beneficio: ["minima-90"] } };
+  const result = await query("RTX4060", undefined, filter);
+  expect(result.items).toHaveLength(1);
+  expect(result.items[0]?.benefits).toEqual([
+    "cupom",
+    "minima-30",
+    "minima-90",
+  ]);
+  expect(result.counts.beneficio?.cupom).toBe(1);
+  for (const day of daily.slice(0, 30)) day.minimumCents = best.pixCents! + 1;
+  expect((await query("RTX4060")).items[0]?.benefits).toEqual([
+    "cupom",
+    "minima-90",
+  ]);
+  for (const day of daily.slice(0, 30)) day.minimumCents = best.pixCents;
+  proof.coupon.expiresAt = catalogClock().toISOString();
+  daily.pop();
+  expect((await query("RTX4060")).items[0]?.benefits).toEqual(["minima-30"]);
+  expect((await query("RTX4060", undefined, filter)).total).toBe(0);
+  daily[1]!.date = daily[0]!.date;
+  expect((await query("RTX4060")).items[0]?.benefits).toBeUndefined();
+  daily[1]!.date = "2026-12-11";
+  daily[1]!.minimumCents = 1;
+  expect((await query("RTX4060")).items[0]?.benefits).toBeUndefined();
+  daily[1]!.minimumCents = best.pixCents;
+  history.authorized = false;
+  expect((await query("RTX4060")).items[0]?.benefits).toBeUndefined();
+  history.authorized = true;
+  proof.quantity = 2;
+  expect((await query("RTX4060")).items[0]?.benefits).toBeUndefined();
+});
