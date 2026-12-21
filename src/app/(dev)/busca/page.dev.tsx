@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import { SkipLink } from "@/components/skip-link";
 import { FullFooter } from "@/features/footer/footer";
 import { Header } from "@/features/navigation/header";
+import { readRadar } from "@/features/radar/dal";
 import { readDemoTower, readResults } from "@/features/search/dal";
 import { listUrl, readFilters } from "@/features/search/navigation";
+import { markHighlights } from "@/features/search/queries";
 import {
   filterPreview,
   previewSchema,
@@ -150,6 +152,20 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
         <PreviewItem filters={filters} query={query} item={result.items[0]} />
       </>
     );
+  const [tower, radar] = await Promise.all([
+    readDemoTower().catch(() => []),
+    readRadar("highlights", "full-radar").catch(() => null),
+  ]);
+  const display =
+    radar?.status === "available"
+      ? {
+          ...result,
+          items: markHighlights(
+            result.items,
+            radar.cards.map((card) => card.offer.id),
+          ),
+        }
+      : result;
   return (
     <>
       <SearchVisit
@@ -157,8 +173,8 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
         filtered={hasFilters(filters)}
       />
       <SearchPanel initial={filterPreview(result)} />
-      <Selection result={result} tower={await readDemoTower().catch(() => [])}>
-        {!filters.origin && <SearchResults result={result} />}
+      <Selection result={display} tower={tower}>
+        {!filters.origin && <SearchResults result={display} />}
       </Selection>
     </>
   );

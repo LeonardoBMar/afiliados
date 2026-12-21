@@ -175,7 +175,7 @@ function QuickSearch({ result }: { result: FilterPreview }) {
   const specs = facetKeys
     .filter(
       (k) =>
-        !["tipo", "categoria", "marca"].includes(k) &&
+        !["tipo", "categoria", "marca", "beneficio"].includes(k) &&
         Object.keys(result.counts[k] ?? {}).length,
     )
     .map((group) => <FacetGroup key={group} group={group} result={result} />);
@@ -207,6 +207,7 @@ function QuickSearch({ result }: { result: FilterPreview }) {
         </details>
       )}
       <StoreFilters result={result} />
+      <FacetGroup group="beneficio" result={result} />
     </>
   );
 }

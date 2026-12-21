@@ -401,3 +401,11 @@ export function createSearchQuery({ load, clock }: CatalogSource) {
     return result;
   };
 }
+
+export function markHighlights(items: ResultItem[], offers: readonly string[]) {
+  return items.map((item) =>
+    item.offerId && offers.includes(item.offerId)
+      ? { ...item, highlight: true }
+      : item,
+  );
+}

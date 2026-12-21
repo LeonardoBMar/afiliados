@@ -68,16 +68,18 @@ export function verifiedBenefits(
   offer: Offer,
   now: number,
 ) {
-  const proof = evidence?.find(
+  const proofs = evidence?.filter(
     (row) =>
       row.modelId === offer.modelId &&
       row.quantity === offer.quantity &&
       row.payment === "pix",
   );
-  if (!proof) return {};
-  const { coupon, history } = proof;
+  if (!proofs?.length) return {};
+  const histories = proofs.flatMap((row) => (row.history ? [row.history] : []));
+  const history = histories.length === 1 ? histories[0] : undefined;
   const benefits = new Array<z.infer<typeof benefitSchema>>();
-  if (hasCoupon(coupon, offer.id, now)) benefits.push("cupom");
+  if (proofs.some(({ coupon }) => hasCoupon(coupon, offer.id, now)))
+    benefits.push("cupom");
   const periods = minimumPeriods(history, offer.pixCents, now);
   benefits.push(...periods);
   if (!benefits.length) return {};

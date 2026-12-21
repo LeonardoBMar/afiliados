@@ -69,6 +69,9 @@ export function ItemPrice({ item, variant = "card" }: ItemPriceProps) {
       <span className={`font-mono tabular-nums ${priceSizes[variant]}`}>
         {formatBrlFromCents(item.pixCents)}
       </span>
+      {item.highlight && (
+        <span className="text-label-sm">Destaque do Radar</span>
+      )}
       {item.benefits?.map((value) => (
         <span className="text-label-sm" key={value}>
           {optionLabel("beneficio", value)}

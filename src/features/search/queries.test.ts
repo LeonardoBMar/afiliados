@@ -3,7 +3,7 @@ import { discount } from "./facets";
 import { expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { createCatalog, catalogClock } from "../../mocks/catalog";
-import { createSearchQuery } from "./queries";
+import { createSearchQuery, markHighlights } from "./queries";
 import { createProductCatalog } from "../../mocks/products";
 it.each(["cs2", "valorant"])(
   "exige evidência para resultados de %s e distingue preço da torre",
@@ -241,3 +241,55 @@ it("exige cobertura diária autorizada e cupom vigente da oferta representativa"
   proof.quantity = 2;
   expect((await query("RTX4060")).items[0]?.benefits).toBeUndefined();
 });
+
+it.each([false, true])(
+  "separa a prova de cada loja da série do modelo, inversão %s",
+  async (reverse) => {
+    const data = createProductCatalog();
+    const modelId = "gpu-4060";
+    const base = { modelId, quantity: 1, payment: "pix" };
+    const proofs = data.offers
+      .filter((o) => o.modelId === modelId)
+      .map((o) => ({
+        ...base,
+        coupon: {
+          offerId: o.id,
+          verifiedAt: "2026-12-13T14:00:00Z",
+          expiresAt: "2026-12-13T16:00:00Z",
+        },
+      }));
+    const history = {
+      ...base,
+      history: {
+        authorized: true,
+        coverage: "Lojas monitoradas",
+        daily: Array.from({ length: 30 }, (_, i) => ({
+          date: new Date(catalogClock().getTime() - (i + 1) * 86_400_000)
+            .toISOString()
+            .slice(0, 10),
+          minimumCents: 189900,
+        })),
+      },
+    };
+    const evidence = [...proofs, history];
+    if (reverse) evidence.reverse();
+    const query = createSearchQuery({
+      load: async () => ({ ...data, evidence }),
+      clock: catalogClock,
+    });
+    for (const store of ["loja-a", "loja-b"]) {
+      const result = await query("RTX4060", undefined, {
+        stores: [store],
+        facets: { beneficio: ["cupom"] },
+      });
+      const gpu = markHighlights(result.items, [
+        proofs[0]!.coupon.offerId,
+      ]).find((i) => i.id === modelId);
+      expect(gpu?.benefits).toEqual(
+        store === "loja-b" ? ["cupom", "minima-30"] : ["cupom"],
+      );
+      expect(result.storeCounts["loja-b"]).toBe(1);
+      expect(!!gpu?.highlight).toBe(gpu?.offerId === proofs[0]!.coupon.offerId);
+    }
+  },
+);

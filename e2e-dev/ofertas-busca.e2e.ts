@@ -9,6 +9,9 @@ test("Ofertas abre a lista válida e permite retornar ao catálogo sem preço", 
   await expect(page).toHaveURL("/busca?ofertas=1");
   await expect(page.getByText("Preço pendente")).toHaveCount(0);
   await expect(page.getByRole("article").nth(4)).toBeVisible();
+  await expect(
+    page.getByRole("article").getByText("Destaque do Radar", { exact: true }),
+  ).toHaveCount(4);
   await expect(page.getByText(/mínima|menor preço em|cupom/i)).toHaveCount(0);
   await page.getByRole("combobox").click();
   await page.getByRole("link", { name: "Explorar todos os produtos" }).click();

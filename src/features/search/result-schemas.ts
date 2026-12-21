@@ -100,6 +100,7 @@ export type CommercialFilters = z.infer<typeof commercialSchema>;
 export const storeOptionSchema = storeSchema.pick({ id: true, name: true });
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
+  highlight: z.boolean().optional(),
   benefits: z.array(benefitSchema).optional(),
   coverage: z.string().optional(),
   kind: z.enum(kinds),
