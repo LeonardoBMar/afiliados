@@ -13,7 +13,7 @@ export function useSearchDialog(layer: "filters" | "comparison") {
     return () => window.removeEventListener("popstate", close);
   }, [open]);
   function show() {
-    if (layer === "filters" && location.hash.startsWith("#produto-"))
+    if (location.hash.startsWith("#produto-"))
       history.replaceState(null, "", location.pathname + location.search);
     history.pushState({ searchLayer: layer }, "", location.href);
     setOpen(true);

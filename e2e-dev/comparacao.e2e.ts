@@ -93,3 +93,22 @@ test("retorna dos detalhes pela imagem ao card com os modelos selecionados", asy
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+test("devolve o foco a Comparar ao fechar após voltar pelo link de detalhes", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=RTX4060");
+  const choices = page.getByRole("checkbox", { name: /Comparar/ });
+  await choices.first().check();
+  await choices.last().check();
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  const compare = page.getByRole("button", { name: "Comparar", exact: true });
+  await page.getByRole("dialog").getByRole("link").first().click();
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
+  await expect(compare).toBeEnabled();
+  await compare.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Voltar à busca" })
+    .click();
+  await expect(compare).toBeFocused();
+});
