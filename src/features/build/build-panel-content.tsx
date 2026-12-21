@@ -1,5 +1,4 @@
 "use client";
-
 import { Cpu, Mouse, Package } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,14 +6,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import type { Command } from "./coordination";
 import type { BuildSnapshot } from "./local-store";
 import type { Build, BuildItem } from "./schemas";
-import type { Command } from "./coordination";
 import type { BuildEditOptions } from "./use-build-panel-editing";
-
 type PriceView = Extract<BuildSnapshot["prices"], { status: "available" }>;
 type PricedItem = PriceView["items"][number];
-
 const groups = [
   { kind: "component", title: "PC", cost: "pc", Icon: Cpu },
   {
@@ -39,7 +36,103 @@ const statuses: Record<PricedItem["status"], string> = {
   "selection-unavailable": "Oferta selecionada indisponível",
   changed: "Oferta alterada",
 };
-
+type BuildPanelTotalsProps = {
+  prices: BuildSnapshot["prices"];
+};
+type BuildLineActionsProps = {
+  item: BuildItem;
+  name: string;
+  build: Build;
+  edit: (command: Command, options?: BuildEditOptions) => void;
+  busy: boolean;
+};
+type BuildLineProps = {
+  item: BuildItem;
+  price?: PricedItem;
+  build: Build;
+  Icon: (typeof groups)[number]["Icon"];
+  highlighted: boolean;
+  edit: (command: Command, options?: BuildEditOptions) => void;
+  busy: boolean;
+};
+type BuildPanelContentProps = {
+  snapshot: BuildSnapshot;
+  highlight?: string;
+  navigateAway: () => void;
+  edit: (command: Command, options?: BuildEditOptions) => void;
+  refresh: () => void;
+  busy: boolean;
+};
+export function BuildPanelTotals({ prices }: BuildPanelTotalsProps) {
+  return prices.status === "available" ? (
+    <Subtotal total={prices.combined} />
+  ) : null;
+}
+export function BuildPanelContent({
+  snapshot,
+  highlight,
+  navigateAway,
+  edit,
+  refresh,
+  busy,
+}: BuildPanelContentProps) {
+  const { build, prices, warning, recovery } = snapshot;
+  const available = prices.status === "available" ? prices : undefined;
+  const byId = new Map(available?.items.map((item) => [item.modelId, item]));
+  return (
+    <>
+      {warning && <p role="status">{warning}</p>}
+      {recovery && <p role="status">{recovery}</p>}
+      {prices.status === "loading" && <p role="status">Conferindo preços…</p>}
+      {prices.status === "unavailable" && (
+        <div className="space-y-gutter-xs">
+          <p role="status">
+            Não foi possível conferir os preços agora. Suas escolhas continuam
+            salvas.
+          </p>
+          <Button size="sm" tone="neutral" onClick={refresh}>
+            Conferir novamente
+          </Button>
+        </div>
+      )}
+      {build.items.length === 0 && (
+        <div className="space-y-gutter-sm">
+          <p>Sua montagem está vazia.</p>
+          <Link
+            href="/modo-guiado"
+            replace
+            onNavigate={navigateAway}
+            className="inline-flex min-h-11 items-center text-info underline"
+          >
+            Encontrar meu PC ideal
+          </Link>
+        </div>
+      )}
+      {groups.map(({ kind, title, cost, Icon }) => {
+        const items = build.items.filter((item) => item.kind === kind);
+        if (!items.length) return null;
+        return (
+          <section key={kind} className="space-y-gutter-sm">
+            <h3 className="text-title-md">{title}</h3>
+            {items.map((item) => (
+              <BuildLine
+                key={item.modelId}
+                item={item}
+                build={build}
+                price={byId.get(item.modelId)}
+                Icon={Icon}
+                highlighted={highlight === item.modelId}
+                edit={edit}
+                busy={busy}
+              />
+            ))}
+            {available && <Subtotal total={available[cost]} />}
+          </section>
+        );
+      })}
+    </>
+  );
+}
 function Subtotal({ total }: { total: PriceView["combined"] }) {
   if (total.status === "empty") return null;
   return (
@@ -57,39 +150,20 @@ function Subtotal({ total }: { total: PriceView["combined"] }) {
     </p>
   );
 }
-
-export function BuildPanelTotals({
-  prices,
-}: {
-  prices: BuildSnapshot["prices"];
-}) {
-  return prices.status === "available" ? (
-    <Subtotal total={prices.combined} />
-  ) : null;
-}
-
 function BuildLineActions({
   item,
   name,
   build,
   edit,
   busy,
-}: {
-  item: BuildItem;
-  name: string;
-  build: Build;
-  edit: (command: Command, options?: BuildEditOptions) => void;
-  busy: boolean;
-}) {
+}: BuildLineActionsProps) {
   const [draft, setDraft] = useState<{ value: string; base: Build }>();
   return (
     <form
       className="flex flex-wrap items-end gap-gutter-xs"
       onSubmit={(event) => {
         event.preventDefault();
-        const quantity = Number(
-          new FormData(event.currentTarget).get("quantity"),
-        );
+        const quantity = Number(draft?.value ?? item.quantity);
         if (Number.isSafeInteger(quantity) && quantity > 0) {
           edit(
             { type: "quantity", modelId: item.modelId, quantity },
@@ -109,7 +183,10 @@ function BuildLineActions({
         required
         value={draft?.value ?? String(item.quantity)}
         onChange={(event) =>
-          setDraft({ value: event.target.value, base: draft?.base ?? build })
+          setDraft({
+            value: event.currentTarget.value,
+            base: draft?.base ?? build,
+          })
         }
         disabled={busy}
         className="w-24"
@@ -135,15 +212,6 @@ function BuildLineActions({
     </form>
   );
 }
-
-function lineDetail(item: BuildItem, price?: PricedItem) {
-  if (price?.status === "priced" && price.offer) {
-    return `${formatBrlFromCents(price.offer.pixCents)} no PIX · ${price.offer.store}`;
-  }
-  if (price) return statuses[price.status];
-  return item.mode === "reuse" ? "Já possuo" : "Preço pendente";
-}
-
 function BuildLine({
   item,
   price,
@@ -152,15 +220,7 @@ function BuildLine({
   highlighted,
   edit,
   busy,
-}: {
-  item: BuildItem;
-  price?: PricedItem;
-  build: Build;
-  Icon: (typeof groups)[number]["Icon"];
-  highlighted: boolean;
-  edit: (command: Command, options?: BuildEditOptions) => void;
-  busy: boolean;
-}) {
+}: BuildLineProps) {
   const name = price?.name ?? item.modelId;
   return (
     <article
@@ -201,76 +261,10 @@ function BuildLine({
     </article>
   );
 }
-
-export function BuildPanelContent({
-  snapshot,
-  highlight,
-  navigateAway,
-  edit,
-  refresh,
-  busy,
-}: {
-  snapshot: BuildSnapshot;
-  highlight?: string;
-  navigateAway: () => void;
-  edit: (command: Command, options?: BuildEditOptions) => void;
-  refresh: () => void;
-  busy: boolean;
-}) {
-  const { build, prices, warning, recovery } = snapshot;
-  const available = prices.status === "available" ? prices : undefined;
-  const byId = new Map(available?.items.map((item) => [item.modelId, item]));
-  return (
-    <>
-      {warning && <p role="status">{warning}</p>}
-      {recovery && <p role="status">{recovery}</p>}
-      {prices.status === "loading" && <p role="status">Conferindo preços…</p>}
-      {prices.status === "unavailable" && (
-        <div className="space-y-gutter-xs">
-          <p role="status">
-            Não foi possível conferir os preços agora. Suas escolhas continuam
-            salvas.
-          </p>
-          <Button size="sm" tone="neutral" onClick={refresh}>
-            Conferir novamente
-          </Button>
-        </div>
-      )}
-      {!build.items.length && (
-        <div className="space-y-gutter-sm">
-          <p>Sua montagem está vazia.</p>
-          <Link
-            href="/modo-guiado"
-            replace
-            onNavigate={navigateAway}
-            className="inline-flex min-h-11 items-center text-info underline"
-          >
-            Encontrar meu PC ideal
-          </Link>
-        </div>
-      )}
-      {groups.map(({ kind, title, cost, Icon }) => {
-        const items = build.items.filter((item) => item.kind === kind);
-        if (!items.length) return null;
-        return (
-          <section key={kind} className="space-y-gutter-sm">
-            <h3 className="text-title-md">{title}</h3>
-            {items.map((item) => (
-              <BuildLine
-                key={item.modelId}
-                item={item}
-                build={build}
-                price={byId.get(item.modelId)}
-                Icon={Icon}
-                highlighted={highlight === item.modelId}
-                edit={edit}
-                busy={busy}
-              />
-            ))}
-            {available && <Subtotal total={available[cost]} />}
-          </section>
-        );
-      })}
-    </>
-  );
+function lineDetail(item: BuildItem, price?: PricedItem) {
+  if (price?.status === "priced" && price.offer) {
+    return `${formatBrlFromCents(price.offer.pixCents)} no PIX · ${price.offer.store}`;
+  }
+  if (price) return statuses[price.status];
+  return item.mode === "reuse" ? "Já possuo" : "Preço pendente";
 }

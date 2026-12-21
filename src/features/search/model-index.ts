@@ -3,19 +3,17 @@ import {
   graphicsSpecs,
   memoryComposition,
   memorySpecs,
-} from "../catalog/specifications";
-import {
-  parseSearchText,
-  splitCompatibilityClause,
-  type ParsedText,
-} from "./normalize";
+} from "@/features/catalog/specifications";
+import { parseSearchText, splitCompatibilityClause } from "./normalize";
+import type { ParsedText } from "./normalize";
+
 import type {
   SearchableCatalogModel,
   SearchableCatalogRole,
   SearchableCatalogSubcategory,
 } from "./schemas";
 
-const ROLE_SYNONYMS: Record<SearchableCatalogRole, readonly string[]> = {
+const roleSynonyms: Record<SearchableCatalogRole, readonly string[]> = {
   cpu: ["processador", "processadores", "cpu", "cpus"],
   motherboard: ["placa", "mae", "placas", "mobo", "motherboard"],
   memory: ["memoria", "memorias", "ram"],
@@ -26,7 +24,7 @@ const ROLE_SYNONYMS: Record<SearchableCatalogRole, readonly string[]> = {
   cooling: ["refrigeracao"],
 };
 
-const SUBCATEGORY_SYNONYMS: Record<
+const subcategorySynonyms: Record<
   SearchableCatalogSubcategory,
   readonly string[]
 > = {
@@ -42,7 +40,7 @@ export type CategoryRequirement = {
   subcategory?: SearchableCatalogModel["subcategory"];
 };
 
-const CATEGORY_INDICATORS: Record<string, CategoryRequirement> = {
+const categoryIndicators: Record<string, CategoryRequirement> = {
   ssd: { role: "storage", subcategory: "ssd" },
   ssds: { role: "storage", subcategory: "ssd" },
   hd: { role: "storage", subcategory: "hdd" },
@@ -73,7 +71,7 @@ const CATEGORY_INDICATORS: Record<string, CategoryRequirement> = {
   fans: { role: "cooling", subcategory: "fan" },
 };
 
-const LINE_ROLE_HINTS: Record<string, SearchableCatalogRole> = {
+const lineRoleHints: Record<string, SearchableCatalogRole> = {
   rtx: "graphics",
   gtx: "graphics",
   geforce: "graphics",
@@ -105,8 +103,8 @@ export function extractCategoryRequirements(
 ): CategoryRequirement[] {
   const requirements: CategoryRequirement[] = [];
   for (const token of tokens) {
-    if (!Object.hasOwn(CATEGORY_INDICATORS, token)) continue;
-    const match = CATEGORY_INDICATORS[token];
+    if (!Object.hasOwn(categoryIndicators, token)) continue;
+    const match = categoryIndicators[token];
     if (match) requirements.push(match);
   }
   return requirements;
@@ -117,8 +115,8 @@ export function extractLineRoleHints(
 ): SearchableCatalogRole[] {
   const roles = new Set<SearchableCatalogRole>();
   for (const token of tokens) {
-    if (!Object.hasOwn(LINE_ROLE_HINTS, token)) continue;
-    const role = LINE_ROLE_HINTS[token];
+    if (!Object.hasOwn(lineRoleHints, token)) continue;
+    const role = lineRoleHints[token];
     if (role) roles.add(role);
   }
   return [...roles];
@@ -186,9 +184,9 @@ function collectModelCapacities(
 function collectCategoryTokens(
   model: SearchableCatalogModel,
 ): ReadonlySet<string> {
-  const tokens = new Set<string>(ROLE_SYNONYMS[model.role]);
+  const tokens = new Set<string>(roleSynonyms[model.role]);
   if (model.subcategory) {
-    for (const token of SUBCATEGORY_SYNONYMS[model.subcategory] ?? []) {
+    for (const token of subcategorySynonyms[model.subcategory] ?? []) {
       tokens.add(token);
     }
   }

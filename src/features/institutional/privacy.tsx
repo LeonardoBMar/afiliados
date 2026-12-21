@@ -1,11 +1,8 @@
-import type { ReactNode } from "react";
-import { isDevelopment } from "@/lib/env/server";
 import { themeCookie, themeCookieDays } from "@/features/appearance/theme.mts";
-import {
-  EditorialLink,
-  EditorialPage,
-  type EditorialSection,
-} from "./editorial-page";
+import { isDevelopment } from "@/lib/env/server";
+import { EditorialLink, EditorialPage } from "./editorial-page";
+import type { EditorialSection } from "./editorial-page";
+import type { ReactNode } from "react";
 
 const sections = [
   {
@@ -83,7 +80,8 @@ const sections = [
   },
 ] satisfies readonly EditorialSection[];
 
-export function Privacy({ controls }: { controls?: ReactNode }) {
+type PrivacyProps = { controls?: ReactNode };
+export function Privacy({ controls }: PrivacyProps) {
   const local: EditorialSection = {
     id: "dados-locais",
     title: "Dados neste navegador",

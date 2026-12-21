@@ -1,6 +1,6 @@
-import { isSimulatedReference } from "../../catalog/schemas";
-import type { Recommendation } from "../../recommendations/schemas";
+import { isSimulatedReference } from "@/features/catalog/schemas";
 import { guidedConsultationResultSchema } from "../schemas";
+import type { Recommendation } from "@/features/recommendations/schemas";
 
 const roleOrder = [
   "cpu",

@@ -1,28 +1,27 @@
 import "server-only";
-import { matchingIds, publishedBrands } from "@/features/search/queries";
-import { suggestionExpansion } from "@/features/search/suggestions";
-import { productThumbnail } from "@/features/catalog/products";
-import type { RadarCatalog } from "@/features/radar/schemas";
-
 import { setTimeout as delay } from "node:timers/promises";
+import { productThumbnail } from "@/features/catalog/products";
 import {
-  searchRequestSchema,
   modelsRequestSchema,
   productRequestSchema,
   recordsForModels,
-  towerRequestSchema,
+  searchRequestSchema,
   sliceCatalog,
+  towerRequestSchema,
 } from "@/features/catalog/slices";
+import { matchingIds, publishedBrands } from "@/features/search/queries";
+import { suggestionExpansion } from "@/features/search/suggestions";
+import { isDevelopment } from "@/lib/env/server";
+import { catalogClock, guidedDemoClock } from "@/mocks/catalog-clock";
 import type { CatalogSource } from "@/features/catalog/read";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 import type {
-  RadarScenario,
   RadarPhase,
+  RadarScenario,
 } from "@/features/radar/preview-scenarios";
+import type { RadarCatalog } from "@/features/radar/schemas";
 import type { Scenario } from "@/features/recommendations/preview-scenarios";
 import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
-import { isDevelopment } from "@/lib/env/server";
-import { catalogClock, guidedDemoClock } from "../../mocks/catalog-clock";
 
 type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
   | { stage: "initial"; signal: AbortSignal; readNumber: number }
@@ -167,7 +166,7 @@ async function loadBuild(input: unknown) {
   };
 }
 
-export const developmentCatalog: CatalogProvider = (context) => {
+export function developmentCatalog(context: CatalogContext): CatalogSource {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
 
@@ -175,10 +174,11 @@ export const developmentCatalog: CatalogProvider = (context) => {
     return { clock: catalogClock, load: loadSearch };
   if (context.journey === "build")
     return { clock: catalogClock, load: loadBuild };
-  const clock = () =>
-    context.journey === "guided"
+  function clock() {
+    return context.journey === "guided"
       ? guidedDemoClock(context.scenario, context.stage)
       : catalogClock();
+  }
   return {
     clock,
     async load(input) {
@@ -202,4 +202,4 @@ export const developmentCatalog: CatalogProvider = (context) => {
       return recordsForModels(catalog, ids);
     },
   };
-};
+}

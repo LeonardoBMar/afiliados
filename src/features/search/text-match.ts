@@ -1,3 +1,4 @@
+import { compareId } from "@/features/catalog/availability";
 import {
   buildQueryContext,
   hasDivergentLineRole,
@@ -6,20 +7,21 @@ import {
   matchesOnlyCompatibilityClause,
   satisfiesCategoryConstraints,
   satisfiesVariantIdentity,
-  type QueryContext,
 } from "./identity-rules";
-import { indexCatalogModel, type IndexedCatalogModel } from "./model-index";
-import { parseSearchText, type ParsedText } from "./normalize";
-import {
-  searchQuerySchema,
-  searchableCatalogModelsSchema,
-  type SearchableCatalogModel,
-  type TextMatchItem,
-  type TextMatchKind,
-  type TextMatchResult,
+import { indexCatalogModel } from "./model-index";
+import { parseSearchText } from "./normalize";
+import { searchableCatalogModelsSchema, searchQuerySchema } from "./schemas";
+import type { QueryContext } from "./identity-rules";
+import type { IndexedCatalogModel } from "./model-index";
+import type { ParsedText } from "./normalize";
+import type {
+  SearchableCatalogModel,
+  TextMatchItem,
+  TextMatchKind,
+  TextMatchResult,
 } from "./schemas";
 
-const KIND_PRIORITY: Record<TextMatchKind, number> = {
+const kindPriority: Record<TextMatchKind, number> = {
   exact: 0,
   variant: 1,
   terms: 2,
@@ -47,10 +49,6 @@ type TitleEvaluation = {
   extraNameTokens: number;
   firstMatchIndex: number;
 };
-
-function compareCodePoint(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 function findContiguousIndex(
   haystack: readonly string[],
@@ -108,6 +106,8 @@ function evaluateTitle(
     titleQueryTokens,
     contiguousIndex,
   );
+  const matchIndex =
+    contiguousIndex < 0 ? Number.MAX_SAFE_INTEGER : contiguousIndex;
   const matchKind = variantSuffix ? "variant" : "exact";
   const allInTitle = titleQueryTokens.length === query.tokens.length;
   return {
@@ -123,12 +123,7 @@ function evaluateTitle(
       0,
       parsedTitle.tokens.length - titleQueryTokens.length,
     ),
-    firstMatchIndex:
-      titleQueryTokens.length === 0
-        ? 0
-        : contiguousIndex >= 0
-          ? contiguousIndex
-          : Number.MAX_SAFE_INTEGER,
+    firstMatchIndex: titleQueryTokens.length === 0 ? 0 : matchIndex,
   };
 }
 
@@ -292,7 +287,7 @@ function scoreModel(
 
 function rankMetrics(candidate: CandidateScore): readonly number[] {
   return [
-    KIND_PRIORITY[candidate.item.matchKind],
+    kindPriority[candidate.item.matchKind],
     Number(candidate.hasVariantSuffix),
     Number(!candidate.exactFullName),
     Number(!candidate.fromCanonicalName),
@@ -305,8 +300,8 @@ function rankMetrics(candidate: CandidateScore): readonly number[] {
 }
 
 export function compareRelevance(
-  left: readonly number[] = [KIND_PRIORITY.terms],
-  right: readonly number[] = [KIND_PRIORITY.terms],
+  left: readonly number[] = [kindPriority.terms],
+  right: readonly number[] = [kindPriority.terms],
 ) {
   for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
     const diff = (left[index] ?? 0) - (right[index] ?? 0);
@@ -317,8 +312,8 @@ export function compareRelevance(
 function compareCandidates(a: CandidateScore, b: CandidateScore) {
   return (
     compareRelevance(rankMetrics(a), rankMetrics(b)) ||
-    compareCodePoint(a.normalizedName, b.normalizedName) ||
-    compareCodePoint(a.item.modelId, b.item.modelId)
+    compareId(a.normalizedName, b.normalizedName) ||
+    compareId(a.item.modelId, b.item.modelId)
   );
 }
 

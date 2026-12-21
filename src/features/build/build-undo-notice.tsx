@@ -1,3 +1,4 @@
+"use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,7 @@ export function BuildUndoNotice({
         </Button>
         {onView && (
           <Button
-            data-build-notice-view=""
+            data-build-notice-view
             size="sm"
             tone="neutral"
             onClick={(event) => onView(event.currentTarget)}
@@ -86,9 +87,6 @@ export function BuildUndoNotice({
       </div>
     </div>
   );
-  return target
-    ? createPortal(notice, target)
-    : target === null
-      ? null
-      : notice;
+  if (target) return createPortal(notice, target);
+  return target === null ? null : notice;
 }

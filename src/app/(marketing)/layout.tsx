@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
 import { FullFooter } from "@/features/footer/footer";
+import type { ReactNode } from "react";
 
-export default function MarketingLayout({ children }: { children: ReactNode }) {
+type MarketingLayoutProps = { children: ReactNode };
+export default function MarketingLayout({ children }: MarketingLayoutProps) {
   return (
     <>
       {children}

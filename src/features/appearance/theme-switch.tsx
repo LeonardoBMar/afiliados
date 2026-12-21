@@ -1,40 +1,12 @@
 "use client";
-
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { surface, themeCookie, themeCookieDays } from "./theme.mts";
-
-function subscribe(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: ["class"] });
-  return () => observer.disconnect();
-}
-
-function currentTheme(): Theme {
-  return document.documentElement.classList.contains("light")
-    ? "light"
-    : "dark";
-}
-
 const themes = [
   { id: "dark", name: "Obsidian", label: "Obsidian, tema escuro", Icon: Moon },
   { id: "light", name: "Alabaster", label: "Alabaster, tema claro", Icon: Sun },
 ] as const;
 type Theme = (typeof themes)[number]["id"];
-
-function choose(theme: Theme) {
-  document.documentElement.classList.toggle("light", theme === "light");
-  const meta = document.querySelector<HTMLMetaElement>(
-    'meta[name="theme-color"]',
-  );
-  if (meta) meta.content = surface[theme];
-  try {
-    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=${themeCookieDays * 24 * 60 * 60}; SameSite=Lax`;
-  } catch {
-    // Com cookies bloqueados, mantenha a escolha na página atual.
-  }
-}
-
 export function ThemeSwitch() {
   // A página estática ainda desconhece a preferência aplicada pelo navegador.
   const activeTheme = useSyncExternalStore<Theme | undefined>(
@@ -70,4 +42,26 @@ export function ThemeSwitch() {
       ))}
     </div>
   );
+}
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+function currentTheme(): Theme {
+  return document.documentElement.classList.contains("light")
+    ? "light"
+    : "dark";
+}
+function choose(theme: Theme) {
+  document.documentElement.classList.toggle("light", theme === "light");
+  const meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]',
+  );
+  if (meta) meta.content = surface[theme];
+  try {
+    document.cookie = `${themeCookie}=${theme}; Path=/; Max-Age=${themeCookieDays * 24 * 60 * 60}; SameSite=Lax`;
+  } catch {
+    // Com cookies bloqueados, mantenha a escolha na página atual.
+  }
 }

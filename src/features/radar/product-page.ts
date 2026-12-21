@@ -2,7 +2,7 @@ import {
   compareId,
   indexOffers,
   referencePrice,
-} from "../catalog/availability";
+} from "@/features/catalog/availability";
 import type { RadarCatalog, RadarRequest } from "./schemas";
 export function productPage(
   catalog: RadarCatalog,

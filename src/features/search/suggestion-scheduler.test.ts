@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z, ZodError } from "zod";
 import {
-  SUGGESTION_DEBOUNCE_MS,
-  SUGGESTION_MAX_ITEMS,
-  SUGGESTION_MIN_QUERY_LENGTH,
+  suggestionDebounceMs,
+  suggestionMaxItems,
+  suggestionMinQueryLength,
   createSuggestionScheduler,
   suggestionOptionSchema,
   type SuggestionQuery,
@@ -22,9 +22,9 @@ describe("agendador de sugestões de busca — entrada e limite mínimo", () => 
     const query = vi.fn(async () => []);
     const scheduler = createSuggestionScheduler({ query });
 
-    expect(SUGGESTION_MIN_QUERY_LENGTH).toBe(2);
-    expect(SUGGESTION_DEBOUNCE_MS).toBe(250);
-    expect(SUGGESTION_MAX_ITEMS).toBe(8);
+    expect(suggestionMinQueryLength).toBe(2);
+    expect(suggestionDebounceMs).toBe(250);
+    expect(suggestionMaxItems).toBe(8);
     expect(scheduler.getState()).toEqual({
       status: "idle",
       rawQuery: "",

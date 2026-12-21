@@ -1,5 +1,8 @@
+"use client";
 import { useId } from "react";
-
+const bladeAngles = Array.from({ length: 11 }, (_, index) =>
+  ((index * 360) / 11).toFixed(1),
+);
 export function Layers() {
   const id = useId();
   return (
@@ -57,11 +60,6 @@ export function Layers() {
     </svg>
   );
 }
-
-const bladeAngles = Array.from({ length: 11 }, (_, index) =>
-  ((index * 360) / 11).toFixed(1),
-);
-
 export function GraphicsCard() {
   const id = useId();
   return (

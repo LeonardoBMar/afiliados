@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import { RadarDemoLink } from "@/features/radar/radar-demo-link";
 import { Suspense } from "react";
 import { Header } from "@/features/navigation/header";
 import { radarScenarioSchema } from "@/features/radar/preview-scenarios";
+import { RadarDemoLink } from "@/features/radar/radar-demo-link";
 import { RadarSection } from "@/features/radar/radar-section";
 import { ShowcaseSection } from "@/features/showcase/showcase-section";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Demonstração do Radar de Ofertas",

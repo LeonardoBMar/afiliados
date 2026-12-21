@@ -1,13 +1,12 @@
-const GPU_MODEL_TOKEN =
-  /^(rtx|gtx|rx|gt|arc)(\d{3,4})(ti|super|xt|xtx|gre|oc)?$/;
-const NUMBER_WITH_SUFFIX_TOKEN =
+const gpuModelToken = /^(rtx|gtx|rx|gt|arc)(\d{3,4})(ti|super|xt|xtx|gre|oc)?$/;
+const numberWithSuffixToken =
   /^(\d{4,5})(x3d|ti|super|xt|xtx|gt|ge|kf|ks|oc|x|g|f|k|t)$/;
-const RYZEN_SHORT_TOKEN = /^r([3579])$/;
+const ryzenShortToken = /^r([3579])$/;
 
-const CAPACITY_EXPRESSION =
+const capacityExpression =
   /(?<![a-z0-9])([-−])?(\d+(?:[.,]\d+)?)\s*(tb|teras?|terabytes?|gb|gigas?|gigabytes?)\b/g;
 
-const STOP_WORDS = new Set([
+const stopWords = new Set([
   "de",
   "do",
   "da",
@@ -74,17 +73,17 @@ export function formatCapacityToken(capacityGb: number): string {
 }
 
 function expandToken(token: string): string[] {
-  const ryzenMatch = RYZEN_SHORT_TOKEN.exec(token);
+  const ryzenMatch = ryzenShortToken.exec(token);
   if (ryzenMatch?.[1]) return ["ryzen", ryzenMatch[1]];
 
-  const gpuMatch = GPU_MODEL_TOKEN.exec(token);
+  const gpuMatch = gpuModelToken.exec(token);
   if (gpuMatch?.[1] && gpuMatch[2]) {
     return gpuMatch[3]
       ? [gpuMatch[1], gpuMatch[2], gpuMatch[3]]
       : [gpuMatch[1], gpuMatch[2]];
   }
 
-  const suffixMatch = NUMBER_WITH_SUFFIX_TOKEN.exec(token);
+  const suffixMatch = numberWithSuffixToken.exec(token);
   if (suffixMatch?.[1] && suffixMatch[2]) {
     return [suffixMatch[1], suffixMatch[2]];
   }
@@ -96,7 +95,7 @@ function dropStopWords(
   tokens: readonly string[],
   hasCapacities: boolean,
 ): string[] {
-  const significant = tokens.filter((token) => !STOP_WORDS.has(token));
+  const significant = tokens.filter((token) => !stopWords.has(token));
   if (significant.length > 0 || hasCapacities) return significant;
   return [...tokens];
 }
@@ -106,7 +105,7 @@ export function parseSearchText(raw: string): ParsedText {
   const capacities = new Set<number>();
   const invalidCapacities: string[] = [];
   const withoutCapacities = cleaned.replace(
-    CAPACITY_EXPRESSION,
+    capacityExpression,
     (_match, sign: string | undefined, value: string, unit: string) => {
       if (sign !== undefined) {
         invalidCapacities.push(`-${value} ${unit}`);

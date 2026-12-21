@@ -25,7 +25,7 @@ type ShortcutPlacement =
     };
 
 export function BuildShortcut(props: ShortcutPlacement) {
-  const access = useContext(BuildAccessContext);
+  const access = useBuildAccess();
   if (!access) return null;
   const { count, dialogId, open } = access;
   const inMenu = props.placement === "menu";
@@ -66,4 +66,8 @@ export function BuildShortcut(props: ShortcutPlacement) {
       )}
     </button>
   );
+}
+
+export function useBuildAccess() {
+  return useContext(BuildAccessContext);
 }

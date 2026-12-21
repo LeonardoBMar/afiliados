@@ -1,34 +1,19 @@
-import { useId, type KeyboardEvent } from "react";
+"use client";
+import { useId } from "react";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import type { KeyboardEvent } from "react";
 const minimum = 250_000;
 const maximum = 1_200_000;
 const step = 10_000;
 const middle = 600_000;
-function scalePercentage(cents: number) {
-  return `${((cents - minimum) / (maximum - minimum)) * 100}%`;
-}
-
-function sliderValues(cents: number | undefined) {
-  const outsideScale =
-    cents !== undefined && (cents < minimum || cents > maximum);
-  const shownCents = outsideScale ? undefined : cents;
-  const nativeCents =
-    shownCents === undefined
-      ? minimum
-      : minimum + Math.round((shownCents - minimum) / step) * step;
-
-  return { nativeCents, outsideScale, shownCents };
-}
-
-export function BudgetSlider({
-  cents,
-  onAdjust,
-}: {
+type BudgetSliderProps = {
   cents: number | undefined;
   onAdjust: (cents: number) => void;
-}) {
-  const adjustFromRange = (event: { currentTarget: HTMLInputElement }) =>
-    onAdjust(event.currentTarget.valueAsNumber * 100);
+};
+export function BudgetSlider({ cents, onAdjust }: BudgetSliderProps) {
+  function adjustFromRange(event: { currentTarget: HTMLInputElement }) {
+    return onAdjust(event.currentTarget.valueAsNumber * 100);
+  }
   const noteId = useId();
   const { nativeCents, outsideScale, shownCents } = sliderValues(cents);
   return (
@@ -99,7 +84,20 @@ export function BudgetSlider({
     </div>
   );
 }
+function scalePercentage(cents: number) {
+  return `${((cents - minimum) / (maximum - minimum)) * 100}%`;
+}
+function sliderValues(cents: number | undefined) {
+  const outsideScale =
+    cents !== undefined && (cents < minimum || cents > maximum);
+  const shownCents = outsideScale ? undefined : cents;
+  const nativeCents =
+    shownCents === undefined
+      ? minimum
+      : minimum + Math.round((shownCents - minimum) / step) * step;
 
+  return { nativeCents, outsideScale, shownCents };
+}
 function adjustWithKeyboard(
   event: KeyboardEvent<HTMLInputElement>,
   shownCents: number | undefined,

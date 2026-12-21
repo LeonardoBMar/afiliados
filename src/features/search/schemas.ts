@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { hasUniqueValues } from "../../lib/unique-values";
 import {
-  hasValidTechnicalSpecs,
   coolingTypeSchema,
+  hasValidTechnicalSpecs,
   modelSchema,
   modelStatusSchema,
   storageTypeSchema,
-} from "../catalog/schemas";
+} from "@/features/catalog/schemas";
+import { hasUniqueValues } from "@/lib/unique-values";
 
 const nonEmptyText = z.string().trim().min(1);
 const positiveInt = z.int().positive();

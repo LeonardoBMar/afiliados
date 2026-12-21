@@ -1,29 +1,23 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { LayoutGrid, List } from "lucide-react";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
-  useTransition,
   useState,
   useSyncExternalStore,
+  useTransition,
 } from "react";
 import { z } from "zod";
-
+import { formSearch } from "./form-search";
 const viewKey = "kurotech.search.view.v1";
 const returnKey = "kurotech.search.return.v1";
 const viewSchema = z.enum(["grid", "list"]);
 type View = z.infer<typeof viewSchema>;
-function readView(): View {
-  try {
-    return viewSchema.safeParse(localStorage.getItem(viewKey)).data ?? "grid";
-  } catch {
-    return "grid";
-  }
-}
-function subscribe(listener: () => void) {
-  window.addEventListener("storage", listener);
-  return () => window.removeEventListener("storage", listener);
-}
+const position = z.strictObject({
+  id: z.string(),
+  top: z.number().finite(),
+  url: z.string(),
+});
 export function ViewSwitch() {
   const stored = useSyncExternalStore(
     subscribe,
@@ -58,19 +52,65 @@ export function ViewSwitch() {
             aria-pressed={mode === view}
             onClick={() => change(mode)}
           >
-            <Icon size={17} aria-hidden />
+            <Icon size={17} aria-hidden="true" />
           </button>
         );
       })}
     </div>
   );
 }
-
-const position = z.strictObject({
-  id: z.string(),
-  top: z.number().finite(),
-  url: z.string(),
-});
+export function SearchNavigation() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  useEffect(() => {
+    const main = document.querySelector("main[data-search]");
+    const frame = requestAnimationFrame(restore);
+    function navigate(event: Event) {
+      if (
+        event.defaultPrevented ||
+        !(event.target instanceof Element) ||
+        event.target.closest("dialog")
+      )
+        return;
+      if (modified(event) || !main?.contains(event.target)) return;
+      const url = destination(event, event.target);
+      if (!url) return;
+      event.preventDefault();
+      start(() => router.push(url));
+    }
+    function resume(event: PageTransitionEvent) {
+      if (event.persisted) restore();
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener("click", navigate, { signal });
+    document.addEventListener("submit", navigate, { signal });
+    window.addEventListener("pageshow", resume, { signal });
+    return () => {
+      cancelAnimationFrame(frame);
+      controller.abort();
+    };
+  }, [router]);
+  return (
+    <span
+      role="status"
+      className="text-label-sm text-on-surface-variant empty:hidden"
+    >
+      {pending ? "Atualizando resultados…" : ""}
+    </span>
+  );
+}
+function readView(): View {
+  try {
+    return viewSchema.safeParse(localStorage.getItem(viewKey)).data ?? "grid";
+  } catch {
+    return "grid";
+  }
+}
+function subscribe(listener: () => void) {
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
 function save(link: HTMLAnchorElement) {
   try {
     sessionStorage.setItem(
@@ -106,9 +146,9 @@ function restoreId(saved: ReturnType<typeof readPosition>) {
       !performance
         .getEntriesByType("navigation")
         .some(
-          (e) =>
-            e instanceof PerformanceNavigationTiming &&
-            e.type === "back_forward",
+          (event) =>
+            event instanceof PerformanceNavigationTiming &&
+            event.type === "back_forward",
         ))
   )
     return;
@@ -135,7 +175,6 @@ function restore() {
   if (bounds.top < 88 || bounds.top >= innerHeight)
     link.scrollIntoView({ block: "start", behavior: "instant" });
 }
-
 function destination(event: Event, target: Element) {
   const link = target.closest("a");
   if (link?.closest("article")) {
@@ -150,9 +189,7 @@ function destination(event: Event, target: Element) {
     return link.pathname + link.search + link.hash;
   if (event.type === "submit" && target instanceof HTMLFormElement) {
     const url = new URL(target.action);
-    const params = new URLSearchParams();
-    new FormData(target).forEach((v, k) => params.append(k, String(v)));
-    return "/busca?" + params + url.hash;
+    return `/busca${formSearch(target)}${url.hash}`;
   }
 }
 function modified(event: Event) {
@@ -163,46 +200,5 @@ function modified(event: Event) {
       event.metaKey ||
       event.altKey ||
       event.button !== 0)
-  );
-}
-export function SearchNavigation() {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  useEffect(() => {
-    const main = document.querySelector("main[data-search]");
-    const frame = requestAnimationFrame(restore);
-    function navigate(event: Event) {
-      if (
-        event.defaultPrevented ||
-        !(event.target instanceof Element) ||
-        event.target.closest("dialog")
-      )
-        return;
-      if (modified(event) || !main?.contains(event.target)) return;
-      const url = destination(event, event.target);
-      if (!url) return;
-      event.preventDefault();
-      start(() => router.push(url));
-    }
-    function resume(e: PageTransitionEvent) {
-      if (e.persisted) restore();
-    }
-    document.addEventListener("click", navigate);
-    document.addEventListener("submit", navigate);
-    window.addEventListener("pageshow", resume);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("click", navigate);
-      document.removeEventListener("submit", navigate);
-      window.removeEventListener("pageshow", resume);
-    };
-  }, [router]);
-  return (
-    <span
-      role="status"
-      className="text-label-sm text-on-surface-variant empty:hidden"
-    >
-      {pending ? "Atualizando resultados…" : ""}
-    </span>
   );
 }

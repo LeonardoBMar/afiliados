@@ -1,18 +1,19 @@
 "use client";
-import { useState, useEffect } from "react";
-import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
-import { gameSchema, prioritySchema } from "../../catalog/schemas";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
+import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
 import {
-  profileKey,
-  type ProfileKey,
-  guidedMetricsPeriodSchema,
   guidedExitDiagnosticSchema,
-  type GuidedMetricsSummary,
-  type GuidedMetricsPeriod,
+  guidedMetricsPeriodSchema,
+  profileKey,
 } from "./metrics";
-import { readMetrics } from "./metrics-client";
-
+import { useReport } from "./use-report";
+import type {
+  GuidedMetricsPeriod,
+  GuidedMetricsSummary,
+  ProfileKey,
+} from "./metrics";
 const profileOptions = gameSchema.options.flatMap((game) =>
   prioritySchema.options.map((priority) => ({
     key: profileKey({ game, priority }),
@@ -26,7 +27,6 @@ const periods = {
   month: "Últimos 30 dias",
   all: "Todo o período disponível",
 };
-
 const reasons = {
   price: "Preço alterado",
   store: "Loja alterada",
@@ -44,15 +44,25 @@ const reasons = {
   popup: "Abertura bloqueada",
   reconfirmation: "Falha de reconferência",
 };
-
 const percent = new Intl.NumberFormat("pt-BR", {
   style: "percent",
   maximumFractionDigits: 1,
 });
-function rate(value: number | null) {
-  return value === null ? "Sem dados" : percent.format(value);
+type GuidedMetricsProps = { scope: string };
+export function GuidedMetrics({ scope }: GuidedMetricsProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="min-w-0 rounded-md border border-outline-variant bg-surface p-gutter-md lg:col-span-12"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer scroll-mt-28 py-2 text-title-md">
+        Métricas da demonstração
+      </summary>
+      {open && <Report key={scope} scope={scope} />}
+    </details>
+  );
 }
-
 function Summary({
   data,
   profile,
@@ -93,7 +103,7 @@ function Summary({
         ))}
       </dl>
       <h3 className="text-title-md">Interrupções de saída</h3>
-      {interruptions.length ? (
+      {interruptions.length > 0 ? (
         <dl>
           {interruptions.map((reason) => (
             <div key={reason} className="flex gap-gutter-sm">
@@ -110,7 +120,6 @@ function Summary({
     </section>
   );
 }
-
 function Report({ scope }: { scope: string }) {
   const [period, setPeriod] = useState<GuidedMetricsPeriod>("today");
   const [profile, setProfile] = useState<ProfileKey | "all">("all");
@@ -130,9 +139,13 @@ function Report({ scope }: { scope: string }) {
           <select
             className={style}
             value={period}
-            onChange={(e) => {
-              setData(null);
-              setPeriod(guidedMetricsPeriodSchema.parse(e.target.value));
+            onChange={(event) => {
+              const parsed = guidedMetricsPeriodSchema.safeParse(
+                event.currentTarget.value,
+              );
+              if (!parsed.success) return;
+              setData({ status: "loading" });
+              setPeriod(parsed.data);
             }}
           >
             {guidedMetricsPeriodSchema.options.map((key) => (
@@ -147,10 +160,11 @@ function Report({ scope }: { scope: string }) {
           <select
             className={style}
             value={profile}
-            onChange={(e) =>
+            onChange={(event) =>
               setProfile(
-                profileOptions.find((option) => option.key === e.target.value)
-                  ?.key ?? "all",
+                profileOptions.find(
+                  (option) => option.key === event.currentTarget.value,
+                )?.key ?? "all",
               )
             }
           >
@@ -165,61 +179,23 @@ function Report({ scope }: { scope: string }) {
         <Button
           tone="neutral"
           onClick={() => {
-            setData(null);
+            setData({ status: "loading" });
             setVersion((v) => v + 1);
           }}
         >
           Atualizar métricas
         </Button>
       </div>
-      {!data ? (
-        <p role="status">Carregando métricas…</p>
-      ) : data === "error" ? (
+      {data.status === "loading" && <p role="status">Carregando métricas…</p>}
+      {data.status === "error" && (
         <p role="alert">Resumo indisponível. Tente atualizar as métricas.</p>
-      ) : (
-        <Summary data={data} profile={profile} />
+      )}
+      {data.status === "ready" && (
+        <Summary data={data.summary} profile={profile} />
       )}
     </div>
   );
 }
-
-export function GuidedMetrics({ scope }: { scope: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details
-      className="min-w-0 rounded-md border border-outline-variant bg-surface p-gutter-md lg:col-span-12"
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary className="cursor-pointer scroll-mt-28 py-2 text-title-md">
-        Métricas da demonstração
-      </summary>
-      {open && <Report key={scope} scope={scope} />}
-    </details>
-  );
-}
-
-function useReport(scope: string, period: GuidedMetricsPeriod) {
-  const [version, setVersion] = useState(0);
-  const [data, setData] = useState<GuidedMetricsSummary | null | "error">(null);
-  useEffect(() => {
-    const refresh = () => setVersion((n) => n + 1);
-    window.addEventListener("guided-metrics-updated", refresh);
-    const controller = new AbortController();
-    void readMetrics(
-      scope,
-      period,
-      AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
-    )
-      .then((result) => {
-        if (!controller.signal.aborted) setData(result);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setData("error");
-      });
-    return () => {
-      controller.abort();
-      window.removeEventListener("guided-metrics-updated", refresh);
-    };
-  }, [scope, period, version]);
-  return { data, setVersion, setData };
+function rate(value: number | null) {
+  return value === null ? "Sem dados" : percent.format(value);
 }

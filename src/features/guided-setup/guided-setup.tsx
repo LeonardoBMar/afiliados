@@ -1,38 +1,15 @@
-import {
-  type PageSearchParams,
-  toUrlSearchParams,
-} from "@/lib/page-search-params";
 import { FlaskConical } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
-import { guidedDemoScenarioSchema } from "./schemas";
+import { toUrlSearchParams } from "@/lib/page-search-params";
 import { GuidedForm } from "./form/guided-form";
 import { InitialRecommendation } from "./result/initial-recommendation";
-
+import { guidedDemoScenarioSchema } from "./schemas";
+import type { PageSearchParams } from "@/lib/page-search-params";
 type SearchParams = Promise<PageSearchParams>;
-
-async function GuidedFormFromUrl({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const params = toUrlSearchParams(await searchParams);
-  const answers = readGuidedAnswers(params);
-  const scenarios = params.getAll("guiadoCenario");
-  const scenario = guidedDemoScenarioSchema
-    .catch("available")
-    .parse(scenarios.length === 1 ? scenarios[0] : undefined);
-  await connection();
-  const scope = crypto.randomUUID();
-  return (
-    <GuidedForm initialAnswers={answers} demo={{ scope, scenario }}>
-      <InitialRecommendation />
-    </GuidedForm>
-  );
-}
-
-export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
+type GuidedSetupProps = { searchParams: SearchParams };
+export function GuidedSetup({ searchParams }: GuidedSetupProps) {
   return (
     <main
       id="conteudo"
@@ -100,5 +77,25 @@ export function GuidedSetup({ searchParams }: { searchParams: SearchParams }) {
         </Suspense>
       </div>
     </main>
+  );
+}
+async function GuidedFormFromUrl({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = toUrlSearchParams(await searchParams);
+  const answers = readGuidedAnswers(params);
+  const scenarios = params.getAll("guiadoCenario");
+  const scenario =
+    guidedDemoScenarioSchema.safeParse(
+      scenarios.length === 1 ? scenarios[0] : undefined,
+    ).data ?? "available";
+  await connection();
+  const scope = crypto.randomUUID();
+  return (
+    <GuidedForm initialAnswers={answers} demo={{ scope, scenario }}>
+      <InitialRecommendation />
+    </GuidedForm>
   );
 }

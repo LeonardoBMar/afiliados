@@ -1,16 +1,15 @@
-import { ExpiringMap } from "./expiring-map";
-import { CatalogReadError } from "../../catalog/read";
-import { profileKey, type GuidedRequest } from "../../catalog/schemas";
+import { CatalogReadError } from "@/features/catalog/read";
+import { profileKey } from "@/features/catalog/schemas";
+import { recommendationSchema } from "@/features/recommendations/schemas";
 import {
-  recommendationSchema,
-  type Recommendation,
-} from "../../recommendations/schemas";
-import {
-  matchesBudget,
   guidedRecoveryMs,
   guidedSubmissionSchema,
-  type GuidedSubmission,
+  matchesBudget,
 } from "../schemas";
+import { ExpiringMap } from "./expiring-map";
+import type { GuidedSubmission } from "../schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
+import type { Recommendation } from "@/features/recommendations/schemas";
 
 const maxAttempts = 32;
 
@@ -148,7 +147,9 @@ async function raceWithAbort<T>(
     if (!signal) return await promise;
     signal.throwIfAborted();
     const { promise: aborted, reject } = Promise.withResolvers<never>();
-    const onAbort = () => reject(signal.reason);
+    function onAbort() {
+      return reject(signal?.reason);
+    }
     signal.addEventListener("abort", onAbort, { once: true });
     try {
       return await Promise.race([promise, aborted]);

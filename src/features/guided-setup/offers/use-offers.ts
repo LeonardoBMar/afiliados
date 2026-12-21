@@ -1,12 +1,22 @@
-import type { GuidedSavedSelection } from "../session/guided-session";
-import { saveOffers, type RestoredOffers } from "./restore-offers";
-import { useLayoutEffect, useId, useRef, useReducer } from "react";
+"use client";
+import {
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+} from "react";
 import { flushSync } from "react-dom";
-import { useGuidedExit, type ExitContext } from "./use-guided-exit";
 import { focusAndScroll } from "@/lib/focus";
-import { offerPermissions, initialOffers, offersReducer } from "./offer-state";
-import { totalOfChoices, type GuidedOffer } from "./offer-selection";
+import { totalOfChoices } from "./offer-selection";
+import { initialOffers, offerPermissions, offersReducer } from "./offer-state";
+import { saveOffers } from "./restore-offers";
+import { useGuidedExit } from "./use-guided-exit";
+import type { GuidedSavedSelection } from "../session/guided-session";
 import type { Configuration, Notice } from "./offer-recheck";
+import type { GuidedOffer } from "./offer-selection";
+import type { RestoredOffers } from "./restore-offers";
+import type { ExitContext } from "./use-guided-exit";
 
 const emptyOffers: RestoredOffers = {
   visible: false,
@@ -14,14 +24,18 @@ const emptyOffers: RestoredOffers = {
   choices: new Map<string, GuidedOffer>(),
 };
 
-export const focusAndReveal = (element: HTMLElement | null) =>
-  focusAndScroll(element, "start");
-const restoreExitFocus = (element: HTMLElement | null) =>
-  focusAndScroll(element, "nearest");
+export function focusAndReveal(element: HTMLElement | null) {
+  return focusAndScroll(element, "start");
+}
+function restoreExitFocus(element: HTMLElement | null) {
+  return focusAndScroll(element, "nearest");
+}
 export function useOfferHeading() {
   const id = useId();
   const ref = useRef<HTMLHeadingElement>(null);
-  const reveal = () => focusAndReveal(ref.current);
+  function reveal() {
+    return focusAndReveal(ref.current);
+  }
   function updateAndReveal(update: () => void) {
     flushSync(update);
     reveal();
@@ -70,7 +84,9 @@ export function useOffers({
     return {
       ref: restore ? restoreExitFocus : undefined,
       blocked: permissions.exitDisabled,
-      run: () => leave(id),
+      run() {
+        return leave(id);
+      },
     };
   }
 
@@ -94,8 +110,12 @@ function useSaveOffers(
 ) {
   const { visible, expanded, confirmation, choices, notice } = state;
   const review = notice?.kind === "review";
+  const persist = useEffectEvent((snapshot: GuidedSavedSelection) =>
+    save?.(snapshot),
+  );
+  const enabled = !!save;
   useLayoutEffect(() => {
-    if (!save) return;
+    if (!enabled) return;
     const snapshot = saveOffers(config, choices, {
       visible,
       expanded,
@@ -105,6 +125,15 @@ function useSaveOffers(
         ? { title: notice.title, details: notice.details }
         : undefined,
     });
-    if (snapshot) save(snapshot);
-  }, [config, choices, visible, expanded, confirmation, notice, review, save]);
+    if (snapshot) persist(snapshot);
+  }, [
+    config,
+    choices,
+    visible,
+    expanded,
+    confirmation,
+    notice,
+    review,
+    enabled,
+  ]);
 }

@@ -1,19 +1,14 @@
-import type { GuidedSavedSelection } from "../session/guided-session";
 import {
-  totalOfChoices,
-  type OfferChoices,
-  type GuidedOffer,
-} from "./offer-selection";
-import { type GuidedDemoRead } from "../schemas";
-import {
-  reasons,
-  type Configuration,
-  type Notice,
-  type recheck,
   checkedResponse,
+  reasons,
   recheckOutcome,
   selectedConditions,
 } from "./offer-recheck";
+import { totalOfChoices } from "./offer-selection";
+import type { GuidedDemoRead } from "../schemas";
+import type { GuidedSavedSelection } from "../session/guided-session";
+import type { Configuration, Notice, recheck } from "./offer-recheck";
+import type { GuidedOffer, OfferChoices } from "./offer-selection";
 
 type Display = Pick<
   GuidedSavedSelection,
@@ -73,7 +68,7 @@ function restoreReview(
     const details = response.changes.map(({ partId, reason }) => {
       const part = items.find((item) => item.id === partId);
       if (!part) throw new Error("Peça ausente.");
-      return part.name + " — " + reasons[reason] + ".";
+      return `${part.name} — ${reasons[reason]}.`;
     });
     return { kind, title, details };
   }

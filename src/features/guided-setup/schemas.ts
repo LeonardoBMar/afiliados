@@ -1,20 +1,20 @@
 import { z } from "zod";
-import { guidedReconfirmationScenarios } from "./reconfirmation/reconfirmation-scenarios";
-import { publicOfferSchema } from "../recommendations/schemas";
-import { recommendationPreviewScenarioSchema } from "../recommendations/preview-scenarios";
 import {
   centsSchema,
   configurationSchema,
   evidenceSchema,
   gamingGuidedRequestSchema,
   guidedRequestSchema,
-  studyWorkEvidenceSchema,
-  referenceUrlSchema,
   modelSchema,
   offerSchema,
   overBudgetSchema,
+  referenceUrlSchema,
+  studyWorkEvidenceSchema,
   unavailableSchema,
-} from "../catalog/schemas";
+} from "@/features/catalog/schemas";
+import { recommendationPreviewScenarioSchema } from "@/features/recommendations/preview-scenarios";
+import { publicOfferSchema } from "@/features/recommendations/schemas";
+import { guidedReconfirmationScenarios } from "./reconfirmation/reconfirmation-scenarios";
 
 export function matchesBudget(
   result: Pick<

@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { hasUniqueValues } from "../../lib/unique-values";
 import {
   catalogItemSchema,
   centsSchema,
   configurationSchema,
   offerSchema,
   usageProfileSchema,
-} from "../catalog/schemas";
+} from "@/features/catalog/schemas";
+import { hasUniqueValues } from "@/lib/unique-values";
 
 const choice = catalogItemSchema.extend({
   kind: z.enum(["component", "peripheral", "accessory"]),

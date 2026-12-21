@@ -3,13 +3,11 @@
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
-export default function ErrorBoundary({
-  error,
-  retry,
-}: {
+type ErrorBoundaryProps = {
   error: unknown;
   retry: () => void;
-}) {
+};
+export default function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
     if (error instanceof Error && "digest" in error) {
       console.error("Falha de renderização", error.digest);

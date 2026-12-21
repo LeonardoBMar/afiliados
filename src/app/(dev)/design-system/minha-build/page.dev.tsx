@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import { Header } from "@/features/navigation/header";
 import { BuildDemoProducts } from "./products";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Minha Build · Demonstração",

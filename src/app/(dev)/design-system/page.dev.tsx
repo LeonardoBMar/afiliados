@@ -1,7 +1,7 @@
 import "./catalog.css";
-import type { Metadata } from "next";
-import { developmentBuildCounts } from "@/server/build/development-fixtures";
 import { Catalog } from "@/features/design-system/catalog";
+import { developmentBuildCounts } from "@/server/build/development-fixtures";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Sistema de design",

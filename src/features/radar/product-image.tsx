@@ -3,16 +3,16 @@
 import {
   CircuitBoard,
   Cpu,
-  MemoryStick,
-  HardDrive,
-  Plug,
-  PcCase,
-  Gpu,
   Fan,
-  Mouse,
-  Keyboard,
-  Monitor,
+  Gpu,
+  HardDrive,
   Headphones,
+  Keyboard,
+  MemoryStick,
+  Monitor,
+  Mouse,
+  PcCase,
+  Plug,
   RectangleHorizontal,
 } from "lucide-react";
 import Image from "next/image";
@@ -35,13 +35,11 @@ const categoryIcons = {
   mousepad: RectangleHorizontal,
 } satisfies Record<RadarCard["model"]["category"], typeof Mouse>;
 
-export function RadarProductImage({
-  model,
-  category,
-}: {
+type RadarProductImageProps = {
   model: RadarCard["model"];
   category: string;
-}) {
+};
+export function RadarProductImage({ model, category }: RadarProductImageProps) {
   const [failed, setFailed] = useState(false);
   const FallbackIcon = categoryIcons[model.category];
   return (

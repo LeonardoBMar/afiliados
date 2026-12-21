@@ -1,28 +1,24 @@
-import { ResultSummary } from "./result-summary";
-import { useState, useEffect, useId } from "react";
+"use client";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { focusAndScroll } from "@/lib/focus";
-import { GuidedEvidence } from "./guided-evidence";
-import type { GuidedSavedSelection } from "../session/guided-session";
-import { restoreOffers, type RestoredOffers } from "../offers/restore-offers";
-import { recheck } from "../offers/offer-recheck";
-import { type ExitContext } from "../offers/use-guided-exit";
 import { GuidedOffers } from "../offers/guided-offers";
-import { GuidedParts } from "./guided-parts";
-import type { GuidedConsultationResult } from "../schemas";
 
+import { GuidedEvidence } from "./guided-evidence";
+import { GuidedParts } from "./guided-parts";
+import { ResultSummary } from "./result-summary";
+import { useOfferRecovery } from "./use-offer-recovery";
+import type { ExitContext } from "../offers/use-guided-exit";
+import type { GuidedConsultationResult } from "../schemas";
+import type { GuidedSavedSelection } from "../session/guided-session";
+import type { ReactElement } from "react";
 const titles = {
   recommended: "Configuração recomendada",
   "over-budget": "Orçamento insuficiente",
   unavailable: "Configuração indisponível",
   error: "Não conseguimos consultar as configurações",
 } satisfies Record<GuidedConsultationResult["status"], string>;
-
-function focusHeading(heading: HTMLHeadingElement | null) {
-  focusAndScroll(heading, "start", heading?.closest("section") ?? heading);
-}
-
 type GuidedResultProps = {
   result: GuidedConsultationResult;
   profile: string;
@@ -39,55 +35,24 @@ type GuidedResultProps = {
   onRecover: () => void;
   onEditBudget: (suggestedCents?: number) => void;
 };
-
-function useOfferRecovery({
-  result,
-  restoring,
-  exitContext: exit,
-  restoredSelection: saved,
-}: GuidedResultProps) {
-  // A montagem corresponde a um único envio, inclusive ao voltar pelo histórico.
-  const [recovery] = useState(() =>
-    restoring && exit && result.status === "recommended"
-      ? { exit, config: result.configuration, saved }
-      : null,
-  );
-  const [restored, setRestored] = useState<
-    RestoredOffers | "pending" | "failed" | undefined
-  >(recovery ? "pending" : undefined);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!recovery) return;
-    const controller = new AbortController();
-    const { exit, config, saved } = recovery;
-    queueMicrotask(async () => {
-      if (controller.signal.aborted) return;
-      try {
-        const timeout = AbortSignal.timeout(10_000);
-        const signal = AbortSignal.any([controller.signal, timeout]);
-        const next = await restoreOffers(exit, config, saved, {
-          read: recheck,
-          signal,
-        });
-        if (controller.signal.aborted) return;
-        setRestored(next.selection);
-        exit.apply(exit.submission.attemptId, next.result, next.outcome);
-      } catch {
-        if (!controller.signal.aborted) setRestored("failed");
-      }
-    });
-    return () => controller.abort();
-  }, [recovery, attempt]);
-  function retry() {
-    setRestored("pending");
-    setAttempt((n) => n + 1);
-  }
-  return { recovery: Boolean(recovery), restored, retry };
-}
-
+type ResultHeadingProps = {
+  props: GuidedResultProps;
+  result: GuidedConsultationResult;
+  recovery: ReturnType<typeof useOfferRecovery>["recovery"];
+  titleId: string;
+  missingId: string;
+  stoppedId: string;
+};
+type OfferRecoveryViewProps = {
+  restored: "pending" | "failed";
+  offersDisabled: boolean;
+  missingId: string;
+  retry: () => void;
+  reconsult: ReactElement;
+};
 export function GuidedResult(props: GuidedResultProps) {
   const { result, budgetCents, offersDisabled, profile, onReconsult } = props;
-  const { recovery, restored, retry } = useOfferRecovery(props);
+  const { recovery, state, retry } = useOfferRecovery(props);
   const titleId = useId();
   const missingId = useId();
   const stoppedId = useId();
@@ -96,10 +61,14 @@ export function GuidedResult(props: GuidedResultProps) {
       Consultar novamente
     </Button>
   );
-  if (typeof restored === "string")
+  if (state.status !== "ready")
     return (
       <OfferRecoveryView
-        {...{ restored, offersDisabled, missingId, retry, reconsult }}
+        restored={state.status}
+        offersDisabled={offersDisabled}
+        missingId={missingId}
+        retry={retry}
+        reconsult={reconsult}
       />
     );
 
@@ -117,9 +86,18 @@ export function GuidedResult(props: GuidedResultProps) {
             </Button>
           </div>
           <ResultHeading
-            {...{ result, props, recovery, titleId, missingId, stoppedId }}
+            result={result}
+            props={props}
+            recovery={recovery}
+            titleId={titleId}
+            missingId={missingId}
+            stoppedId={stoppedId}
           />
-          <ResultSummary {...{ props, missingId, reconsult }} />
+          <ResultSummary
+            props={props}
+            missingId={missingId}
+            reconsult={reconsult}
+          />
         </CardBody>
         {result.status === "recommended" && (
           <>
@@ -136,7 +114,7 @@ export function GuidedResult(props: GuidedResultProps) {
               configuration={result.configuration}
               budgetCents={budgetCents}
               disabled={offersDisabled}
-              restored={restored}
+              restored={state.selection}
               onSaveSelection={props.onSaveSelection}
               exitContext={props.exitContext}
             />
@@ -146,7 +124,6 @@ export function GuidedResult(props: GuidedResultProps) {
     </section>
   );
 }
-
 function ResultHeading({
   result,
   props,
@@ -154,14 +131,7 @@ function ResultHeading({
   titleId,
   missingId,
   stoppedId,
-}: {
-  props: GuidedResultProps;
-  result: GuidedConsultationResult;
-  recovery: ReturnType<typeof useOfferRecovery>["recovery"];
-  titleId: string;
-  missingId: string;
-  stoppedId: string;
-}) {
+}: ResultHeadingProps) {
   const { status } = result;
   const changed = recovery && status !== "recommended";
   const descriptions = [
@@ -192,24 +162,17 @@ function ResultHeading({
     </>
   );
 }
-
 function OfferRecoveryView({
   restored,
   offersDisabled,
   missingId,
   retry,
   reconsult,
-}: {
-  restored: "pending" | "failed";
-  offersDisabled: boolean;
-  missingId: string;
-  retry: () => void;
-  reconsult: React.ReactElement;
-}) {
+}: OfferRecoveryViewProps) {
   return (
     <Card
       className="grid gap-gutter-sm"
-      data-guided-restoring={restored === "pending" ? true : undefined}
+      data-guided-restoring={restored === "pending" || undefined}
     >
       {restored === "failed" ? (
         <>
@@ -235,4 +198,7 @@ function OfferRecoveryView({
       )}
     </Card>
   );
+}
+function focusHeading(heading: HTMLHeadingElement | null) {
+  focusAndScroll(heading, "start", heading?.closest("section") ?? heading);
 }

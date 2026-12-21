@@ -27,6 +27,12 @@ Codex, Claude e Gemini seguem este arquivo. Mantenha aqui as decisões compartil
 - Use o [catálogo unificado](docs/adr/0014-catalogo-unificado-e-identidade-dos-modelos.md) com IDs estáveis, modelo exato, revisão, vendedor, oferta e observação distintos. Compartilhe [regras puras de avaliação](docs/adr/0016-regras-compartilhadas-de-avaliacao-e-compatibilidade.md) entre Home, Guiado, Busca, Bancada e Radar. Separe completude, compatibilidade, preço, desempenho e recomendação. Exija evidência para afirmações e preserve a independência da comissão.
 - A [Minha Build](docs/minha-build.md) é compartilhada entre páginas. Reserve à Bancada a edição completa. Verifique os dois perfis sem jogo e os quatro de jogos nas entregas que envolvem finalidade. Preserve a distinção entre comprar um PC montado e importar uma configuração por peças.
 
+### Convenções obrigatórias
+
+- Leia [Convenções de código](docs/code-conventions.md) antes de editar. Use a mesma solução das demais features para o mesmo problema. Localize consumidores, testes e helpers antes de extrair código. Registre no guia a necessidade técnica de qualquer diferença e acrescente uma regressão quando verificável.
+- Execute `npm run check` e `npm run security:check`. O primeiro inclui `npm run conventions:check`, com auditoria AST de `src/`. Mantenha ESLint, arquitetura, guia, testes e CI alinhados. Não silencie regras, não aumente limites e não crie listas de tolerância para acomodar uma implementação.
+- Em cada revisão, verifique o [roteiro de revisão](docs/code-conventions.md#revisão) na análise de padrões. Cite as evidências de equivalência, foco, concorrência e tratamento de falhas aplicáveis. Uma divergência sem justificativa bloqueia o merge mesmo quando o lint passa.
+
 ### Stack ativa
 
 - Next.js 16+ com App Router, Turbopack e React. Use npm e preserve o `package-lock.json`.

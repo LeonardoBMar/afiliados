@@ -1,14 +1,12 @@
 import { z } from "zod";
-import { hasUniqueValues } from "../../lib/unique-values";
+import { hasUniqueValues } from "@/lib/unique-values";
 import {
   configurationSchema,
   modelSchema,
   profileKey,
   usageProfileSchema,
-  type Catalog,
-  type Offer,
-  type UsageProfile,
 } from "./schemas";
+import type { Catalog, Offer, UsageProfile } from "./schemas";
 
 const byProfile = z.strictObject({
   kind: z.literal("profile"),

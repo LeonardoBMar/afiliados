@@ -1,9 +1,6 @@
-import { readDecimalBudget } from "../../lib/brl-budget";
-import {
-  gameSchema,
-  prioritySchema,
-  type GamingGuidedRequest,
-} from "../catalog/schemas";
+import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
+import { readDecimalBudget } from "@/lib/brl-budget";
+import type { GamingGuidedRequest } from "@/features/catalog/schemas";
 
 export type GuidedAnswers = Partial<
   Pick<GamingGuidedRequest, "game" | "priority" | "budgetCents">

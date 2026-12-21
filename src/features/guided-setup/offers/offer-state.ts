@@ -1,12 +1,11 @@
-import {
-  chooseOffer,
-  cheapestChoices,
-  type GuidedPart,
-  type GuidedOffer,
-  type OfferChoices,
-  type OfferConfirmation,
-} from "./offer-selection";
+import { cheapestChoices, chooseOffer } from "./offer-selection";
 import type { Notice } from "./offer-recheck";
+import type {
+  GuidedOffer,
+  GuidedPart,
+  OfferChoices,
+  OfferConfirmation,
+} from "./offer-selection";
 import type { RestoredOffers } from "./restore-offers";
 
 type Selection = {

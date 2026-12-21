@@ -1,13 +1,11 @@
 import "server-only";
 
-import {
-  developmentCatalog,
-  type CatalogProvider,
-} from "@/server/catalog/development-source";
-import { showcaseScenarioSchema } from "./preview-scenarios";
 import { isDevelopment } from "@/lib/env/server";
+import { developmentCatalog } from "@/server/catalog/development-source";
+import { showcaseScenarioSchema } from "./preview-scenarios";
 import { previewShowcase } from "./preview.server";
 import type { Showcase, ShowcaseFilters } from "./schemas";
+import type { CatalogProvider } from "@/server/catalog/development-source";
 
 export function createReadShowcase(source: CatalogProvider) {
   return async function readShowcase(

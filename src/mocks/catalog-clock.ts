@@ -1,7 +1,9 @@
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 
 export const referenceTime = "2026-12-13T15:00:00Z";
-export const catalogClock = () => new Date(referenceTime);
+export function catalogClock() {
+  return new Date(referenceTime);
+}
 export function usesExpirationBoundary(scenario: GuidedDemoScenario) {
   return (
     scenario === "offer-expires-on-exit" ||

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { createGuidedConsultation } from "../guided-setup/consultation/consultation";
 import { previewRecommendation } from "./preview.server";
-import { consultGuidedSetup } from "../guided-setup/consultation/actions";
+import { consultGuidedSetup } from "../guided-setup/consultation/consultation.server";
 import { previewShowcase } from "../showcase/preview.server";
 
 vi.mock("server-only", () => ({}));

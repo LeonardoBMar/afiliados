@@ -1,9 +1,10 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useState, type SubmitEvent } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { SubmitEvent } from "react";
 
 export function HomeSearchExample() {
   const [query, setQuery] = useState("");

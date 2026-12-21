@@ -2,9 +2,9 @@ import {
   guidedSessionPrefix,
   pendingMetricsPrefix,
 } from "@/lib/guided-storage-keys";
+import { countBuildModels } from "./schemas";
 import { buildKey, exclusive } from "./storage";
 import { restoreBuild } from "./stored-record";
-import { countBuildModels } from "./schemas";
 
 // Nenhum histórico é gravado antes de M04.
 export const searchesKey = "kurotech:recent-searches";

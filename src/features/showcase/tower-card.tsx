@@ -1,63 +1,27 @@
 import { Cpu, Gauge, HardDrive, MemoryStick, Monitor } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import type { Showcase } from "./schemas";
 import { TowerImage } from "./tower-image";
-
+import type { Showcase } from "./schemas";
 type Tower = Extract<Showcase, { status: "available" }>["cards"][number];
-
 const components = [
   { role: "cpu", label: "Processador", Icon: Cpu },
   { role: "graphics", label: "Vídeo", Icon: Monitor },
   { role: "memory", label: "Memória", Icon: MemoryStick },
   { role: "storage", label: "Armazenamento", Icon: HardDrive },
 ] as const;
-
 const reasons = {
   Essencial: "Menor total no PIX",
   Equilibrada: "Melhor custo-benefício",
   Desempenho: "Maior FPS medido para o perfil",
   "Configuração disponível": "",
 };
-
-function TowerParts({ items }: { items: Tower["items"] }) {
-  return (
-    <dl className="grid">
-      {components.map(({ role, label, Icon }) => {
-        const item = items.find(({ model }) => model.role === role);
-        const value = item
-          ? `${item.quantity > 1 ? `${item.quantity} × ` : ""}${item.model.name}`
-          : "Integrado ao processador";
-        return (
-          <div
-            key={role}
-            className="grid grid-cols-2 items-start gap-2 border-b border-outline-variant py-2.5 text-body-sm"
-          >
-            <dt className="flex items-start gap-2 text-on-surface-variant">
-              <Icon
-                size={16}
-                aria-hidden="true"
-                className="mt-0.5 hidden shrink-0 sm:block"
-              />
-              <span className="wrap-anywhere">{label}</span>
-            </dt>
-            <dd className="text-right wrap-anywhere">{value}</dd>
-          </div>
-        );
-      })}
-    </dl>
-  );
-}
-
-export function TowerCard({
-  tower,
-  imageSizes,
-  simulation,
-}: {
+type TowerCardProps = {
   tower: Tower;
   imageSizes: string;
   simulation: boolean;
-}) {
+};
+export function TowerCard({ tower, imageSizes, simulation }: TowerCardProps) {
   const { id, label, name, items, profile, totalCents } = tower;
   const { benchmark } = profile;
   const featured = label === "Equilibrada";
@@ -125,5 +89,33 @@ export function TowerCard({
         </div>
       </Card>
     </article>
+  );
+}
+function TowerParts({ items }: { items: Tower["items"] }) {
+  return (
+    <dl className="grid">
+      {components.map(({ role, label, Icon }) => {
+        const item = items.find(({ model }) => model.role === role);
+        const value = item
+          ? `${item.quantity > 1 ? `${item.quantity} × ` : ""}${item.model.name}`
+          : "Integrado ao processador";
+        return (
+          <div
+            key={role}
+            className="grid grid-cols-2 items-start gap-2 border-b border-outline-variant py-2.5 text-body-sm"
+          >
+            <dt className="flex items-start gap-2 text-on-surface-variant">
+              <Icon
+                size={16}
+                aria-hidden="true"
+                className="mt-0.5 hidden shrink-0 sm:block"
+              />
+              <span className="wrap-anywhere">{label}</span>
+            </dt>
+            <dd className="text-right wrap-anywhere">{value}</dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }

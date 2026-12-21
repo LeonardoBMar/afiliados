@@ -1,14 +1,14 @@
-import { storeIdSchema } from "@/features/catalog/sellers";
-import { expiredAtBoundary } from "./catalog";
-import { catalogClock, usesExpirationBoundary } from "./catalog-clock";
 import {
   confirmOfferObservation,
   observedConditions,
-} from "../features/catalog/offer-observation";
-import type { Offer } from "../features/catalog/schemas";
+} from "@/features/catalog/offer-observation";
+import { storeIdSchema } from "@/features/catalog/sellers";
+import { recommendationPreviewScenarioSchema } from "@/features/recommendations/preview-scenarios";
+import { expiredAtBoundary } from "./catalog";
+import { catalogClock, usesExpirationBoundary } from "./catalog-clock";
 import { createMockRecommendationCatalog } from "./recommendations";
-import { recommendationPreviewScenarioSchema } from "../features/recommendations/preview-scenarios";
-import type { GuidedDemoScenario } from "../features/guided-setup/schemas";
+import type { Offer } from "@/features/catalog/schemas";
+import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 
 function prepareExpiration(offers: Offer[]) {
   const cpu = offers.find(({ id }) => id === "oferta-cpu");
@@ -19,7 +19,7 @@ function prepareExpiration(offers: Offer[]) {
   cpu.checkedAt = expiredAtBoundary;
   alternative.active = false;
   // A Torre B passa a ser a mais barata completa quando a Torre A perde o processador.
-  cpuB.pixCents = 41000;
+  cpuB.pixCents = 41_000;
 }
 
 function applyMemoryScenario(offers: Offer[], scenario: GuidedDemoScenario) {
@@ -52,14 +52,14 @@ function applyMemoryScenario(offers: Offer[], scenario: GuidedDemoScenario) {
       id: "memoria-sem-promocao",
       storeId: storeIdSchema.parse("loja-b"),
       url: "https://loja-b.example/memoria",
-      pixCents: 57000,
+      pixCents: 57_000,
     });
     memory.promotionEndsAt = catalogClock().toISOString();
   } else if (scenario === "cheaper-unselected-offer") {
     offers.push({
       ...memory,
       id: "memoria-mais-barata",
-      pixCents: 54000,
+      pixCents: 54_000,
       storeId: storeIdSchema.parse("loja-b"),
       url: "https://loja-b.example/memory",
     });
@@ -85,7 +85,7 @@ export function createGuidedDemoCatalog(
     if (!tower || !cpu)
       throw new Error("Torres A e B ausentes na demonstração.");
     tower.status = "archived";
-    cpu.pixCents = 37000;
+    cpu.pixCents = 37_000;
   } else if (scenario === "all-configurations-withdrawn") {
     for (const tower of configurations) tower.status = "archived";
   }

@@ -1,8 +1,8 @@
+"use client";
 import { ArrowRight, UserRound, Wrench } from "lucide-react";
 import { useId } from "react";
 import { Card, CardBody } from "@/components/ui/card";
 import { navigationLinkFor } from "@/features/navigation/navigation-link";
-
 const modes = [
   {
     id: "guided",
@@ -23,56 +23,20 @@ const modes = [
     audience: "Avançado",
   },
 ] as const;
-
 type ModeId = (typeof modes)[number]["id"];
-
-function ModeCard({
-  mode,
-  enabled,
-  ModeTitle,
-}: {
+type ModeCardProps = {
   mode: (typeof modes)[number];
   enabled: boolean;
   ModeTitle: "p" | "h3";
-}) {
-  return (
-    <Card
-      tone={mode.id === "guided" ? "highlight" : "default"}
-      className="h-full"
-    >
-      <CardBody>
-        <div className="grid gap-gutter-md">
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <span className="grid size-11 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
-              <mode.Icon aria-hidden="true" size={22} />
-            </span>
-            <span className="rounded-sm border border-outline-variant bg-surface-container px-3 py-1 text-label-md text-on-surface-variant">
-              {mode.audience}
-            </span>
-          </div>
-          <ModeTitle className="text-headline-md">{mode.name}</ModeTitle>
-        </div>
-        <p className="mt-gutter-sm text-body-md text-pretty text-on-surface-variant">
-          {mode.description}
-        </p>
-      </CardBody>
-      {enabled && (
-        <p className="flex items-center gap-gutter-sm text-label-lg underline underline-offset-4">
-          {mode.action}
-          <ArrowRight aria-hidden="true" size={16} />
-        </p>
-      )}
-    </Card>
-  );
-}
-
+};
+type MountingModesProps = {
+  demonstration?: Record<ModeId, `#${string}`>;
+  guidedAvailable?: boolean;
+};
 export function MountingModes({
   demonstration,
   guidedAvailable = false,
-}: {
-  demonstration?: Record<ModeId, `#${string}`>;
-  guidedAvailable?: boolean;
-} = {}) {
+}: MountingModesProps = {}) {
   const id = useId();
   const Heading = demonstration ? "h3" : "h2";
   const ModeTitle = demonstration ? "p" : "h3";
@@ -123,5 +87,36 @@ export function MountingModes({
         })}
       </div>
     </section>
+  );
+}
+function ModeCard({ mode, enabled, ModeTitle }: ModeCardProps) {
+  return (
+    <Card
+      tone={mode.id === "guided" ? "highlight" : "default"}
+      className="h-full"
+    >
+      <CardBody>
+        <div className="grid gap-gutter-md">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <span className="grid size-11 place-items-center rounded-md border border-outline-variant bg-surface-container text-on-surface">
+              <mode.Icon aria-hidden="true" size={22} />
+            </span>
+            <span className="rounded-sm border border-outline-variant bg-surface-container px-3 py-1 text-label-md text-on-surface-variant">
+              {mode.audience}
+            </span>
+          </div>
+          <ModeTitle className="text-headline-md">{mode.name}</ModeTitle>
+        </div>
+        <p className="mt-gutter-sm text-body-md text-pretty text-on-surface-variant">
+          {mode.description}
+        </p>
+      </CardBody>
+      {enabled && (
+        <p className="flex items-center gap-gutter-sm text-label-lg underline underline-offset-4">
+          {mode.action}
+          <ArrowRight aria-hidden="true" size={16} />
+        </p>
+      )}
+    </Card>
   );
 }

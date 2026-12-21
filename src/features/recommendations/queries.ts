@@ -1,8 +1,9 @@
-import { profileRequest } from "../catalog/slices";
-import { readCatalog, type CatalogSource } from "../catalog/read";
+import { evaluateTowers, overBudget } from "@/features/catalog/availability";
+import { readCatalog } from "@/features/catalog/read";
+import { guidedRequestSchema } from "@/features/catalog/schemas";
+import { profileRequest } from "@/features/catalog/slices";
 import { recommendationSchema } from "./schemas";
-import { guidedRequestSchema } from "../catalog/schemas";
-import { evaluateTowers, overBudget } from "../catalog/availability";
+import type { CatalogSource } from "@/features/catalog/read";
 
 export function recommendFromAvailability(
   availability: ReturnType<typeof evaluateTowers>,

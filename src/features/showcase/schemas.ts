@@ -1,13 +1,13 @@
 import { z } from "zod";
 import {
-  profileSchema,
   centsSchema,
-  overBudgetSchema,
-  unavailableSchema,
-  modelSchema,
   configurationSchema,
   evidenceSchema,
-} from "../catalog/schemas";
+  modelSchema,
+  overBudgetSchema,
+  profileSchema,
+  unavailableSchema,
+} from "@/features/catalog/schemas";
 
 export const showcaseFiltersSchema = profileSchema.extend({
   budgetCents: centsSchema.optional(),

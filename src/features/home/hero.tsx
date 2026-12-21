@@ -2,15 +2,16 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+type HomeHeroProps = {
+  heading?: "h1" | "h3";
+  children?: ReactNode;
+  guidedAvailable?: boolean;
+};
 export function HomeHero({
   heading: Heading = "h1",
   children,
   guidedAvailable = false,
-}: {
-  heading?: "h1" | "h3";
-  children?: ReactNode;
-  guidedAvailable?: boolean;
-}) {
+}: HomeHeroProps) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-gutter-lg text-center">
       <Heading className="text-display-lg-mobile md:text-display-lg">

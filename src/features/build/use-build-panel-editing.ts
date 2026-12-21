@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 import type { Command, Context } from "./coordination";
-import type { ReadBuild, openBuildStore } from "./local-store";
-import type { Build } from "./schemas";
+import type { openBuildStore, ReadBuild } from "./local-store";
 import type { readBuildComparison } from "./pricing";
+import type { Build } from "./schemas";
 
 type Store = ReturnType<typeof openBuildStore>;
 type GetStore = () => Store | undefined;
@@ -31,7 +31,9 @@ function editContext(
   position?: BuildPosition,
 ): Context {
   return {
-    clock: () => new Date(),
+    clock() {
+      return new Date();
+    },
     modelFor(id) {
       if (modelId === id && position) return position;
       const current = getStore()?.getSnapshot().prices;
@@ -112,7 +114,14 @@ function useBuildOutcome(
       );
     }
   }
-  return { accept, confirmation, notice, expire: () => setNotice(undefined) };
+  return {
+    accept,
+    confirmation,
+    notice,
+    expire() {
+      return setNotice(undefined);
+    },
+  };
 }
 
 async function pendingContext(
@@ -166,6 +175,27 @@ export function useBuildPanelEditing(
       const { request, command } = confirmation;
       void run(async () => accept(await request.decide(decision), command));
     },
+    ...pendingActions(getStore, read, run, accept),
+    undo() {
+      if (!notice) return;
+      void run(async () => {
+        const result = await notice.undo();
+        expire();
+        if (result.status !== "undone")
+          setFeedback(
+            "A montagem mudou. Não foi possível desfazer essa alteração.",
+          );
+      });
+    },
+  };
+}
+function pendingActions(
+  getStore: GetStore,
+  read: ReadBuild,
+  run: ReturnType<typeof useBuildTask>["run"],
+  accept: ReturnType<typeof useBuildOutcome>["accept"],
+) {
+  return {
     resume() {
       const store = getStore();
       const command = store?.getSnapshot().pending;
@@ -177,18 +207,11 @@ export function useBuildPanelEditing(
         if (outcome) await accept(outcome, command);
       });
     },
-    dismissPending: () => void getStore()?.cancelPending(),
-    refresh: () => void getStore()?.refresh(),
-    undo() {
-      if (!notice) return;
-      void run(async () => {
-        const result = await notice.undo();
-        expire();
-        if (result.status !== "undone")
-          setFeedback(
-            "A montagem mudou. Não foi possível desfazer essa alteração.",
-          );
-      });
+    dismissPending() {
+      void getStore()?.cancelPending();
+    },
+    refresh() {
+      void getStore()?.refresh();
     },
   };
 }

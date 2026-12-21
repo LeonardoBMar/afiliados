@@ -3,8 +3,8 @@ import {
   centsSchema,
   overBudgetSchema,
   unavailableSchema,
-} from "../../catalog/schemas";
-import { guidedRecommendedSchema, guidedDemoReadSchema } from "../schemas";
+} from "@/features/catalog/schemas";
+import { guidedDemoReadSchema, guidedRecommendedSchema } from "../schemas";
 
 export const guidedDemoExitDestination = "/modo-guiado/saida";
 

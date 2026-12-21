@@ -1,14 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 
-export function CurationLink({
-  fragment,
-  children,
-}: {
+type CurationLinkProps = {
   fragment: string;
   children: ReactNode;
-}) {
+};
+export function CurationLink({ fragment, children }: CurationLinkProps) {
   const link = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {

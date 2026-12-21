@@ -247,6 +247,7 @@ describe("limites arquiteturais — casos negativos", () => {
     ]);
     const { violations } = analyzeArchitecture(files, { exceptions: [] });
     expect(violations.map((v) => v.rule)).toEqual([
+      "catalog-no-jsx",
       "catalog-no-ui",
       "catalog-no-ui",
       "catalog-no-ui",

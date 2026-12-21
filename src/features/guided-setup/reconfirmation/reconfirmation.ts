@@ -1,18 +1,15 @@
-import { collectOfferChanges } from "./offer-changes";
-import { profileRequest } from "../../catalog/slices";
-import { readCatalog, type CatalogSource } from "../../catalog/read";
-import {
-  compareId,
-  evaluateTowers,
-  type AvailableTower,
-} from "../../catalog/availability";
-import { guidedRequestSchema, type Catalog } from "../../catalog/schemas";
-import { recommendFromAvailability } from "../../recommendations/queries";
+import { compareId, evaluateTowers } from "@/features/catalog/availability";
+import { readCatalog } from "@/features/catalog/read";
+import { guidedRequestSchema } from "@/features/catalog/schemas";
+import { profileRequest } from "@/features/catalog/slices";
+import { recommendFromAvailability } from "@/features/recommendations/queries";
 import { GuidedReadError } from "../consultation/consultation";
-import {
-  guidedReconfirmationSelectionSchema,
-  type GuidedReconfirmationChange,
-} from "./reconfirmation-schemas";
+import { collectOfferChanges } from "./offer-changes";
+import { guidedReconfirmationSelectionSchema } from "./reconfirmation-schemas";
+import type { GuidedReconfirmationChange } from "./reconfirmation-schemas";
+import type { AvailableTower } from "@/features/catalog/availability";
+import type { CatalogSource } from "@/features/catalog/read";
+import type { Catalog } from "@/features/catalog/schemas";
 
 export function presentedTower(
   tower: Pick<AvailableTower, "id" | "revision" | "items">,

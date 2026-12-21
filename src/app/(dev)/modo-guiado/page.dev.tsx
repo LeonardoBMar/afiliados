@@ -1,9 +1,10 @@
-import { env } from "@/lib/env/server";
-import type { Metadata } from "next";
+import { SkipLink } from "@/components/skip-link";
 import { CompactFooter } from "@/features/footer/footer";
 import { GuidedSetup } from "@/features/guided-setup/guided-setup";
 import { Header } from "@/features/navigation/header";
+import { env } from "@/lib/env/server";
 import type { NavigationLink } from "@/features/navigation/navigation-link";
+import type { Metadata } from "next";
 
 const destinations = [
   { href: "/modo-guiado", name: "Modo Guiado", current: "page" },
@@ -49,11 +50,12 @@ const identity = {
   publisher: { "@id": new URL("/#organizacao", canonical).href },
 };
 
+type GuidedSetupPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 export default function GuidedSetupPage({
   searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}: GuidedSetupPageProps) {
   return (
     <>
       <script
@@ -62,12 +64,7 @@ export default function GuidedSetupPage({
           __html: JSON.stringify(identity).replace(/</g, "\\u003c"),
         }}
       />
-      <a
-        href="#conteudo"
-        className="sr-only rounded-control bg-primary text-on-primary focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-30 focus-visible:p-4"
-      >
-        Ir para o conteúdo
-      </a>
+      <SkipLink />
       <Header home={false} destinations={destinations} />
       <GuidedSetup searchParams={searchParams} />
       <CompactFooter />

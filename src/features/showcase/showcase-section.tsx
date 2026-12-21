@@ -1,14 +1,12 @@
-import {
-  type PageSearchParams,
-  toUrlSearchParams,
-} from "@/lib/page-search-params";
 import { Suspense } from "react";
-import { ShowcaseSkeleton } from "./showcase-skeleton";
 import { isDevelopment } from "@/lib/env/server";
+import { toUrlSearchParams } from "@/lib/page-search-params";
 import { readShowcaseFilters, writeShowcaseFilters } from "./filters";
 import { readShowcase } from "./read-showcase.server";
+import { ShowcaseCards } from "./showcase-cards";
 import { ShowcaseControls } from "./showcase-controls";
-import { ShowcaseCards } from "./showcase-results";
+import { ShowcaseSkeleton } from "./showcase-skeleton";
+import type { PageSearchParams } from "@/lib/page-search-params";
 
 type ShowcaseProps = {
   searchParams: Promise<PageSearchParams>;

@@ -40,6 +40,9 @@ jobs:
       - name: Conferir formatação
         run: npm run format:check
 
+      - name: Conferir convenções por AST e fronteiras de servidor
+        run: npm run conventions:check
+
       - name: Verificar tipos
         run: npm run typecheck
 

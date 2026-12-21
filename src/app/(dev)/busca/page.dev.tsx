@@ -1,24 +1,24 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Header } from "@/features/navigation/header";
+import { SkipLink } from "@/components/skip-link";
 import { FullFooter } from "@/features/footer/footer";
-import { SearchField } from "@/features/search/search-field";
-import { SearchPanel } from "@/features/search/search-panel";
-import { PreviewItem, SearchResults } from "@/features/search/results";
+import { Header } from "@/features/navigation/header";
 import { readResults } from "@/features/search/dal";
+import { listUrl, readFilters } from "@/features/search/navigation";
 import {
   filterPreview,
-  searchInput,
   previewSchema,
-  type Preview,
-  type CommercialFilters,
+  searchInput,
 } from "@/features/search/result-schemas";
-import { readFilters, listUrl } from "@/features/search/navigation";
-import {
-  type PageSearchParams,
-  toUrlSearchParams,
-} from "@/lib/page-search-params";
-
+import { PreviewItem, SearchResults } from "@/features/search/results";
+import { SearchField } from "@/features/search/search-field";
+import { SearchPanel } from "@/features/search/search-panel";
+import { toUrlSearchParams } from "@/lib/page-search-params";
+import type {
+  CommercialFilters,
+  Preview,
+} from "@/features/search/result-schemas";
+import type { PageSearchParams } from "@/lib/page-search-params";
+import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Busca",
   robots: { index: false, follow: false },
@@ -28,18 +28,17 @@ const destinations = [
   { name: "Radar de Ofertas", href: "/#radar-titulo" },
   { name: "Como funciona", href: "/como-funciona" },
 ];
-
 type Props = { searchParams: Promise<PageSearchParams> };
-
+type ResultsProps = {
+  query: string;
+  preview?: Preview;
+  filters: CommercialFilters;
+  failure?: boolean;
+};
 export default function SearchPage({ searchParams }: Props) {
   return (
     <>
-      <a
-        href="#conteudo"
-        className="sr-only rounded-control bg-primary text-on-primary focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-30 focus-visible:p-4"
-      >
-        Ir para o conteúdo
-      </a>
+      <SkipLink />
       <Header home={false} destinations={destinations} />
       <main
         id="conteudo"
@@ -61,7 +60,6 @@ export default function SearchPage({ searchParams }: Props) {
     </>
   );
 }
-
 async function Content({ searchParams }: Props) {
   const values = await searchParams;
   const { q = "", item, revisao, cenario } = values;
@@ -120,18 +118,7 @@ async function Content({ searchParams }: Props) {
     </div>
   );
 }
-
-async function Results({
-  query,
-  preview,
-  filters,
-  failure,
-}: {
-  query: string;
-  preview?: Preview;
-  filters: CommercialFilters;
-  failure?: boolean;
-}) {
+async function Results({ query, preview, filters, failure }: ResultsProps) {
   const result = failure
     ? null
     : await readResults(preview ? "" : query, preview, filters).catch(

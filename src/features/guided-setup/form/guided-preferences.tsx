@@ -1,18 +1,16 @@
+"use client";
 import { Check, Gauge, Image as ImageIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { GameScenery } from "@/components/games/game-scenery";
 import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
 import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
-import type { GuidedAnswers } from "@/features/recommendations/url-answers";
-
+import type { useGuidedDraft } from "./use-guided-draft";
 export const games = {
   cs2: { label: gameLabels.cs2, accessibleName: "CS2 — Counter-Strike 2" },
   valorant: { label: gameLabels.valorant, accessibleName: "Valorant" },
 };
-
 const gameSizes =
   "(min-width: 1280px) 234px, (min-width: 1024px) calc(20.83vw - 32px), (min-width: 768px) 344px, (min-width: 640px) calc(50vw - 39px), calc(50vw - 23px)";
-
 export const priorities = {
   fluidez: {
     label: priorityLabels.fluidez,
@@ -27,48 +25,7 @@ export const priorities = {
       "Priorizar detalhes visuais e efeitos gráficos, mesmo com menos quadros por segundo.",
   },
 };
-
-export function useGuidedDraft(initial: GuidedAnswers = {}) {
-  const [{ game, budgetCents, priority }, setAnswers] = useState(initial);
-  const [version, setVersion] = useState(0);
-  const [invalid, setInvalid] = useState<keyof GuidedAnswers>();
-  const [gameVisited, setGameVisited] = useState(false);
-  const [priorityVisited, setPriorityVisited] = useState(false);
-
-  function change(patch: GuidedAnswers) {
-    if (invalid === "budgetCents" && "budgetCents" in patch)
-      setInvalid(undefined);
-    setAnswers((current) => ({ ...current, ...patch }));
-  }
-
-  return {
-    answers: { game, budgetCents, priority },
-    version,
-    setInvalid,
-    change,
-    restore(answers: GuidedAnswers) {
-      setAnswers(answers);
-      setInvalid(undefined);
-      setGameVisited(false);
-      setPriorityVisited(false);
-      setVersion((current) => current + 1);
-    },
-    visitGame: () => setGameVisited(true),
-    visitPriority: () => setPriorityVisited(true),
-    showGameError: (gameVisited || invalid === "game") && !game,
-    showPriorityError: (priorityVisited || invalid === "priority") && !priority,
-    showBudgetError: invalid === "budgetCents",
-  };
-}
-
-function radioProps<T extends string>(value: T, index: number, selected?: T) {
-  const checked = value === selected;
-  const tabStop = selected === undefined ? index === 0 : checked;
-  return { type: "radio", value, checked, tabIndex: tabStop ? 0 : -1 } as const;
-}
-
 type GroupProps = { draft: ReturnType<typeof useGuidedDraft> };
-
 export function GameGroup({ draft }: GroupProps) {
   const id = useId();
   const invalid = draft.showGameError || undefined;
@@ -121,7 +78,6 @@ export function GameGroup({ draft }: GroupProps) {
     </fieldset>
   );
 }
-
 export function PriorityGroup({ draft }: GroupProps) {
   const id = useId();
   const { priority } = draft.answers;
@@ -188,4 +144,9 @@ export function PriorityGroup({ draft }: GroupProps) {
       )}
     </fieldset>
   );
+}
+function radioProps<T extends string>(value: T, index: number, selected?: T) {
+  const checked = value === selected;
+  const tabStop = selected === undefined ? index === 0 : checked;
+  return { type: "radio", value, checked, tabIndex: tabStop ? 0 : -1 } as const;
 }

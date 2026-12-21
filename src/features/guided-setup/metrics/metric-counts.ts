@@ -1,15 +1,14 @@
-import { gameSchema, prioritySchema } from "../../catalog/schemas";
-import {
-  countKeys,
-  guidedExitDiagnosticSchema,
-  type Counts,
-  type GuidedMetricsPeriod,
-  type GuidedMetricsSummary,
-  type Profile,
-  type ProfileKey,
-} from "./metrics-schemas";
+import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
 import { canRecover } from "./metrics-calendar";
+import { countKeys, guidedExitDiagnosticSchema } from "./metrics-schemas";
 import type { Attempt } from "./metric-attempt";
+import type {
+  Counts,
+  GuidedMetricsPeriod,
+  GuidedMetricsSummary,
+  Profile,
+  ProfileKey,
+} from "./metrics-schemas";
 export type ProfileCounts = Map<ProfileKey, Counts>;
 function emptyCounts(): Counts {
   return {
@@ -74,12 +73,11 @@ export function countAttempt(
 ) {
   const counts = countsFor(profiles, profileKey(attempt));
   counts.attempts++;
+  const failureKey = canRecover(attempt.startedAt, now)
+    ? "recoverableErrors"
+    : "technicalFailures";
   const key =
-    attempt.status === "error"
-      ? canRecover(attempt.startedAt, now)
-        ? "recoverableErrors"
-        : "technicalFailures"
-      : statusCounts[attempt.status];
+    attempt.status === "error" ? failureKey : statusCounts[attempt.status];
   counts[key]++;
   if (attempt.hasExited) counts.exits++;
   for (const reason of guidedExitDiagnosticSchema.options) {
@@ -118,7 +116,9 @@ export function summarizeMetrics(
   { timestamp, today }: { timestamp: number; today: number },
 ): GuidedMetricsSummary {
   const firstDay = today - periodDays[period] + 1;
-  const includesDay = (day: number) => day >= firstDay && day <= today;
+  function includesDay(day: number) {
+    return day >= firstDay && day <= today;
+  }
   const byProfile = new Map<ProfileKey, Counts>();
 
   for (const attempt of attempts.values()) {

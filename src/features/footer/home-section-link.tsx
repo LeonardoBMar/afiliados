@@ -1,17 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { FooterLink } from "./footer-link";
 import type { ReactNode } from "react";
 
-import { FooterLink } from "./footer-link";
-
-export function HomeSectionLink({
-  fragment,
-  children,
-}: {
+type HomeSectionLinkProps = {
   fragment: `#${string}`;
   children: ReactNode;
-}) {
+};
+export function HomeSectionLink({ fragment, children }: HomeSectionLinkProps) {
   // Na Home, trocar apenas o fragmento preserva os filtros da URL.
   const onHome = usePathname() === "/";
   return (

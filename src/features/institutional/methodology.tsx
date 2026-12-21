@@ -1,8 +1,5 @@
-import {
-  EditorialLink,
-  EditorialPage,
-  type EditorialSection,
-} from "./editorial-page";
+import { EditorialLink, EditorialPage } from "./editorial-page";
+import type { EditorialSection } from "./editorial-page";
 
 const sections = [
   {

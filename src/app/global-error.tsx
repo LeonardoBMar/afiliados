@@ -1,10 +1,10 @@
 "use client";
-
 import ErrorBoundary from "./error";
+import type { ComponentProps } from "react";
 import "@/styles/globals.css";
 
 export default function GlobalError(
-  props: React.ComponentProps<typeof ErrorBoundary>,
+  props: ComponentProps<typeof ErrorBoundary>,
 ) {
   return (
     <html lang="pt-BR" className="h-full">

@@ -1,13 +1,11 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+"use client";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { dialogEntry } from "@/lib/dialog-history";
-import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import {
   decideClear,
   decideNavigation,
-  shouldReadEntry,
   decideUndoClear,
-  type ActiveAttempt,
-  type NavigationSource,
+  shouldReadEntry,
 } from "../consultation/attempt-lifecycle";
 import {
   expireGuidedSession,
@@ -16,8 +14,13 @@ import {
   readGuidedEntry,
   saveGuidedSession,
   writeGuidedEntry,
-  type GuidedSession,
 } from "./guided-session";
+import type {
+  ActiveAttempt,
+  NavigationSource,
+} from "../consultation/attempt-lifecycle";
+import type { GuidedSession } from "./guided-session";
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 type HistoryOptions = {
   active: () => ActiveAttempt | null;
@@ -32,18 +35,18 @@ export function useGuidedHistory({
   onNavigate,
   onRestore,
 }: HistoryOptions) {
-  const memory = useRef(new Map<string, GuidedSession>());
+  const [memory] = useState(() => new Map<string, GuidedSession>());
   const undo = useRef<GuidedSession>(undefined);
 
   function expire(session: GuidedSession) {
-    expireGuidedSession(memory.current, session);
+    expireGuidedSession(memory, session);
     reset("expired");
   }
 
   useNavigation((source: NavigationSource) => {
     const current = active();
     if (!shouldReadEntry(source, current)) return;
-    const entry = readGuidedEntry(memory.current, Date.now());
+    const entry = readGuidedEntry(memory, Date.now());
     const decision = decideNavigation(source, entry, current);
     if (decision.type === "ignore") return;
 
@@ -55,12 +58,12 @@ export function useGuidedHistory({
 
   return {
     push(submission: GuidedSession["submission"], startedAt: number) {
-      pruneGuidedSessions(memory.current, startedAt);
+      pruneGuidedSessions(memory, startedAt);
       undo.current = undefined;
       return writeGuidedEntry("pushState", submission);
     },
     save(session: GuidedSession) {
-      saveGuidedSession(memory.current, session, Date.now());
+      saveGuidedSession(memory, session, Date.now());
     },
     expire,
     clear() {
@@ -68,7 +71,7 @@ export function useGuidedHistory({
       undo.current = decision.undoSession;
       reset(decision.phase);
       if (decision.forgetSession)
-        forgetGuidedSession(memory.current, decision.forgetSession);
+        forgetGuidedSession(memory, decision.forgetSession);
       writeGuidedEntry("replaceState");
     },
     undoClear() {
@@ -102,7 +105,9 @@ function useNavigation(onEntry: (source: NavigationSource) => void) {
       if (source === "push" && dialogEntry()) return;
       if (window.location.pathname === pathname) restoreEntry(source);
     }
-    const navigate = () => restoreOnRoute("navigate");
+    function navigate() {
+      return restoreOnRoute("navigate");
+    }
     function showPage(event: PageTransitionEvent) {
       if (event.persisted) navigate();
     }

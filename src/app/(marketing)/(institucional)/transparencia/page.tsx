@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { Transparency } from "@/features/institutional/transparency";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Transparência",

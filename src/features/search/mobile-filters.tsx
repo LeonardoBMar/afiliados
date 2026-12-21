@@ -1,100 +1,23 @@
-import {
-  useTransition,
-  useState,
-  useRef,
-  useEffect,
-  type ReactNode,
-} from "react";
+"use client";
+import { SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { X, SlidersHorizontal } from "lucide-react";
-import { filterPreviewSchema, type FilterPreview } from "./result-schemas";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { formSearch } from "./form-search";
 import { listUrl } from "./navigation";
-function useDraft(initial: FilterPreview) {
-  const [draft, setDraft] = useState(initial);
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [dirty, setDirty] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  function reset() {
-    request.current?.abort();
-    setDraft(initial);
-    setNotice("");
-    setBusy(false);
-    setError("");
-    setDirty(false);
-  }
-  async function update(search: string, hash = "") {
-    request.current?.abort();
-    const ctrl = new AbortController();
-    request.current = ctrl;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/busca/filtros" + search, {
-        signal: ctrl.signal,
-      });
-      if (!response.ok) throw new Error();
-      const data = filterPreviewSchema.parse(await response.json());
-      if (!ctrl.signal.aborted) {
-        setDraft(data);
-        setNotice(
-          hash === "#criterios-atualizados"
-            ? "Removemos as especificações incompatíveis com a categoria selecionada."
-            : "",
-        );
-        setDirty(false);
-      }
-    } catch {
-      if (!ctrl.signal.aborted)
-        setError(
-          "Não foi possível atualizar. Confira os filtros e tente novamente.",
-        );
-    } finally {
-      if (!ctrl.signal.aborted) setBusy(false);
-    }
-  }
-  function edit() {
-    request.current?.abort();
-    setBusy(false);
-    setDirty(true);
-  }
-  return { draft, notice, busy, error, dirty, edit, reset, update };
-}
-function useFilterDialog() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (open) dialog.current?.showModal();
-    function close() {
-      dialog.current?.close();
-      setOpen(false);
-    }
-    window.addEventListener("popstate", close);
-    return () => window.removeEventListener("popstate", close);
-  }, [open]);
-  function show() {
-    if (location.hash.startsWith("#produto-"))
-      history.replaceState(null, "", location.pathname + location.search);
-    history.pushState({ searchFiltersOpen: true }, "", location.href);
-    setOpen(true);
-  }
-  return { open, dialog, show };
-}
-function priceSearch(form: HTMLFormElement) {
-  const params = new URLSearchParams();
-  new FormData(form).forEach((value, key) => params.append(key, String(value)));
-  return "?" + params;
-}
+import { useFilterDraft } from "./use-filter-draft";
+import type { FilterPreview } from "./result-schemas";
+import type { ReactNode } from "react";
 type MobileFiltersProps = {
   initial: FilterPreview;
   controls: (result: FilterPreview, mobile: boolean) => ReactNode;
 };
 export function MobileFilters({ initial, controls }: MobileFiltersProps) {
   const { dialog, open, show } = useFilterDialog();
-  const state = useDraft(initial);
+  const state = useFilterDraft(initial);
   const { draft, dirty, reset, update } = state;
-  const cancel = () => history.back();
+  function cancel() {
+    return history.back();
+  }
   return (
     <>
       {!open && controls(initial, false)}
@@ -107,14 +30,14 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
         }}
         className="flex min-h-11 w-full items-center justify-between border-t border-outline-variant px-5 text-label-md lg:hidden"
       >
-        Abrir filtros <SlidersHorizontal size={16} aria-hidden />
+        Abrir filtros <SlidersHorizontal size={16} aria-hidden="true" />
       </button>
       <dialog
         ref={dialog}
         data-search-filters
         aria-label="Filtros"
-        onCancel={(e) => {
-          e.preventDefault();
+        onCancel={(event) => {
+          event.preventDefault();
           cancel();
         }}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-container-low text-on-surface"
@@ -128,7 +51,7 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
                 aria-label="Fechar filtros"
                 onClick={cancel}
               >
-                <X size={18} aria-hidden />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
             <div
@@ -155,7 +78,7 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
               onSubmit={(event) => {
                 event.preventDefault();
                 if (!state.busy && event.target instanceof HTMLFormElement) {
-                  void update(priceSearch(event.target));
+                  void update(formSearch(event.target));
                 }
               }}
             >
@@ -172,7 +95,7 @@ function Confirmation({
   state,
   cancel,
 }: {
-  state: ReturnType<typeof useDraft>;
+  state: ReturnType<typeof useFilterDraft>;
   cancel: () => void;
 }) {
   const router = useRouter();
@@ -198,7 +121,7 @@ function Confirmation({
           Cancelar
         </button>
         <button
-          disabled={applying || busy || dirty || !!error}
+          disabled={applying || busy || dirty || error !== ""}
           className="min-h-11 rounded-control bg-primary px-3 text-on-primary disabled:border disabled:border-outline disabled:bg-disabled disabled:text-on-disabled"
           onClick={() =>
             start(() => router.replace(listUrl(draft.query, draft.filters)))
@@ -209,4 +132,24 @@ function Confirmation({
       </div>
     </footer>
   );
+}
+function useFilterDialog() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+    function close() {
+      dialog.current?.close();
+      setOpen(false);
+    }
+    window.addEventListener("popstate", close);
+    return () => window.removeEventListener("popstate", close);
+  }, [open]);
+  function show() {
+    if (location.hash.startsWith("#produto-"))
+      history.replaceState(null, "", location.pathname + location.search);
+    history.pushState({ searchFiltersOpen: true }, "", location.href);
+    setOpen(true);
+  }
+  return { open, dialog, show };
 }

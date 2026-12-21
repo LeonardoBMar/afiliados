@@ -1,12 +1,12 @@
 import { z } from "zod";
+import { validateCatalogReferences } from "./catalog-integrity";
 import {
   catalogSchema,
+  evidenceSchema,
   modelSchema,
   modelStatusSchema,
   validateConfigurations,
-  evidenceSchema,
 } from "./schemas";
-import { validateCatalogReferences } from "./catalog-integrity";
 import { validateSellers } from "./sellers";
 
 const text = modelSchema.shape.id;

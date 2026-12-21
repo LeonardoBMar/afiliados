@@ -1,11 +1,9 @@
-import { listUrl } from "./navigation";
-import { queryPlan, recognizedFacets } from "./facets";
 import { formatBrlBudget } from "@/lib/brl-budget";
-import {
-  facetKeys,
-  type CommercialFilters,
-  type FacetKey,
-} from "./result-schemas";
+import { queryPlan, recognizedFacets } from "./facets";
+import { listUrl } from "./navigation";
+import { facetKeys } from "./result-schemas";
+import type { CommercialFilters, FacetKey } from "./result-schemas";
+
 const applicability: Partial<Record<FacetKey, string[]>> = {
   layout: ["keyboard"],
   switch: ["keyboard"],

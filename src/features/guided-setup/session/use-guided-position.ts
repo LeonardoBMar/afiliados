@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useEffectEvent, type RefObject } from "react";
+import { useEffect, useEffectEvent } from "react";
 import type { GuidedPosition } from "./guided-session";
+import type { RefObject } from "react";
 
 const originSelector = "[data-guided-focus], a[href]";
 
@@ -68,37 +69,41 @@ export function useGuidedPosition(
     const pathname = window.location.pathname;
     const controller = new AbortController();
     const { signal } = controller;
-    const samePath = () => window.location.pathname === pathname;
-    const saveActive = () => savePosition(positionFor(document.activeElement));
+    function samePath() {
+      return window.location.pathname === pathname;
+    }
+    function saveActive() {
+      return savePosition(positionFor(document.activeElement));
+    }
     let awayPosition: GuidedPosition | undefined;
     let animationFrame: number | undefined;
 
-    const onClick = (event: MouseEvent) => {
+    function onClick(event: MouseEvent) {
       if (
         samePath() &&
         event.target instanceof Element &&
         event.target.closest(originSelector)
       )
         savePosition(positionFor(event.target));
-    };
-    const onScroll = () => {
+    }
+    function onScroll() {
       if (animationFrame !== undefined || !samePath()) return;
       animationFrame = requestAnimationFrame(() => {
         animationFrame = undefined;
         saveActive();
       });
-    };
-    const onBlur = () => {
+    }
+    function onBlur() {
       if (!samePath()) return;
       const position = positionFor(document.activeElement);
       if (position.focus) awayPosition = position;
       savePosition(position);
-    };
-    const onFocus = () => {
+    }
+    function onFocus() {
       if (awayPosition && panel.current && samePath())
         restorePosition(panel.current, awayPosition);
       awayPosition = undefined;
-    };
+    }
     document.addEventListener("click", onClick, { capture: true, signal });
     document.addEventListener("auxclick", onClick, { capture: true, signal });
     window.addEventListener("scroll", onScroll, { passive: true, signal });

@@ -1,16 +1,13 @@
+import { readJson } from "@/lib/http";
 import { responseMismatch } from "../consultation/consultation-response";
-import {
-  selectedOffer,
-  totalOfChoices,
-  type GuidedOffer,
-  type OfferChoices,
-} from "./offer-selection";
-import {
-  guidedReconfirmationResultSchema,
-  type GuidedReconfirmationInput,
-  type GuidedReconfirmationChange,
+import { guidedReconfirmationResultSchema } from "../reconfirmation/reconfirmation-schemas";
+import { selectedOffer, totalOfChoices } from "./offer-selection";
+import type {
+  GuidedReconfirmationChange,
+  GuidedReconfirmationInput,
 } from "../reconfirmation/reconfirmation-schemas";
-import { type GuidedConsultationResult, type GuidedDemoRead } from "../schemas";
+import type { GuidedConsultationResult, GuidedDemoRead } from "../schemas";
+import type { GuidedOffer, OfferChoices } from "./offer-selection";
 
 export type Configuration = Extract<
   GuidedConsultationResult,
@@ -41,15 +38,7 @@ export async function recheck(
   input: GuidedReconfirmationInput,
   signal: AbortSignal,
 ) {
-  const response = await fetch("/api/modo-guiado/reconferencia", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-    signal,
-  });
-  if (!response.ok) throw new Error("Falha na reconferência.");
-  const body: unknown = await response.json();
-  return body;
+  return readJson("/api/modo-guiado/reconferencia", { body: input, signal });
 }
 
 export function selectedConditions(

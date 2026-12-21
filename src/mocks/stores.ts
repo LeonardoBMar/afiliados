@@ -1,5 +1,5 @@
-import type { Offer } from "../features/catalog/schemas";
-import { sellerIdSchema, storeIdSchema } from "../features/catalog/sellers";
+import { sellerIdSchema, storeIdSchema } from "@/features/catalog/sellers";
+import type { Offer } from "@/features/catalog/schemas";
 export const directId = sellerIdSchema.parse("direct");
 export const partnerId = sellerIdSchema.parse("partner");
 
@@ -30,14 +30,14 @@ export function offer(
   pixCents: number,
 ): Offer {
   return {
-    id: "oferta-" + modelId,
+    id: `oferta-${modelId}`,
     modelId,
     quantity,
     pixCents,
     storeId: storeIdSchema.parse("loja-a"),
     sellerId: directId,
     fulfilledBy: "seller",
-    url: "https://loja-a.example/" + modelId,
+    url: `https://loja-a.example/${modelId}`,
     affiliate: false,
     active: true,
     inStock: true,

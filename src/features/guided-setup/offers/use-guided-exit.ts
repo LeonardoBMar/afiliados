@@ -1,17 +1,15 @@
+"use client";
+import { useLayoutEffect, useRef } from "react";
 import { recordMetric } from "../metrics/metrics-client";
-import { useLayoutEffect, useRef, type Dispatch } from "react";
+import { decideExit } from "./exit-decision";
+import { checkedResponse, recheck, selectedConditions } from "./offer-recheck";
+import type { GuidedReconfirmationResult } from "../reconfirmation/reconfirmation-schemas";
+import type { GuidedConsultationResult, GuidedDemoRead } from "../schemas";
+import type { recheckOutcome } from "./offer-recheck";
+import type { Configuration } from "./offer-recheck";
 import type { OfferChoices } from "./offer-selection";
 import type { OfferAction } from "./offer-state";
-import { decideExit } from "./exit-decision";
-import type { GuidedReconfirmationResult } from "../reconfirmation/reconfirmation-schemas";
-import {
-  type Configuration,
-  selectedConditions,
-  checkedResponse,
-  recheckOutcome,
-  recheck,
-} from "./offer-recheck";
-import type { GuidedConsultationResult, GuidedDemoRead } from "../schemas";
+import type { Dispatch } from "react";
 
 export type ExitOutcome =
   | ReturnType<typeof recheckOutcome>
@@ -89,7 +87,7 @@ async function checkExit(
       targetPartId: target,
       ...selection,
     },
-    AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    signal,
   );
   if (signal.aborted) return;
   const response = checkedResponse(raw, submission);
@@ -120,7 +118,7 @@ async function checkExit(
 
 export function useGuidedExit(options: ExitOptions) {
   const { context, configuration, disabled, dispatch } = options;
-  const active = useRef<AbortController | null>(null);
+  const active = useRef<AbortController>(null);
   useLayoutEffect(
     () => () => {
       if (active.current) {

@@ -1,5 +1,5 @@
-import { storeIdSchema } from "../features/catalog/sellers";
-import { productCatalogSchema } from "../features/catalog/products";
+import { productCatalogSchema } from "@/features/catalog/products";
+import { storeIdSchema } from "@/features/catalog/sellers";
 import { createCatalog } from "./catalog";
 import { dataSheet } from "./catalog-specifications";
 import { featuredProducts, radarListings } from "./radar";
@@ -121,9 +121,9 @@ const additionalModels = [
 function storeB(modelId: string, pixCents: number) {
   return {
     ...offer(modelId, 1, pixCents),
-    id: modelId + "-b",
+    id: `${modelId}-b`,
     storeId: storeIdSchema.parse("loja-b"),
-    url: "https://loja-b.example/" + modelId,
+    url: `https://loja-b.example/${modelId}`,
   };
 }
 export function createProductCatalog() {
@@ -140,11 +140,11 @@ export function createProductCatalog() {
     offers: [
       ...base.offers,
       ...radar.offers,
-      offer("gpu-4060", 1, 184900),
-      storeB("gpu-4060", 189900),
-      storeB("gpu-4060-ti", 187500),
-      offer("cpu-5600", 1, 64900),
-      offer("atlas-g", 1, 475000),
+      offer("gpu-4060", 1, 184_900),
+      storeB("gpu-4060", 189_900),
+      storeB("gpu-4060-ti", 187_500),
+      offer("cpu-5600", 1, 64_900),
+      offer("atlas-g", 1, 475_000),
     ],
   });
 }

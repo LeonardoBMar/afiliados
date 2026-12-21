@@ -1,16 +1,8 @@
 import { z } from "zod";
-import {
-  catalogItemSchema,
-  offerSchema,
-  type Catalog,
-} from "../catalog/schemas";
-import {
-  buildItemSchema,
-  buildSchema,
-  countBuildModels,
-  type Build,
-  type BuildItem,
-} from "./schemas";
+import { catalogItemSchema, offerSchema } from "@/features/catalog/schemas";
+import { buildItemSchema, buildSchema, countBuildModels } from "./schemas";
+import type { Build, BuildItem } from "./schemas";
+import type { Catalog } from "@/features/catalog/schemas";
 
 const target = catalogItemSchema.pick({ modelId: true });
 const commandSchema = z.discriminatedUnion("type", [
@@ -85,9 +77,10 @@ function changesComposition(previous?: BuildItem, proposed?: BuildItem) {
 
 function change(build: Build, previous?: BuildItem, proposed?: BuildItem) {
   const items = previous
-    ? build.items.flatMap((row) =>
-        row !== previous ? [row] : proposed ? [proposed] : [],
-      )
+    ? build.items.flatMap((row) => {
+        if (row !== previous) return [row];
+        return proposed ? [proposed] : [];
+      })
     : [...build.items];
   if (!previous && proposed) items.push(proposed);
   return {

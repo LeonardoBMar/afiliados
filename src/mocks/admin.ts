@@ -1,4 +1,4 @@
-import { attemptSchema, editResultSchema } from "../features/admin/schemas";
+import { attemptSchema, editResultSchema } from "@/features/admin/schemas";
 import { referenceTime } from "./catalog";
 
 export function createAdminFixtures() {
@@ -8,8 +8,7 @@ export function createAdminFixtures() {
       game: "cs2",
       priority: "fluidez",
       resolution: "1080p",
-      result:
-        index < 6 ? "recommended" : index < 9 ? "over-budget" : "unavailable",
+      result: demoResult(index),
       exited: index < 2,
     }),
   );
@@ -28,4 +27,9 @@ export function createAdminFixtures() {
     currentRevision: 2,
   });
   return { attempts, confirmation, conflict };
+}
+
+function demoResult(index: number) {
+  if (index < 6) return "recommended";
+  return index < 9 ? "over-budget" : "unavailable";
 }

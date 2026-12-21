@@ -1,18 +1,16 @@
+import { z } from "zod";
+import { readGuidedAnswers } from "@/features/recommendations/url-answers";
+import { formatDecimalBudget } from "@/lib/brl-budget";
 import { dialogEntry, nativeEntryKey } from "@/lib/dialog-history";
 import { guidedSessionPrefix as prefix } from "@/lib/guided-storage-keys";
-import { z } from "zod";
-import { formatDecimalBudget } from "@/lib/brl-budget";
-import type { GamingGuidedRequest } from "../../catalog/schemas";
-import {
-  readGuidedAnswers,
-  type GuidedAnswers,
-} from "../../recommendations/url-answers";
 import { guidedReconfirmationSelectionSchema } from "../reconfirmation/reconfirmation-schemas";
 import {
   guidedDemoReadSchema,
-  guidedRecoveryMs,
   guidedGamingSubmissionSchema,
+  guidedRecoveryMs,
 } from "../schemas";
+import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 const savedSelectionSchema = guidedReconfirmationSelectionSchema
   .omit({ targetPartId: true })
@@ -203,7 +201,7 @@ export function pruneGuidedSessions(
   try {
     const storage = window.sessionStorage;
     let expiredCount = 0;
-    const pruneEntry = (storageKey: string | null) => {
+    function pruneEntry(storageKey: string | null) {
       if (!storageKey?.startsWith(prefix)) return;
       const key = storageKey.slice(prefix.length);
       if (key === preserveKey) return;
@@ -217,7 +215,7 @@ export function pruneGuidedSessions(
       if (++expiredCount > memoryLimit) storage.removeItem(storageKey);
       else if (session !== expiredEntry)
         storage.setItem(storageKey, expiredEntry);
-    };
+    }
     for (let index = storage.length - 1; index >= 0; index--)
       pruneEntry(storage.key(index));
   } catch {

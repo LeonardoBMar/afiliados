@@ -11,7 +11,7 @@ import {
 import {
   consultGuidedSetup,
   createGuidedConsultationAction,
-} from "./consultation/actions";
+} from "./consultation/consultation.server";
 import {
   createGuidedQuoteStore,
   createGuidedReconfirmationAction,

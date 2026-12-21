@@ -3,15 +3,16 @@ import { HeaderCapsule } from "./header-capsule";
 import { HeaderControls } from "./header-controls";
 import type { NavigationLink } from "./navigation-link";
 
+type HeaderProps = {
+  home?: boolean;
+  destinations?: readonly NavigationLink[];
+  guidedAvailable?: boolean;
+};
 export function Header({
   home = true,
   destinations,
   guidedAvailable = false,
-}: {
-  home?: boolean;
-  destinations?: readonly NavigationLink[];
-  guidedAvailable?: boolean;
-}) {
+}: HeaderProps) {
   return (
     <header className="sticky top-4 z-20 mx-auto mt-4 w-full max-w-7xl px-gutter-md sm:px-page-margin">
       <HeaderCapsule>

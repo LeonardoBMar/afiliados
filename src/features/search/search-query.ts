@@ -1,20 +1,20 @@
 import { z } from "zod";
-import { centsSchema } from "../../lib/brl-budget";
-import { memorySpecs } from "../catalog/specifications";
+import { memorySpecs } from "@/features/catalog/specifications";
+import { centsSchema } from "@/lib/brl-budget";
 import { extractCategoryRequirements, memoryCapacities } from "./model-index";
-import {
-  searchableCatalogModelsSchema,
-  searchableCatalogRoleSchema,
-  searchableCatalogSubcategorySchema,
-  type SearchableCatalogModel,
-} from "./schemas";
-import { rankCatalogModels } from "./text-match";
 import { parseSearchText, stripDiacriticsAndCase } from "./normalize";
 import {
   extractPriceCeiling,
   removePriceCeilingCriterion,
   sliceWithoutSpan,
 } from "./query-criteria";
+import {
+  searchableCatalogModelsSchema,
+  searchableCatalogRoleSchema,
+  searchableCatalogSubcategorySchema,
+} from "./schemas";
+import { rankCatalogModels } from "./text-match";
+import type { SearchableCatalogModel } from "./schemas";
 
 export const searchCriteriaSchema = z.strictObject({
   category: z
@@ -150,11 +150,8 @@ export function interpretSearchQuery(rawQuery: unknown) {
     )
     .trim()
     .replace(/\s+/g, " ");
-  const mode = remainingQuery
-    ? "text"
-    : Object.keys(criteria).length
-      ? "filters"
-      : "browse";
+  const emptyTextMode = Object.keys(criteria).length ? "filters" : "browse";
+  const mode = remainingQuery ? "text" : emptyTextMode;
   return {
     originalQuery,
     remainingQuery,

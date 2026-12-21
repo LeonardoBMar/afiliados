@@ -1,23 +1,32 @@
 "use client";
-import { GuidedMetrics } from "../metrics/guided-metrics";
-import * as Preferences from "./guided-preferences";
-import { useRef, type ReactNode, type RefObject } from "react";
-import {
-  focusControl,
-  useGuidedActions,
-  GuidedFormControls,
-} from "./form-actions";
+import { useRef } from "react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { BudgetEditor, type BudgetEditorHandle } from "./budget-editor";
-import { GuidedResult } from "../result/guided-result";
-import type { GuidedConsultationAction } from "../schemas";
-import { type GuidedDemoContext } from "../session/guided-session";
-import { GuidedWaiting } from "../result/guided-waiting";
 import { useGuidedConsultation } from "../consultation/use-guided-consultation";
+import { GuidedMetrics } from "../metrics/guided-metrics";
+import { GuidedResult } from "../result/guided-result";
+import { GuidedWaiting } from "../result/guided-waiting";
 import { useGuidedPosition } from "../session/use-guided-position";
-
+import { BudgetEditor } from "./budget-editor";
+import { GuidedFormControls } from "./form-actions";
+import {
+  GameGroup,
+  games,
+  priorities,
+  PriorityGroup,
+} from "./guided-preferences";
+import { focusControl, useGuidedActions } from "./use-guided-actions";
+import { useGuidedDraft } from "./use-guided-draft";
+import type { GuidedConsultationAction } from "../schemas";
+import type { GuidedDemoContext } from "../session/guided-session";
+import type { BudgetEditorHandle } from "./budget-editor";
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+import type { ReactNode, RefObject } from "react";
+type FormContext = {
+  actions: ReturnType<typeof useGuidedActions>;
+  consultation: ReturnType<typeof useGuidedConsultation>;
+  budgetEditor: RefObject<BudgetEditorHandle | null>;
+};
 export function GuidedForm({
   initialAnswers,
   consultAction,
@@ -30,7 +39,7 @@ export function GuidedForm({
   | { consultAction: GuidedConsultationAction; demo?: never }
   | { demo: GuidedDemoContext; consultAction?: never }
 )) {
-  const draft = Preferences.useGuidedDraft(initialAnswers);
+  const draft = useGuidedDraft(initialAnswers);
   const consultation = useGuidedConsultation({
     demo,
     consultAction,
@@ -57,7 +66,11 @@ export function GuidedForm({
   return (
     <>
       <PreferenceForm
-        {...{ form, actions, consultation, draft, budgetEditor }}
+        form={form}
+        actions={actions}
+        consultation={consultation}
+        draft={draft}
+        budgetEditor={budgetEditor}
       />
       <div ref={panel} className="grid min-w-0 self-stretch lg:col-span-7">
         <div
@@ -65,7 +78,10 @@ export function GuidedForm({
           className={`col-start-1 row-start-1 ${updating || showSkeleton ? "invisible" : ""}`}
         >
           <GuidedResultSection
-            {...{ consultation, actions, budgetEditor, focusGame }}
+            consultation={consultation}
+            actions={actions}
+            budgetEditor={budgetEditor}
+            focusGame={focusGame}
           >
             {children}
           </GuidedResultSection>
@@ -80,13 +96,6 @@ export function GuidedForm({
     </>
   );
 }
-
-type FormContext = {
-  actions: ReturnType<typeof useGuidedActions>;
-  consultation: ReturnType<typeof useGuidedConsultation>;
-  budgetEditor: RefObject<BudgetEditorHandle | null>;
-};
-
 function PreferenceForm({
   form,
   actions,
@@ -95,7 +104,7 @@ function PreferenceForm({
   budgetEditor,
 }: FormContext & {
   form: RefObject<HTMLFormElement | null>;
-  draft: ReturnType<typeof Preferences.useGuidedDraft>;
+  draft: ReturnType<typeof useGuidedDraft>;
 }) {
   return (
     <section aria-label="Suas preferências" className="min-w-0 lg:col-span-5">
@@ -109,7 +118,7 @@ function PreferenceForm({
         className="grid min-w-0 gap-gutter-xl"
         noValidate
       >
-        <Preferences.GameGroup draft={draft} />
+        <GameGroup draft={draft} />
         <Card className="gap-gutter-md max-sm:p-gutter-md">
           <CardHeader>
             <h2 className="text-title-md">2. Qual é seu orçamento máximo?</h2>
@@ -127,13 +136,12 @@ function PreferenceForm({
             />
           </CardBody>
         </Card>
-        <Preferences.PriorityGroup draft={draft} />
+        <PriorityGroup draft={draft} />
         <GuidedFormControls {...actions} />
       </form>
     </section>
   );
 }
-
 function GuidedResultSection({
   consultation,
   actions,
@@ -145,8 +153,8 @@ function GuidedResultSection({
   if (!outcome) return children;
   const { runId, request, result, demo, attemptId, restore, lastExit } =
     outcome;
-  const game = Preferences.games[request.game].label;
-  const priority = Preferences.priorities[request.priority].label;
+  const game = games[request.game].label;
+  const priority = priorities[request.priority].label;
   const recommended = result.status === "recommended";
   return (
     <>

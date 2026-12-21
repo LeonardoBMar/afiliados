@@ -1,30 +1,39 @@
+"use client";
 import {
   CircleAlert,
   CircleDollarSign,
   PackageOpen,
   RotateCw,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import type { Showcase } from "./schemas";
+import { ShowcaseCards } from "./showcase-cards";
 import { ShowcaseSkeleton } from "./showcase-skeleton";
-import { TowerCard } from "./tower-card";
-
+import type { Showcase } from "./schemas";
+import type { ReactNode } from "react";
+type ShowcaseResultsProps = ShowcaseControls & {
+  result: Showcase | null | undefined;
+};
+export type ShowcaseControls = {
+  simulation: boolean;
+  onRetry: () => void;
+  onChangeBudget: () => void;
+  onViewGames: () => void;
+};
+type ShowcaseFeedbackProps = {
+  title: string;
+  description: ReactNode;
+  icon: ReactNode;
+  children?: ReactNode;
+};
 export function ShowcaseResults({
   result,
   simulation,
   onRetry,
   onChangeBudget,
   onViewGames,
-}: {
-  result: Showcase | null | undefined;
-  simulation: boolean;
-  onRetry: () => void;
-  onChangeBudget: () => void;
-  onViewGames: () => void;
-}) {
+}: ShowcaseResultsProps) {
   if (result === undefined) return <ShowcaseSkeleton />;
   if (result === null)
     return (
@@ -84,66 +93,12 @@ export function ShowcaseResults({
 
   return <ShowcaseCards result={result} simulation={simulation} />;
 }
-
-const towerGridClasses = {
-  single: "grid max-w-lg gap-gutter-lg",
-  pair: "grid max-w-4xl gap-gutter-lg sm:grid-cols-2",
-  full: "grid gap-gutter-lg sm:grid-cols-2 lg:grid-cols-3",
-};
-
-// Os tamanhos descontam margens, intervalos da grade e o preenchimento do card.
-const towerImageSizes = {
-  single: "(max-width: 543px) calc(100vw - 82px), 462px",
-  pair: "(max-width: 639px) calc(100vw - 82px), (max-width: 959px) calc(50vw - 94px), 386px",
-  full: "(max-width: 639px) calc(100vw - 82px), (max-width: 1023px) calc(50vw - 94px), (max-width: 1279px) calc(33.34vw - 87px), 340px",
-} satisfies Record<keyof typeof towerGridClasses, string>;
-
-export function ShowcaseCards({
-  result,
-  simulation,
-}: {
-  result: Extract<Showcase, { status: "available" }>;
-  simulation: boolean;
-}) {
-  const layout =
-    result.cards.length === 1
-      ? "single"
-      : result.cards.length === 2
-        ? "pair"
-        : "full";
-  return (
-    <>
-      <p className="sr-only" role="status">
-        {result.cards.length === 1
-          ? "Uma configuração disponível."
-          : result.cards.length + " configurações disponíveis."}
-      </p>
-      <ul className={towerGridClasses[layout]}>
-        {result.cards.map((tower) => (
-          <li key={tower.id}>
-            <TowerCard
-              imageSizes={towerImageSizes[layout]}
-              tower={tower}
-              simulation={simulation}
-            />
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
 function ShowcaseFeedback({
   title,
   description,
   icon,
   children,
-}: {
-  title: string;
-  description: ReactNode;
-  icon: ReactNode;
-  children?: ReactNode;
-}) {
+}: ShowcaseFeedbackProps) {
   return (
     <Card className="min-h-60 justify-center">
       <div className="flex flex-col gap-gutter-md sm:flex-row">

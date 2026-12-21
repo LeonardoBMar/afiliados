@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 type CatalogSectionProps = { id: string; title: string; children: ReactNode };
 
 export function CatalogSection({ id, title, children }: CatalogSectionProps) {
-  const headingId = id + "-titulo";
+  const headingId = `${id}-titulo`;
   return (
     <section
       id={id}

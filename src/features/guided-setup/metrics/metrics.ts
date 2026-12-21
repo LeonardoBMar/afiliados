@@ -1,21 +1,20 @@
-import {
-  guidedMetricsEventSchema,
-  type Counts,
-  type ProfileKey,
-  type GuidedMetricsPeriod,
-} from "./metrics-schemas";
+import { startAttempt, transition } from "./metric-attempt";
+import { countAttempt, summarizeMetrics } from "./metric-counts";
 import {
   brasiliaDay,
+  canRecover,
   expirationDay,
   individualRetentionMs,
-  canRecover,
 } from "./metrics-calendar";
-import { type Attempt, startAttempt, transition } from "./metric-attempt";
-import {
-  type ProfileCounts,
-  countAttempt,
-  summarizeMetrics,
-} from "./metric-counts";
+import { guidedMetricsEventSchema } from "./metrics-schemas";
+import type { Attempt } from "./metric-attempt";
+import type { ProfileCounts } from "./metric-counts";
+import type {
+  Counts,
+  GuidedMetricsPeriod,
+  ProfileKey,
+} from "./metrics-schemas";
+
 export { profileKey } from "./metric-counts";
 export {
   guidedMetricsPeriodSchema,
@@ -75,7 +74,9 @@ function createRetention(now: () => Date) {
     attempts,
     aggregates,
     maintain,
-    nextCompactionAt: () => nextCompaction,
+    nextCompactionAt() {
+      return nextCompaction;
+    },
     schedule(startedAt: number) {
       nextCompaction = Math.min(
         nextCompaction,

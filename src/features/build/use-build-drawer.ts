@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useId, useRef, useState } from "react";
 import {
   currentEntry,
@@ -7,9 +6,10 @@ import {
   pushDialogEntry,
 } from "@/lib/dialog-history";
 import { focusWithinViewport, restoreDialogTrigger } from "@/lib/focus";
+import type { RefObject } from "react";
 
-function useDialogReturn(dialogRef: React.RefObject<HTMLDialogElement | null>) {
-  const previousRef = useRef<string | null>(null);
+function useDialogReturn(dialogRef: RefObject<HTMLDialogElement | null>) {
+  const previousRef = useRef<string>(null);
   useEffect(() => {
     function syncHistory(event: PopStateEvent) {
       if (!dialogRef.current?.open) return;
@@ -27,7 +27,7 @@ function useDialogReturn(dialogRef: React.RefObject<HTMLDialogElement | null>) {
 
 function useDrawerFocus(dialogId: string, opened: boolean, highlight?: string) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const originRef = useRef<HTMLButtonElement | null>(null);
+  const originRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (opened || !originRef.current) return;
     const trigger = originRef.current;
@@ -53,7 +53,7 @@ function useDrawerFocus(dialogId: string, opened: boolean, highlight?: string) {
 
 export function useBuildDrawer() {
   const dialogId = useId();
-  const entry = useRef<string | null>(null);
+  const entry = useRef<string>(null);
   const [opened, setOpened] = useState(false);
   const [highlight, setHighlight] = useState<string>();
   const { dialogRef, originRef } = useDrawerFocus(dialogId, opened, highlight);

@@ -1,27 +1,28 @@
 import { Radar } from "lucide-react";
-import { RadarDemoLink } from "@/features/radar/radar-demo-link";
 import { Suspense } from "react";
 import { Card } from "@/components/ui/card";
+import { RadarDemoLink } from "@/features/radar/radar-demo-link";
 import { isDevelopment } from "@/lib/env/server";
 import { readRadar } from "./dal";
 import {
-  RadarOfferGrid,
   radarEmptyMessage,
   radarGridClasses,
+  RadarOfferGrid,
 } from "./offer-grid";
-import type { RadarScenario } from "./preview-scenarios";
 import { RadarRetry } from "./radar-retry";
+import type { RadarScenario } from "./preview-scenarios";
 import type { RadarRequest } from "./schemas";
 
+type RadarSectionProps = {
+  scenario?: RadarScenario;
+  previewScenario?: RadarScenario;
+  view?: RadarRequest["view"];
+};
 export function RadarSection({
   scenario = "full-radar",
   previewScenario,
   view = "highlights",
-}: {
-  scenario?: RadarScenario;
-  previewScenario?: RadarScenario;
-  view?: RadarRequest["view"];
-} = {}) {
+}: RadarSectionProps = {}) {
   const highlights = view === "highlights";
   return (
     <section

@@ -3,11 +3,10 @@ import { HeaderBuildPreview } from "./header-build-preview";
 import { HeaderDemoNavigation } from "./header-demo-navigation";
 import { destinations, headerExampleSection } from "./header-destinations";
 
-export function HeaderExample({
-  buildCounts,
-}: {
+type HeaderExampleProps = {
   buildCounts: readonly number[];
-}) {
+};
+export function HeaderExample({ buildCounts }: HeaderExampleProps) {
   return (
     <CatalogSection {...headerExampleSection}>
       <p className="text-body-md text-on-surface-variant">

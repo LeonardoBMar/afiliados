@@ -1,14 +1,10 @@
-import {
-  coordinatedEditor,
-  sameSnapshot,
-  type Command,
-  type Context,
-  type Transaction,
-} from "./coordination";
-import { watchStorage, exclusive, connect, type Disk } from "./storage";
-import type { Build } from "./schemas";
-import type { readBuildPrices } from "./pricing";
+import { coordinatedEditor, sameSnapshot } from "./coordination";
+import { connect, exclusive, watchStorage } from "./storage";
 import { recordSchema } from "./stored-record";
+import type { Command, Context } from "./coordination";
+import type { readBuildPrices } from "./pricing";
+import type { Build } from "./schemas";
+import type { Disk } from "./storage";
 type Prices = Awaited<ReturnType<typeof readBuildPrices>>;
 export type BuildSnapshot = {
   build: Build;
@@ -60,7 +56,9 @@ function createView(read: ReadBuild, storage: ReturnType<typeof connect>) {
   }
   return {
     refresh: review,
-    getSnapshot: () => snapshot,
+    getSnapshot() {
+      return snapshot;
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -76,28 +74,7 @@ export function openBuildStore(
 ) {
   const storage = connect(access);
   const view = createView(read, storage);
-  const transaction: Transaction = async (plan, command, resuming) => {
-    const result = await exclusive(() => {
-      const current = storage.reload();
-      const pending = storage.details().pending;
-      if (pending !== resuming)
-        return { status: "conflict", build: current } as const;
-      const result = plan(current);
-      if (
-        pending &&
-        ["cancelled", "existing", "unchanged"].includes(result.status)
-      )
-        storage.dismiss();
-      if (result.status === "applied" || result.status === "undone") {
-        if (!storage.write(result.build, command)) {
-          return { status: "conflict", build: storage.build } as const;
-        }
-      }
-      return result;
-    });
-    await view.refresh();
-    return result;
-  };
+  const transaction = createTransaction(storage, view);
   const editor = coordinatedEditor(transaction, () => storage.build);
   function refresh(notice?: string | null) {
     storage.reload(notice);
@@ -128,4 +105,36 @@ export function openBuildStore(
       );
     },
   };
+}
+function createTransaction(
+  storage: ReturnType<typeof connect>,
+  view: ReturnType<typeof createView>,
+) {
+  async function transaction<T extends { status: string; build: Build }>(
+    plan: (current: Build) => T,
+    command?: Command,
+    resuming?: Command,
+  ) {
+    const result = await exclusive(() => {
+      const current = storage.reload();
+      const pending = storage.details().pending;
+      if (pending !== resuming)
+        return { status: "conflict", build: current } as const;
+      const result = plan(current);
+      if (
+        pending &&
+        ["cancelled", "existing", "unchanged"].includes(result.status)
+      )
+        storage.dismiss();
+      if (result.status === "applied" || result.status === "undone") {
+        if (!storage.write(result.build, command)) {
+          return { status: "conflict", build: storage.build } as const;
+        }
+      }
+      return result;
+    });
+    await view.refresh();
+    return result;
+  }
+  return transaction;
 }

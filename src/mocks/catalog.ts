@@ -1,24 +1,21 @@
 import {
-  processorSpecsFor,
-  memorySpecsFor,
-  graphicsSpecsFor,
-  baseSpecs,
-  coolerSpecs,
-  dataSheet,
-  specifications,
-} from "./catalog-specifications";
-import {
   catalogSchema,
   gameSchema,
   prioritySchema,
-  type Catalog,
-  type Configuration,
-  type Offer,
-} from "../features/catalog/schemas";
-
+} from "@/features/catalog/schemas";
+import { storeIdSchema } from "@/features/catalog/sellers";
 import { referenceTime } from "./catalog-clock";
-import { directStore, offer, partnerId, marketplace } from "./stores";
-import { storeIdSchema } from "../features/catalog/sellers";
+import {
+  baseSpecs,
+  coolerSpecs,
+  dataSheet,
+  graphicsSpecsFor,
+  memorySpecsFor,
+  processorSpecsFor,
+  specifications,
+} from "./catalog-specifications";
+import { directStore, marketplace, offer, partnerId } from "./stores";
+import type { Catalog, Configuration, Offer } from "@/features/catalog/schemas";
 export { catalogClock, referenceTime } from "./catalog-clock";
 
 export const expiredAtBoundary = new Date(
@@ -39,27 +36,27 @@ function isGamingCatalog(catalog: Catalog): catalog is GamingCatalog {
 }
 
 const parts = [
-  ["cpu", "Processador A · 4 núcleos", 1, 102000],
-  ["motherboard", "Placa-mãe B", 1, 82000],
-  ["memory", "Módulo DDR4 · 8 GB", 2, 56000],
-  ["storage", "SSD NVMe · 1 TB", 1, 65000],
-  ["powerSupply", "Fonte E", 1, 76000],
-  ["case", "Gabinete F", 1, 61000],
+  ["cpu", "Processador A · 4 núcleos", 1, 102_000],
+  ["motherboard", "Placa-mãe B", 1, 82_000],
+  ["memory", "Módulo DDR4 · 8 GB", 2, 56_000],
+  ["storage", "SSD NVMe · 1 TB", 1, 65_000],
+  ["powerSupply", "Fonte E", 1, 76_000],
+  ["case", "Gabinete F", 1, 61_000],
 ] as const;
 
 const dedicated = {
   b: {
     cpuCores: 6,
     videoMemoryGb: 6,
-    cpuPrice: 50000,
-    videoPrice: 72000,
+    cpuPrice: 50_000,
+    videoPrice: 72_000,
     fps: 140,
   },
   c: {
     cpuCores: 8,
     videoMemoryGb: 8,
-    cpuPrice: 58000,
-    videoPrice: 94000,
+    cpuPrice: 58_000,
+    videoPrice: 94_000,
     fps: 180,
   },
 };
@@ -125,7 +122,7 @@ function profiles(
       methodology:
         "Avaliação editorial simulada da composição e do ajuste gráfico para o perfil.",
       benchmark: {
-        configurationId: "torre-" + tower,
+        configurationId: `torre-${tower}`,
         revision: 1,
         game,
         priority,
@@ -175,7 +172,7 @@ function buildCatalog(variant: keyof typeof variants): GamingCatalog {
     offer(modelId, quantity, pixCents),
   );
   offers.push({
-    ...offer("cpu", 1, 113000),
+    ...offer("cpu", 1, 113_000),
     id: "alternativa",
     storeId: storeIdSchema.parse("loja-b"),
     affiliate: true,
@@ -357,14 +354,14 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
 
 function detailedOffers(catalog: Catalog): Offer[] {
   return [
-    ...catalog.offers.map((entry) =>
-      entry.modelId === "cpu-b"
-        ? { ...entry, pixCents: 1234567890012 }
-        : entry.modelId === "video-b"
-          ? { ...entry, pixCents: 123456 }
-          : entry,
-    ),
-    offer("memory-kit", 1, 12345),
+    ...catalog.offers.map((entry) => {
+      if (entry.modelId === "cpu-b")
+        return { ...entry, pixCents: 1_234_567_890_012 };
+      return entry.modelId === "video-b"
+        ? { ...entry, pixCents: 123_456 }
+        : entry;
+    }),
+    offer("memory-kit", 1, 12_345),
     offer("cooling", 1, 9001),
   ];
 }
@@ -382,18 +379,18 @@ export const createOfferComparisonCatalog = fixture(() => {
     offers: [
       ...catalog.offers,
       {
-        ...offer("memory", 1, 28000),
+        ...offer("memory", 1, 28_000),
         id: "memoria-avulsa",
       },
       {
-        ...offer("memory", 2, 56000),
+        ...offer("memory", 2, 56_000),
         id: "memoria-c",
         storeId: "loja-c",
         url: "https://loja-c.example/memory",
         checkedAt: recent,
       },
       {
-        ...offer("memory", 2, 56000),
+        ...offer("memory", 2, 56_000),
         id: "memoria-b",
         storeId: "loja-b",
         url: "https://loja-b.example/memory",
@@ -401,7 +398,7 @@ export const createOfferComparisonCatalog = fixture(() => {
         affiliate: true,
       },
       {
-        ...offer("memory", 2, 58000),
+        ...offer("memory", 2, 58_000),
         id: "memoria-d",
         storeId: "loja-d",
         sellerId: partnerId,
@@ -409,7 +406,7 @@ export const createOfferComparisonCatalog = fixture(() => {
         url: "https://loja-d.example/memory",
       },
       {
-        ...offer("storage", 1, 66000),
+        ...offer("storage", 1, 66_000),
         id: "ssd-b",
         storeId: "loja-b",
         url: "https://loja-b.example/storage",

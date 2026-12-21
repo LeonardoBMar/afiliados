@@ -25,13 +25,11 @@ export const radarEmptyMessage = "Nenhuma oferta válida disponível no momento.
 export const radarGridClasses =
   "grid grid-cols-1 gap-gutter-lg sm:grid-cols-2 lg:grid-cols-4";
 
-export function RadarOfferGrid({
-  cards,
-  scenario,
-}: {
+type RadarOfferGridProps = {
   cards: RadarCard[];
   scenario: RadarScenario;
-}) {
+};
+export function RadarOfferGrid({ cards, scenario }: RadarOfferGridProps) {
   return (
     <ul className={radarGridClasses} aria-label="Ofertas por modelo">
       {cards.map((card) => (

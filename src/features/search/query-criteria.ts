@@ -1,24 +1,31 @@
-import { z } from "zod";
-import { centsSchema, parseBrlBudget } from "../../lib/brl-budget";
+import { parseBrlBudget } from "@/lib/brl-budget";
 import { stripDiacriticsAndCase } from "./normalize";
+import {
+  queryCriteriaInputSchema,
+  removalInputSchema,
+} from "./price-criteria-schemas";
+import type {
+  PriceCeilingCriterion,
+  QueryPriceCeilingResult,
+} from "./price-criteria-schemas";
 
-const NON_WHITESPACE_TOKEN = /\S+/g;
-const ATTACHED_BRL_PREFIX = /^r\$/i;
-const SIGNED_BRL_PREFIX = /^[-−+]r\$/i;
-const NUMERIC_LIKE_TOKEN = /^[-−+]?\d/;
-const PURE_NUMBER_TOKEN = /^\d+(?:[.,]\d+)*$/;
-const ATTACHED_UNIT = /^\d+(?:[.,]\d+)?([a-z%/]+)$/;
+const nonWhitespaceToken = /\S+/g;
+const attachedBrlPrefix = /^r\$/i;
+const signedBrlPrefix = /^[-−+]r\$/i;
+const numericLikeToken = /^[-−+]?\d/;
+const pureNumberToken = /^\d+(?:[.,]\d+)*$/;
+const attachedUnit = /^\d+(?:[.,]\d+)?([a-z%/]+)$/;
 
-const CURRENCY_SUFFIX = new Set(["reais", "real"]);
-const MAX_TRIGGERS = new Set(["maximo", "max", "max."]);
-const RANGE_CONNECTORS = new Set(["ou", "a", "-", "–", "—", "/", "e"]);
-const SIGN_ONLY = new Set(["-", "−", "+"]);
-const COMPARATIVE_BOUNDS = new Set(["acima", "abaixo", "mais", "menos"]);
-const MIN_BOUNDS = new Set(["minimo", "min", "min."]);
-const BOUND_PREPOSITION_LEADS = new Set(
+const currencySuffix = new Set(["reais", "real"]);
+const maxTriggers = new Set(["maximo", "max", "max."]);
+const rangeConnectors = new Set(["ou", "a", "-", "–", "—", "/", "e"]);
+const signOnly = new Set(["-", "−", "+"]);
+const comparativeBounds = new Set(["acima", "abaixo", "mais", "menos"]);
+const minBounds = new Set(["minimo", "min", "min."]);
+const boundPrepositionLeads = new Set(
   "acima abaixo menos mais partir minimo maximo".split(" "),
 );
-const TECHNICAL_UNITS = new Set(
+const technicalUnits = new Set(
   [
     "b kb mb gb tb pb giga gigas gigabyte gigabytes tera teras terabyte terabytes mega megas megabyte megabytes",
     "hz khz mhz ghz mt/s mts mb/s mbs gb/s gbs mbps gbps kbps fps rpm dpi cpi ips ms ns us",
@@ -31,7 +38,7 @@ const TECHNICAL_UNITS = new Set(
     .join(" ")
     .split(" "),
 );
-const UNSUPPORTED_CURRENCY_OR_SCALE = new Set(
+const unsupportedCurrencyOrScale = new Set(
   "mil k mi milhao milhoes bi bilhao bilhoes usd us$ eur € £ gbp brl dolar dolares euro euros libra libras $".split(
     " ",
   ),
@@ -61,72 +68,18 @@ type ValidCandidate = {
 };
 type CandidateEvaluation = "skip" | "invalid" | ValidCandidate;
 
-export const queryCriteriaInputSchema = z.string();
-
-export const priceCeilingCriterionSchema = z
-  .strictObject({
-    maxPriceCents: centsSchema,
-    matchedText: z.string().min(1),
-    start: z.int().nonnegative(),
-    end: z.int().positive(),
-  })
-  .refine(
-    (c) => c.end > c.start && c.matchedText.length === c.end - c.start,
-    "As posições do trecho reconhecido devem corresponder ao texto capturado.",
-  );
-export type PriceCeilingCriterion = z.infer<typeof priceCeilingCriterionSchema>;
-
-function matchesSpanInQuery(query: string, criterion: PriceCeilingCriterion) {
-  return (
-    criterion.end <= query.length &&
-    query.slice(criterion.start, criterion.end) === criterion.matchedText
-  );
-}
-
-export const queryPriceCeilingResultSchema = z
-  .strictObject({
-    originalQuery: z.string(),
-    remainingQuery: z.string(),
-    priceCeiling: priceCeilingCriterionSchema.nullable(),
-  })
-  .superRefine((result, ctx) => {
-    if (result.priceCeiling === null) {
-      if (result.remainingQuery !== result.originalQuery) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["remainingQuery"],
-          message:
-            "Sem teto reconhecido, a consulta restante deve preservar a original.",
-        });
-      }
-      return;
-    }
-    if (!matchesSpanInQuery(result.originalQuery, result.priceCeiling)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["priceCeiling"],
-        message:
-          "O trecho reconhecido deve existir nas posições informadas da consulta original.",
-      });
-    }
-  });
-export type QueryPriceCeilingResult = z.infer<
-  typeof queryPriceCeilingResultSchema
->;
-
-const removalInputSchema = z
-  .strictObject({
-    query: queryCriteriaInputSchema,
-    criterion: priceCeilingCriterionSchema,
-  })
-  .refine(
-    ({ query, criterion }) => matchesSpanInQuery(query, criterion),
-    "O critério informado não corresponde ao trecho da consulta original.",
-  );
-
+export {
+  queryCriteriaInputSchema,
+  priceCeilingCriterionSchema,
+  queryPriceCeilingResultSchema,
+} from "./price-criteria-schemas";
+export type {
+  PriceCeilingCriterion,
+  QueryPriceCeilingResult,
+} from "./price-criteria-schemas";
 function tokenizeQuery(query: string): Tokens {
   const tokens: QueryToken[] = [];
-  for (const match of query.matchAll(NON_WHITESPACE_TOKEN)) {
+  for (const match of query.matchAll(nonWhitespaceToken)) {
     const raw = match[0];
     const start = match.index;
     tokens.push({
@@ -160,28 +113,43 @@ export function removePriceCeilingCriterion(
   return sliceWithoutSpan(query, criterion.start, criterion.end);
 }
 
-const wordAt = (tokens: Tokens, i: number) => tokens[i]?.folded ?? "";
-const cleanUnit = (folded: string) => folded.replace(/[.,;:!?)]+$/, "");
-const isTechnicalUnit = (t: QueryToken | undefined) =>
-  t !== undefined && TECHNICAL_UNITS.has(cleanUnit(t.folded));
-const isUnsupportedUnit = (t: QueryToken | undefined) =>
-  t !== undefined && UNSUPPORTED_CURRENCY_OR_SCALE.has(cleanUnit(t.folded));
-const hasBrlPrefix = (t: QueryToken) =>
-  t.folded === "r$" ||
-  ATTACHED_BRL_PREFIX.test(t.raw) ||
-  SIGNED_BRL_PREFIX.test(t.raw);
-const isPriceOrNumeric = (t: QueryToken | undefined) =>
-  t !== undefined && (hasBrlPrefix(t) || NUMERIC_LIKE_TOKEN.test(t.folded));
-const isPureOrAttachedBrl = (t: QueryToken | undefined) =>
-  t !== undefined &&
-  (PURE_NUMBER_TOKEN.test(t.folded) || ATTACHED_BRL_PREFIX.test(t.raw));
+function wordAt(tokens: Tokens, i: number) {
+  return tokens[i]?.folded ?? "";
+}
+function cleanUnit(folded: string) {
+  return folded.replace(/[.,;:!?)]+$/, "");
+}
+function isTechnicalUnit(t: QueryToken | undefined) {
+  return t !== undefined && technicalUnits.has(cleanUnit(t.folded));
+}
+function isUnsupportedUnit(t: QueryToken | undefined) {
+  return t !== undefined && unsupportedCurrencyOrScale.has(cleanUnit(t.folded));
+}
+function hasBrlPrefix(t: QueryToken) {
+  return (
+    t.folded === "r$" ||
+    attachedBrlPrefix.test(t.raw) ||
+    signedBrlPrefix.test(t.raw)
+  );
+}
+function isPriceOrNumeric(t: QueryToken | undefined) {
+  return (
+    t !== undefined && (hasBrlPrefix(t) || numericLikeToken.test(t.folded))
+  );
+}
+function isPureOrAttachedBrl(t: QueryToken | undefined) {
+  return (
+    t !== undefined &&
+    (pureNumberToken.test(t.folded) || attachedBrlPrefix.test(t.raw))
+  );
+}
 
 function matchAteTrigger(tokens: Tokens, i: number): TriggerMatch | undefined {
   if (wordAt(tokens, i) !== "ate") return undefined;
   const prev = wordAt(tokens, i - 1);
   const includeLead =
     prev === "por" ||
-    (prev === "de" && !BOUND_PREPOSITION_LEADS.has(wordAt(tokens, i - 2)));
+    (prev === "de" && !boundPrepositionLeads.has(wordAt(tokens, i - 2)));
   return {
     startIndex: includeLead ? i - 1 : i,
     amountIndex: i + 1,
@@ -207,7 +175,7 @@ function matchPrecoMaximoTrigger(
   tokens: Tokens,
   i: number,
 ): TriggerMatch | undefined {
-  if (wordAt(tokens, i) !== "preco" || !MAX_TRIGGERS.has(wordAt(tokens, i + 1)))
+  if (wordAt(tokens, i) !== "preco" || !maxTriggers.has(wordAt(tokens, i + 1)))
     return undefined;
   return {
     startIndex: i,
@@ -221,7 +189,7 @@ function matchBareMaximoTrigger(
   i: number,
 ): TriggerMatch | undefined {
   const prev = wordAt(tokens, i - 1);
-  if (!MAX_TRIGGERS.has(wordAt(tokens, i)) || prev === "no" || prev === "preco")
+  if (!maxTriggers.has(wordAt(tokens, i)) || prev === "no" || prev === "preco")
     return undefined;
   return {
     startIndex: i,
@@ -230,11 +198,14 @@ function matchBareMaximoTrigger(
   };
 }
 
-const matchTriggerAt = (tokens: Tokens, i: number) =>
-  matchAteTrigger(tokens, i) ??
-  matchNoMaximoTrigger(tokens, i) ??
-  matchPrecoMaximoTrigger(tokens, i) ??
-  matchBareMaximoTrigger(tokens, i);
+function matchTriggerAt(tokens: Tokens, i: number) {
+  return (
+    matchAteTrigger(tokens, i) ??
+    matchNoMaximoTrigger(tokens, i) ??
+    matchPrecoMaximoTrigger(tokens, i) ??
+    matchBareMaximoTrigger(tokens, i)
+  );
+}
 
 function readBrlInputAt(tokens: Tokens, i: number) {
   const token = tokens[i];
@@ -245,9 +216,9 @@ function readBrlInputAt(tokens: Tokens, i: number) {
       ? { valueInput: `R$ ${next.raw}`, endIndex: i + 1, explicit: true }
       : undefined;
   }
-  if (ATTACHED_BRL_PREFIX.test(token.raw)) {
+  if (attachedBrlPrefix.test(token.raw)) {
     return {
-      valueInput: token.raw.replace(ATTACHED_BRL_PREFIX, "R$"),
+      valueInput: token.raw.replace(attachedBrlPrefix, "R$"),
       endIndex: i,
       explicit: true,
     };
@@ -263,7 +234,7 @@ function parseAmountAt(tokens: Tokens, i: number): ParsedAmount | undefined {
 
   const after = tokens[input.endIndex + 1];
   if (isTechnicalUnit(after) || isUnsupportedUnit(after)) return undefined;
-  const hasSuffix = after !== undefined && CURRENCY_SUFFIX.has(after.folded);
+  const hasSuffix = after !== undefined && currencySuffix.has(after.folded);
   return {
     cents: parsed.cents,
     endIndex: hasSuffix ? input.endIndex + 1 : input.endIndex,
@@ -271,19 +242,20 @@ function parseAmountAt(tokens: Tokens, i: number): ParsedAmount | undefined {
   };
 }
 
-const isTechnicalLimitAttempt = (tokens: Tokens, i: number) => {
+function isTechnicalLimitAttempt(tokens: Tokens, i: number) {
   const token = tokens[i];
   return (
     token !== undefined &&
-    (TECHNICAL_UNITS.has(
-      ATTACHED_UNIT.exec(cleanUnit(token.folded))?.[1] ?? "",
+    (technicalUnits.has(
+      attachedUnit.exec(cleanUnit(token.folded))?.[1] ?? "",
     ) ||
-      (PURE_NUMBER_TOKEN.test(token.folded) && isTechnicalUnit(tokens[i + 1])))
+      (pureNumberToken.test(token.folded) && isTechnicalUnit(tokens[i + 1])))
   );
-};
+}
 
-const isCompetingPriceAt = (tokens: Tokens, i: number) =>
-  isPriceOrNumeric(tokens[i]) && !isTechnicalLimitAttempt(tokens, i);
+function isCompetingPriceAt(tokens: Tokens, i: number) {
+  return isPriceOrNumeric(tokens[i]) && !isTechnicalLimitAttempt(tokens, i);
+}
 
 function isInvalidPriceAttempt(tokens: Tokens, trigger: TriggerMatch) {
   const token = tokens[trigger.amountIndex];
@@ -291,9 +263,9 @@ function isInvalidPriceAttempt(tokens: Tokens, trigger: TriggerMatch) {
   const hasCurrency = hasBrlPrefix(token);
   if (trigger.requiresCurrency && !hasCurrency) return false;
   const isSigned =
-    SIGN_ONLY.has(token.folded) &&
+    signOnly.has(token.folded) &&
     isPriceOrNumeric(tokens[trigger.amountIndex + 1]);
-  return hasCurrency || NUMERIC_LIKE_TOKEN.test(token.folded) || isSigned;
+  return hasCurrency || numericLikeToken.test(token.folded) || isSigned;
 }
 
 function evaluateTriggerCandidate(
@@ -313,14 +285,17 @@ function evaluateTriggerCandidate(
   return isInvalidPriceAttempt(tokens, trigger) ? "invalid" : "skip";
 }
 
-const hasTrailingConflict = (tokens: Tokens, endIndex: number) =>
-  isCompetingPriceAt(tokens, endIndex + 1) ||
-  (RANGE_CONNECTORS.has(wordAt(tokens, endIndex + 1)) &&
-    isCompetingPriceAt(tokens, endIndex + 2));
+function hasTrailingConflict(tokens: Tokens, endIndex: number) {
+  return (
+    isCompetingPriceAt(tokens, endIndex + 1) ||
+    (rangeConnectors.has(wordAt(tokens, endIndex + 1)) &&
+      isCompetingPriceAt(tokens, endIndex + 2))
+  );
+}
 
 function hasPrecedingRangeConflict(tokens: Tokens, startIndex: number) {
   if (startIndex < 2) return false;
-  const valueIndex = CURRENCY_SUFFIX.has(wordAt(tokens, startIndex - 1))
+  const valueIndex = currencySuffix.has(wordAt(tokens, startIndex - 1))
     ? startIndex - 2
     : startIndex - 1;
   if (!isPureOrAttachedBrl(tokens[valueIndex])) return false;
@@ -332,41 +307,42 @@ function hasPrecedingRangeConflict(tokens: Tokens, startIndex: number) {
   return lead === "de" || lead === "entre";
 }
 
-const isExplicitBrlAt = (tokens: Tokens, i: number) => {
+function isExplicitBrlAt(tokens: Tokens, i: number) {
   const token = tokens[i];
   return (
     token !== undefined &&
     (hasBrlPrefix(token) ||
-      (CURRENCY_SUFFIX.has(token.folded) &&
-        PURE_NUMBER_TOKEN.test(wordAt(tokens, i - 1))))
+      (currencySuffix.has(token.folded) &&
+        pureNumberToken.test(wordAt(tokens, i - 1))))
   );
-};
+}
 
 function matchCompetingBoundValueIndex(tokens: Tokens, i: number) {
   const word = wordAt(tokens, i);
   const next = wordAt(tokens, i + 1);
-  if (COMPARATIVE_BOUNDS.has(word) && next === "de") return i + 2;
+  if (comparativeBounds.has(word) && next === "de") return i + 2;
   if (word === "a" && next === "partir" && wordAt(tokens, i + 2) === "de")
     return i + 3;
-  if (MIN_BOUNDS.has(word)) return next === "de" ? i + 2 : i + 1;
+  if (minBounds.has(word)) return next === "de" ? i + 2 : i + 1;
   return word === "entre" ? i + 1 : undefined;
 }
 
-const isCompetingBoundAt = (tokens: Tokens, i: number) => {
+function isCompetingBoundAt(tokens: Tokens, i: number) {
   const valueIndex = matchCompetingBoundValueIndex(tokens, i);
   return valueIndex !== undefined && isCompetingPriceAt(tokens, valueIndex);
-};
+}
 
-const hasCompetingPriceOrBound = (
+function hasCompetingPriceOrBound(
   tokens: Tokens,
   startIndex: number,
   endIndex: number,
-) =>
-  tokens.some(
+) {
+  return tokens.some(
     (_, i) =>
       (i < startIndex || i > endIndex) &&
       (isExplicitBrlAt(tokens, i) || isCompetingBoundAt(tokens, i)),
   );
+}
 
 function findUnambiguousCandidate(tokens: Tokens): ValidCandidate | undefined {
   let matched: ValidCandidate | undefined;

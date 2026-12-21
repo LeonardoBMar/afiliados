@@ -1,94 +1,27 @@
 "use client";
-
 import { useSyncExternalStore } from "react";
-import { focusWithinViewport } from "@/lib/focus";
-import { navigationLinkFor, type NavigationLink } from "./navigation-link";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
+import { focusWithinViewport } from "@/lib/focus";
 import { BuildShortcut } from "./build-access";
 import { NavigationDrawer } from "./navigation-drawer";
-
+import { navigationLinkFor } from "./navigation-link";
+import type { NavigationLink } from "./navigation-link";
 const shortcuts = [
   { href: "#vitrine-titulo", name: "Jogos" },
   { href: "#radar-titulo", name: "Radar de Ofertas" },
   { href: "#curadoria-titulo", name: "Como funciona" },
 ];
 const guidedShortcut = { href: "/modo-guiado", name: "Modo Guiado" };
-
-function currentSection() {
-  const hash = window.location.hash;
-  return hash === "#radar-de-ofertas" ? "#radar-titulo" : hash;
-}
-
-function keepShortcutVisible(title: HTMLElement) {
-  // O conteúdo acima do destino pode mudar de altura após a navegação.
-  const observer = new ResizeObserver(() => {
-    if (document.activeElement === title) focusWithinViewport(title);
-  });
-  const controller = new AbortController();
-  const { signal } = controller;
-  function stop() {
-    observer.disconnect();
-    controller.abort();
-  }
-  title.addEventListener("blur", stop, { signal });
-  for (const event of ["keydown", "pointerdown", "wheel"]) {
-    window.addEventListener(event, stop, { signal, passive: true });
-  }
-  observer.observe(title.closest("main") ?? document.body);
-  return stop;
-}
-
-function subscribeToHash(notify: () => void) {
-  let stopTracking: (() => void) | undefined;
-  // Repetir o mesmo atalho devolve o foco ao título sem emitir hashchange.
-  function trackFocusedShortcut() {
-    const title = document.activeElement;
-    if (!(title instanceof HTMLHeadingElement)) return;
-    const active = currentSection();
-    if (
-      `#${title.id}` !== active ||
-      !shortcuts.some(({ href }) => href === active)
-    )
-      return;
-    stopTracking?.();
-    stopTracking = keepShortcutVisible(title);
-  }
-  function syncSection() {
-    stopTracking?.();
-    notify();
-    const active = currentSection();
-    // Voltar e Avançar restauram a rolagem, mas podem deixar o foco na seção anterior.
-    if (!shortcuts.some(({ href }) => href === active)) return;
-    const title = document.getElementById(active.slice(1));
-    if (!title) return;
-    // O hashchange pode chegar depois de Tab. Não interrompa a próxima interação.
-    if (document.activeElement === title) {
-      trackFocusedShortcut();
-    } else if (
-      document.activeElement === document.body ||
-      document.activeElement?.matches("h2[tabindex]")
-    ) {
-      title.focus({ preventScroll: true });
-    }
-  }
-  document.addEventListener("focusin", trackFocusedShortcut);
-  window.addEventListener("hashchange", syncSection);
-  return () => {
-    stopTracking?.();
-    document.removeEventListener("focusin", trackFocusedShortcut);
-    window.removeEventListener("hashchange", syncSection);
-  };
-}
-
+type HeaderControlsProps = {
+  home: boolean;
+  destinations?: readonly NavigationLink[];
+  guidedAvailable?: boolean;
+};
 export function HeaderControls({
   home,
   destinations = [],
   guidedAvailable = false,
-}: {
-  home: boolean;
-  destinations?: readonly NavigationLink[];
-  guidedAvailable?: boolean;
-}) {
+}: HeaderControlsProps) {
   const active = useSyncExternalStore(
     subscribeToHash,
     currentSection,
@@ -144,4 +77,68 @@ export function HeaderControls({
       </div>
     </>
   );
+}
+function currentSection() {
+  const hash = window.location.hash;
+  return hash === "#radar-de-ofertas" ? "#radar-titulo" : hash;
+}
+function keepShortcutVisible(title: HTMLElement) {
+  // O conteúdo acima do destino pode mudar de altura após a navegação.
+  const observer = new ResizeObserver(() => {
+    if (document.activeElement === title) focusWithinViewport(title);
+  });
+  const controller = new AbortController();
+  const { signal } = controller;
+  function stop() {
+    observer.disconnect();
+    controller.abort();
+  }
+  title.addEventListener("blur", stop, { signal });
+  for (const event of ["keydown", "pointerdown", "wheel"]) {
+    window.addEventListener(event, stop, { signal, passive: true });
+  }
+  observer.observe(title.closest("main") ?? document.body);
+  return stop;
+}
+function subscribeToHash(notify: () => void) {
+  let stopTracking: (() => void) | undefined;
+  // Repetir o mesmo atalho devolve o foco ao título sem emitir hashchange.
+  function trackFocusedShortcut() {
+    const title = document.activeElement;
+    if (!(title instanceof HTMLHeadingElement)) return;
+    const active = currentSection();
+    if (
+      `#${title.id}` !== active ||
+      !shortcuts.some(({ href }) => href === active)
+    )
+      return;
+    stopTracking?.();
+    stopTracking = keepShortcutVisible(title);
+  }
+  function syncSection() {
+    stopTracking?.();
+    notify();
+    const active = currentSection();
+    // Voltar e Avançar restauram a rolagem, mas podem deixar o foco na seção anterior.
+    if (!shortcuts.some(({ href }) => href === active)) return;
+    const title = document.getElementById(active.slice(1));
+    if (!title) return;
+    // O hashchange pode chegar depois de Tab. Não interrompa a próxima interação.
+    if (document.activeElement === title) {
+      trackFocusedShortcut();
+    } else if (
+      document.activeElement === document.body ||
+      document.activeElement?.matches("h2[tabindex]")
+    ) {
+      title.focus({ preventScroll: true });
+    }
+  }
+  const controller = new AbortController();
+  const { signal } = controller;
+  document.addEventListener("focusin", trackFocusedShortcut, { signal });
+  window.addEventListener("hashchange", syncSection, { signal });
+  return () => {
+    stopTracking?.();
+    controller.abort();
+  };
 }

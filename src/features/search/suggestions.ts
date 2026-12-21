@@ -1,17 +1,13 @@
-import { queryPlan } from "./facets";
-import type { CommercialFilters } from "./result-schemas";
 import { z } from "zod";
-import type { CatalogSource } from "../catalog/read";
-import { type ProductCatalog } from "../catalog/products";
+import { queryPlan } from "./facets";
 import { parseSearchText } from "./normalize";
-import { searchCatalog, publishedBrands, searchSliceSchema } from "./queries";
-import {
-  commercialSchema,
-  optionSchema,
-  searchInput,
-  type SearchOption,
-} from "./result-schemas";
-import { SUGGESTION_MAX_ITEMS } from "./suggestion-scheduler";
+import { publishedBrands, searchCatalog, searchSliceSchema } from "./queries";
+import { commercialSchema, optionSchema, searchInput } from "./result-schemas";
+import { suggestionMaxItems } from "./suggestion-scheduler";
+import type { CommercialFilters } from "./result-schemas";
+import type { SearchOption } from "./result-schemas";
+import type { ProductCatalog } from "@/features/catalog/products";
+import type { CatalogSource } from "@/features/catalog/read";
 
 const groups = {
   category: "Categorias",
@@ -111,7 +107,7 @@ export function createSuggestionQuery({ load, clock }: CatalogSource) {
         thumbnail,
       });
     }
-    return z.array(optionSchema).parse(options.slice(0, SUGGESTION_MAX_ITEMS));
+    return z.array(optionSchema).parse(options.slice(0, suggestionMaxItems));
   };
 }
 function suggestionQueryText(query: string, filters: CommercialFilters) {

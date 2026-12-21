@@ -1,4 +1,6 @@
-import { useId, type ComponentProps } from "react";
+"use client";
+import { useId } from "react";
+import type { ComponentProps } from "react";
 
 export type InputProps = Omit<
   ComponentProps<"input">,

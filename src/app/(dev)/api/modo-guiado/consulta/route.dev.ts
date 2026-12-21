@@ -1,11 +1,11 @@
-import { consultGuidedSetup } from "@/features/guided-setup/consultation/actions";
+import { consultGuidedSetup } from "@/features/guided-setup/consultation/consultation.server";
 import { guidedDemoConsultationSchema } from "@/features/guided-setup/schemas";
 import { isDevelopment } from "@/lib/env/server";
 
+const headers = { "Cache-Control": "no-store" };
 export async function POST(request: Request) {
-  if (!isDevelopment) return new Response(null, { status: 404 });
+  if (!isDevelopment) return new Response(null, { status: 404, headers });
 
-  const headers = { "Cache-Control": "no-store" };
   const body: unknown = await request.json().catch(() => null);
   const input = guidedDemoConsultationSchema.safeParse(body);
   if (!input.success) return new Response(null, { status: 400, headers });

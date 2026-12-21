@@ -1,19 +1,16 @@
 import { formatBrlFromCents } from "@/lib/format-currency";
 import {
-  selectedOffer,
-  type GuidedPart,
-  type OfferChoices,
-} from "./offer-selection";
-import type { GuidedReconfirmationResult } from "../reconfirmation/reconfirmation-schemas";
-import {
-  type Notice,
-  type Configuration,
-  reasons,
   approvedStore,
-  reconcileChoices,
-  checkedResponse,
+  reasons,
   recheckOutcome,
+  reconcileChoices,
 } from "./offer-recheck";
+import { selectedOffer } from "./offer-selection";
+import type { GuidedReconfirmationResult } from "../reconfirmation/reconfirmation-schemas";
+import type { checkedResponse } from "./offer-recheck";
+import type { Configuration, Notice } from "./offer-recheck";
+import type { GuidedPart, OfferChoices } from "./offer-selection";
+
 function reviewNotice(
   response: Extract<
     GuidedReconfirmationResult,
@@ -43,13 +40,15 @@ function reviewNotice(
       const old = selectedOffer(part, choices);
       const proposal = selectedOffer(updated, next);
       const price = formatBrlFromCents(proposal.pixCents);
+      const storeDetail =
+        reason === "store"
+          ? ` de ${old.store} para ${proposal.store}`
+          : `. ${proposal.store} · ${price}`;
       const detail =
         reason === "price"
-          ? " de " + formatBrlFromCents(old.pixCents) + " para " + price
-          : reason === "store"
-            ? " de " + old.store + " para " + proposal.store
-            : ". " + proposal.store + " · " + price;
-      return part.name + " — " + reasons[reason] + detail + ".";
+          ? ` de ${formatBrlFromCents(old.pixCents)} para ${price}`
+          : storeDetail;
+      return `${part.name} — ${reasons[reason]}${detail}.`;
     }),
   };
 }
