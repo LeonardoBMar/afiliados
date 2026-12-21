@@ -1,27 +1,9 @@
-import { compareId, indexOffers } from "../catalog/availability";
+import {
+  compareId,
+  indexOffers,
+  referencePrice,
+} from "../catalog/availability";
 import type { RadarCatalog, RadarRequest } from "./schemas";
-type ProductOffer = RadarCatalog["offers"][number];
-function referencePrice({
-  reference,
-  modelId,
-  storeId,
-  sellerId,
-  quantity,
-  pixCents,
-  checkedAt,
-}: ProductOffer) {
-  return reference &&
-    reference.modelId === modelId &&
-    reference.storeId === storeId &&
-    reference.sellerId === sellerId &&
-    reference.quantity === quantity &&
-    !reference.conditional &&
-    reference.pixCents > pixCents &&
-    Date.parse(reference.checkedAt) < Date.parse(checkedAt)
-    ? reference.pixCents
-    : undefined;
-}
-
 export function productPage(
   catalog: RadarCatalog,
   now: number,

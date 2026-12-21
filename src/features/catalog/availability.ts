@@ -295,3 +295,23 @@ export function overBudget(candidates: AvailableTower[], budgetCents: number) {
     missingCents: minimumCents - budgetCents,
   } as const;
 }
+export function referencePrice({
+  reference,
+  modelId,
+  storeId,
+  sellerId,
+  quantity,
+  pixCents,
+  checkedAt,
+}: Offer) {
+  return reference &&
+    reference.modelId === modelId &&
+    reference.storeId === storeId &&
+    reference.sellerId === sellerId &&
+    reference.quantity === quantity &&
+    !reference.conditional &&
+    reference.pixCents > pixCents &&
+    Date.parse(reference.checkedAt) < Date.parse(checkedAt)
+    ? reference.pixCents
+    : undefined;
+}

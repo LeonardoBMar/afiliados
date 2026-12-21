@@ -26,25 +26,11 @@ export const radarModelSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
-const radarOfferSchema = offerSchema.extend({
-  reference: offerSchema
-    .pick({
-      modelId: true,
-      storeId: true,
-      sellerId: true,
-      quantity: true,
-      pixCents: true,
-      checkedAt: true,
-      conditional: true,
-    })
-    .optional(),
-});
-
 export const radarCatalogSchema = z
   .strictObject({
     stores: z.array(storeSchema),
     models: z.array(radarModelSchema),
-    offers: z.array(radarOfferSchema),
+    offers: z.array(offerSchema),
   })
   .superRefine(validateCatalogReferences)
   .superRefine(validateSellers);

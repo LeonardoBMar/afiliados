@@ -40,7 +40,10 @@ export const motherboardSpecs = z.strictObject({ socket: textFact });
 export const caseSpecs = z.strictObject({ boardFormat: textFact });
 export const storageSpecs = z.strictObject({ protocol: textFact.optional() });
 export const powerSupplySpecs = z.strictObject({ power: measurement("W") });
-export const graphicsSpecs = z.strictObject({ videoMemory: measurement("GB") });
+export const graphicsSpecs = z.strictObject({
+  chipManufacturer: textFact.optional(),
+  videoMemory: measurement("GB"),
+});
 export const coolingSpecs = z.strictObject({ fanDiameter: measurement("mm") });
 
 export const memorySpecs = z.strictObject({
