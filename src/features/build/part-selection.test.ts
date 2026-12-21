@@ -31,3 +31,12 @@ it("avisa sobre AM5 × AM4 sem deduzir compatibilidade geral nem alterar a refer
   );
   expect(build.items[0]?.modelId).toBe("cpu");
 });
+
+it("avisa também ao adicionar a placa depois da CPU", () => {
+  const reference: Build = {
+    ...build,
+    items: [{ kind: "component", mode: "buy", quantity: 1, modelId: "cpu-b" }],
+  };
+  expect(simulatedAssessment(reference, "motherboard").status).toBe("conflict");
+  expect(simulatedAssessment(reference, "storage").status).toBe("unknown");
+});

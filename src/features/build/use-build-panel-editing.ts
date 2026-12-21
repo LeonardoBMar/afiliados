@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { assessmentImpact, simulatedAssessment } from "./part-selection";
 import type { Command, Context } from "./coordination";
 import type { openBuildStore, ReadBuild } from "./local-store";
 import type { readBuildComparison } from "./pricing";
@@ -33,6 +34,11 @@ function editContext(
   return {
     clock() {
       return new Date();
+    },
+    assess(before) {
+      return modelId
+        ? assessmentImpact(simulatedAssessment(before, modelId))
+        : { compatibility: "unknown" };
     },
     modelFor(id) {
       if (modelId === id && position) return position;
@@ -99,11 +105,15 @@ function useBuildOutcome(
       setNotice(undefined);
       const comparison =
         command.type === "clear"
-          ? {}
+          ? undefined
           : await readImpact(result.build, result.proposedBuild).catch(
-              () => ({}),
+              () => undefined,
             );
-      setConfirmation({ request: { ...result, ...comparison }, command });
+      const impact = { ...comparison?.impact, ...result.impact };
+      setConfirmation({
+        request: { ...result, ...comparison, impact },
+        command,
+      });
     } else if (result.status === "applied") {
       setNotice(noticeFor(result, command));
     } else if (result.status === "invalid" || result.status === "conflict") {
