@@ -4,12 +4,16 @@ import {
   productThumbnail,
   type ProductCatalog,
 } from "../catalog/products";
-import { indexOffers } from "../catalog/availability";
+import { compareId, indexOffers } from "../catalog/availability";
 import { gameSchema, type Game } from "../catalog/schemas";
 import type { CatalogSource } from "../catalog/read";
 import { matchComponentQuery } from "./search-query";
+import { compareRelevance } from "./text-match";
 import { parseSearchText } from "./normalize";
 import {
+  commercialSchema,
+  type CommercialFilters,
+  storeOptionSchema,
   previewSchema,
   resultSchema,
   searchInput,
@@ -92,7 +96,7 @@ function otherItems(data: ProductCatalog, match: Match, game?: Game) {
     const item = otherMatch(model, remainingQuery, game);
     if (item) items.push(item);
   }
-  return items;
+  return items.sort((a, b) => compareId(a.id, b.id));
 }
 
 function matchingTowers(data: ProductCatalog, match: Match, game?: Game) {
@@ -155,10 +159,11 @@ function configurations(
       summary: evidence?.rationale,
     });
   }
-  return result;
+  return result.sort((a, b) => compareId(a.id, b.id));
 }
 
 export const searchSliceSchema = productCatalogSchema.safeExtend({
+  storeOptions: z.array(storeOptionSchema).optional(),
   brands: z.array(z.string().trim().min(1)).optional(),
 });
 export function matchingIds(data: ProductCatalog, query: string) {
@@ -196,9 +201,13 @@ function applyPrices(
 ) {
   const stores = new Map(data.stores.map((store) => [store.id, store.name]));
   for (const item of items) {
-    const best = select(item.id, 1).offers[0];
+    const { offers, bestByStore } = select(item.id, 1);
+    const best = offers[0];
     item.pixCents = best?.pixCents;
-    if (best) item.store = stores.get(best.storeId);
+    if (best) {
+      item.store = stores.get(best.storeId);
+      item.otherStoreCount = bestByStore.size - 1;
+    }
   }
 }
 
@@ -214,12 +223,68 @@ function browseOrder(items: ResultItem[]) {
   return items.sort((a, b) => Number(first.has(b)) - Number(first.has(a)));
 }
 
+function inStores(data: ProductCatalog, { stores }: CommercialFilters) {
+  if (!stores?.length) return data;
+  const selected = new Set(stores);
+  return {
+    stores: data.stores,
+    offers: data.offers.filter((o) => selected.has(o.storeId)),
+  };
+}
+function meetsPrice(
+  pix: number | undefined,
+  filters: CommercialFilters,
+  limit?: number,
+) {
+  const { minPriceCents, maxPriceCents, inStock, offersOnly } = filters;
+  if (pix === undefined)
+    return !(minPriceCents || maxPriceCents || limit || inStock || offersOnly);
+  return (
+    pix >= (minPriceCents ?? 0) &&
+    pix <= Math.min(maxPriceCents ?? Infinity, limit ?? Infinity)
+  );
+}
+function ordered(
+  items: ResultItem[],
+  { order }: CommercialFilters,
+  match: Match,
+) {
+  function rank(item: ResultItem) {
+    return item.kind === "component" ? match.relevance.get(item.id) : undefined;
+  }
+  return items.sort((a, b) => {
+    if (!order) {
+      const difference = compareRelevance(rank(a), rank(b));
+      if (difference) return difference;
+    }
+    if (a.pixCents === undefined || b.pixCents === undefined)
+      return (
+        Number(a.pixCents === undefined) - Number(b.pixCents === undefined)
+      );
+    if (!order) return 0;
+    return order === "price-asc"
+      ? a.pixCents - b.pixCents
+      : b.pixCents - a.pixCents;
+  });
+}
+function storeOptions(data: z.infer<typeof searchSliceSchema>) {
+  return data.storeOptions ?? data.stores.map(({ id, name }) => ({ id, name }));
+}
+
+function correctionFor(query: string, parts: ProductCatalog["models"]) {
+  const candidate = query.replace(/\bryzem\b/i, "Ryzen");
+  return candidate !== query &&
+    matchComponentQuery(candidate, parts).modelIds.length
+    ? candidate
+    : undefined;
+}
 export function searchCatalog(
   data: z.infer<typeof searchSliceSchema>,
   query: string,
   now: number,
+  filters: CommercialFilters = {},
 ) {
-  const select = indexOffers(data, now);
+  const select = indexOffers(inStores(data, filters), now);
   const parts = data.models.filter((model) => "role" in model);
   const match = matchComponentQuery(query, parts);
   const { modelIds, criteria } = match;
@@ -245,33 +310,29 @@ export function searchCatalog(
   ).data;
   items.push(...otherItems(data, match, game));
   applyPrices(data, items, select);
-  items.push(...configurations(data, match, select, game));
+  if (!filters.offersOnly)
+    items.push(...configurations(data, match, select, game));
   if (!query) browseOrder(items);
   const limit = criteria.maxPriceCents;
-  const candidate = query.replace(/\bryzem\b/i, "Ryzen");
-  const correction =
-    !items.length &&
-    candidate !== query &&
-    matchComponentQuery(candidate, parts).modelIds.length
-      ? candidate
-      : undefined;
+  const correction = items.length ? undefined : correctionFor(query, parts);
   return resultSchema.parse({
     query,
+    filters,
+    stores: storeOptions(data),
     criteria,
     brands: data.brands ?? publishedBrands(data.models),
     correction,
     game,
-    items: items.filter(
-      (item) =>
-        limit === undefined ||
-        (item.pixCents !== undefined && item.pixCents <= limit),
+    items: ordered(items, filters, match).filter((item) =>
+      meetsPrice(item.pixCents, filters, limit),
     ),
   });
 }
 
 export function createSearchQuery({ load, clock }: CatalogSource) {
-  return async (input: unknown, detail?: unknown) => {
+  return async (input: unknown, detail?: unknown, options: unknown = {}) => {
     const query = searchInput.parse(input);
+    const filters = commercialSchema.parse(options);
     const preview = previewSchema.optional().parse(detail);
     const data = searchSliceSchema.parse(
       await load({ kind: "search", query, suggestions: false, preview }),
@@ -280,6 +341,7 @@ export function createSearchQuery({ load, clock }: CatalogSource) {
       data,
       query,
       z.date().parse(clock()).getTime(),
+      filters,
     );
     if (preview)
       result.items = result.items.filter(

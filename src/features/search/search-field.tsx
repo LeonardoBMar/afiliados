@@ -11,28 +11,35 @@ import {
   type SuggestionScheduler,
   type SuggestionSchedulerState,
 } from "./suggestion-scheduler";
-import { optionSchema, type SearchOption } from "./result-schemas";
-import { searchUrl } from "./navigation";
+import {
+  optionSchema,
+  type CommercialFilters,
+  type SearchOption,
+} from "./result-schemas";
+import { listUrl, filterParams, searchUrl } from "./navigation";
 
 async function requestOptions(
   query: string,
   signal: AbortSignal,
+  filters?: CommercialFilters,
 ): Promise<unknown> {
-  const response = await fetch(
-    "/api/busca/sugestoes?" + new URLSearchParams({ q: query }),
-    { signal, cache: "no-store" },
-  );
+  const params = filterParams(filters);
+  params.set("q", query);
+  const response = await fetch("/api/busca/sugestoes?" + params, {
+    signal,
+    cache: "no-store",
+  });
   if (!response.ok) throw Error("Falha na consulta de sugestões");
   return response.json();
 }
 
-function useSuggestions() {
+function useSuggestions(filters?: CommercialFilters) {
   const scheduler = useRef<SuggestionScheduler<SearchOption> | null>(null);
   const [state, setState] = useState<SuggestionSchedulerState<SearchOption>>();
   const [active, highlight] = useState(-1);
   useEffect(() => {
     const current = createSuggestionScheduler({
-      query: requestOptions,
+      query: (term, signal) => requestOptions(term, signal, filters),
       itemSchema: optionSchema,
       onStateChange: (next) => {
         setState(next);
@@ -43,19 +50,23 @@ function useSuggestions() {
     // Publica o estado inicial sem disparar uma consulta para o termo restaurado.
     current.clear();
     return () => current.dispose();
-  }, []);
+  }, [filters]);
   return { state, active, highlight, scheduler };
 }
 
-function choose(option: SearchOption, query: string) {
+function choose(
+  option: SearchOption,
+  query: string,
+  filters?: CommercialFilters,
+) {
   const detail = option.kind === "product" || option.kind === "configuration";
   if (detail && window.location.pathname === "/busca") {
-    window.history.replaceState(null, "", searchUrl(query));
+    window.history.replaceState(null, "", listUrl(query, filters));
   }
   window.location.assign(
     detail
-      ? searchUrl(query, option.id, option.revision)
-      : searchUrl(option.label),
+      ? searchUrl(query, option.id, option.revision, filters)
+      : listUrl(option.label, filters),
   );
 }
 
@@ -119,11 +130,11 @@ function OptionList({
   );
 }
 
-function useSearchField(initial: string) {
+function useSearchField(initial: string, filters?: CommercialFilters) {
   const [value, setValue] = useState(initial);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const { state, active, highlight, scheduler } = useSuggestions();
+  const { state, active, highlight, scheduler } = useSuggestions(filters);
   const items = state?.items ?? [];
   function move(step: number) {
     highlight(
@@ -137,7 +148,7 @@ function useSearchField(initial: string) {
     const selected = items[active];
     if (event.key === "Enter" && selected) {
       event.preventDefault();
-      choose(selected, value);
+      choose(selected, value, filters);
       return;
     }
     if (event.key === "Escape") {
@@ -178,8 +189,9 @@ function useSearchField(initial: string) {
   };
 }
 
-export function SearchField({ initial = "" }: { initial?: string }) {
-  const field = useSearchField(initial);
+type SearchFieldProps = { initial?: string; filters?: CommercialFilters };
+export function SearchField({ initial = "", filters }: SearchFieldProps) {
+  const field = useSearchField(initial, filters);
   const { id, input, items, active, value } = field;
   return (
     <form
@@ -190,6 +202,9 @@ export function SearchField({ initial = "" }: { initial?: string }) {
         if (!event.currentTarget.contains(event.relatedTarget)) field.close();
       }}
     >
+      {Array.from(filterParams(filters), ([name, value]) => (
+        <input key={name + value} type="hidden" name={name} value={value} />
+      ))}
       <div className="flex items-center gap-1 rounded-lg border border-outline-control bg-surface-container-low py-1 pr-3 pl-1 inset-shadow-specular focus-within:border-on-surface">
         <button
           type="submit"
@@ -227,12 +242,7 @@ export function SearchField({ initial = "" }: { initial?: string }) {
             <X size={18} aria-hidden />
           </button>
         )}
-        <kbd
-          aria-hidden
-          className="hidden rounded-sm border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-mono-xs text-on-surface-variant sm:block"
-        >
-          ESC
-        </kbd>
+        <EscapeHint />
       </div>
       <SuggestionStatus state={field.state} retry={field.retry} />
       {items.length > 0 && (
@@ -241,10 +251,10 @@ export function SearchField({ initial = "" }: { initial?: string }) {
             id={id}
             items={items}
             active={active}
-            select={(option) => choose(option, value)}
+            select={(option) => choose(option, value, filters)}
           />
           <a
-            href={searchUrl(value)}
+            href={listUrl(value, filters)}
             className="w-fit py-2 text-label-lg underline"
           >
             Ver todos os resultados
@@ -282,5 +292,15 @@ function SuggestionStatus({
         </Button>
       )}
     </div>
+  );
+}
+function EscapeHint() {
+  return (
+    <kbd
+      aria-hidden
+      className="hidden rounded-sm border border-outline-variant bg-surface-container-high px-2 py-1 font-mono text-mono-xs text-on-surface-variant sm:block"
+    >
+      ESC
+    </kbd>
   );
 }

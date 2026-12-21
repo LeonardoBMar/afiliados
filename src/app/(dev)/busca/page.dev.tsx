@@ -10,9 +10,13 @@ import {
   searchInput,
   previewSchema,
   type Preview,
+  type CommercialFilters,
 } from "@/features/search/result-schemas";
-import { searchUrl } from "@/features/search/navigation";
-import type { PageSearchParams } from "@/lib/page-search-params";
+import { readFilters, listUrl } from "@/features/search/navigation";
+import {
+  type PageSearchParams,
+  toUrlSearchParams,
+} from "@/lib/page-search-params";
 
 export const metadata: Metadata = {
   title: "Busca",
@@ -52,7 +56,8 @@ export default function SearchPage({ searchParams }: Props) {
 }
 
 async function Content({ searchParams }: Props) {
-  const { q = "", item, revisao, cenario } = await searchParams;
+  const values = await searchParams;
+  const { q = "", item, revisao, cenario } = values;
   const parsed = searchInput.safeParse(q);
   if (!parsed.success)
     return (
@@ -62,21 +67,36 @@ async function Content({ searchParams }: Props) {
       </>
     );
   const query = parsed.data;
+  const selected = readFilters(toUrlSearchParams(values));
+  if (!selected.success)
+    return (
+      <p role="alert">
+        Filtros inválidos.{" "}
+        <a className="underline" href={listUrl(query, selected.recovered)}>
+          Remover filtros inválidos
+        </a>
+      </p>
+    );
+  const filters = selected.data;
   if (item !== undefined || revisao !== undefined) {
     const preview = previewSchema.safeParse({ item, revisao });
     return preview.success ? (
-      <Results query={query} preview={preview.data} />
+      <Results filters={filters} query={query} preview={preview.data} />
     ) : (
-      <PreviewItem query={query} />
+      <PreviewItem filters={filters} query={query} />
     );
   }
   return (
     <div className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8">
       <div className="min-w-0 lg:col-start-2">
-        <SearchField initial={query} />
+        <SearchField filters={filters} initial={query} />
       </div>
       <Suspense fallback={<p role="status">Carregando resultados…</p>}>
-        <Results query={query} failure={cenario === "falha"} />
+        <Results
+          filters={filters}
+          query={query}
+          failure={cenario === "falha"}
+        />
       </Suspense>
     </div>
   );
@@ -85,25 +105,32 @@ async function Content({ searchParams }: Props) {
 async function Results({
   query,
   preview,
+  filters,
   failure,
 }: {
   query: string;
   preview?: Preview;
+  filters: CommercialFilters;
   failure?: boolean;
 }) {
   const result = failure
     ? null
-    : await readResults(preview ? "" : query, preview).catch(() => null);
+    : await readResults(preview ? "" : query, preview, filters).catch(
+        () => null,
+      );
   if (!result)
     return (
       <div role="alert" className="lg:col-start-2">
         Não foi possível consultar o catálogo.{" "}
-        <a href={searchUrl(query)} className="underline">
+        <a href={listUrl(query, filters)} className="underline">
           Tentar novamente
         </a>
       </div>
     );
-  if (preview) return <PreviewItem query={query} item={result.items[0]} />;
+  if (preview)
+    return (
+      <PreviewItem filters={filters} query={query} item={result.items[0]} />
+    );
   return (
     <>
       <SearchPanel result={result} />

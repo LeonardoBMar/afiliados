@@ -1,3 +1,4 @@
+import { storeIdSchema, storeSchema } from "../catalog/sellers";
 import { searchRequestSchema } from "../catalog/slices";
 import { z } from "zod";
 import { centsSchema, gameSchema, modelSchema } from "../catalog/schemas";
@@ -25,6 +26,24 @@ export type SearchOption = z.infer<typeof optionSchema>;
 export const previewSchema = searchRequestSchema.shape.preview.unwrap();
 export type Preview = z.infer<typeof previewSchema>;
 export const searchInput = searchRequestSchema.shape.query;
+export const commercialSchema = z
+  .strictObject({
+    stores: z.array(storeIdSchema).optional(),
+    minPriceCents: centsSchema.optional(),
+    maxPriceCents: centsSchema.optional(),
+    inStock: z.boolean().optional(),
+    offersOnly: z.boolean().optional(),
+    order: z.enum(["price-asc", "price-desc"]).optional(),
+  })
+  .refine(
+    (f) =>
+      !f.minPriceCents ||
+      !f.maxPriceCents ||
+      f.minPriceCents <= f.maxPriceCents,
+    "Faixa inválida",
+  );
+export type CommercialFilters = z.infer<typeof commercialSchema>;
+export const storeOptionSchema = storeSchema.pick({ id: true, name: true });
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
   kind: z.enum([
@@ -37,6 +56,7 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   familyId: modelSchema.shape.id.optional(),
   brand: modelSchema.shape.name.optional(),
   category: modelSchema.shape.name.optional(),
+  otherStoreCount: z.int().nonnegative().optional(),
   store: modelSchema.shape.name.optional(),
   hardwareRevision: modelSchema.shape.name.optional(),
   revision: z.int().positive().optional(),
@@ -46,6 +66,8 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
 export type ResultItem = z.infer<typeof resultItem>;
 export const resultSchema = z.strictObject({
   query: searchInput,
+  filters: commercialSchema,
+  stores: z.array(storeOptionSchema),
   criteria: searchCriteriaSchema,
   items: z.array(resultItem),
   brands: z.array(modelSchema.shape.name),

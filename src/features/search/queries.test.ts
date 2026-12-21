@@ -53,6 +53,12 @@ it.each([
   expect((await search(term)).items.map((item) => item.id)).toContain(id);
 });
 it("distingue preço pendente, publicação e correção opcional", async () => {
+  const data = createProductCatalog();
+  data.offers = data.offers.filter((o) => o.modelId !== "gpu-4060-ti");
+  const search = createSearchQuery({
+    load: async () => data,
+    clock: catalogClock,
+  });
   const result = await search("4060 ti");
   expect(result.items).toMatchObject([
     { id: "gpu-4060-ti", pixCents: undefined },

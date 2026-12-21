@@ -8,7 +8,7 @@ import {
   searchableCatalogSubcategorySchema,
   type SearchableCatalogModel,
 } from "./schemas";
-import { matchCatalogModels } from "./text-match";
+import { rankCatalogModels } from "./text-match";
 import { parseSearchText, stripDiacriticsAndCase } from "./normalize";
 import {
   extractPriceCeiling,
@@ -225,11 +225,13 @@ export function matchComponentQuery(rawQuery: unknown, rawModels: unknown) {
   const models = searchableCatalogModelsSchema
     .parse(rawModels)
     .filter((model) => matchesCriteria(model, query.criteria));
-  const modelIds =
+  const matches =
     query.mode === "text"
-      ? matchCatalogModels(query.remainingQuery, models).matches.map(
-          (item) => item.modelId,
-        )
-      : models.map((model) => model.id).sort();
-  return { ...query, modelIds };
+      ? rankCatalogModels(query.remainingQuery, models).scored
+      : undefined;
+  const modelIds =
+    matches?.map(({ item }) => item.modelId) ??
+    models.map((model) => model.id).sort();
+  const relevance = new Map(matches?.map((m) => [m.item.modelId, m.metrics]));
+  return { ...query, modelIds, relevance };
 }

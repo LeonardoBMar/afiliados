@@ -3,7 +3,12 @@ import type { CatalogSource } from "../catalog/read";
 import { type ProductCatalog } from "../catalog/products";
 import { parseSearchText } from "./normalize";
 import { searchCatalog, publishedBrands, searchSliceSchema } from "./queries";
-import { optionSchema, searchInput, type SearchOption } from "./result-schemas";
+import {
+  commercialSchema,
+  optionSchema,
+  searchInput,
+  type SearchOption,
+} from "./result-schemas";
 import { SUGGESTION_MAX_ITEMS } from "./suggestion-scheduler";
 
 const groups = {
@@ -57,7 +62,8 @@ function expandPrefix(
   );
 }
 export function createSuggestionQuery({ load, clock }: CatalogSource) {
-  return async (input: unknown) => {
+  return async (input: unknown, optionsInput: unknown = {}) => {
+    const filters = commercialSchema.parse(optionsInput);
     const query = searchInput.parse(input);
     const prefix = parseSearchText(query).normalized;
     if (!prefix) return [];
@@ -72,7 +78,7 @@ export function createSuggestionQuery({ load, clock }: CatalogSource) {
       prefix,
       catalog.brands ?? publishedBrands(published),
     );
-    const result = searchCatalog(catalog, query, now);
+    const result = searchCatalog(catalog, query, now, filters);
     if (result.correction)
       options.unshift({
         id: result.correction,
@@ -85,7 +91,7 @@ export function createSuggestionQuery({ load, clock }: CatalogSource) {
       : expandPrefix(options, published, prefix);
     const items =
       expansion && expansion !== query
-        ? searchCatalog(catalog, expansion, now).items
+        ? searchCatalog(catalog, expansion, now, filters).items
         : result.items;
     for (const { name, id, kind, revision, pixCents, thumbnail } of items) {
       const type = kind === "configuration" ? "configuration" : "product";
