@@ -227,8 +227,7 @@ function applyPrices(
     if (best) {
       item.referenceCents = referencePrice(best);
       item.store = stores.get(best.storeId);
-      if (item.kind !== "desktop" && item.kind !== "configuration")
-        item.offerId = best.id;
+      item.offerId = best.id;
       item.otherStoreCount = bestByStore.size - 1;
     }
   }

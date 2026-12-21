@@ -199,3 +199,57 @@ test("reavalia a substituição se outra aba adicionar a placa durante a confirm
     drawer(page).getByRole("article", { name: /Placa-mãe B/ }),
   ).toBeVisible();
 });
+
+test("Escape dispensa a troca e Adicionado abre o modelo original", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=processador");
+  const cpu = action(page, "cpu");
+  await cpu.click();
+  await expect(cpu).toHaveText("Adicionado");
+  await action(page, "cpu-c").click();
+  await expect(
+    drawer(page).getByRole("button", { name: "Confirmar alteração" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toBeHidden();
+  await cpu.click();
+  await expect(
+    drawer(page).getByRole("article", { name: /Processador A/ }),
+  ).toBeFocused();
+});
+test("retira o aviso obsoleto após outra aba editar a montagem", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto("/busca?q=ssd"), other.goto("/busca?q=mouse")]);
+  await action(page, "storage").click();
+  const undo = page.getByRole("button", { name: "Desfazer" });
+  await undo.focus();
+  await action(other, "vector-m2").click();
+  await expect(
+    page.getByRole("button", { name: "Minha Build 2 modelos" }),
+  ).toBeVisible();
+  await expect(undo).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ver montagem" })).toHaveCount(
+    0,
+  );
+});
+
+test("desfaz na comparação uma adição do cartão e mantém o foco na tabela", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=RTX4060");
+  await action(page, "gpu-4060").click();
+  await expect(action(page, "gpu-4060")).toHaveText("Adicionado");
+  const choices = page.getByRole("checkbox", { name: /Comparar/ });
+  await choices.first().check();
+  await choices.last().check();
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  const table = page.getByRole("dialog", { name: "Comparar modelos" });
+  await table.getByRole("button", { name: "Desfazer" }).click();
+  await expect(
+    table.getByRole("button", { name: /Minha Build/ }).first(),
+  ).toBeFocused();
+});

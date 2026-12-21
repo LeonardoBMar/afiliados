@@ -7,6 +7,7 @@ import { BuildPanelConfirmation } from "./build-panel-confirmation";
 import { BuildPanelContent, BuildPanelTotals } from "./build-panel-content";
 import { BuildPanelSurface } from "./build-panel-surface";
 import { BuildUndoNotice } from "./build-undo-notice";
+import { sameSnapshot } from "./coordination";
 import { countBuildModels } from "./schemas";
 import { useBuildDrawer } from "./use-build-drawer";
 import { useBuildPanelEditing } from "./use-build-panel-editing";
@@ -58,22 +59,19 @@ export function useBuildDemoEdits() {
 export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
   const { snapshot, getStore } = useBuildPanelStore(readDevelopmentBuild);
   const drawer = useBuildDrawer();
-  const editing = useBuildPanelEditing(
-    getStore,
-    readDevelopmentBuildImpact,
-    readDevelopmentBuild,
-  );
+  const editing = useDemoEditing(getStore);
   const [outside, setOutside] = useState<HTMLDivElement | null>(null);
   const [inside, setInside] = useState<HTMLDivElement | null>(null);
   const [card, setCard] = useState<HTMLDivElement | null>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const originRef = useRef<HTMLButtonElement>(null);
+  const { notice } = editing;
   function undo() {
-    const origin = originRef.current;
-    if (!drawer.opened && origin?.isConnected) focusWithinViewport(origin);
+    if (!drawer.opened)
+      restoreProduct(host, originRef.current, notice?.highlight);
     editing.undo();
   }
-  const notice = editing.notice;
+
   const canView = !drawer.opened && notice?.highlight;
   return (
     <>
@@ -123,13 +121,12 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
       {notice && (
         <BuildUndoNotice
           target={drawer.opened ? inside : (host ?? card ?? outside)}
-          key={notice.revision}
+          key={notice.build.editRevision}
+          stale={!sameSnapshot(notice.build, snapshot.build)}
           message={notice.message}
           onUndo={undo}
           onExpire={editing.expire}
-          onView={
-            canView ? (origin) => drawer.open(origin, canView) : undefined
-          }
+          onView={canView ? (el) => drawer.open(el, canView) : undefined}
         />
       )}
     </>
@@ -184,7 +181,11 @@ function BuildDrawerView({
     <BuildPanelSurface
       dialogRef={drawer.dialogRef}
       dialogId={drawer.dialogId}
-      onClose={drawer.onClose}
+      onClose={() => {
+        if (drawer.dialogRef.current?.open) return;
+        editing.dismissConfirmation();
+        drawer.onClose();
+      }}
       requestClose={drawer.requestClose}
       footer={
         !editing.confirmation &&
@@ -232,5 +233,29 @@ function BuildDrawerView({
         </Button>
       )}
     </BuildPanelSurface>
+  );
+}
+
+function restoreProduct(
+  host: HTMLElement | null,
+  origin: HTMLButtonElement | null,
+  id?: string,
+) {
+  const scope = host?.closest("dialog") ?? document;
+  if (origin?.isConnected && scope.contains(origin))
+    return focusWithinViewport(origin);
+  const target = Array.from(
+    scope.querySelectorAll<HTMLButtonElement>("button[data-build-product]"),
+  ).find((button) => button.dataset.buildProduct === id);
+  focusWithinViewport(
+    target ?? host?.closest("dialog")?.querySelector("button") ?? null,
+  );
+}
+
+function useDemoEditing(getStore: Parameters<typeof useBuildPanelEditing>[0]) {
+  return useBuildPanelEditing(
+    getStore,
+    readDevelopmentBuildImpact,
+    readDevelopmentBuild,
   );
 }

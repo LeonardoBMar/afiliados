@@ -30,6 +30,7 @@ export function BuildProductAction({
   return (
     <>
       <Button
+        data-build-product={id}
         className="w-full scroll-ml-32 [article_&]:mt-2 [article_&]:scroll-mt-28"
         tone={added ? "neutral" : "primary"}
         aria-disabled={busy}

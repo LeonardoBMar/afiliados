@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 
 type BuildUndoNoticeProps = {
+  stale?: boolean;
   message: string;
   onUndo: () => void;
   onExpire: () => void;
@@ -14,6 +15,7 @@ type BuildUndoNoticeProps = {
 const undoDuration = 10_000;
 
 export function BuildUndoNotice({
+  stale,
   message,
   onUndo,
   onExpire,
@@ -26,7 +28,7 @@ export function BuildUndoNotice({
   const [focused, setFocused] = useState(false);
   const remaining = useRef(undoDuration);
   const finished = useRef(false);
-  const paused = hovered || focused;
+  const paused = !stale && (hovered || focused);
   if (container !== target) {
     setContainer(target);
     setHovered(false);
@@ -55,7 +57,11 @@ export function BuildUndoNotice({
 
   if (!active) return null;
 
-  const notice = (
+  const notice = stale ? (
+    <p role="status">
+      A montagem mudou. Não foi possível desfazer essa alteração.
+    </p>
+  ) : (
     <div
       className="grid min-w-0 gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-high p-gutter-sm text-on-surface"
       onPointerEnter={() => setHovered(true)}

@@ -59,7 +59,7 @@ function noticeFor(result: Applied, command: Command) {
   };
   const kind = command.type;
   return {
-    revision: result.build.editRevision,
+    build: result.build,
     message:
       kind === "add" || kind === "remove" || kind === "clear"
         ? messages[kind]
@@ -94,6 +94,7 @@ function useBuildOutcome(
   readImpact: ReadImpact,
   setFeedback: (message: string) => void,
 ) {
+  const generation = useRef(0);
   const [confirmation, setConfirmation] = useState<{
     request: BuildConfirmationRequest;
     command: Command;
@@ -103,12 +104,14 @@ function useBuildOutcome(
     setConfirmation(undefined);
     if (result.status === "confirmation") {
       setNotice(undefined);
+      const current = generation.current;
       const comparison =
         command.type === "clear"
           ? undefined
           : await readImpact(result.build, result.proposedBuild).catch(
               () => undefined,
             );
+      if (current !== generation.current) return;
       const impact = { ...comparison?.impact, ...result.impact };
       setConfirmation({
         request: { ...result, ...comparison, impact },
@@ -126,6 +129,10 @@ function useBuildOutcome(
   }
   return {
     accept,
+    dismissConfirmation() {
+      generation.current++;
+      setConfirmation(undefined);
+    },
     record(result: Applied, command: Command) {
       setNotice(noticeFor(result, command));
     },
@@ -160,16 +167,15 @@ export function useBuildPanelEditing(
   read: ReadBuild,
 ) {
   const { feedback, setFeedback, busy, run } = useBuildTask();
-  const { accept, confirmation, notice, expire, record } = useBuildOutcome(
-    readImpact,
-    setFeedback,
-  );
+  const { accept, dismissConfirmation, confirmation, notice, expire, record } =
+    useBuildOutcome(readImpact, setFeedback);
   return {
     busy,
     feedback,
     notice,
     expire,
     record,
+    dismissConfirmation,
     confirmation: confirmation?.request,
     edit(command: Command, options?: BuildEditOptions) {
       const store = getStore();

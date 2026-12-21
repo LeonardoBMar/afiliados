@@ -182,7 +182,7 @@ test("E2E-12 duas abas preservam adições e revisam limpeza e desfazer desatual
     .getByRole("button", { name: "Adicionar Vector M2 Wireless" })
     .click();
   await expect(panel.getByRole("article", { name: /Vector M2/ })).toBeVisible();
-  await undo.click();
+  await expect(undo).toHaveCount(0);
   await expect(panel).toContainText("Não foi possível desfazer");
   await expect(panel.getByRole("article")).toHaveCount(3);
   await expect(panel.getByRole("article", { name: /SSD/ })).toHaveCount(0);
