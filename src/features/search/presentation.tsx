@@ -9,9 +9,8 @@ import {
   useTransition,
 } from "react";
 import { z } from "zod";
+import { returnKey, viewKey } from "@/lib/search-storage-keys";
 import { formSearch } from "./form-search";
-const viewKey = "kurotech.search.view.v1";
-const returnKey = "kurotech.search.return.v1";
 const viewSchema = z.enum(["grid", "list"]);
 type View = z.infer<typeof viewSchema>;
 const position = z.strictObject({

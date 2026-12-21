@@ -2,12 +2,16 @@ import {
   guidedSessionPrefix,
   pendingMetricsPrefix,
 } from "@/lib/guided-storage-keys";
+import {
+  returnKey,
+  searchesKey,
+  selectionKey,
+  viewKey,
+} from "@/lib/search-storage-keys";
 import { countBuildModels } from "./schemas";
 import { buildKey, exclusive } from "./storage";
 import { restoreBuild } from "./stored-record";
 
-// Nenhum histórico é gravado antes de M04.
-export const searchesKey = "kurotech:recent-searches";
 export type Scope = "build" | "searches" | "all";
 
 export function prepareRemoval(scope: Scope) {
@@ -28,6 +32,8 @@ function clearSession() {
   for (let i = sessionStorage.length - 1; i >= 0; i--) {
     const name = sessionStorage.key(i);
     if (
+      name === selectionKey ||
+      name === returnKey ||
       name?.startsWith(guidedSessionPrefix) ||
       name?.startsWith(pendingMetricsPrefix)
     )
@@ -51,6 +57,7 @@ export function removeLocalData(request: Removal, themeCookie: string) {
       return "changed";
     if (request.scope === "all") {
       clearSession();
+      localStorage.removeItem(viewKey);
       document.cookie = `${themeCookie}=; Path=/; Max-Age=0; SameSite=Lax`;
     }
     if (

@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { selectionKey } from "@/lib/search-storage-keys";
 import { searchUrl } from "./navigation";
-import { returnId, selectionActive, selectionKey } from "./selection";
+import { returnId, selectionActive } from "./selection";
 import type { CommercialFilters } from "./result-schemas";
 import type { SelectionEntry } from "./selection";
 import type { ReactNode } from "react";

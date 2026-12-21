@@ -2,7 +2,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { savedDiskBuild } from "../../mocks/build";
 import { buildKey } from "./storage";
-import { prepareRemoval, removeLocalData, searchesKey } from "./local-data";
+import { searchesKey } from "@/lib/search-storage-keys";
+import { prepareRemoval, removeLocalData } from "./local-data";
 
 afterEach(() => {
   localStorage.clear();
@@ -39,6 +40,9 @@ it("limpa só chaves conhecidas e a preferência de tema", async () => {
   sessionStorage.setItem("kurotech:pending-guided-metrics:abc", "teste");
   sessionStorage.setItem("kurotech:guided:v1:abc", "teste");
   sessionStorage.setItem("kurotech:guided:v10:abc", "manter");
+  localStorage.setItem("kurotech.search.view.v1", "list");
+  sessionStorage.setItem("kurotech.search.selection.v1", "teste");
+  sessionStorage.setItem("kurotech.search.return.v1", "teste");
   const pending = prepareRemoval("all");
   expect(pending.recovery).toBeDefined();
   expect(await removeLocalData(pending, "theme")).toBe("removed");

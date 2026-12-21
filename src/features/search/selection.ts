@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { selectionKey } from "@/lib/search-storage-keys";
 import { resultPage } from "./facets";
 import { selectionOrigin } from "./result-schemas";
 import type {
@@ -7,7 +8,6 @@ import type {
   SearchResult,
 } from "./result-schemas";
 
-export const selectionKey = "kurotech.search.selection.v1";
 const lifetime = 30 * 60_000;
 const selectionMode = z.enum(["priority", "all", "only"]);
 export type SelectionMode = z.infer<typeof selectionMode>;
