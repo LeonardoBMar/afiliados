@@ -13,7 +13,9 @@ import {
   Eye,
 } from "lucide-react";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { listUrl } from "./navigation";
+import { PriceShortcuts } from "./price-shortcuts";
+import { facetKeys, kinds, type FacetKey } from "./result-schemas";
+import { facetLink, listUrl } from "./navigation";
 import { removeSearchCriterion, type SearchCriteria } from "./search-query";
 import type { CommercialFilters, SearchResult } from "./result-schemas";
 
@@ -24,6 +26,7 @@ export const categoryLabels: Record<string, string> = {
   hdd: "HD",
   cpu: "Processador",
   graphics: "GPU",
+  "placa-de-video": "GPU",
   case: "Gabinete",
   motherboard: "Placa-mãe",
   powerSupply: "Fonte",
@@ -111,6 +114,12 @@ function applied(result: SearchResult) {
       label: brand,
       href: listUrl(priceTerm(criteria.maxPriceCents), filters),
     });
+  for (const key of facetKeys)
+    for (const value of filters.facets?.[key] ?? [])
+      chips.push({
+        label: optionLabel(key, value),
+        href: facetLink(query, filters, key, value).href,
+      });
   return chips.concat(commercialChips(result));
 }
 
@@ -125,21 +134,39 @@ const icons: Record<string, typeof Cpu> = {
   Quartz: Hexagon,
   Vector: ChevronDown,
 };
-const shortcuts = [
-  "GPU",
-  "Processador",
-  "SSD",
-  "RAM",
-  "PC montado",
-  "Mouse",
-  "Teclado",
-  "Acessórios",
-];
+const groupLabels: Record<FacetKey, string> = {
+  tipo: "Tipo",
+  categoria: "Categoria",
+  marca: "Marca",
+  chip: "Fabricante do chip",
+  video: "Memória de vídeo",
+  capacidade: "Capacidade",
+  geracao: "Geração",
+  frequencia: "Taxa de transferência",
+  potencia: "Potência",
+  formato: "Formato da placa",
+  soquete: "Soquete",
+  diametro: "Diâmetro",
+  protocolo: "Protocolo",
+};
+const types: Record<string, string> = {
+  component: "Componentes",
+  peripheral: "Periféricos",
+  accessory: "Acessórios",
+  configuration: "Configurações",
+  desktop: "PCs montados",
+};
+function optionLabel(key: FacetKey, value: string) {
+  if (key === "tipo") return types[value] ?? value;
+  if (key === "categoria" && Object.hasOwn(categoryLabels, value))
+    return categoryLabels[value] ?? value;
+  return value;
+}
 const pill =
   "inline-flex min-h-8 items-center justify-center rounded-full border border-outline-variant bg-surface px-3 text-label-sm text-on-surface-variant hover:border-outline-control hover:text-on-surface aria-current:bg-primary aria-current:text-on-primary";
 
 function StoreFilters({
-  result: { query, filters, stores },
+  result: { query, filters, stores, storeCounts, stockCount },
 }: {
   result: SearchResult;
 }) {
@@ -163,7 +190,10 @@ function StoreFilters({
             aria-current={filters.stores?.includes(id) || undefined}
             className={button}
           >
-            {name}
+            {name}{" "}
+            <span aria-hidden className="ml-1">
+              {storeCounts[id] ?? 0}
+            </span>
           </a>
         ))}
       </div>
@@ -172,128 +202,84 @@ function StoreFilters({
         href={listUrl(query, { ...filters, inStock: !filters.inStock })}
         aria-current={filters.inStock || undefined}
       >
-        Em estoque
+        Em estoque{" "}
+        <span aria-hidden className="ml-1">
+          {stockCount}
+        </span>
       </a>
     </div>
   );
 }
 
-function PriceShortcuts({
-  term,
-  price,
-  filters,
+function FacetGroup({
+  result,
+  group,
 }: {
-  term: string;
-  price?: number;
-  filters: CommercialFilters;
+  result: SearchResult;
+  group: FacetKey;
 }) {
-  const range = filters.minPriceCents || filters.maxPriceCents;
+  const counts = result.counts[group] ?? {};
+  const brand = group === "marca";
+  const values =
+    group === "tipo"
+      ? kinds
+      : Object.keys(counts).sort(
+          (a, b) =>
+            (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b, "pt-BR"),
+        );
+  if (!values.length) return null;
   return (
     <div className="grid gap-3 p-5">
-      <h3 className="text-title-md">Faixa de preço</h3>
-      <div className="grid grid-cols-2 gap-2">
-        {[0, 300, 1000, 5000].map((amount) => {
-          const query = [term, amount ? "até " + amount : ""].join(" ").trim();
+      <h3 className="text-title-md">{groupLabels[group]}</h3>
+      <div
+        className={brand ? "grid grid-cols-3 gap-2" : "flex flex-wrap gap-2"}
+      >
+        {values.map((value) => {
+          const Icon = Object.hasOwn(icons, value)
+            ? (icons[value] ?? Cpu)
+            : Cpu;
+          const label = optionLabel(group, value);
           return (
-            query.length <= 160 && (
-              <a
-                key={amount}
-                href={listUrl(query, {
-                  ...filters,
-                  minPriceCents: undefined,
-                  maxPriceCents: undefined,
-                })}
-                aria-current={
-                  (!range && (price ?? 0) === amount * 100) || undefined
-                }
-                className="flex min-h-9 items-center rounded-control border border-outline-variant bg-surface px-2 font-mono text-mono-xs text-on-surface-variant hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high aria-current:text-on-surface"
-              >
-                {amount
-                  ? "Até R$ " + amount.toLocaleString("pt-BR")
-                  : "Qualquer valor"}
-              </a>
-            )
+            <a
+              key={value}
+              {...facetLink(result.query, result.filters, group, value)}
+              className={
+                brand
+                  ? "flex min-h-16 flex-col items-center justify-center gap-1 rounded-md border border-outline-variant bg-surface px-1 text-center font-mono text-mono-xs wrap-anywhere hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high"
+                  : pill + " gap-1 wrap-anywhere"
+              }
+            >
+              {brand && <Icon size={16} aria-hidden />}
+              {label}{" "}
+              <span className="font-mono text-mono-xs">
+                {counts[value] ?? 0}
+              </span>
+            </a>
           );
         })}
       </div>
     </div>
   );
 }
-
 function QuickSearch({ result }: { result: SearchResult }) {
   const term = removeSearchCriterion(result.query, "maxPriceCents");
-  const price = result.criteria.maxPriceCents;
-  function link(text: string) {
-    const next = [text, priceTerm(price)].join(" ").trim();
-    return {
-      href: listUrl(next, result.filters),
-      "aria-current":
-        text.toLowerCase() === term.toLowerCase()
-          ? ("true" as const)
-          : undefined,
-    };
-  }
   return (
     <>
-      <div className="grid gap-3 p-5">
-        <h3 className="text-label-sm tracking-wider text-on-surface-variant uppercase">
-          Universo
-        </h3>
-        <div className="grid grid-cols-3 rounded-full border border-outline-variant bg-surface p-1">
-          {["", "PC", "Periféricos"].map((text) => (
-            <a
-              key={text}
-              {...link(text)}
-              className="grid min-h-9 place-items-center rounded-full text-label-sm wrap-anywhere text-on-surface-variant hover:text-on-surface aria-current:bg-primary aria-current:text-on-primary"
-            >
-              {text || "Todos"}
-            </a>
-          ))}
-        </div>
-      </div>
-      <div className="grid gap-3 p-5">
-        <h3 className="flex flex-wrap items-center justify-between gap-1 text-title-md">
-          Marca
-          <span className="font-mono text-mono-xs text-on-surface-variant">
-            Seleção rápida
-          </span>
-        </h3>
-        <div className="grid grid-cols-3 gap-2">
-          {result.brands.slice(0, 9).map((name) => {
-            const Icon = icons[name] ?? Cpu;
-            return (
-              <a
-                key={name}
-                {...link(name)}
-                className="flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-md border border-outline-variant bg-surface px-1 text-center font-mono text-mono-xs wrap-anywhere hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high"
-              >
-                <Icon
-                  aria-hidden
-                  size={16}
-                  className="text-on-surface-variant"
-                />
-                {name}
-              </a>
-            );
-          })}
-        </div>
-      </div>
-      <div className="grid gap-3 p-5">
-        <h3 className="text-title-md">Categoria</h3>
-        <div className="flex flex-wrap gap-2">
-          {["", ...shortcuts].map((text) => (
-            <a key={text} {...link(text)} className={pill}>
-              {text || "Todas"}
-            </a>
-          ))}
-        </div>
-      </div>
-      <PriceShortcuts term={term} price={price} filters={result.filters} />
+      <FacetGroup group="tipo" result={result} />
+      <FacetGroup group="categoria" result={result} />
+      <PriceShortcuts
+        term={term}
+        query={result.query}
+        price={result.criteria.maxPriceCents}
+        filters={result.filters}
+      />
+      {facetKeys.slice(2).map((group) => (
+        <FacetGroup key={group} group={group} result={result} />
+      ))}
       <StoreFilters result={result} />
     </>
   );
 }
-
 export function SearchPanel({ result }: { result: SearchResult }) {
   const chips = applied(result);
   return (
@@ -311,13 +297,19 @@ export function SearchPanel({ result }: { result: SearchResult }) {
         </h2>
         {chips.length > 0 && (
           <a
-            href="/busca"
+            href={listUrl(result.query, { order: result.filters.order })}
             className="py-1 text-label-sm text-on-surface-variant hover:underline"
           >
-            Limpar tudo
+            Limpar filtros
           </a>
         )}
       </div>
+      <p
+        id="criterios-atualizados"
+        className="hidden scroll-mt-28 px-5 pb-4 text-body-sm target:block"
+      >
+        Removemos as especificações incompatíveis com a categoria selecionada.
+      </p>
       <div className="flex flex-wrap gap-2 px-5 pb-4 empty:hidden">
         {chips.map(({ label, href }) => (
           <a

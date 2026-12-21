@@ -119,9 +119,10 @@ test("mantém a lateral, a busca e a grade de produtos das referências", async 
   expect((await cards.nth(2).boundingBox())!.y).toBe(
     (await cards.first().boundingBox())!.y,
   );
-  await panel.getByRole("link", { name: "NVIDIA" }).click();
-  await expect(page.getByRole("combobox")).toHaveValue("NVIDIA");
-  await expect(page.getByRole("article")).toHaveCount(2);
+  await panel.getByRole("link", { name: /^ASUS\s+1$/ }).click();
+  await expect(page.getByRole("combobox")).toHaveValue("");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Remover ASUS" })).toBeVisible();
   await page.getByRole("button", { name: /tema claro/ }).click();
   await expect(
     page.getByRole("button", { name: /tema claro/ }),
@@ -283,4 +284,30 @@ test("mantém o foco ao restaurar relevância sem resultados", async ({
   await expect(
     page.locator("summary").filter({ hasText: "Mais relevantes" }),
   ).toBeFocused();
+});
+test("restaura facetas, teto e página pública sem copiar a montagem", async ({
+  page,
+}) => {
+  await page.goto("/busca?categoria=mouse&precoMax=300&build=privado");
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText("Vector M2");
+  await cards.first().getByRole("link").click();
+  expect(page.url()).not.toContain("privado");
+  await page.getByText("Voltar à busca").click();
+  await expect(cards).toHaveCount(1);
+  await page.goto("/busca?q=rtx+4060");
+  await expect(cards).toHaveCount(2);
+  await page.goto("/busca");
+  await expect(cards).toHaveCount(24);
+  await page.getByRole("link", { name: "Próxima página" }).click();
+  await page.reload();
+  await expect(cards).toHaveCount(1);
+  await cards.first().getByRole("link").click();
+  await page.getByText("Voltar à busca").click();
+  await expect(page).toHaveURL(/pagina=2/);
+  await page.getByText("Mais relevantes", { exact: true }).click();
+  await page.getByRole("link", { name: "Nome de A a Z" }).click();
+  await expect(cards).toHaveCount(24);
+  expect(page.url()).not.toContain("pagina=");
 });
