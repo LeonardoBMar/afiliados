@@ -1,30 +1,62 @@
 "use client";
 import { Search, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { filterParams, listUrl } from "./navigation";
+import { rememberSearch } from "./recent-searches";
+import { SearchStart } from "./search-start";
 import { choose, useSearchField } from "./use-search-field";
 import type { CommercialFilters, SearchOption } from "./result-schemas";
 import type { SuggestionSchedulerState } from "./suggestion-scheduler";
+const placeholders = {
+  home: "Buscar placa de vídeo, mouse, PC ou jogo...",
+  dialog: "Buscar produtos ou jogos...",
+  results: "Buscar placa de vídeo, processador, mouse, jogo…",
+};
 type OptionListProps = {
   id: string;
   items: readonly SearchOption[];
   active: number;
   onSelect: (o: SearchOption) => void;
 };
-type SearchFieldProps = { initial?: string; filters?: CommercialFilters };
-export function SearchField({ initial = "", filters }: SearchFieldProps) {
+type SearchFieldProps = {
+  placement?: "home" | "dialog" | "results";
+  initial?: string;
+  filters?: CommercialFilters;
+};
+type SearchInputProps = {
+  field: ReturnType<typeof useSearchField>;
+  placement: SearchFieldProps["placement"];
+  onFocus: () => void;
+};
+export function SearchField({
+  initial = "",
+  filters,
+  placement = "results",
+}: SearchFieldProps) {
+  const [focused, setFocused] = useState(false);
+
   const field = useSearchField(initial, filters);
-  const { id, input, items, active, value } = field;
+  const { id, items, active, value } = field;
   return (
     <form
       action="/busca"
       role="search"
+      onSubmit={() => rememberSearch(value)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setFocused(false);
+      }}
       className="grid grid-cols-1 gap-2"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) field.close();
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          setFocused(false);
+          field.close();
+        }
       }}
     >
       {Array.from(filterParams(filters), ([name, value]) => (
@@ -35,46 +67,12 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
           value={value}
         />
       ))}
-      <div className="flex items-center gap-1 rounded-lg border border-outline-control bg-surface-container-low py-1 pr-3 pl-1 inset-shadow-specular focus-within:border-on-surface">
-        <button
-          type="submit"
-          aria-label="Buscar"
-          className="grid size-11 shrink-0 place-items-center rounded-md text-on-surface-variant hover:text-on-surface"
-        >
-          <Search size={22} aria-hidden="true" />
-        </button>
-        <input
-          id="campo-busca"
-          ref={input}
-          className="min-h-11 min-w-0 flex-1 rounded-sm bg-transparent px-1 text-body-lg placeholder:text-on-surface-variant"
-          aria-label="Buscar produtos ou jogos"
-          autoComplete="off"
-          name="q"
-          placeholder="Buscar placa de vídeo, processador, mouse, jogo…"
-          value={value}
-          maxLength={160}
-          role="combobox"
-          readOnly={!field.state}
-          aria-autocomplete="list"
-          aria-expanded={items.length > 0}
-          aria-controls={items.length > 0 ? id : undefined}
-          aria-activedescendant={items[active] ? `${id}-${active}` : undefined}
-          onKeyDown={field.keyDown}
-          onChange={(event) => field.update(event.currentTarget.value)}
-        />
-        {value && (
-          <button
-            type="button"
-            className="grid size-11 place-items-center rounded-md text-on-surface-variant hover:text-on-surface"
-            aria-label="Limpar pesquisa"
-            disabled={!field.state}
-            onClick={field.clear}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        )}
-        <EscapeHint />
-      </div>
+      <SearchInput
+        field={field}
+        placement={placement}
+        onFocus={() => setFocused(true)}
+      />
+      {focused && !value.trim() && <SearchStart filters={filters} />}
       <SuggestionStatus state={field.state} onRetry={field.retry} />
       {items.length > 0 && (
         <>
@@ -85,6 +83,7 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
             onSelect={(option) => choose(option, value, filters)}
           />
           <a
+            onClick={() => rememberSearch(value)}
             href={listUrl(value, filters)}
             className="w-fit py-2 text-label-lg underline"
           >
@@ -93,6 +92,61 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
         </>
       )}
     </form>
+  );
+}
+function SearchInput({ field, placement, onFocus }: SearchInputProps) {
+  const home = placement === "home";
+  const { id, input, items, active, value } = field;
+  return (
+    <div className="flex items-center gap-1 rounded-lg border border-outline-control bg-surface-container-low py-1 pr-3 pl-1 inset-shadow-specular focus-within:border-on-surface">
+      {home ? (
+        <Search aria-hidden="true" className="mx-3 shrink-0" />
+      ) : (
+        <button
+          type="submit"
+          aria-label="Buscar"
+          className="grid size-11 shrink-0 place-items-center rounded-md text-on-surface-variant hover:text-on-surface"
+        >
+          <Search size={22} aria-hidden="true" />
+        </button>
+      )}
+      <input
+        id={placement === "dialog" ? "busca-dialogo" : "campo-busca"}
+        onFocus={onFocus}
+        onClick={onFocus}
+        ref={input}
+        className="min-h-11 min-w-0 flex-1 rounded-sm bg-transparent px-1 text-body-lg placeholder:text-on-surface-variant"
+        aria-label="Buscar produtos ou jogos"
+        autoComplete="off"
+        name="q"
+        placeholder={placeholders[placement ?? "results"]}
+        value={value}
+        maxLength={160}
+        role="combobox"
+        readOnly={!field.state}
+        aria-autocomplete="list"
+        aria-expanded={items.length > 0}
+        aria-controls={items.length > 0 ? id : undefined}
+        aria-activedescendant={items[active] ? `${id}-${active}` : undefined}
+        onKeyDown={field.keyDown}
+        onChange={(event) => field.update(event.currentTarget.value)}
+      />
+      {value && (
+        <button
+          type="button"
+          className="grid size-11 place-items-center rounded-md text-on-surface-variant hover:text-on-surface"
+          aria-label="Limpar pesquisa"
+          disabled={!field.state}
+          onClick={() => {
+            field.clear();
+            onFocus();
+          }}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      )}
+      {home ? <Button type="submit">Buscar</Button> : <EscapeHint />}
+    </div>
   );
 }
 function OptionList({ id, items, active, onSelect }: OptionListProps) {

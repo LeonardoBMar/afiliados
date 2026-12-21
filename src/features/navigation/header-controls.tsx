@@ -1,11 +1,13 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
 import { focusWithinViewport } from "@/lib/focus";
 import { BuildShortcut } from "./build-access";
 import { NavigationDrawer } from "./navigation-drawer";
 import { navigationLinkFor } from "./navigation-link";
 import type { NavigationLink } from "./navigation-link";
+import type { ReactNode } from "react";
+export const SearchAccessContext = createContext<ReactNode>(null);
 const shortcuts = [
   { href: "#vitrine-titulo", name: "Jogos" },
   { href: "#radar-titulo", name: "Radar de Ofertas" },
@@ -22,6 +24,7 @@ export function HeaderControls({
   destinations = [],
   guidedAvailable = false,
 }: HeaderControlsProps) {
+  const search = useContext(SearchAccessContext);
   const active = useSyncExternalStore(
     subscribeToHash,
     currentSection,
@@ -60,6 +63,7 @@ export function HeaderControls({
         <div className="hidden md:flex">
           <ThemeSwitch />
         </div>
+        {search}
         <BuildShortcut />
         <NavigationDrawer
           links={[

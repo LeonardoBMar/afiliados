@@ -10,3 +10,7 @@ export function BuildDevelopmentProvider({
 }: BuildDevelopmentProviderProps) {
   return children;
 }
+
+export function HomeSearch() {
+  return null;
+}

@@ -1,3 +1,4 @@
+import { HomeSearch } from "@/app/build-development-provider";
 import { SkipLink } from "@/components/skip-link";
 import { HomeCuration } from "@/features/home/curation";
 import { HomeHero } from "@/features/home/hero";
@@ -77,7 +78,10 @@ export default function Home({ searchParams }: PageProps<"/">) {
         tabIndex={-1}
         className="mx-auto grid w-full max-w-7xl flex-1 scroll-mt-24 content-start gap-section px-gutter-md py-section sm:px-page-margin"
       >
-        <HomeHero guidedAvailable={isDevelopment} />
+        <HomeHero
+          search={isDevelopment ? <HomeSearch /> : undefined}
+          guidedAvailable={isDevelopment}
+        />
         <MountingModes guidedAvailable={isDevelopment} />
         <ShowcaseSection
           searchParams={searchParams}

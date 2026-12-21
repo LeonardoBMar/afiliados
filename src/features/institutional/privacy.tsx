@@ -33,7 +33,7 @@ const sections = [
         <p>
           A navegação pública é aberta, sem cadastro de visitantes.{" "}
           {isDevelopment
-            ? "Nesta demonstração, não há histórico de buscas nem rastreamento publicitário."
+            ? "Nesta demonstração, até cinco buscas confirmadas ficam neste navegador. Você pode apagá-las sem alterar a montagem ou o tema. Não há rastreamento publicitário."
             : "A versão atual não oferece histórico de buscas, armazenamento de montagens ou rastreamento publicitário no KuroTech BR."}
         </p>
         {isDevelopment && (
@@ -95,9 +95,9 @@ export function Privacy({ controls }: PrivacyProps) {
         </p>
         <p>
           Limpar só a montagem mantém o tema e as buscas. A limpeza geral também
-          apaga as buscas locais, a preferência de tema e os dados do Modo
-          Guiado nesta aba. Ela não apaga registros do servidor nem os dados de
-          sessão de outras abas.
+          apaga as buscas locais, a visualização e seleção da Busca, a
+          preferência de tema e os dados do Modo Guiado nesta aba. Ela não apaga
+          registros do servidor nem os dados de sessão de outras abas.
         </p>
         {controls}
       </>

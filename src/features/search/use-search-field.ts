@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { focusWithinViewport } from "@/lib/focus";
 import { readJson } from "@/lib/http";
 import { filterParams, listUrl, searchUrl } from "./navigation";
+import { rememberSearch } from "./recent-searches";
 import { optionSchema } from "./result-schemas";
 import { createSuggestionScheduler } from "./suggestion-scheduler";
 import type { CommercialFilters, SearchOption } from "./result-schemas";
@@ -50,6 +51,7 @@ export function choose(
   filters?: CommercialFilters,
 ) {
   const detail = option.kind === "product" || option.kind === "configuration";
+  rememberSearch(detail ? query : option.label);
   if (detail && window.location.pathname === "/busca") {
     window.history.replaceState(null, "", listUrl(query, filters));
   }
@@ -81,7 +83,7 @@ export function useSearchField(initial: string, filters?: CommercialFilters) {
       choose(selected, value, filters);
       return;
     }
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !event.currentTarget.closest("dialog")) {
       event.preventDefault();
       scheduler.current?.clear();
       focusWithinViewport(input.current);

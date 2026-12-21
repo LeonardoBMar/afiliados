@@ -1,0 +1,119 @@
+"use client";
+import { Search, X } from "lucide-react";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { focusWithinViewport } from "@/lib/focus";
+import { SearchField } from "./search-field";
+import { useSearchDialog } from "./use-search-dialog";
+export function HeroSearch() {
+  return (
+    <div className="w-full max-w-2xl text-left">
+      <div className="hidden md:block">
+        <SearchField placement="home" />
+      </div>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        id="busca-home-mobile"
+        className="flex min-h-14 w-full items-center gap-2 rounded-lg border border-outline-control bg-surface-container-low px-3 text-left text-body-md text-on-surface-variant md:hidden"
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          document.getElementById("abrir-busca")?.click();
+        }}
+      >
+        <Search aria-hidden="true" size={20} />
+        Buscar produtos ou jogos...
+      </button>
+    </div>
+  );
+}
+export function GlobalSearch() {
+  const { open, show, dialog, requestClose } = useSearchDialog();
+  const button = useRef<HTMLButtonElement>(null);
+  function activate(shortcut: boolean) {
+    if (document.querySelector("dialog[open]")) return;
+    const field = document.getElementById("campo-busca");
+    if (
+      field?.getClientRects().length &&
+      (shortcut || window.location.pathname === "/busca")
+    ) {
+      focusWithinViewport(field);
+      return;
+    }
+    const current = document.activeElement;
+    if (
+      current instanceof HTMLButtonElement &&
+      current.id === "busca-home-mobile"
+    )
+      show(current);
+    else if (button.current) show(button.current);
+  }
+  const shortcut = useEffectEvent(() => activate(true));
+  useEffect(() => {
+    function key(event: KeyboardEvent) {
+      if (!isShortcut(event) || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      shortcut();
+    }
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => {
+    if (open)
+      dialog.ref.current
+        ?.querySelector<HTMLInputElement>("input[name=q]")
+        ?.focus();
+  }, [open, dialog.ref]);
+  return (
+    <>
+      <button
+        id="abrir-busca"
+        ref={button}
+        type="button"
+        aria-label="Buscar peça..."
+        aria-keyshortcuts="Control+k Meta+k"
+        className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-outline-control text-label-md hover:bg-surface-container-high xl:w-auto xl:px-4"
+        onClick={() => activate(false)}
+      >
+        <Search aria-hidden="true" size={18} />
+        <span className="hidden xl:inline">Buscar peça...</span>
+      </button>
+      <dialog
+        {...dialog}
+        data-global-search
+        aria-label="Busca de produtos"
+        className="fixed inset-0 m-auto max-h-dvh w-full max-w-2xl overflow-y-auto overscroll-contain bg-surface p-4 text-on-surface max-md:h-dvh max-md:max-w-none md:rounded-lg md:p-6"
+      >
+        {open && (
+          <>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-title-lg">Buscar produtos ou jogos</h2>
+              <button
+                type="button"
+                className="grid size-11 place-items-center rounded-full"
+                aria-label="Fechar busca"
+                onClick={requestClose}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            <SearchField placement="dialog" />
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}
+function isShortcut(event: KeyboardEvent) {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    event.key.toLowerCase() === "k" &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !event.isComposing &&
+    !event.defaultPrevented &&
+    !(
+      event.target instanceof HTMLElement &&
+      event.target.closest("input,textarea,select,[contenteditable]")
+    )
+  );
+}
