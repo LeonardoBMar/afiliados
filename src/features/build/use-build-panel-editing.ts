@@ -116,6 +116,9 @@ function useBuildOutcome(
   }
   return {
     accept,
+    record(result: Applied, command: Command) {
+      setNotice(noticeFor(result, command));
+    },
     confirmation,
     notice,
     expire() {
@@ -147,7 +150,7 @@ export function useBuildPanelEditing(
   read: ReadBuild,
 ) {
   const { feedback, setFeedback, busy, run } = useBuildTask();
-  const { accept, confirmation, notice, expire } = useBuildOutcome(
+  const { accept, confirmation, notice, expire, record } = useBuildOutcome(
     readImpact,
     setFeedback,
   );
@@ -156,6 +159,7 @@ export function useBuildPanelEditing(
     feedback,
     notice,
     expire,
+    record,
     confirmation: confirmation?.request,
     edit(command: Command, options?: BuildEditOptions) {
       const store = getStore();

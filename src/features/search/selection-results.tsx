@@ -22,7 +22,10 @@ export function SelectionResults({
 }: SelectionResultsProps) {
   const session = useSelectionSession();
   if (!session) return null;
-  const { entry, changeMode: setMode } = session;
+  const { entry, update } = session;
+  function setMode(mode: Mode) {
+    update({ mode });
+  }
   const mode = entry.mode ?? "priority";
   const recognized = recognizedFacets(result.criteria);
 

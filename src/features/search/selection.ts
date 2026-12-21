@@ -14,6 +14,13 @@ export type SelectionMode = z.infer<typeof selectionMode>;
 export const selectionEntry = z.strictObject({
   origin: selectionOrigin,
   mode: selectionMode.optional(),
+  draft: z
+    .strictObject({
+      target: z.string().nullable(),
+      quantity: z.string().max(160),
+      revision: z.int().nonnegative(),
+    })
+    .optional(),
   category: z.enum(["placa-de-video", "cpu", "memory", "storage"]),
   expires: z.int().positive(),
 });
@@ -23,9 +30,10 @@ export function restoreSelection(
   raw: string | null,
   now: number,
 ) {
-  if (!raw || !filters.origin) return;
+  if (!raw) return;
   try {
-    const entry = selectionEntry.parse(JSON.parse(raw));
+    const entry = selectionEntry.safeParse(JSON.parse(raw)).data;
+    if (!entry) return;
     const categories = filters.facets?.categoria;
     if (
       withinLifetime(entry.expires, now) &&

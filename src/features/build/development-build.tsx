@@ -20,6 +20,7 @@ type PanelAccess = {
 };
 const DemoEditsContext = createContext<
   | (ReturnType<typeof useBuildPanelStore> & {
+      record: ReturnType<typeof useBuildPanelEditing>["record"];
       onClear: () => void;
       ids: readonly string[];
       busy: boolean;
@@ -62,6 +63,7 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
         value={{
           snapshot,
           getStore,
+          record: editing.record,
           onClear: () => {
             if (snapshot.warning) return window.location.reload();
             editing.expire();

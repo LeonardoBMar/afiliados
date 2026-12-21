@@ -2,6 +2,7 @@ import { coordinatedEditor, sameSnapshot } from "./coordination";
 import { connect, exclusive, watchStorage } from "./storage";
 import { recordSchema } from "./stored-record";
 import type { Command, Context } from "./coordination";
+import type { createBuildEditor } from "./operations";
 import type { readBuildPrices } from "./pricing";
 import type { Build } from "./schemas";
 import type { Disk } from "./storage";
@@ -93,6 +94,14 @@ export function openBuildStore(
     resume(context: Context) {
       const command = storage.details().pending;
       if (command) return editor(context)(command, storage.build, true);
+    },
+    undoEdit(
+      undo: Extract<
+        ReturnType<ReturnType<typeof createBuildEditor>>,
+        { status: "applied" }
+      >["undo"],
+    ) {
+      return transaction(undo);
     },
     save(input: unknown, base = storage.implicitBase()) {
       const build = recordSchema.parse(input);

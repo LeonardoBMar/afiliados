@@ -74,7 +74,7 @@ test("o Guiado usa a recomendação temporária e não importa a troca", async (
     await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
   ).toBeNull();
 });
-test("a Bancada salva a escolha confirmada e volta para a posição", async ({
+test("a Bancada adiciona sem conflito, retorna à posição e permite desfazer", async ({
   page,
 }) => {
   await page.goto(demo);
@@ -85,13 +85,18 @@ test("a Bancada salva a escolha confirmada e volta para a posição", async ({
     .filter({ hasText: "GeForce RTX 4060 Ti" })
     .getByRole("button", { name: "Selecionar" })
     .click();
-  await page.getByRole("button", { name: "Confirmar alteração" }).click();
   await expect(
     page.getByRole("button", { name: "Bancada · GPU" }),
   ).toBeFocused();
   expect(
     await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
   ).toContain("gpu-4060-ti");
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+    )
+    .not.toContain("gpu-4060-ti");
 });
 
 test("confere o total com a placa dedicada e cancela a troca sem gravar", async ({
@@ -123,6 +128,10 @@ test("preserva quantidade e sinaliza preço desconhecido na troca da RAM", async
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto(demo);
   await page.getByRole("button", { name: "Guiado · RAM" }).click();
+  const qty = page.getByLabel("Quantidade");
+  await qty.fill("0");
+  await expect(qty).toHaveAttribute("aria-invalid", "true");
+  await qty.fill("2");
   await expect(page.getByLabel("Quantidade")).toHaveValue("2");
   await page
     .getByRole("article")
@@ -155,4 +164,18 @@ test("mantém a restrição confirmada ao filtrar e avisa quando a consulta pede
   await input.press("Enter");
   await expect(page.getByText(/A posição continua fixa/)).toBeVisible();
   await expect(only).toHaveAttribute("aria-pressed", "true");
+});
+
+test("preserva a intenção de adicionar outra memória ao filtrar", async ({
+  page,
+}) => {
+  await page.goto(demo);
+  await page.getByRole("button", { name: "Guiado · RAM" }).click();
+  const target = page.getByRole("combobox", { name: "Posição" });
+  await target.selectOption("");
+  await page.getByLabel("Quantidade").fill("3");
+  await page.getByText("Em estoque", { exact: false }).first().click();
+  await expect(page).toHaveURL(/estoque=1/);
+  await expect(target).toHaveValue("");
+  await expect(page.getByLabel("Quantidade")).toHaveValue("3");
 });

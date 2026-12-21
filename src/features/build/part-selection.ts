@@ -64,11 +64,19 @@ export function planSelection(
   build: Build,
   choice: Choice,
   lookup: Context["modelFor"],
-  assessment: PartAssessment,
+  {
+    assessment,
+    clock,
+    temporary = false,
+  }: {
+    assessment: PartAssessment;
+    clock: Context["clock"];
+    temporary?: boolean;
+  },
 ) {
   const { role, id, quantity, target, offerId } = partChoice.parse(choice);
   const edit = createBuildEditor({
-    clock: () => new Date(),
+    clock,
     modelFor(model) {
       return model === id ? { role } : lookup(model);
     },
@@ -92,5 +100,5 @@ export function planSelection(
     return edit(build, { type: "quantity", modelId: id, quantity }, true);
   if (target)
     return edit(build, { type: "replace", modelId: target, item }, true);
-  return edit(build, { type: "add", item }, true);
+  return edit(build, { type: "add", item }, temporary);
 }

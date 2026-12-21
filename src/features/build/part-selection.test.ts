@@ -20,7 +20,7 @@ it("avisa sobre AM5 × AM4 sem deduzir compatibilidade geral nem alterar a refer
     build,
     { role: "cpu", id: "cpu-b", quantity: 1, target: "cpu" },
     (id) => ({ role: id === "cpu" ? "cpu" : "motherboard" }),
-    conflict,
+    { assessment: conflict, clock: () => new Date("2026-01-01T00:00:00Z") },
   );
   expect(proposal.status).toBe("confirmation");
   if (proposal.status !== "confirmation") throw new Error();

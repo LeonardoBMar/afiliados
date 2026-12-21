@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { searchUrl } from "./navigation";
 import { returnId, selectionActive, selectionKey } from "./selection";
 import type { CommercialFilters } from "./result-schemas";
-import type { SelectionEntry, SelectionMode } from "./selection";
+import type { SelectionEntry } from "./selection";
 import type { ReactNode } from "react";
 type SelectionGateProps = {
   filters: CommercialFilters;
@@ -12,7 +12,7 @@ type SelectionGateProps = {
   children: ReactNode;
 };
 type Session = {
-  changeMode: (mode: SelectionMode) => void;
+  update: (changes: Pick<SelectionEntry, "mode" | "draft">) => void;
   entry: SelectionEntry;
   finish: (preview?: ReactNode) => void;
 };
@@ -63,10 +63,10 @@ export function SelectionGate({
     if (next) setPreview(next);
     else router.replace(`/design-system/minha-build#${id}`);
   }
-  function changeMode(mode: SelectionMode) {
+  function update(changes: Pick<SelectionEntry, "mode" | "draft">) {
     const current = selectionActive(filters);
     if (current && current.expires === entry?.expires) {
-      const next = { ...current, mode };
+      const next = { ...current, ...changes };
       try {
         sessionStorage.setItem(selectionKey, JSON.stringify(next));
         setEntry(next);
@@ -78,7 +78,7 @@ export function SelectionGate({
     router.replace(free);
   }
   return (
-    <SessionContext value={{ entry, finish, changeMode }}>
+    <SessionContext value={{ entry, finish, update }}>
       <button
         type="button"
         className="min-h-11 underline"

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { readDevelopmentBuild } from "./actions";
 import { useBuildDemoEdits } from "./development-build";
 import { buildSchema } from "./schemas";
@@ -40,7 +40,7 @@ export function useSelectionReference(tower: Part[], temporary: boolean) {
       }
     }
     queueMicrotask(() => {
-      if (!controller.signal.aborted) void load();
+      if (!controller.signal.aborted) startTransition(load);
     });
     return () => controller.abort();
   }, [reference, temporary]);

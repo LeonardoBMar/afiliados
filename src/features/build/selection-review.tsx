@@ -1,18 +1,25 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { cycleDialogFocus } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { readDevelopmentBuildImpact } from "./actions";
 import { BuildPanelConfirmation } from "./build-panel-confirmation";
-import { sameSnapshot } from "./coordination";
 import { useBuildDemoEdits } from "./development-build";
 import { planSelection } from "./part-selection";
+import type { Command } from "./coordination";
 import type { BuildSnapshot } from "./local-store";
 import type { Choice } from "./part-selection";
 import type { Build } from "./schemas";
 import type { PartAssessment } from "@/features/catalog/part-assessment";
 
+type Applied = Extract<ReturnType<typeof planSelection>, { status: "applied" }>;
 type Review = Extract<
   ReturnType<typeof planSelection>,
   { status: "confirmation" }
@@ -39,7 +46,7 @@ export function ReferenceCost({ snapshot }: ReferenceCostProps) {
   return (
     <p className="font-mono text-mono-sm tabular-nums">
       Custo conhecido do PC · {formatBrlFromCents(known)}{" "}
-      {pc?.pending ? "· Preço pendente" : ""} ·{" "}
+      {pc?.pending ? pendingLabel(pc.pending) : ""} ·{" "}
       {build.budgetCents === undefined
         ? "Orçamento não informado"
         : `Saldo sobre o custo conhecido · ${formatBrlFromCents(build.budgetCents - known)}`}
@@ -48,8 +55,8 @@ export function ReferenceCost({ snapshot }: ReferenceCostProps) {
 }
 
 export function SelectionReview(props: SelectionReviewProps) {
-  const { snapshot, choice, assessment, cancel } = props;
-  const ref = useRef<HTMLDialogElement>(null);
+  const { snapshot, choice, assessment } = props;
+
   const [review] = useState(() =>
     planSelection(
       snapshot.build,
@@ -58,9 +65,21 @@ export function SelectionReview(props: SelectionReviewProps) {
         snapshot.prices.status === "available"
           ? snapshot.prices.items.find((item) => item.modelId === id)?.position
           : undefined,
-      assessment,
+      { assessment, clock: () => new Date(), temporary: props.temporary },
     ),
   );
+  if (review.status === "applied")
+    return <ImmediateSelection {...props} result={review} />;
+  return <ReviewDialog {...props} review={review} />;
+}
+function ReviewDialog(
+  props: SelectionReviewProps & {
+    review: Exclude<ReturnType<typeof planSelection>, { status: "applied" }>;
+  },
+) {
+  const { review, cancel } = props;
+  const running = useRef(false);
+  const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -73,12 +92,20 @@ export function SelectionReview(props: SelectionReviewProps) {
       onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
-        cancel();
+        if (!running.current) cancel();
       }}
       className="fixed inset-0 m-auto max-h-dvh w-full max-w-md overflow-auto rounded-lg bg-surface-container p-5 text-on-surface"
     >
       {review.status === "confirmation" ? (
-        <ConfirmSelection {...props} review={review} />
+        <ConfirmSelection
+          {...props}
+          lock={(value) => {
+            if (value && running.current) return false;
+            running.current = value;
+            return true;
+          }}
+          review={review}
+        />
       ) : (
         <>
           <p role="status">
@@ -98,12 +125,16 @@ function ConfirmSelection({
   complete,
   cancel,
   valid,
-}: SelectionReviewProps & { review: Review }) {
+  choice,
+  lock,
+}: SelectionReviewProps & {
+  review: Review;
+  lock: (busy: boolean) => boolean;
+}) {
   const store = useBuildDemoEdits();
   const request = useQuote(review);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const running = useRef(false);
   if (request.status !== "ready" || error)
     return (
       <>
@@ -117,28 +148,22 @@ function ConfirmSelection({
       </>
     );
   const { quote } = request;
+  const pending = quote.impact.pc?.pending ?? 0;
   async function confirm() {
-    if (running.current) return;
-    running.current = true;
+    if (!lock(true)) return;
     setBusy(true);
     try {
       if (!valid()) throw new Error();
       const next = review.decide(review.build, "confirm");
       if (next.status !== "applied") throw new Error();
-      if (!temporary) {
-        const active = store?.getStore();
-        if (!active || !sameSnapshot(active.getSnapshot().build, review.build))
-          throw new Error();
-        const result = await active.save(next.build, review.build);
-        if (result.status !== "applied") throw new Error();
-      }
+      if (!temporary) await saveChoice(store, review.build, next, choice);
       complete(next.build);
     } catch {
       setError(
         "A seleção expirou ou a montagem mudou. Confira antes de repetir.",
       );
     } finally {
-      running.current = false;
+      lock(false);
       setBusy(false);
     }
   }
@@ -146,6 +171,7 @@ function ConfirmSelection({
     <>
       {quote.impact.differenceCents === undefined && <p>Diferença pendente</p>}
       {quote.impact.totalCents === undefined && <p>Total pendente</p>}
+      {pending > 0 && <p>{pendingLabel(pending)}</p>}
       <BuildPanelConfirmation
         busy={busy}
         request={{
@@ -162,6 +188,40 @@ function ConfirmSelection({
   );
 }
 
+function ImmediateSelection({
+  snapshot,
+  result,
+  choice,
+  valid,
+  complete,
+  cancel,
+}: SelectionReviewProps & { result: Applied }) {
+  const store = useBuildDemoEdits();
+  const [failed, setFailed] = useState(false);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    async function apply() {
+      try {
+        if (!valid()) throw new Error();
+        await saveChoice(store, snapshot.build, result, choice);
+        complete(result.build);
+      } catch {
+        setFailed(true);
+      }
+    }
+    void apply();
+  }, [choice, complete, result, snapshot, store, valid]);
+  if (failed)
+    return (
+      <p role="alert">
+        Não foi possível salvar a seleção.{" "}
+        <Button onClick={cancel}>Voltar</Button>
+      </p>
+    );
+  return <p role="status">Salvando seleção…</p>;
+}
 function useQuote(review: Review) {
   const [request, setRequest] = useState<Request>({ status: "loading" });
   useEffect(() => {
@@ -178,9 +238,32 @@ function useQuote(review: Review) {
       }
     }
     queueMicrotask(() => {
-      if (!controller.signal.aborted) void load();
+      if (!controller.signal.aborted) startTransition(load);
     });
     return () => controller.abort();
   }, [review]);
   return request;
+}
+
+function pendingLabel(count: number) {
+  return count === 1
+    ? "· 1 item com preço pendente"
+    : `· ${count} itens com preço pendente`;
+}
+async function saveChoice(
+  store: ReturnType<typeof useBuildDemoEdits>,
+  base: Build,
+  next: Applied,
+  choice: Choice,
+) {
+  const active = store?.getStore();
+  if (!active || !store) throw new Error();
+  const result = await active.save(next.build, base);
+  if (result.status !== "applied") throw new Error();
+  const item = next.build.items.find((row) => row.modelId === choice.id);
+  if (!item) throw new Error();
+  const command: Command = choice.target
+    ? { type: "replace", modelId: choice.target, item }
+    : { type: "add", item };
+  store.record({ ...next, undo: () => active.undoEdit(next.undo) }, command);
 }
