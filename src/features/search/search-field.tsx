@@ -57,7 +57,7 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
           readOnly={!field.state}
           aria-autocomplete="list"
           aria-expanded={items.length > 0}
-          aria-controls={items.length ? id : undefined}
+          aria-controls={items.length > 0 ? id : undefined}
           aria-activedescendant={items[active] ? `${id}-${active}` : undefined}
           onKeyDown={field.keyDown}
           onChange={(event) => field.update(event.currentTarget.value)}

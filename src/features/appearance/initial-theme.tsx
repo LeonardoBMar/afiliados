@@ -11,7 +11,7 @@ export function InitialTheme() {
         let light = false;
         try {
           light = document.cookie.split(";").some(c => c.trim() === "${themeCookie}=light");
-        } catch {}
+        } catch { light = false; }
         document.documentElement.classList.toggle("light", light);
         const meta = document.createElement("meta");
         meta.name = "theme-color";

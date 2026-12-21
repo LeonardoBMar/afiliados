@@ -23,6 +23,10 @@ function lint(code, filename = "src/features/example/example.tsx") {
   );
 }
 it.each([
+  [
+    "function Widget(){return <div aria-controls={items.length ? id : undefined}/>}",
+    "length",
+  ],
   ["export function Field(props:Parameters<typeof useField>[0]){}", "Props"],
   ["export function Field(props:ReturnType<typeof useField>){}", "Props"],
   ["export function Field(){return <button onClick={reset}/>}", "use client"],

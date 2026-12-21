@@ -178,6 +178,13 @@ function objectStyle(report) {
       )
         report(node, "Retorne método ou referência.");
     },
+    ConditionalExpression(node) {
+      if (
+        node.parent.type === "JSXExpressionContainer" &&
+        node.test.property?.name === "length"
+      )
+        report(node, "Compare length explicitamente.");
+    },
     LogicalExpression(node) {
       if (
         node.operator === "&&" &&

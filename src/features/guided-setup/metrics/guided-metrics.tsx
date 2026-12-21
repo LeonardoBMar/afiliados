@@ -103,7 +103,7 @@ function Summary({
         ))}
       </dl>
       <h3 className="text-title-md">Interrupções de saída</h3>
-      {interruptions.length ? (
+      {interruptions.length > 0 ? (
         <dl>
           {interruptions.map((reason) => (
             <div key={reason} className="flex gap-gutter-sm">

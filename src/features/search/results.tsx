@@ -87,12 +87,7 @@ export function SearchResults({ result }: SearchResultsProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant">
         <h2 className="font-mono text-mono-sm" aria-live="polite">
-          {items.length
-            ? result.total +
-              (result.total === 1
-                ? " resultado encontrado"
-                : " resultados encontrados")
-            : "Nenhum resultado"}
+          {items.length > 0 ? resultCount(result.total) : "Nenhum resultado"}
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-label-md">
           <span>Catálogo simulado</span>
@@ -379,4 +374,9 @@ function description(item: ResultItem) {
 }
 function productId(item: ResultItem) {
   return `produto-${item.revision ?? 0}-${encodeURIComponent(item.id)}`;
+}
+function resultCount(total: number) {
+  return total === 1
+    ? "1 resultado encontrado"
+    : `${total} resultados encontrados`;
 }
