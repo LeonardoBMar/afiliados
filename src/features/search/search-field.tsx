@@ -12,7 +12,7 @@ type OptionListProps = {
   id: string;
   items: readonly SearchOption[];
   active: number;
-  select: (o: SearchOption) => void;
+  onSelect: (o: SearchOption) => void;
 };
 type SearchFieldProps = { initial?: string; filters?: CommercialFilters };
 export function SearchField({ initial = "", filters }: SearchFieldProps) {
@@ -28,7 +28,12 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
       }}
     >
       {Array.from(filterParams(filters), ([name, value]) => (
-        <input key={name + value} type="hidden" name={name} value={value} />
+        <input
+          key={`${name}:${value}`}
+          type="hidden"
+          name={name}
+          value={value}
+        />
       ))}
       <div className="flex items-center gap-1 rounded-lg border border-outline-control bg-surface-container-low py-1 pr-3 pl-1 inset-shadow-specular focus-within:border-on-surface">
         <button
@@ -70,14 +75,14 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
         )}
         <EscapeHint />
       </div>
-      <SuggestionStatus state={field.state} retry={field.retry} />
+      <SuggestionStatus state={field.state} onRetry={field.retry} />
       {items.length > 0 && (
         <>
           <OptionList
             id={id}
             items={items}
             active={active}
-            select={(option) => choose(option, value, filters)}
+            onSelect={(option) => choose(option, value, filters)}
           />
           <a
             href={listUrl(value, filters)}
@@ -90,7 +95,7 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
     </form>
   );
 }
-function OptionList({ id, items, active, select }: OptionListProps) {
+function OptionList({ id, items, active, onSelect }: OptionListProps) {
   useEffect(() => {
     if (active >= 0)
       document
@@ -106,12 +111,12 @@ function OptionList({ id, items, active, select }: OptionListProps) {
     >
       {items.map((item, i) => (
         <li
-          key={item.kind + item.id}
+          key={`${item.kind}:${item.id}`}
           role="option"
           id={`${id}-${i}`}
           aria-selected={active === i}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => select(item)}
+          onClick={() => onSelect(item)}
           className="flex min-h-11 cursor-pointer scroll-mt-24 scroll-mb-2 flex-wrap items-center gap-2 rounded-control px-3 py-2 hover:bg-surface-container aria-selected:bg-surface-container-high aria-selected:outline-2 aria-selected:-outline-offset-2 aria-selected:outline-info"
         >
           {items[i - 1]?.group !== item.group && (
@@ -141,10 +146,10 @@ function OptionList({ id, items, active, select }: OptionListProps) {
 }
 function SuggestionStatus({
   state,
-  retry,
+  onRetry,
 }: {
   state?: SuggestionSchedulerState<SearchOption>;
-  retry: () => void;
+  onRetry: () => void;
 }) {
   const messages = {
     loading: "Buscando sugestões…",
@@ -161,7 +166,7 @@ function SuggestionStatus({
     >
       {state && messages[state.status]}
       {state?.status === "error" && (
-        <Button size="sm" tone="neutral" onClick={retry}>
+        <Button size="sm" tone="neutral" onClick={onRetry}>
           Tentar novamente
         </Button>
       )}

@@ -4,6 +4,7 @@ import { requestJson } from "@/lib/http";
 import { showcaseSchema } from "./schemas";
 import { ShowcaseResults } from "./showcase-results";
 import type { Showcase } from "./schemas";
+import type { ShowcaseControls } from "./showcase-results";
 import type { ReactNode } from "react";
 
 export type InitialShowcase =
@@ -11,14 +12,10 @@ export type InitialShowcase =
   | { status: "rendered"; content: ReactNode }
   | null;
 
-type ShowcaseResultPanelProps = {
+type ShowcaseResultPanelProps = ShowcaseControls & {
   initialResult: InitialShowcase | undefined;
   selectionKey: string;
   scenario: string | null;
-  simulation: boolean;
-  onRetry: () => void;
-  onChangeBudget: () => void;
-  onViewGames: () => void;
 };
 export function ShowcaseResultPanel({
   initialResult,

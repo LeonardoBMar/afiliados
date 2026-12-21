@@ -421,13 +421,27 @@ function buildScheduler<TSuggestion extends SuggestionOption>(
   });
 
   return {
-    getState: () => controller.getState(),
-    subscribe: (listener) => controller.subscribe(listener),
-    update: (rawQuery) => controller.update(rawQuery),
-    clear: () => controller.clear(),
-    retry: () => controller.retry(),
-    dispose: () => controller.dispose(),
-    isDisposed: () => controller.isDisposed(),
+    getState() {
+      return controller.getState();
+    },
+    subscribe(listener) {
+      return controller.subscribe(listener);
+    },
+    update(rawQuery) {
+      return controller.update(rawQuery);
+    },
+    clear() {
+      return controller.clear();
+    },
+    retry() {
+      return controller.retry();
+    },
+    dispose() {
+      return controller.dispose();
+    },
+    isDisposed() {
+      return controller.isDisposed();
+    },
   };
 }
 

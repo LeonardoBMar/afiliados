@@ -74,7 +74,9 @@ function createRetention(now: () => Date) {
     attempts,
     aggregates,
     maintain,
-    nextCompactionAt: () => nextCompaction,
+    nextCompactionAt() {
+      return nextCompaction;
+    },
     schedule(startedAt: number) {
       nextCompaction = Math.min(
         nextCompaction,

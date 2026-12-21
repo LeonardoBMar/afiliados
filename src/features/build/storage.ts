@@ -47,6 +47,21 @@ function collided(last: Write, build: Build, notice?: string | null) {
     (!!notice && restoreBuild(notice).build.editRevision === last.revision)
   );
 }
+function nextRecord(input: Build, command?: Command) {
+  const build = recordSchema.parse(input);
+  const raw = JSON.stringify(build);
+  return { build, write: { raw, revision: build.editRevision, command } };
+}
+function persist(disk: Disk | undefined, raw: string | null, next: Write) {
+  if (!disk) return { status: "memory" } as const;
+  try {
+    const race = compareWrite(disk, raw, next.raw);
+    if (race) return { status: "conflict", actual: race.actual } as const;
+    return { status: "written" } as const;
+  } catch {
+    return { status: "memory" } as const;
+  }
+}
 export function connect(access: () => Disk) {
   let { disk, raw, record } = initial(access);
   let external = false;
@@ -74,38 +89,36 @@ export function connect(access: () => Disk) {
     return record.build;
   }
   function write(input: Build, command?: Command) {
-    const build = recordSchema.parse(input);
-    const before = raw;
-    const after = JSON.stringify(build);
-    try {
-      if (disk) {
-        const race = compareWrite(disk, before, after);
-        if (race) {
-          accept(race.actual);
-          pending = command;
-          return false;
-        }
-        last = { raw: after, revision: build.editRevision, command };
-        raw = after;
-      }
-    } catch {
-      disk = undefined;
+    const { build, write: next } = nextRecord(input, command);
+    const result = persist(disk, raw, next);
+    if (result.status === "conflict") {
+      accept(result.actual);
+      pending = command;
+      return false;
     }
+    if (result.status === "written") {
+      last = next;
+      raw = next.raw;
+    } else disk = undefined;
     record = { ...record, build };
     pending = undefined;
     return true;
   }
   return {
-    implicitBase: () => (external ? undefined : record.build),
+    implicitBase() {
+      return external ? undefined : record.build;
+    },
     reload,
     write,
-    dismiss: () => {
+    dismiss() {
       pending = undefined;
     },
     get build() {
       return record.build;
     },
-    details: () => state(record, disk, pending),
+    details() {
+      return state(record, disk, pending);
+    },
   };
 }
 export async function exclusive<T>(action: () => T) {

@@ -66,9 +66,18 @@ function checkImports(program, report, context) {
   }
   flush();
 }
+function derivedProps(props) {
+  const type = props?.type === "TSIndexedAccessType" ? props.objectType : props;
+  return ["ReturnType", "Parameters"].includes(type?.typeName?.name);
+}
+function propsType(node) {
+  return node.params[0]?.typeAnnotation?.typeAnnotation;
+}
 function checkProps(node, file, exported, report) {
   if (!file.endsWith(".tsx") || !/^([A-Z])/.test(node.id.name)) return;
-  const props = node.params[0]?.typeAnnotation?.typeAnnotation;
+  const props = propsType(node);
+  if (exported && derivedProps(props))
+    report(node, "Declare um contrato NomeProps.");
   if (
     props?.type === "TSTypeLiteral" &&
     (exported || props.members.length >= 3)
@@ -90,13 +99,18 @@ function checkFunction(node, file, report) {
   if (exported && /\/(actions|dal)\.ts$/.test(file) && !node.returnType)
     report(node, "Declare o retorno da fronteira.");
 }
-function checkJsx(node, report) {
+function checkHandler(node, report, client) {
+  if (!client) report(node, 'Declare "use client" para interações.');
+  const param = node.value?.expression?.params?.[0];
+  if (param?.name === "e") report(node, "Nomeie o evento event.");
+}
+function checkJsx(node, report, client) {
   const name = node.name.name;
   if (name === "aria-hidden" && !node.value)
     report(node, 'Use aria-hidden="true".');
-  if (!/^on[A-Z]/.test(name)) return;
-  const param = node.value?.expression?.params?.[0];
-  if (param?.name === "e") report(node, "Nomeie o evento event.");
+  if (name === "key" && node.value?.expression?.operator === "+")
+    report(node, "Use template na chave.");
+  if (/^on[A-Z]/.test(name)) checkHandler(node, report, client);
 }
 function checkVariable(node, report) {
   if (node.init?.type === "ArrowFunctionExpression")
@@ -155,10 +169,30 @@ function inspectCall(node, { file, client, bindings }, report) {
     report(node, 'Declare "use client" no início do módulo.');
   if (name === "useRef") checkRef(node, report);
 }
+function objectStyle(report) {
+  return {
+    Property(node) {
+      if (
+        node.parent.parent?.type === "ReturnStatement" &&
+        node.value.type === "ArrowFunctionExpression"
+      )
+        report(node, "Retorne método ou referência.");
+    },
+    LogicalExpression(node) {
+      if (
+        node.operator === "&&" &&
+        node.parent.type === "JSXExpressionContainer" &&
+        node.left.property?.name === "length"
+      )
+        report(node, "Compare length explicitamente.");
+    },
+  };
+}
 function clientVisitor(file, report, context) {
   const bindings = new Map();
   let client = false;
   return {
+    ...objectStyle(report),
     Program(program) {
       client = program.body[0]?.directive === "use client";
       checkImports(program, report, context);
@@ -195,7 +229,7 @@ function clientVisitor(file, report, context) {
       report(node, "Use união literal ou as const.");
     },
     JSXAttribute(node) {
-      checkJsx(node, report);
+      checkJsx(node, report, client);
     },
     JSXSpreadAttribute(node) {
       if (node.argument.type === "ObjectExpression")

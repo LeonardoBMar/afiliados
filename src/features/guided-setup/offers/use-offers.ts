@@ -84,7 +84,9 @@ export function useOffers({
     return {
       ref: restore ? restoreExitFocus : undefined,
       blocked: permissions.exitDisabled,
-      run: () => leave(id),
+      run() {
+        return leave(id);
+      },
     };
   }
 

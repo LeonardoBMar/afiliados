@@ -8,10 +8,15 @@ const footerLinkClasses =
 type FooterLinkProps = {
   href: string;
   children: ReactNode;
+  documentNavigation?: boolean;
 };
-export function FooterLink({ href, children }: FooterLinkProps) {
+export function FooterLink({
+  href,
+  children,
+  documentNavigation,
+}: FooterLinkProps) {
   // A navegação nativa por fragmento também move o foco para o destino.
-  const Destination = isInternalRoute(href) ? Link : "a";
+  const Destination = !documentNavigation && isInternalRoute(href) ? Link : "a";
   return (
     <Destination href={href} className={footerLinkClasses}>
       {children}

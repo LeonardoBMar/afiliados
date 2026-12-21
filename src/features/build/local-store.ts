@@ -56,7 +56,9 @@ function createView(read: ReadBuild, storage: ReturnType<typeof connect>) {
   }
   return {
     refresh: review,
-    getSnapshot: () => snapshot,
+    getSnapshot() {
+      return snapshot;
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {

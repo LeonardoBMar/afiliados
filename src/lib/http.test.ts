@@ -7,13 +7,14 @@ afterEach(() => {
 it("não compartilha cache, combina cancelamento e valida dados externos", async () => {
   const cancel = new AbortController();
   const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
-    expect(init.cache).toBe("no-store");
+    void init;
     return Response.json({ wrong: true });
   });
   vi.stubGlobal("fetch", fetcher);
   await expect(
     requestJson("/test", z.string(), { signal: cancel.signal }),
-  ).rejects.toThrow();
+  ).rejects.toThrow("Resposta inválida.");
+  expect(fetcher.mock.calls[0]?.[1].cache).toBe("no-store");
   cancel.abort();
   expect(fetcher.mock.calls[0]?.[1].signal?.aborted).toBe(true);
 });

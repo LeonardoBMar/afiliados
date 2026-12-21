@@ -18,10 +18,9 @@ export async function verifyRadarSelection(
 export async function retryRadar(
   input: unknown,
   scenario: unknown,
-): Promise<RadarResult> {
+): Promise<RadarResult | { status: "failed" }> {
   const request = radarRequestSchema.safeParse(input);
   const parsed = radarScenarioSchema.safeParse(scenario);
-  if (!request.success || !parsed.success)
-    throw new Error("Consulta inválida.");
+  if (!request.success || !parsed.success) return { status: "failed" };
   return readRadar(request.data.view, parsed.data, true);
 }

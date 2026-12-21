@@ -42,14 +42,14 @@ function scheduleCleanup() {
 
 export function handleSimulation(raw: unknown) {
   const parsed = inputSchema.safeParse(raw);
-  if (!parsed.success) return { status: 400 } as const;
+  if (!parsed.success) return { status: "invalid" } as const;
   const input = parsed.data;
   const simulation =
     simulations.get(input.scope) ??
     createGuidedMetrics({ now: () => new Date() });
   if ("period" in input)
     return {
-      status: 200,
+      status: "summary",
       data: guidedMetricsSummarySchema.parse(
         simulation.summarize(input.period),
       ),
@@ -63,5 +63,5 @@ export function handleSimulation(raw: unknown) {
     simulations.set(input.scope, simulation);
   }
   if (accepted && input.event.type === "started") scheduleCleanup();
-  return { status: 204 } as const;
+  return { status: "accepted" } as const;
 }

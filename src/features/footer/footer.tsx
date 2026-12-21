@@ -124,8 +124,10 @@ export function CompactFooter({
           aria-label="Informações do rodapé"
           className="flex flex-wrap gap-x-gutter-lg gap-y-gutter-xs"
         >
-          <FooterLink href={privacyHref}>Privacidade</FooterLink>
-          <FooterLink href={transparencyHref}>
+          <FooterLink documentNavigation href={privacyHref}>
+            Privacidade
+          </FooterLink>
+          <FooterLink documentNavigation href={transparencyHref}>
             Transparência comercial
           </FooterLink>
         </nav>

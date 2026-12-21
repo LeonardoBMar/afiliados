@@ -23,6 +23,16 @@ function lint(code, filename = "src/features/example/example.tsx") {
   );
 }
 it.each([
+  ["export function Field(props:Parameters<typeof useField>[0]){}", "Props"],
+  ["export function Field(props:ReturnType<typeof useField>){}", "Props"],
+  ["export function Field(){return <button onClick={reset}/>}", "use client"],
+  ["function Widget(){return <a key={item.kind + item.id}/>}", "template"],
+  [
+    "function Widget(){return <div>{items.length && <button/>}</div>}",
+    "length",
+  ],
+  ["function create(){return { close:()=>reset() }}", "método"],
+
   [
     'import {useState as state} from "react"; function Example(){state(1)}',
     "use client",

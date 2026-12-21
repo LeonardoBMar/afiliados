@@ -82,7 +82,12 @@ function PriceRange({ filters, query, ceiling, price }: PriceRangeProps) {
           maxPriceCents: undefined,
         }),
         ([name, value]) => (
-          <input key={name + value} type="hidden" name={name} value={value} />
+          <input
+            key={`${name}:${value}`}
+            type="hidden"
+            name={name}
+            value={value}
+          />
         ),
       )}
       <input type="hidden" name="q" value={query} />

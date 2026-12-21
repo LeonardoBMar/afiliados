@@ -38,8 +38,7 @@ export function useOfferRecovery({
     async function load() {
       if (controller.signal.aborted) return;
       try {
-        const timeout = AbortSignal.timeout(10_000);
-        const signal = AbortSignal.any([controller.signal, timeout]);
+        const { signal } = controller;
         const next = await restoreOffers(exit, config, saved, {
           read: recheck,
           signal,

@@ -137,7 +137,7 @@ export function SearchResults({ result }: SearchResultsProps) {
         {items.map((item, index) => (
           <ResultCard
             first={index === 0}
-            key={item.kind + item.id}
+            key={`${item.kind}:${item.id}`}
             item={item}
             query={query}
             filters={result.filters}
@@ -375,7 +375,7 @@ function description(item: ResultItem) {
   const facts = Object.entries(item.attributes ?? {}).map(([key, value]) =>
     key === "chip" ? `Chip ${value}` : value,
   );
-  return facts.length ? facts.slice(0, 3).join(" · ") : item.summary;
+  return facts.length > 0 ? facts.slice(0, 3).join(" · ") : item.summary;
 }
 function productId(item: ResultItem) {
   return `produto-${item.revision ?? 0}-${encodeURIComponent(item.id)}`;

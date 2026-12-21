@@ -102,13 +102,17 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
     view: presentation,
     send,
     start,
-    reset: (phase: "idle" | "expired" | "cleared") => {
+    reset(phase: "idle" | "expired" | "cleared") {
       stopRunner();
       send({ type: "reset", phase });
     },
-    currentAttempt: () => activeAttempt(stateRef.current),
-    metricsScope: () => stateRef.current.metricsScope,
-    preserveEditingFocus: () => {
+    currentAttempt() {
+      return activeAttempt(stateRef.current);
+    },
+    metricsScope() {
+      return stateRef.current.metricsScope;
+    },
+    preserveEditingFocus() {
       if (runnerRef.current) runnerRef.current.shouldFocus = false;
     },
   };

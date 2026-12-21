@@ -15,7 +15,13 @@ const budgetErrors = {
   empty: "Informe quanto você pode gastar nas peças da torre.",
 };
 export type BudgetEditorHandle = { edit: (suggestedCents?: number) => void };
-export function BudgetEditor(props: Parameters<typeof useBudgetEditor>[0]) {
+type BudgetEditorProps = {
+  ref?: Ref<BudgetEditorHandle>;
+  defaultCents?: number;
+  onBudgetChange?: (cents: number | undefined) => void;
+  showError?: boolean;
+};
+export function BudgetEditor(props: BudgetEditorProps) {
   const {
     errorId,
     input,
@@ -93,12 +99,7 @@ function useBudgetEditor({
   defaultCents,
   onBudgetChange,
   showError = false,
-}: {
-  ref?: Ref<BudgetEditorHandle>;
-  defaultCents?: number;
-  onBudgetChange?: (cents: number | undefined) => void;
-  showError?: boolean;
-}) {
+}: BudgetEditorProps) {
   const errorId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [touched, setTouched] = useState(false);

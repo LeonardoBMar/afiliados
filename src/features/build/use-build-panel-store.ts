@@ -22,9 +22,15 @@ function createSubscription(read: ReadBuild) {
         store = undefined;
       };
     },
-    getSnapshot: () => store?.getSnapshot() ?? initial,
-    getServerSnapshot: () => initial,
-    getStore: () => store,
+    getSnapshot() {
+      return store?.getSnapshot() ?? initial;
+    },
+    getServerSnapshot() {
+      return initial;
+    },
+    getStore() {
+      return store;
+    },
   };
 }
 

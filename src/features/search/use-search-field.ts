@@ -115,6 +115,8 @@ export function useSearchField(initial: string, filters?: CommercialFilters) {
     clear,
     retry,
     update,
-    close: () => scheduler.current?.clear(),
+    close() {
+      return scheduler.current?.clear();
+    },
   };
 }

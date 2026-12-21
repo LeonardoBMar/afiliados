@@ -1,5 +1,7 @@
+"use client";
 import { Button } from "@/components/ui/button";
 import type { useGuidedActions } from "./use-guided-actions";
+type GuidedFormControlsProps = ReturnType<typeof useGuidedActions>;
 export function GuidedFormControls({
   editing,
   expired,
@@ -9,7 +11,7 @@ export function GuidedFormControls({
   discard,
   secondary,
   wait,
-}: ReturnType<typeof useGuidedActions>) {
+}: GuidedFormControlsProps) {
   return (
     <div className="grid gap-gutter-sm">
       {expired && (

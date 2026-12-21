@@ -87,7 +87,7 @@ async function checkExit(
       targetPartId: target,
       ...selection,
     },
-    AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+    signal,
   );
   if (signal.aborted) return;
   const response = checkedResponse(raw, submission);

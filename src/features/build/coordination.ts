@@ -57,12 +57,17 @@ export function coordinatedEditor(
       }
       function wrap(result: Result): Response {
         if (result.status === "applied")
-          return { ...result, undo: () => transaction(result.undo) };
+          return {
+            ...result,
+            undo() {
+              return transaction(result.undo);
+            },
+          };
         if (result.status !== "confirmation") return result;
         return {
           ...result,
-          decide: async (decision) =>
-            transaction(
+          async decide(decision) {
+            return transaction(
               (current) => {
                 const next = result.decide(current, decision);
                 if (next.status === "cancelled") return next;
@@ -70,7 +75,8 @@ export function coordinatedEditor(
               },
               command,
               resuming,
-            ),
+            );
+          },
         };
       }
       return transaction(
