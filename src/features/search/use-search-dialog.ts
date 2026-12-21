@@ -18,5 +18,12 @@ export function useSearchDialog(layer: "filters" | "comparison") {
     history.pushState({ searchLayer: layer }, "", location.href);
     setOpen(true);
   }
-  return { open, dialog, show };
+  return {
+    open,
+    dialog,
+    show,
+    onClose() {
+      if (!dialog.current?.open) setOpen(false);
+    },
+  };
 }

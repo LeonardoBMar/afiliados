@@ -80,4 +80,16 @@ test("retorna dos detalhes pela imagem ao card com os modelos selecionados", asy
   ).toBeEnabled();
   await expect(choices.first()).toBeChecked();
   await expect(choices.last()).toBeChecked();
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  await page.getByRole("dialog").getByRole("link").last().focus();
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
+  );
+  await expect(
+    page.getByRole("article").last().getByRole("link"),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });

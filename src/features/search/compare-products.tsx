@@ -93,7 +93,7 @@ function ComparisonBar({
   query,
   filters,
 }: ComparisonBarProps) {
-  const { open, dialog, show } = useSearchDialog("comparison");
+  const { open, dialog, show, onClose } = useSearchDialog("comparison");
   const first = useRef<HTMLButtonElement>(null);
   function remove(item?: ResultItem) {
     const origin = items[0];
@@ -137,6 +137,7 @@ function ComparisonBar({
       </section>
       <dialog
         ref={dialog}
+        onClose={onClose}
         data-search-comparison
         aria-label="Comparar modelos"
         onCancel={(event) => {

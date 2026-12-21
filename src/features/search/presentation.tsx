@@ -98,7 +98,19 @@ export function SearchNavigation({
       start(() => router.push(url));
     }
     function resume(event: PageTransitionEvent) {
-      if (event.persisted) restore(resumeSelection);
+      if (!event.persisted || !main) return;
+      const dialog = main.querySelector<HTMLDialogElement>(
+        "dialog[data-search-comparison][open]",
+      );
+      const target = document.activeElement;
+      const card =
+        target && dialog?.contains(target)
+          ? productCard(main, target)
+          : undefined;
+      if (card) {
+        dialog?.close();
+        focusCard(card);
+      } else restore(resumeSelection);
     }
     const controller = new AbortController();
     const { signal } = controller;
