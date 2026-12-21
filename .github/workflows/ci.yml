@@ -3,8 +3,6 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main, "codex/ci-*"]
   workflow_dispatch:
 
 permissions:
@@ -43,17 +41,8 @@ jobs:
         name: Instalar dependências do lockfile
         run: npm ci --prefer-offline
 
-      - name: Conferir formatação
-        run: npm run format:check
-
-      - name: Conferir convenções por AST e fronteiras de servidor
-        run: npm run conventions:check
-
-      - name: Verificar tipos
-        run: npm run typecheck
-
-      - name: Executar testes com Vitest
-        run: npm test
+      - name: Conferir formatação, convenções, tipos e testes com Vitest
+        run: npm run ci:quality
 
       # O prebuild executa versões, lint, design, segurança e arquitetura.
       - name: Validar versões, ESLint, design, ambiente e build de produção
@@ -122,8 +111,6 @@ jobs:
         run: |
           report=build/playwright-dev/jornadas.md
           tee -a "$GITHUB_STEP_SUMMARY" < "$report"
-          for id in E2E-01 E2E-03 E2E-09 E2E-10 E2E-11 E2E-12; do
-            grep -Fxq "## $id" "$report"
-          done
+          npm run ci:journeys
 
       - *evidence
