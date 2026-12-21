@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { groupLabels, optionLabel } from "./facet-labels";
 import { searchUrl } from "./navigation";
+import { OfferButton } from "./offer-panel";
 import {
   comparisonLabels,
   useBuildAction,
@@ -175,6 +176,7 @@ function Specifications({ items }: { items: ResultItem[] }) {
           ))}
         </tr>
       )}
+      <OfferRow items={items} />
     </tbody>
   );
 }
@@ -207,6 +209,32 @@ function Row({ label, values, numeric }: RowProps) {
     </tr>
   );
 }
+function OfferRow({ items }: { items: ResultItem[] }) {
+  return (
+    <>
+      {items.some((item) => item.offerId) && (
+        <tr>
+          <th
+            scope="row"
+            className="sticky left-0 bg-surface-container-low p-2"
+          >
+            Ofertas
+          </th>
+          {items.map((item) => (
+            <td
+              key={item.id}
+              className="p-2"
+              onFocus={(event) => reveal(event.target)}
+            >
+              <OfferButton item={item} />
+            </td>
+          ))}
+        </tr>
+      )}
+    </>
+  );
+}
+
 function different(values: (string | undefined)[]) {
   return new Set(values.filter((value) => value !== undefined)).size > 1;
 }

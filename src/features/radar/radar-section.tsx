@@ -54,7 +54,7 @@ export function RadarSection({
             )}
             <p className="text-body-md text-on-surface-variant">
               {highlights
-                ? "Componentes e periféricos com preços conferidos no PIX."
+                ? "Destaques do Radar com preços conferidos no PIX."
                 : "Filtro ativo: ofertas válidas por modelo."}
             </p>
           </div>

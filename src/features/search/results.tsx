@@ -5,6 +5,7 @@ import { CompareProducts, CompareToggle } from "./compare-products";
 import { categoryLabels } from "./facet-labels";
 import { pageSize } from "./facets";
 import { listUrl, searchUrl } from "./navigation";
+import { OfferButton, OfferPanel } from "./offer-panel";
 import { PartEvaluation } from "./part-evaluation";
 import { ViewSwitch } from "./presentation";
 import { Illustration, ItemPrice } from "./product-summary";
@@ -109,23 +110,29 @@ export function SearchResults({ result }: SearchResultsProps) {
           <Recovery result={result} />
         </p>
       )}
-      <CompareProducts available={items} query={query} filters={result.filters}>
-        <ul
-          data-search-items
-          className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
+      <OfferPanel stores={result.filters.stores}>
+        <CompareProducts
+          available={items}
+          query={query}
+          filters={result.filters}
         >
-          {items.map((item, index) => (
-            <ResultCard
-              first={index === 0}
-              key={`${item.kind}:${item.id}`}
-              item={item}
-              query={query}
-              filters={result.filters}
-            />
-          ))}
-        </ul>
-        <Pages result={result} />
-      </CompareProducts>
+          <ul
+            data-search-items
+            className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
+          >
+            {items.map((item, index) => (
+              <ResultCard
+                first={index === 0}
+                key={`${item.kind}:${item.id}`}
+                item={item}
+                query={query}
+                filters={result.filters}
+              />
+            ))}
+          </ul>
+          <Pages result={result} />
+        </CompareProducts>
+      </OfferPanel>
     </section>
   );
 }
@@ -173,7 +180,7 @@ function ResultCard({ item, query, filters, first }: ResultCardProps) {
             </CardFooter>
           </Card>
         </a>
-        <PartEvaluation item={item} />
+        <OfferButton item={item} /> <PartEvaluation item={item} />
         <CompareToggle item={item} />
       </article>
     </li>

@@ -38,11 +38,9 @@ export function RadarDemoLink({
     );
   }
 
-  // O destino público será /busca?ofertas=1 quando a busca estiver disponível.
-
   return (
     <Link
-      href={`${previewPath}?${query}`}
+      href={previewScenario ? `${previewPath}?${query}` : "/busca?ofertas=1"}
       className="inline-flex min-h-11 items-center gap-2 rounded-control border border-outline-control px-4 text-label-lg text-on-surface hover:bg-surface-container-high motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
     >
       Ver todas <ArrowRight size={16} aria-hidden="true" />

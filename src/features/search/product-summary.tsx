@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { optionLabel } from "./facet-labels";
 import { discount } from "./facets";
 import type { ResultItem } from "./result-schemas";
 type IllustrationProps = { item: ResultItem; preload?: boolean };
@@ -61,24 +62,24 @@ export function ItemPrice({ item, variant = "card" }: ItemPriceProps) {
     <span className="grid gap-1">
       {item.referenceCents !== undefined && (
         <span className="text-label-sm text-on-surface-variant">
-          <s>{formatBrlFromCents(item.referenceCents)}</s> ·{" "}
+          Em promoção · <s>{formatBrlFromCents(item.referenceCents)}</s> ·{" "}
           {Math.floor(100 * discount(item))}% de desconto
         </span>
       )}
       <span className={`font-mono tabular-nums ${priceSizes[variant]}`}>
         {formatBrlFromCents(item.pixCents)}
       </span>
+      {item.benefits?.map((value) => (
+        <span className="text-label-sm" key={value}>
+          {optionLabel("beneficio", value)}
+        </span>
+      ))}
+      {item.coverage && <span className="text-label-sm">{item.coverage}</span>}{" "}
       {variant === "card" && (
         <span className="text-label-sm text-on-surface-variant">
           {item.kind === "configuration"
             ? "Soma das peças no PIX"
             : [item.store, "PIX"].filter(Boolean).join(" · ")}
-        </span>
-      )}
-      {variant === "card" && (item.otherStoreCount ?? 0) > 0 && (
-        <span className="text-label-sm text-on-surface-variant">
-          + {item.otherStoreCount}{" "}
-          {item.otherStoreCount === 1 ? "outra loja" : "outras lojas"}
         </span>
       )}
     </span>

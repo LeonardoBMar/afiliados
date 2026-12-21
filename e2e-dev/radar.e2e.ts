@@ -149,20 +149,11 @@ test("serve uma busca de ofertas filtrada na demonstração e mantém o Radar in
     "Axis K75 Mecânico",
   ]);
   await radar.getByRole("link", { name: "Ver todas" }).click();
-  await expect(page).toHaveURL("/design-system/radar?ofertas=1&jogo=valorant");
+  await expect(page).toHaveURL("/busca?ofertas=1");
   await expect(
-    page.getByRole("heading", {
-      level: 2,
-      name: "Resultados da busca de ofertas",
-    }),
-  ).toHaveCount(1);
-  await expect(
-    page.getByRole("heading", { name: "Busca de ofertas", level: 1 }),
+    page.getByRole("region", { name: "Resultados", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("Filtro ativo: ofertas válidas por modelo."),
-  ).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(6);
+  await expect(page.getByRole("article").nth(5)).toBeVisible();
   const gpu = page
     .getByRole("article")
     .filter({ hasText: "Placa de vídeo B · 6 GB" });
@@ -223,9 +214,10 @@ test("Voltar ao Radar mantém os filtros confirmados da vitrine", async ({
 }) => {
   await page.goto("/?jogo=valorant&prioridade=qualidade&orcamento=4419.99");
   await page.getByRole("link", { name: "Ver todas" }).click();
-  await page.getByRole("link", { name: "Voltar ao Radar" }).click();
+  await expect(page).toHaveURL("/busca?ofertas=1");
+  await page.goBack();
   await expect(page).toHaveURL(
-    "/?jogo=valorant&prioridade=qualidade&orcamento=4419.99#radar-de-ofertas",
+    "/?jogo=valorant&prioridade=qualidade&orcamento=4419.99",
   );
   await expect(
     page.getByRole("button", { name: "Valorant", pressed: true }),

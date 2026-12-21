@@ -7,6 +7,7 @@ import { focusWithinViewport } from "@/lib/focus";
 import { reduceComparison } from "./comparison";
 import { ComparisonTable } from "./comparison-table";
 import { SearchNavigation } from "./presentation";
+import { recordSearchEvent } from "./search-metrics";
 import { useSearchDialog } from "./use-search-dialog";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
 import type { ReactNode, RefObject } from "react";
@@ -126,7 +127,10 @@ function ComparisonBar({
             size="sm"
             disabled={items.length < 2}
             aria-haspopup="dialog"
-            onClick={(event) => show(event.currentTarget)}
+            onClick={(event) => {
+              show(event.currentTarget);
+              recordSearchEvent("comparison");
+            }}
           >
             Comparar
           </Button>
