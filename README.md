@@ -78,17 +78,25 @@ O projeto mantém `eslint@^10.17.0` porque a linha 9 encerrou o [suporte oficial
 
 ## Integração contínua
 
-O [CI](.github/workflows/ci.yml) roda em PRs para `main`, em pushes na `main` e em branches `codex/ci-*` para testar o próprio pipeline. Também aceita execução manual no GitHub Actions. Os cinco jobs usam a versão de Node da raiz e uma origem fictícia para validar a aplicação sem depender de `.env.local`.
+### CI local
+
+Para integrar uma tarefa, use a versão de Node de `.nvmrc`, feche os servidores deste worktree, libere as portas 3413 e 3414 e execute `npm run ci:local` na raiz. No Linux, prepare as dependências do navegador com `npx playwright install-deps chromium` se necessário. Use apenas código confiável e um ambiente de teste sem credenciais reais.
+
+O comando reinstala as dependências com `npm ci --prefer-offline`, executa `ci:quality`, build com prebuild, instalação do Chromium, E2E de produção, canário de segurança, E2E de desenvolvimento completos e `ci:journeys`. Usa quatro workers locais por suíte, exibe a duração de cada etapa e interrompe no primeiro erro. Confira `build/playwright-dev/jornadas.md` e os artefatos locais em caso de falha. O ambiente local pode diferir do Linux do Actions.
+
+### Publicação por lote
+
+O [CI](.github/workflows/ci.yml) roda automaticamente apenas em PRs para `main`, inclusive rascunhos e atualizações. Também aceita execução manual. Pushes e PRs para `staging` não disparam o workflow. Siga o [fluxo de integração](AGENTS.md#integração-e-publicação) e envie o lote por uma branch temporária para preservar a `staging`. Os cinco jobs usam a versão de Node da raiz e uma origem fictícia.
 
 - **Produção** verifica formatação, convenções e tipos. Roda o Vitest antes do build e do canário. Executa o build com todas as verificações de prebuild, testa a aplicação compilada e valida o canário.
-- **Jornadas** executa todos os E2E de desenvolvimento com ID, mais métricas, recuperação do Guiado e layout da Home. Publica o relatório e confere os cinco IDs obrigatórios.
+- **Jornadas** executa todos os E2E de desenvolvimento com ID, mais métricas, recuperação do Guiado e layout da Home. Publica o relatório e confere os seis IDs obrigatórios.
 - **Demais E2E de desenvolvimento** usam três runners. O grupo da Busca inclui também resultados da vitrine e SEO do Guiado para equilibrar a duração. O grupo Guiado reúne sessão, saída, teclado e SEO geral. O último recebe o complemento dos três filtros. Cada runner usa um processo de testes do Playwright. Assim um novo teste entra automaticamente em um dos grupos. Uma falha não cancela os demais grupos. Os artefatos de falha identificam grupo e tentativa.
 
-Confira os cinco resultados antes do merge. Para medir o tempo até o resultado, inclua a fila da execução. Para estimar consumo, some as durações dos jobs Linux arredondadas para cima individualmente em minutos. Consulte [Usage no GitHub](https://docs.github.com/en/actions/how-tos/monitor-workflows/view-job-execution-time) para conferir o consumo registrado. Ao mudar o paralelismo, compare a listagem integral do Playwright com a união dos grupos usando `--list --reporter=list` e confira que cada caso aparece exatamente uma vez.
+Confira os cinco resultados antes da publicação. Para medir o tempo até o resultado, inclua a fila da execução. Para estimar consumo, some as durações dos jobs Linux. Consulte [Usage no GitHub](https://docs.github.com/en/actions/how-tos/monitor-workflows/view-job-execution-time) para conferir o consumo registrado. Ao mudar o paralelismo, compare a listagem integral do Playwright com a união dos grupos usando `--list --reporter=list` e confira que cada caso aparece exatamente uma vez.
 
 O [Dependabot](.github/dependabot.yml) verifica npm e GitHub Actions às segundas, às 9h de São Paulo. Agrupa atualizações menores e correções por família e reúne toda a família Tailwind em um único grupo, inclusive mudanças de versão principal. Atualize a versão principal de `@types/node` manualmente junto com o runtime. Remova a exceção de TypeScript 7 quando o `typescript-eslint` utilizado pelo projeto oferecer suporte.
 
-Siga as [convenções Git](AGENTS.md#git-e-colaboração-entre-agentes) e o [modelo de PR](.github/pull_request_template.md). A equipe confere o resultado do CI antes de integrar a entrega.
+Siga as [convenções Git](AGENTS.md#git-e-colaboração-entre-agentes) e o [modelo de PR](.github/pull_request_template.md). Confirme o CI local por tarefa e o remoto por lote.
 
 ## Agentes
 
