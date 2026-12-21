@@ -1,3 +1,7 @@
+"use client";
+import { useState } from "react";
+import { FilterGroup } from "./filter-group";
+import { MobileFilters } from "./mobile-filters";
 import { facetLink } from "./facet-links";
 import { FilterFocus } from "./filter-focus";
 import { recognizedFacets } from "./facets";
@@ -20,9 +24,9 @@ import { PriceShortcuts } from "./price-shortcuts";
 import { facetKeys, kinds, type FacetKey } from "./result-schemas";
 import { listUrl } from "./navigation";
 import { removeSearchCriterion, type SearchCriteria } from "./search-query";
-import type { CommercialFilters, SearchResult } from "./result-schemas";
+import type { CommercialFilters, FilterPreview } from "./result-schemas";
 
-import { categoryLabels } from "./facet-labels";
+import { categoryLabels, groupLabels, optionLabel } from "./facet-labels";
 
 function priceTerm(cents?: number) {
   return cents
@@ -30,7 +34,7 @@ function priceTerm(cents?: number) {
     : "";
 }
 
-type StoreId = SearchResult["stores"][number]["id"];
+type StoreId = FilterPreview["stores"][number]["id"];
 
 function toggleStore(filters: CommercialFilters, id: StoreId) {
   const selected = new Set(filters.stores);
@@ -38,7 +42,7 @@ function toggleStore(filters: CommercialFilters, id: StoreId) {
   return { ...filters, stores: [...selected] };
 }
 
-function commercialChips({ query, filters, stores }: SearchResult) {
+function commercialChips({ query, filters, stores }: FilterPreview) {
   const names = new Map(stores.map((s) => [s.id, s.name]));
   const chips = (filters.stores ?? []).map((id) => ({
     label: names.get(id) ?? "Loja indisponível",
@@ -68,7 +72,7 @@ function commercialChips({ query, filters, stores }: SearchResult) {
   return chips;
 }
 
-function applied(result: SearchResult) {
+function applied(result: FilterPreview) {
   const { query, criteria, brands, filters } = result;
   const recognized = recognizedFacets(criteria);
   const labels = {
@@ -127,62 +131,18 @@ const icons: Record<string, typeof Cpu> = {
   Quartz: Hexagon,
   Vector: ChevronDown,
 };
-const groupLabels: Record<FacetKey, string> = {
-  tipo: "Tipo",
-  categoria: "Categoria",
-  marca: "Marca",
-  chip: "Fabricante do chip",
-  video: "Memória de vídeo",
-  capacidade: "Capacidade",
-  geracao: "Geração",
-  frequencia: "Taxa de transferência",
-  layout: "Layout",
-  switch: "Switch",
-  cpu: "Processador do PC",
-  gpu: "Placa de vídeo do PC",
-  ram: "Memória do PC",
-  armazenamento: "Armazenamento do PC",
-  resolucao: "Resolução",
-  painel: "Painel",
-  taxa: "Taxa de atualização",
-  potencia: "Potência",
-  formato: "Formato da placa",
-  soquete: "Soquete",
-  diametro: "Diâmetro",
-  protocolo: "Protocolo",
-};
-const types: Record<string, string> = {
-  component: "Componentes",
-  peripheral: "Periféricos",
-  accessory: "Acessórios",
-  configuration: "Configurações",
-  desktop: "PCs montados",
-};
-function optionLabel(key: FacetKey, value: string) {
-  if (key === "tipo") return types[value] ?? value;
-  if (key === "categoria" && Object.hasOwn(categoryLabels, value))
-    return categoryLabels[value] ?? value;
-  return value;
-}
 const pill =
   "inline-flex min-h-8 items-center justify-center rounded-full border border-outline-variant bg-surface px-3 text-label-sm text-on-surface-variant hover:border-outline-control hover:text-on-surface aria-current:bg-primary aria-current:text-on-primary";
 
 function StoreFilters({
   result: { query, filters, stores, storeCounts, stockCount },
 }: {
-  result: SearchResult;
+  result: FilterPreview;
 }) {
   const button =
     "inline-flex min-h-8 items-center rounded-control border border-outline-variant bg-surface px-3 text-label-sm text-on-surface-variant hover:border-outline-control aria-current:bg-primary aria-current:text-on-primary";
   return (
-    <div className="grid gap-3 p-5">
-      <h3
-        id="filtro-lojas"
-        tabIndex={-1}
-        className="scroll-mt-24 text-title-md"
-      >
-        Lojas
-      </h3>
+    <FilterGroup id="lojas" label="Lojas">
       <div className="flex flex-wrap gap-2">
         <a
           href={
@@ -216,12 +176,12 @@ function StoreFilters({
       >
         Em estoque <span className="ml-1">{stockCount}</span>
       </a>
-    </div>
+    </FilterGroup>
   );
 }
 
 function optionLink(
-  { query, filters }: SearchResult,
+  { query, filters }: FilterPreview,
   key: FacetKey,
   value: string,
 ) {
@@ -231,39 +191,73 @@ function optionLink(
     href: link.href.includes("#") ? link.href : link.href + "#filtro-" + key,
   };
 }
+function shownBrands(
+  values: readonly string[],
+  all: boolean,
+  term: string,
+  result: FilterPreview,
+) {
+  return values.filter((v, i) =>
+    all && values.length > 9
+      ? v.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
+      : i < 9 || result.filters.facets?.marca?.includes(v),
+  );
+}
+function brandIcon(value: string) {
+  return Object.hasOwn(icons, value) ? (icons[value] ?? Cpu) : Cpu;
+}
+function facetValues(group: FacetKey, counts: Record<string, number>) {
+  return group === "tipo"
+    ? kinds
+    : Object.keys(counts).sort(
+        (a, b) =>
+          (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b, "pt-BR"),
+      );
+}
 function FacetGroup({
   result,
   group,
 }: {
-  result: SearchResult;
+  result: FilterPreview;
   group: FacetKey;
 }) {
   const counts = result.counts[group] ?? {};
   const brand = group === "marca";
-  const values =
-    group === "tipo"
-      ? kinds
-      : Object.keys(counts).sort(
-          (a, b) =>
-            (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b, "pt-BR"),
-        );
+  const values = facetValues(group, counts);
+  const [all, setAll] = useState(false);
+  const [term, setTerm] = useState("");
   if (!values.length) return null;
+  const visible = brand ? shownBrands(values, all, term, result) : values;
   return (
-    <div className="grid gap-3 p-5">
-      <h3
-        id={"filtro-" + group}
-        tabIndex={-1}
-        className="scroll-mt-24 text-title-md"
-      >
-        {groupLabels[group]}
-      </h3>
+    <FilterGroup id={group} label={groupLabels[group]}>
+      {brand && values.length > 9 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={all}
+            className="min-h-8 text-left text-label-sm underline"
+            onClick={() => setAll(!all)}
+          >
+            {all ? "Ver menos" : "Ver todas"}
+          </button>
+          {all && (
+            <input
+              type="search"
+              aria-label="Pesquisar marcas"
+              placeholder="Pesquisar marcas"
+              className="min-h-10 w-full rounded-control border border-outline-control bg-surface px-2"
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+            />
+          )}
+        </>
+      )}
+      {!visible.length && <p role="status">Nenhuma marca encontrada.</p>}
       <div
         className={brand ? "grid grid-cols-3 gap-2" : "flex flex-wrap gap-2"}
       >
-        {values.map((value) => {
-          const Icon = Object.hasOwn(icons, value)
-            ? (icons[value] ?? Cpu)
-            : Cpu;
+        {visible.map((value) => {
+          const Icon = brandIcon(value);
           const label = optionLabel(group, value);
           return (
             <a
@@ -284,10 +278,17 @@ function FacetGroup({
           );
         })}
       </div>
-    </div>
+    </FilterGroup>
   );
 }
-function QuickSearch({ result }: { result: SearchResult }) {
+function QuickSearch({ result }: { result: FilterPreview }) {
+  const specs = facetKeys
+    .filter(
+      (k) =>
+        !["tipo", "categoria", "marca"].includes(k) &&
+        Object.keys(result.counts[k] ?? {}).length,
+    )
+    .map((group) => <FacetGroup key={group} group={group} result={result} />);
   const term = removeSearchCriterion(result.query, "maxPriceCents");
   return (
     <>
@@ -295,28 +296,37 @@ function QuickSearch({ result }: { result: SearchResult }) {
       <FacetGroup group="categoria" result={result} />
       <PriceShortcuts
         term={term}
-        query={result.query}
+        category={
+          result.filters.facets?.categoria?.[0] ?? result.criteria.category
+        }
         price={result.criteria.maxPriceCents}
         filters={result.filters}
       />
-      {facetKeys
-        .filter((key) => key !== "tipo" && key !== "categoria")
-        .map((group) => (
-          <FacetGroup key={group} group={group} result={result} />
-        ))}
+      <FacetGroup group="marca" result={result} />
+      {specs.slice(0, 2)}
+      {specs.length > 2 && (
+        <details className="py-4">
+          <summary className="cursor-pointer px-5 text-label-md">
+            Mais especificações
+          </summary>
+          {specs.slice(2)}
+        </details>
+      )}
       <StoreFilters result={result} />
     </>
   );
 }
-export function SearchPanel({ result }: { result: SearchResult }) {
+function Controls({
+  result,
+  mobile = false,
+}: {
+  result: FilterPreview;
+  mobile?: boolean;
+}) {
   const chips = applied(result);
   return (
-    <aside
-      aria-label="Filtros de busca"
-      className="min-w-0 self-start rounded-lg border border-outline-variant bg-surface-container-low inset-shadow-specular lg:sticky lg:top-28 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-search-panel lg:overflow-auto"
-    >
+    <>
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
-        <FilterFocus />
         <h2
           id="filtro-aplicados"
           tabIndex={-1}
@@ -330,6 +340,7 @@ export function SearchPanel({ result }: { result: SearchResult }) {
         </h2>
         {chips.length > 0 && (
           <a
+            data-clear-filters
             href={listUrl(result.query, { order: result.filters.order })}
             className="py-1 text-label-sm text-on-surface-variant hover:underline"
           >
@@ -357,26 +368,31 @@ export function SearchPanel({ result }: { result: SearchResult }) {
           </a>
         ))}
       </div>
-      <div className="border-t border-outline-variant">
-        <input
-          id="expand-search"
-          type="checkbox"
-          className="peer sr-only lg:hidden"
-          aria-controls="search-shortcuts"
-        />
-        <label
-          htmlFor="expand-search"
-          className="flex min-h-11 cursor-pointer items-center justify-between rounded-md px-5 text-label-md peer-focus-visible:outline-2 peer-focus-visible:outline-info lg:hidden"
-        >
-          Mostrar filtros rápidos <ChevronDown size={16} aria-hidden />
-        </label>
-        <div
-          id="search-shortcuts"
-          className="hidden divide-y divide-outline-variant peer-checked:block lg:block"
-        >
-          <QuickSearch result={result} />
-        </div>
+      <div
+        className={
+          mobile
+            ? "divide-y divide-outline-variant"
+            : "hidden divide-y divide-outline-variant lg:block"
+        }
+      >
+        <QuickSearch result={result} />
       </div>
+    </>
+  );
+}
+export function SearchPanel({ initial }: { initial: FilterPreview }) {
+  return (
+    <aside
+      aria-label="Filtros de busca"
+      className="min-w-0 self-start rounded-lg border border-outline-variant bg-surface-container-low inset-shadow-specular lg:sticky lg:top-28 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-search-panel lg:overflow-auto"
+    >
+      <FilterFocus />
+      <MobileFilters
+        initial={initial}
+        controls={(result, mobile) => (
+          <Controls result={result} mobile={mobile} />
+        )}
+      />
     </aside>
   );
 }

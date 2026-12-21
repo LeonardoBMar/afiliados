@@ -90,6 +90,8 @@ export const storeOptionSchema = storeSchema.pick({ id: true, name: true });
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
   kind: z.enum(kinds),
+  fps: z.number().positive().optional(),
+  preset: z.string().optional(),
   referenceCents: centsSchema.optional(),
   attributes: z.partialRecord(z.enum(facetKeys), z.string()).optional(),
   familyId: modelSchema.shape.id.optional(),
@@ -110,6 +112,7 @@ export const resultSchema = z.strictObject({
   stores: z.array(storeOptionSchema),
   criteria: searchCriteriaSchema,
   items: z.array(resultItem),
+  emptyReason: z.enum(["stock", "filters", "text"]).optional(),
   total: z.int().nonnegative(),
   counts: z.partialRecord(
     z.enum(facetKeys),
@@ -123,3 +126,5 @@ export const resultSchema = z.strictObject({
   correction: searchInput.optional(),
 });
 export type SearchResult = z.infer<typeof resultSchema>;
+export const filterPreviewSchema = resultSchema.omit({ items: true });
+export type FilterPreview = z.infer<typeof filterPreviewSchema>;

@@ -14,6 +14,7 @@ import {
   pageSize,
 } from "./facets";
 import {
+  comparableBenchmark,
   compareId,
   indexOffers,
   referencePrice,
@@ -152,10 +153,12 @@ function configurations(
     data.models.filter((m) => m.status === "published").map((m) => m.id),
   );
   const result: ResultItem[] = [];
-  for (const {
-    tower: { id, revision, name, items },
-    evidence,
-  } of matchingTowers(data, match, game)) {
+  for (const { tower, evidence } of matchingTowers(data, match, game)) {
+    const { id, revision, name, items } = tower;
+    const benchmark =
+      evidence && evidence.purpose !== "study-work"
+        ? comparableBenchmark(tower, evidence)
+        : undefined;
     const prices = items.map((i) =>
       published.has(i.modelId)
         ? select(i.modelId, i.quantity).offers[0]?.pixCents
@@ -169,6 +172,8 @@ function configurations(
       revision,
       name,
       kind: "configuration",
+      fps: benchmark?.fps,
+      preset: benchmark?.preset,
       thumbnail: productThumbnail("desktop"),
       pixCents,
       summary: evidence?.rationale,
@@ -289,6 +294,25 @@ function countStores(
   );
 }
 
+function emptyReason(
+  items: ResultItem[],
+  filters: CommercialFilters,
+  total: number,
+  match: Match,
+) {
+  if (total) return;
+  const candidates = items.filter((i) => matchesFacets(i, filters));
+  if (!items.length) return "text";
+  if (
+    (filters.inStock || filters.offersOnly) &&
+    candidates.some((i) => i.pixCents === undefined) &&
+    !filters.minPriceCents &&
+    !filters.maxPriceCents &&
+    !match.criteria.maxPriceCents
+  )
+    return "stock";
+  return "filters";
+}
 export function searchCatalog(
   data: z.infer<typeof searchSliceSchema>,
   query: string,
@@ -342,6 +366,7 @@ export function searchCatalog(
     correction,
     game,
     ...results,
+    emptyReason: emptyReason(items, effective, results.total, match),
     storeCounts: countStores(data, items, effective, { match, now, game }),
   });
 }
