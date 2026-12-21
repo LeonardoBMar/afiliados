@@ -49,7 +49,18 @@ export const searchRequestSchema = z.strictObject({
     })
     .optional(),
 });
+export const variantSelectionSchema = z.strictObject({
+  originModelId: modelSchema.shape.id,
+  modelId: modelSchema.shape.id,
+});
+export const detailInputSchema = variantSelectionSchema.partial({
+  originModelId: true,
+});
+export const detailRequestSchema = detailInputSchema.extend({
+  kind: z.literal("detail"),
+});
 export type CatalogRequest =
+  | z.infer<typeof detailRequestSchema>
   | z.infer<typeof searchRequestSchema>
   | TowerRequest
   | ProductRequest

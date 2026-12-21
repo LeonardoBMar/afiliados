@@ -40,6 +40,11 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   profiles: z.array(evidenceSchema).optional(),
 });
 
+export const productDisplaySchema = z.union([
+  catalogSchema.shape.models.element,
+  otherProduct.omit({ terms: true, profiles: true }).strip(),
+]);
+
 export const productCatalogSchema = z
   .strictObject({
     ...catalogSchema.shape,
