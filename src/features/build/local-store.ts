@@ -106,16 +106,20 @@ export function openBuildStore(
     save(
       input: unknown,
       base = storage.implicitBase(),
-      valid: () => boolean = () => true,
+      selection?: { valid: () => boolean; committed: () => void },
     ) {
       const build = recordSchema.parse(input);
-      return transaction((current) =>
-        valid() &&
-        sameSnapshot(current, base) &&
-        (storage.details().warning ||
-          build.editRevision === current.editRevision + 1)
-          ? { status: "applied", build }
-          : { status: "stale", build: current },
+      return transaction(
+        (current) =>
+          (selection?.valid() ?? true) &&
+          sameSnapshot(current, base) &&
+          (storage.details().warning ||
+            build.editRevision === current.editRevision + 1)
+            ? { status: "applied", build }
+            : { status: "stale", build: current },
+        undefined,
+        undefined,
+        selection?.committed,
       );
     },
   };
@@ -128,6 +132,7 @@ function createTransaction(
     plan: (current: Build) => T,
     command?: Command,
     resuming?: Command,
+    committed?: () => void,
   ) {
     const result = await exclusive(() => {
       const current = storage.reload();
@@ -144,6 +149,7 @@ function createTransaction(
         if (!storage.write(result.build, command)) {
           return { status: "conflict", build: storage.build } as const;
         }
+        committed?.();
       }
       return result;
     });

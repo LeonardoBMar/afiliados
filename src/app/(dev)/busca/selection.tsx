@@ -159,6 +159,7 @@ function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
           assessment={assess(build, choice.id)}
           temporary={temporary}
           valid={session.valid}
+          committed={session.committed}
           cancel={() => setChoice(undefined)}
           complete={complete}
         />

@@ -30,6 +30,7 @@ type SelectionReviewProps = {
   assessment: PartAssessment;
   temporary: boolean;
   valid: () => boolean;
+  committed: () => void;
   cancel: () => void;
   complete: (next: Build) => void;
 };
@@ -125,6 +126,7 @@ function ConfirmSelection({
   complete,
   cancel,
   valid,
+  committed,
   choice,
   lock,
 }: SelectionReviewProps & {
@@ -157,8 +159,12 @@ function ConfirmSelection({
       const next = review.decide(review.build, "confirm");
       if (next.status !== "applied") throw new Error();
       if (!temporary)
-        await saveChoice(store, review.build, next, { choice, valid });
-      complete(next.build);
+        await saveChoice(store, review.build, next, {
+          choice,
+          valid,
+          committed,
+        });
+      if (valid()) complete(next.build);
     } catch {
       setError(
         "A seleção expirou ou a montagem mudou. Confira antes de repetir.",
@@ -194,6 +200,7 @@ function ImmediateSelection({
   result,
   choice,
   valid,
+  committed,
   complete,
   cancel,
 }: SelectionReviewProps & { result: Applied }) {
@@ -206,14 +213,18 @@ function ImmediateSelection({
     async function apply() {
       try {
         if (!valid()) throw new Error();
-        await saveChoice(store, snapshot.build, result, { choice, valid });
+        await saveChoice(store, snapshot.build, result, {
+          choice,
+          valid,
+          committed,
+        });
         if (valid()) complete(result.build);
       } catch {
         setFailed(true);
       }
     }
     void apply();
-  }, [choice, complete, result, snapshot, store, valid]);
+  }, [choice, committed, complete, result, snapshot, store, valid]);
   if (failed)
     return (
       <p role="alert">
@@ -255,11 +266,15 @@ async function saveChoice(
   store: ReturnType<typeof useBuildDemoEdits>,
   base: Build,
   next: Applied,
-  { choice, valid }: Pick<SelectionReviewProps, "choice" | "valid">,
+  {
+    choice,
+    valid,
+    committed,
+  }: Pick<SelectionReviewProps, "choice" | "valid" | "committed">,
 ) {
   const active = store?.getStore();
   if (!active || !store) throw new Error();
-  const result = await active.save(next.build, base, valid);
+  const result = await active.save(next.build, base, { valid, committed });
   if (result.status !== "applied") throw new Error();
   const item = next.build.items.find((row) => row.modelId === choice.id);
   if (!item) throw new Error();

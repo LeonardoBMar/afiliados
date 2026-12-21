@@ -216,3 +216,44 @@ test("cancelar uma adição enfileirada preserva a montagem e a próxima seleç�
   ).toBeNull();
   await expect(page.getByLabel("Quantidade")).toBeVisible();
 });
+
+test("ao recarregar preços após gravar a troca não oferece cancelamento", async ({
+  page,
+}) => {
+  await page.goto(demo);
+  await page
+    .getByRole("button", { name: "Adicionar Processador A", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Adicionado: Processador A" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Bancada · Processador" }).click();
+  await page
+    .getByRole("article")
+    .filter({ hasText: "Ryzen 5 5600" })
+    .getByRole("button", { name: "Substituir" })
+    .click();
+  const confirm = page.getByRole("button", { name: "Confirmar alteração" });
+  await expect(confirm).toBeVisible();
+  const hold = Promise.withResolvers<void>();
+  await page.route("**/busca?*", async (route) => {
+    if (route.request().method() === "POST") await hold.promise;
+    await route.continue();
+  });
+  try {
+    await confirm.click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+      )
+      .toContain("cpu-5600");
+    await expect(
+      page.getByRole("button", { name: /^Cancelar seleção/ }),
+    ).toBeDisabled();
+  } finally {
+    hold.resolve();
+  }
+  await expect(
+    page.getByRole("button", { name: "Bancada · Processador" }),
+  ).toBeFocused();
+});

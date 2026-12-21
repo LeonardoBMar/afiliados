@@ -15,6 +15,7 @@ type Session = {
   update: (changes: Pick<SelectionEntry, "mode" | "draft">) => void;
   entry: SelectionEntry;
   valid: () => boolean;
+  committed: () => void;
   finish: (preview?: ReactNode) => void;
 };
 const SessionContext = createContext<Session | null>(null);
@@ -28,12 +29,10 @@ export function SelectionGate({
 }: SelectionGateProps) {
   const [entry, setEntry] = useState<SelectionEntry>();
   const [preview, setPreview] = useState<ReactNode>();
+  const [saved, setSaved] = useState(false);
   const router = useRouter();
   const live = useRef(false);
-  const free = searchUrl(query, undefined, undefined, {
-    ...filters,
-    origin: undefined,
-  });
+  const free = freeSearch(query, filters);
   useEffect(() => {
     if (!filters.origin || preview) return;
     const next = selectionActive(filters);
@@ -62,16 +61,13 @@ export function SelectionGate({
     return live.current && selectionActive(filters)?.expires === entry?.expires;
   }
   function finish(next?: ReactNode) {
+    if (!live.current) return;
     if (!valid()) {
       router.replace(free);
       return;
     }
     live.current = false;
-    try {
-      sessionStorage.removeItem(selectionKey);
-    } catch {
-      // Sem acesso ao armazenamento, a referência também não pode ser restaurada.
-    }
+    clearSelection();
     if (next) setPreview(next);
     else router.replace(`/design-system/minha-build#${id}`);
   }
@@ -90,9 +86,12 @@ export function SelectionGate({
     router.replace(free);
   }
   return (
-    <SessionContext value={{ entry, finish, update, valid }}>
+    <SessionContext
+      value={{ entry, finish, update, valid, committed: () => setSaved(true) }}
+    >
       <button
         type="button"
+        disabled={saved}
         className="min-h-11 underline"
         onClick={() => finish()}
       >
@@ -102,4 +101,19 @@ export function SelectionGate({
       {children}
     </SessionContext>
   );
+}
+
+function clearSelection() {
+  try {
+    sessionStorage.removeItem(selectionKey);
+  } catch {
+    // A referência também não pode ser restaurada sem acesso ao armazenamento.
+  }
+}
+
+function freeSearch(query: string, filters: CommercialFilters) {
+  return searchUrl(query, undefined, undefined, {
+    ...filters,
+    origin: undefined,
+  });
 }
