@@ -1,4 +1,5 @@
 import { Header } from "@/features/navigation/header";
+import { SelectionStart } from "@/features/search/selection-start";
 import { BuildDemoProducts } from "./products";
 import type { Metadata } from "next";
 
@@ -23,6 +24,7 @@ export default function BuildDemoPage() {
         </h1>
         <p>Peças e ofertas de demonstração.</p>
         <BuildDemoProducts />
+        <SelectionStart />
       </main>
     </>
   );

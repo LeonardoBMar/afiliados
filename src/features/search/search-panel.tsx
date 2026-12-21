@@ -26,6 +26,7 @@ import { listUrl } from "./navigation";
 import { PriceShortcuts } from "./price-shortcuts";
 import { facetKeys, kinds } from "./result-schemas";
 import { removeSearchCriterion } from "./search-query";
+import { clearFilters } from "./selection";
 import type { FacetKey } from "./result-schemas";
 import type { CommercialFilters, FilterPreview } from "./result-schemas";
 import type { SearchCriteria } from "./search-query";
@@ -181,8 +182,12 @@ function QuickSearch({ result }: { result: FilterPreview }) {
   const term = removeSearchCriterion(result.query, "maxPriceCents");
   return (
     <>
-      <FacetGroup group="tipo" result={result} />
-      <FacetGroup group="categoria" result={result} />
+      {!result.filters.origin && (
+        <>
+          <FacetGroup group="tipo" result={result} />
+          <FacetGroup group="categoria" result={result} />
+        </>
+      )}
       <PriceShortcuts
         term={term}
         category={
@@ -230,7 +235,7 @@ function Controls({
         {chips.length > 0 && (
           <a
             data-clear-filters
-            href={listUrl(result.query, { order: result.filters.order })}
+            href={listUrl(result.query, clearFilters(result.filters))}
             className="py-1 text-label-sm text-on-surface-variant hover:underline"
           >
             Limpar filtros
@@ -326,7 +331,7 @@ function applied(result: FilterPreview) {
             {
               label,
               href:
-                key === "category" && recognized.categoria
+                key === "category" && !filters.origin && recognized.categoria
                   ? facetLink(query, filters, "categoria", recognized.categoria)
                       .href
                   : listUrl(removeSearchCriterion(query, key), filters),
@@ -344,14 +349,20 @@ function applied(result: FilterPreview) {
       label: brand,
       href: listUrl(priceTerm(criteria.maxPriceCents), filters),
     });
+  const extra = additionalFilters(result);
+  return chips.concat(extra, commercialChips(result));
+}
+function additionalFilters({ filters, query, criteria }: FilterPreview) {
+  const recognized = recognizedFacets(criteria);
+  const chips = [];
   for (const key of facetKeys)
     for (const value of filters.facets?.[key] ?? [])
-      if (recognized[key] !== value)
+      if (!(key === "categoria" && filters.origin) && recognized[key] !== value)
         chips.push({
           label: `${groupLabels[key]} · ${optionLabel(key, value)}`,
           href: facetLink(query, filters, key, value).href,
         });
-  return chips.concat(commercialChips(result));
+  return chips;
 }
 function optionLink(
   { query, filters }: FilterPreview,

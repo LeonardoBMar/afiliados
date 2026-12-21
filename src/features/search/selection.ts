@@ -1,0 +1,101 @@
+import { z } from "zod";
+import { resultPage } from "./facets";
+import { selectionOrigin } from "./result-schemas";
+import type {
+  CommercialFilters,
+  ResultItem,
+  SearchResult,
+} from "./result-schemas";
+
+export const selectionKey = "kurotech.search.selection.v1";
+const lifetime = 30 * 60_000;
+const selectionMode = z.enum(["priority", "all", "only"]);
+export type SelectionMode = z.infer<typeof selectionMode>;
+export const selectionEntry = z.strictObject({
+  origin: selectionOrigin,
+  mode: selectionMode.optional(),
+  category: z.enum(["placa-de-video", "cpu", "memory", "storage"]),
+  expires: z.int().positive(),
+});
+export type SelectionEntry = z.infer<typeof selectionEntry>;
+export function restoreSelection(
+  filters: CommercialFilters,
+  raw: string | null,
+  now: number,
+) {
+  if (!raw || !filters.origin) return;
+  try {
+    const entry = selectionEntry.parse(JSON.parse(raw));
+    const categories = filters.facets?.categoria;
+    if (
+      withinLifetime(entry.expires, now) &&
+      entry.origin === filters.origin &&
+      categories?.length === 1 &&
+      categories[0] === entry.category
+    )
+      return entry;
+  } catch {
+    // Uma referência inválida equivale a uma pesquisa pública.
+  }
+}
+export function clearFilters({
+  order,
+  origin,
+  facets,
+}: CommercialFilters): CommercialFilters {
+  return origin
+    ? { order, origin, facets: { categoria: facets?.categoria } }
+    : { order };
+}
+
+export const positions = {
+  "placa-de-video": "graphics",
+  cpu: "cpu",
+  memory: "memory",
+  storage: "storage",
+} as const;
+export function returnId({
+  origin,
+  category,
+}: Pick<SelectionEntry, "origin" | "category">) {
+  return `${origin}-${category}`;
+}
+export function selectionActive(filters: CommercialFilters) {
+  try {
+    return restoreSelection(
+      filters,
+      sessionStorage.getItem(selectionKey),
+      Date.now(),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+export function startSelection(
+  origin: SelectionEntry["origin"],
+  category: SelectionEntry["category"],
+) {
+  sessionStorage.setItem(
+    selectionKey,
+    JSON.stringify({ origin, category, expires: Date.now() + lifetime }),
+  );
+}
+
+function withinLifetime(expires: number, now: number) {
+  return expires > now && expires <= now + lifetime;
+}
+
+export function selectionPage(
+  result: SearchResult,
+  mode: SelectionMode,
+  compatible: (item: ResultItem) => boolean,
+) {
+  let items = result.items;
+  if (mode === "only") items = items.filter(compatible);
+  if (mode === "priority")
+    items = [...items].sort(
+      (a, b) => Number(compatible(b)) - Number(compatible(a)),
+    );
+  return resultPage({ ...result, items, total: items.length });
+}

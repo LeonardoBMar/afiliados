@@ -5,7 +5,12 @@ type Match = ReturnType<typeof matchComponentQuery>;
 import { memoryComposition } from "@/features/catalog/specifications";
 import { facetKeys } from "./result-schemas";
 import { interpretSearchQuery } from "./search-query";
-import type { CommercialFilters, FacetKey, ResultItem } from "./result-schemas";
+import type {
+  CommercialFilters,
+  FacetKey,
+  ResultItem,
+  SearchResult,
+} from "./result-schemas";
 import type { SearchCriteria } from "./search-query";
 import type { ProductCatalog } from "@/features/catalog/products";
 
@@ -63,6 +68,7 @@ export function queryPlan(query: string, filters: CommercialFilters = {}) {
     string,
   ][])
     facets[key] = [...new Set([...(facets[key] ?? []), value])];
+  if (filters.origin) facets.categoria = filters.facets?.categoria;
   return { text: remainingQuery, criteria, effective: { ...filters, facets } };
 }
 type Component = Extract<ProductCatalog["models"][number], { role: string }>;
@@ -154,6 +160,18 @@ export function discount(item: ResultItem) {
     : 0;
 }
 export const pageSize = 24;
+export function resultPage(result: SearchResult): SearchResult {
+  const { filters, total, items } = result;
+  const page = Math.min(
+    filters.page ?? 1,
+    Math.max(1, Math.ceil(total / pageSize)),
+  );
+  return {
+    ...result,
+    filters: filters.page ? { ...filters, page } : filters,
+    items: items.slice((page - 1) * pageSize, page * pageSize),
+  };
+}
 function addProductSpecs(model: Component, spec: Attributes) {
   switch (model.role) {
     case "graphics": {

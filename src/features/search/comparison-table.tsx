@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { groupLabels, optionLabel } from "./facet-labels";
 import { searchUrl } from "./navigation";
+import { comparisonLabels, useEvaluation } from "./part-evaluation";
 import { Illustration, ItemPrice } from "./product-summary";
 import { facetKeys } from "./result-schemas";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
@@ -133,7 +134,10 @@ function Specifications({ items }: { items: ResultItem[] }) {
         />
       ))}
       <Row label="Descrição" values={items.map((item) => item.summary)} />
-      <Row label="Compatibilidade" values={items.map(() => "Não verificada")} />
+      <Row
+        label="Compatibilidade"
+        values={comparisonLabels(items, useEvaluation())}
+      />
     </tbody>
   );
 }

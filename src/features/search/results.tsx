@@ -5,8 +5,10 @@ import { CompareProducts, CompareToggle } from "./compare-products";
 import { categoryLabels } from "./facet-labels";
 import { pageSize } from "./facets";
 import { listUrl, searchUrl } from "./navigation";
+import { PartEvaluation } from "./part-evaluation";
 import { ViewSwitch } from "./presentation";
 import { Illustration, ItemPrice } from "./product-summary";
+import { clearFilters } from "./selection";
 import { SortSummary } from "./sort-summary";
 import type {
   CommercialFilters,
@@ -171,6 +173,7 @@ function ResultCard({ item, query, filters, first }: ResultCardProps) {
             </CardFooter>
           </Card>
         </a>
+        <PartEvaluation item={item} />
         <CompareToggle item={item} />
       </article>
     </li>
@@ -240,7 +243,7 @@ function Recovery({
     return (
       <>
         Nenhum produto atende aos filtros atuais.{" "}
-        <a className="underline" href={listUrl(query)}>
+        <a className="underline" href={listUrl(query, clearFilters(filters))}>
           Rever sem filtros adicionais
         </a>
       </>

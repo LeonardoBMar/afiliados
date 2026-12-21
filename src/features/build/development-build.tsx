@@ -18,17 +18,20 @@ type PanelAccess = {
   dialogId: string;
   open: (origin: HTMLButtonElement) => void;
 };
-const DemoEditsContext = createContext<{
-  onClear: () => void;
-  ids: readonly string[];
-  busy: boolean;
-  add: (
-    item: BuildItem,
-    position: BuildPosition,
-    origin: HTMLButtonElement,
-  ) => void;
-  open: (origin: HTMLButtonElement, modelId?: string) => void;
-} | null>(null);
+const DemoEditsContext = createContext<
+  | (ReturnType<typeof useBuildPanelStore> & {
+      onClear: () => void;
+      ids: readonly string[];
+      busy: boolean;
+      add: (
+        item: BuildItem,
+        position: BuildPosition,
+        origin: HTMLButtonElement,
+      ) => void;
+      open: (origin: HTMLButtonElement, modelId?: string) => void;
+    })
+  | null
+>(null);
 type BuildDrawerViewProps = {
   drawer: ReturnType<typeof useBuildDrawer>;
   snapshot: ReturnType<typeof useBuildPanelStore>["snapshot"];
@@ -57,6 +60,8 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
     <>
       <DemoEditsContext
         value={{
+          snapshot,
+          getStore,
           onClear: () => {
             if (snapshot.warning) return window.location.reload();
             editing.expire();

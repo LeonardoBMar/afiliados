@@ -3,8 +3,12 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { BuildConfirmationRequest } from "./use-build-panel-editing";
+type ConfirmationDetails = Pick<
+  BuildConfirmationRequest,
+  "previous" | "proposed" | "impact" | "count" | "labels"
+>;
 type BuildPanelConfirmationProps = {
-  request: BuildConfirmationRequest;
+  request: ConfirmationDetails;
   busy: boolean;
   onDecide: (decision: "confirm" | "cancel") => void;
 };
@@ -82,19 +86,20 @@ function ImpactDetails({
     </>
   );
 }
-function describeChange({
-  previous,
-  proposed,
-  labels,
-}: BuildConfirmationRequest) {
+function describeChange({ previous, proposed, labels }: ConfirmationDetails) {
   function name(id: string) {
     return labels?.find((model) => model.id === id)?.name ?? id;
+  }
+  function describe(item: NonNullable<ConfirmationDetails["proposed"]>) {
+    return item.quantity > 1
+      ? `${item.quantity} × ${name(item.modelId)}`
+      : name(item.modelId);
   }
   if (previous && proposed) {
     if (previous.modelId === proposed.modelId)
       return `${name(previous.modelId)} · Quantidade de ${previous.quantity} para ${proposed.quantity}.`;
-    return `Trocar ${name(previous.modelId)} por ${name(proposed.modelId)}?`;
+    return `Trocar ${describe(previous)} por ${describe(proposed)}?`;
   }
   if (previous) return `Remover ${name(previous.modelId)}?`;
-  if (proposed) return `Adicionar ${name(proposed.modelId)}?`;
+  if (proposed) return `Adicionar ${describe(proposed)}?`;
 }
