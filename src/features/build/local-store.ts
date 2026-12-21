@@ -2,6 +2,7 @@ import { coordinatedEditor, sameSnapshot } from "./coordination";
 import { connect, exclusive, watchStorage } from "./storage";
 import { recordSchema } from "./stored-record";
 import type { Command, Context } from "./coordination";
+import type { createBuildEditor } from "./operations";
 import type { readBuildPrices } from "./pricing";
 import type { Build } from "./schemas";
 import type { Disk } from "./storage";
@@ -94,14 +95,31 @@ export function openBuildStore(
       const command = storage.details().pending;
       if (command) return editor(context)(command, storage.build, true);
     },
-    save(input: unknown, base = storage.implicitBase()) {
+    undoEdit(
+      undo: Extract<
+        ReturnType<ReturnType<typeof createBuildEditor>>,
+        { status: "applied" }
+      >["undo"],
+    ) {
+      return transaction(undo);
+    },
+    save(
+      input: unknown,
+      base = storage.implicitBase(),
+      selection?: { valid: () => boolean; committed: () => void },
+    ) {
       const build = recordSchema.parse(input);
-      return transaction((current) =>
-        sameSnapshot(current, base) &&
-        (storage.details().warning ||
-          build.editRevision === current.editRevision + 1)
-          ? { status: "applied", build }
-          : { status: "stale", build: current },
+      return transaction(
+        (current) =>
+          (selection?.valid() ?? true) &&
+          sameSnapshot(current, base) &&
+          (storage.details().warning ||
+            build.editRevision === current.editRevision + 1)
+            ? { status: "applied", build }
+            : { status: "stale", build: current },
+        undefined,
+        undefined,
+        selection?.committed,
       );
     },
   };
@@ -114,6 +132,7 @@ function createTransaction(
     plan: (current: Build) => T,
     command?: Command,
     resuming?: Command,
+    committed?: () => void,
   ) {
     const result = await exclusive(() => {
       const current = storage.reload();
@@ -130,6 +149,7 @@ function createTransaction(
         if (!storage.write(result.build, command)) {
           return { status: "conflict", build: storage.build } as const;
         }
+        committed?.();
       }
       return result;
     });

@@ -20,6 +20,7 @@ const orders = {
 } as const;
 const routeSchema = z
   .object({
+    origin: commercialSchema.shape.origin,
     stores: z
       .array(z.string().trim().min(1))
       .transform((ids) => (ids.length ? [...new Set(ids)] : undefined))
@@ -51,6 +52,7 @@ export function readFilters(params: URLSearchParams) {
     if (params.has(key))
       facets[key] = [...new Set(params.getAll(key).map((s) => s.trim()))];
   const raw = {
+    origin: commercialSchema.shape.origin.safeParse(single("origem")).data,
     page: single("pagina"),
     facets: Object.keys(facets).length ? facets : undefined,
     stores: params.getAll("loja"),
@@ -93,6 +95,7 @@ export function filterParams(filters: CommercialFilters = {}) {
   if (filters.inStock) params.set("estoque", "1");
   if (filters.offersOnly) params.set("ofertas", "1");
   appendSelections(params, filters);
+  if (filters.origin) params.set("origem", filters.origin);
   return params;
 }
 function appendSelections(params: URLSearchParams, filters: CommercialFilters) {

@@ -1,0 +1,285 @@
+"use client";
+import {
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { Button } from "@/components/ui/button";
+import { cycleDialogFocus } from "@/lib/focus";
+import { formatBrlFromCents } from "@/lib/format-currency";
+import { readDevelopmentBuildImpact } from "./actions";
+import { BuildPanelConfirmation } from "./build-panel-confirmation";
+import { useBuildDemoEdits } from "./development-build";
+import { planSelection } from "./part-selection";
+import type { Command } from "./coordination";
+import type { BuildSnapshot } from "./local-store";
+import type { Choice } from "./part-selection";
+import type { Build } from "./schemas";
+import type { PartAssessment } from "@/features/catalog/part-assessment";
+
+type Applied = Extract<ReturnType<typeof planSelection>, { status: "applied" }>;
+type Review = Extract<
+  ReturnType<typeof planSelection>,
+  { status: "confirmation" }
+>;
+type SelectionReviewProps = {
+  snapshot: BuildSnapshot;
+  choice: Choice;
+  assessment: PartAssessment;
+  temporary: boolean;
+  valid: () => boolean;
+  committed: () => void;
+  cancel: () => void;
+  complete: (next: Build) => void;
+};
+type Quote = Awaited<ReturnType<typeof readDevelopmentBuildImpact>>;
+type Request =
+  | { status: "loading" }
+  | { status: "failed" }
+  | { status: "ready"; quote: Quote };
+type ReferenceCostProps = { snapshot: BuildSnapshot };
+export function ReferenceCost({ snapshot }: ReferenceCostProps) {
+  const { build, prices } = snapshot;
+  const pc = prices.status === "available" ? prices.pc : undefined;
+  const known = pc?.knownCents ?? 0;
+  return (
+    <p className="font-mono text-mono-sm tabular-nums">
+      Custo conhecido do PC · {formatBrlFromCents(known)}{" "}
+      {pc?.pending ? pendingLabel(pc.pending) : ""} ·{" "}
+      {build.budgetCents === undefined
+        ? "Orçamento não informado"
+        : `Saldo sobre o custo conhecido · ${formatBrlFromCents(build.budgetCents - known)}`}
+    </p>
+  );
+}
+
+export function SelectionReview(props: SelectionReviewProps) {
+  const { snapshot, choice, assessment } = props;
+
+  const [review] = useState(() =>
+    planSelection(
+      snapshot.build,
+      choice,
+      (id) =>
+        snapshot.prices.status === "available"
+          ? snapshot.prices.items.find((item) => item.modelId === id)?.position
+          : undefined,
+      { assessment, clock: () => new Date(), temporary: props.temporary },
+    ),
+  );
+  if (review.status === "applied")
+    return <ImmediateSelection {...props} result={review} />;
+  return <ReviewDialog {...props} review={review} />;
+}
+function ReviewDialog(
+  props: SelectionReviewProps & {
+    review: Exclude<ReturnType<typeof planSelection>, { status: "applied" }>;
+  },
+) {
+  const { review, cancel } = props;
+  const running = useRef(false);
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label="Revisar seleção"
+      onKeyDown={cycleDialogFocus}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!running.current) cancel();
+      }}
+      className="fixed inset-0 m-auto max-h-dvh w-full max-w-md overflow-auto rounded-lg bg-surface-container p-5 text-on-surface"
+    >
+      {review.status === "confirmation" ? (
+        <ConfirmSelection
+          {...props}
+          lock={(value) => {
+            if (value && running.current) return false;
+            running.current = value;
+            return true;
+          }}
+          review={review}
+        />
+      ) : (
+        <>
+          <p role="status">
+            {review.status === "existing" || review.status === "unchanged"
+              ? "Este modelo já está na montagem."
+              : "Confira a posição e a quantidade."}
+          </p>
+          <Button onClick={cancel}>Voltar</Button>
+        </>
+      )}
+    </dialog>
+  );
+}
+function ConfirmSelection({
+  review,
+  temporary,
+  complete,
+  cancel,
+  valid,
+  committed,
+  choice,
+  lock,
+}: SelectionReviewProps & {
+  review: Review;
+  lock: (busy: boolean) => boolean;
+}) {
+  const store = useBuildDemoEdits();
+  const request = useQuote(review);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (request.status !== "ready" || error)
+    return (
+      <>
+        <p role="status">
+          {error ||
+            (request.status === "loading"
+              ? "Conferindo a troca…"
+              : "Não foi possível conferir os preços.")}
+        </p>
+        <Button onClick={cancel}>Voltar</Button>
+      </>
+    );
+  const { quote } = request;
+  const pending = quote.impact.pc?.pending ?? 0;
+  async function confirm() {
+    if (!lock(true)) return;
+    setBusy(true);
+    try {
+      if (!valid()) throw new Error();
+      const next = review.decide(review.build, "confirm");
+      if (next.status !== "applied") throw new Error();
+      if (!temporary)
+        await saveChoice(store, review.build, next, {
+          choice,
+          valid,
+          committed,
+        });
+      if (valid()) complete(next.build);
+    } catch {
+      setError(
+        "A seleção expirou ou a montagem mudou. Confira antes de repetir.",
+      );
+    } finally {
+      lock(false);
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      {quote.impact.differenceCents === undefined && <p>Diferença pendente</p>}
+      {quote.impact.totalCents === undefined && <p>Total pendente</p>}
+      {pending > 0 && <p>{pendingLabel(pending)}</p>}
+      <BuildPanelConfirmation
+        busy={busy}
+        request={{
+          ...review,
+          labels: quote.labels,
+          impact: { ...quote.impact, ...review.impact },
+        }}
+        onDecide={(decision) => {
+          if (decision === "cancel") cancel();
+          else void confirm();
+        }}
+      />
+    </>
+  );
+}
+
+function ImmediateSelection({
+  snapshot,
+  result,
+  choice,
+  valid,
+  committed,
+  complete,
+  cancel,
+}: SelectionReviewProps & { result: Applied }) {
+  const store = useBuildDemoEdits();
+  const [failed, setFailed] = useState(false);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    async function apply() {
+      try {
+        if (!valid()) throw new Error();
+        await saveChoice(store, snapshot.build, result, {
+          choice,
+          valid,
+          committed,
+        });
+        if (valid()) complete(result.build);
+      } catch {
+        setFailed(true);
+      }
+    }
+    void apply();
+  }, [choice, committed, complete, result, snapshot, store, valid]);
+  if (failed)
+    return (
+      <p role="alert">
+        Não foi possível salvar a seleção.{" "}
+        <Button onClick={cancel}>Voltar</Button>
+      </p>
+    );
+  return <p role="status">Salvando seleção…</p>;
+}
+function useQuote(review: Review) {
+  const [request, setRequest] = useState<Request>({ status: "loading" });
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const quote = await readDevelopmentBuildImpact(
+          review.build,
+          review.proposedBuild,
+        );
+        if (!controller.signal.aborted) setRequest({ status: "ready", quote });
+      } catch {
+        if (!controller.signal.aborted) setRequest({ status: "failed" });
+      }
+    }
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) startTransition(load);
+    });
+    return () => controller.abort();
+  }, [review]);
+  return request;
+}
+
+function pendingLabel(count: number) {
+  return count === 1
+    ? "· 1 item com preço pendente"
+    : `· ${count} itens com preço pendente`;
+}
+async function saveChoice(
+  store: ReturnType<typeof useBuildDemoEdits>,
+  base: Build,
+  next: Applied,
+  {
+    choice,
+    valid,
+    committed,
+  }: Pick<SelectionReviewProps, "choice" | "valid" | "committed">,
+) {
+  const active = store?.getStore();
+  if (!active || !store) throw new Error();
+  const result = await active.save(next.build, base, { valid, committed });
+  if (result.status !== "applied") throw new Error();
+  const item = next.build.items.find((row) => row.modelId === choice.id);
+  if (!item) throw new Error();
+  const command: Command = choice.target
+    ? { type: "replace", modelId: choice.target, item }
+    : { type: "add", item };
+  store.record({ ...next, undo: () => active.undoEdit(next.undo) }, command);
+}

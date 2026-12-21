@@ -3,6 +3,7 @@ import {
   centsSchema,
   gameSchema,
   modelSchema,
+  offerSchema,
 } from "@/features/catalog/schemas";
 import { storeIdSchema, storeSchema } from "@/features/catalog/sellers";
 import { searchRequestSchema } from "@/features/catalog/slices";
@@ -71,8 +72,10 @@ const selections = z
     (value) =>
       value.tipo?.every((v) => z.enum(kinds).safeParse(v).success) ?? true,
   );
+export const selectionOrigin = z.enum(["bancada", "guiado"]);
 export const commercialSchema = z
   .strictObject({
+    origin: selectionOrigin.optional(),
     stores: z.array(storeIdSchema).optional(),
     facets: selections.optional(),
     page: z.int().positive().optional(),
@@ -103,6 +106,7 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   category: modelSchema.shape.name.optional(),
   subcategory: modelSchema.shape.name.optional(),
   otherStoreCount: z.int().nonnegative().optional(),
+  offerId: offerSchema.shape.id.optional(),
   store: modelSchema.shape.name.optional(),
   hardwareRevision: modelSchema.shape.name.optional(),
   revision: z.int().positive().optional(),

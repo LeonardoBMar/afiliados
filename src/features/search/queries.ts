@@ -17,8 +17,8 @@ import {
   matchesFacets,
   meetsPrice,
   otherAttributes,
-  pageSize,
   queryPlan,
+  resultPage,
 } from "./facets";
 import { parseSearchText } from "./normalize";
 import {
@@ -227,6 +227,7 @@ function applyPrices(
     if (best) {
       item.referenceCents = referencePrice(best);
       item.store = stores.get(best.storeId);
+      if (item.kind === "component") item.offerId = best.id;
       item.otherStoreCount = bestByStore.size - 1;
     }
   }
@@ -381,14 +382,7 @@ export function createSearchQuery({ load, clock }: CatalogSource) {
           item.revision ===
             (preview.revisao ? Number(preview.revisao) : undefined),
       );
-    else {
-      const page = Math.min(
-        filters.page ?? 1,
-        Math.max(1, Math.ceil(result.total / pageSize)),
-      );
-      if (filters.page) result.filters.page = page;
-      result.items = result.items.slice((page - 1) * pageSize, page * pageSize);
-    }
+    else if (!filters.origin) return resultPage(result);
     return result;
   };
 }
