@@ -122,7 +122,7 @@ export function BuildPanelContent({
                 Icon={Icon}
                 highlighted={highlight === item.modelId}
                 edit={edit}
-                busy={busy}
+                busy={busy || prices.status === "loading"}
               />
             ))}
             {available && <Subtotal total={available[cost]} />}

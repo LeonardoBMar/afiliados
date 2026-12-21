@@ -151,7 +151,13 @@ test("serve uma busca de ofertas filtrada na demonstração e mantém o Radar in
   await radar.getByRole("link", { name: "Ver todas" }).click();
   await expect(page).toHaveURL("/design-system/radar?ofertas=1&jogo=valorant");
   await expect(
-    page.getByRole("heading", { name: "Busca de ofertas" }),
+    page.getByRole("heading", {
+      level: 2,
+      name: "Resultados da busca de ofertas",
+    }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: "Busca de ofertas", level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByText("Filtro ativo: ofertas válidas por modelo."),
@@ -238,7 +244,7 @@ test("a busca do Radar mantém o catálogo expirado na ida e na volta", async ({
   await page.goto("/design-system/radar?cenario=expired");
   await page.getByRole("link", { name: "Ver todas" }).click();
   await expect(
-    page.getByRole("heading", { name: "Busca de ofertas" }),
+    page.getByRole("heading", { name: "Busca de ofertas", level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByText("Nenhuma oferta válida disponível no momento."),

@@ -62,6 +62,7 @@
     width: calc(100% - var(--spacing-gutter-xl));
   }
 
+  [data-global-search]::backdrop,
   [data-search-comparison]::backdrop,
   [data-navigation-drawer]::backdrop,
   [data-showcase-budget]::backdrop,
@@ -159,7 +160,13 @@
     }
   }
 }
-html:has(dialog:is([data-search-filters], [data-search-comparison])[open]) {
+html:has(
+  dialog:is(
+      [data-global-search],
+      [data-search-filters],
+      [data-search-comparison]
+    )[open]
+) {
   overflow: hidden;
 }
 @media (min-height: 32rem) {

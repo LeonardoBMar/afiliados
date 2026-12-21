@@ -9,6 +9,9 @@ test("a Home de demonstração e o catálogo de desenvolvimento ficam fora da in
   for (const path of [
     "/",
     "/?jogo=valorant",
+    "/busca",
+    "/busca?q=RTX4060&marca=ASUS",
+    "/busca?categoria=cpu&origem=guiado",
     "/design-system",
     "/design-system/radar",
   ]) {

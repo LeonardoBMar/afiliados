@@ -4,12 +4,14 @@ import type { ReactNode } from "react";
 
 type HomeHeroProps = {
   heading?: "h1" | "h3";
+  search?: ReactNode;
   children?: ReactNode;
   guidedAvailable?: boolean;
 };
 export function HomeHero({
   heading: Heading = "h1",
   children,
+  search,
   guidedAvailable = false,
 }: HomeHeroProps) {
   return (
@@ -27,6 +29,7 @@ export function HomeHero({
           periféricos, montagem, sistema operacional ou frete.
         </p>
       </div>
+      {search}{" "}
       {children ?? (
         <div className="flex flex-wrap justify-center gap-gutter-sm">
           {guidedAvailable && (

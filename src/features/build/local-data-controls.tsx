@@ -2,12 +2,25 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { focusWithinViewport } from "@/lib/focus";
-import { prepareRemoval, removeLocalData, searchesKey } from "./local-data";
+import {
+  notifyLocalData,
+  searchesKey,
+  subscribeLocalData,
+} from "@/lib/search-storage-keys";
+import { prepareRemoval, removeLocalData } from "./local-data";
 import { buildKey } from "./storage";
 import type { Removal, Scope } from "./local-data";
 const unavailable =
   "Não foi possível acessar todos os dados. Confira as permissões e os dados do site nas configurações do navegador.";
-type ControlProps = { themeCookie: string; onClear?: () => void };
+type ControlProps = {
+  searchesOnly?: boolean;
+  themeCookie: string;
+  onClear?: () => void;
+};
+type ClearOptionsProps = {
+  removal: ReturnType<typeof useLocalDataRemoval>;
+  searchesOnly?: boolean;
+};
 type ClearOptionProps = {
   scope: Scope;
   label: string;
@@ -15,10 +28,13 @@ type ClearOptionProps = {
 };
 export function LocalDataControls(props: ControlProps) {
   const removal = useLocalDataRemoval(props);
-  const { data, request, busy, group, question, status, start, message } =
-    removal;
+  const { data, request, busy, question, status, message } = removal;
 
-  if (!data) return null;
+  if (
+    !data ||
+    (props.searchesOnly && !message && (data === "none" || data === "build"))
+  )
+    return null;
   if (data === "blocked") return <p role="status">{unavailable}</p>;
   return (
     <div className="space-y-gutter-sm text-on-surface [&_button]:scroll-mt-28">
@@ -26,7 +42,11 @@ export function LocalDataControls(props: ControlProps) {
         <div
           className="space-y-gutter-sm"
           onKeyDown={(event) => {
-            if (!busy && event.key === "Escape") removal.setRequest(undefined);
+            if (!busy && event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              removal.setRequest(undefined);
+            }
           }}
         >
           <p tabIndex={-1} ref={question} className="scroll-mt-28 rounded-sm">
@@ -50,31 +70,7 @@ export function LocalDataControls(props: ControlProps) {
           </div>
         </div>
       ) : (
-        <div
-          ref={group}
-          tabIndex={-1}
-          className="flex scroll-mt-28 flex-wrap gap-gutter-xs"
-        >
-          {(data === "build" || data === "both") && (
-            <ClearOption
-              scope="build"
-              label="Limpar montagem"
-              onSelect={start}
-            />
-          )}
-          {(data === "searches" || data === "both") && (
-            <ClearOption
-              scope="searches"
-              label="Limpar buscas"
-              onSelect={start}
-            />
-          )}
-          <ClearOption
-            scope="all"
-            label="Limpar dados locais"
-            onSelect={start}
-          />
-        </div>
+        <ClearOptions removal={removal} searchesOnly={props.searchesOnly} />
       )}
       <p
         ref={status}
@@ -87,16 +83,32 @@ export function LocalDataControls(props: ControlProps) {
     </div>
   );
 }
+function ClearOptions({ removal, searchesOnly }: ClearOptionsProps) {
+  const { start, data, group } = removal;
+  return (
+    <div
+      ref={group}
+      tabIndex={-1}
+      className="flex scroll-mt-28 flex-wrap gap-gutter-xs"
+    >
+      {!searchesOnly && (data === "build" || data === "both") && (
+        <ClearOption scope="build" label="Limpar montagem" onSelect={start} />
+      )}
+      {(data === "searches" || data === "both") && (
+        <ClearOption scope="searches" label="Limpar buscas" onSelect={start} />
+      )}
+      {!searchesOnly && (
+        <ClearOption scope="all" label="Limpar dados locais" onSelect={start} />
+      )}
+    </div>
+  );
+}
 function ClearOption({ scope, label, onSelect }: ClearOptionProps) {
   return (
     <Button tone="neutral" data-scope={scope} onClick={() => onSelect(scope)}>
       {label}
     </Button>
   );
-}
-function subscribe(refresh: () => void) {
-  window.addEventListener("storage", refresh);
-  return () => window.removeEventListener("storage", refresh);
 }
 function availability() {
   try {
@@ -124,7 +136,11 @@ function description({ scope, count, recovery, build }: Removal) {
     : `${detail} ${impact}`;
 }
 function useLocalDataRemoval({ themeCookie, onClear }: ControlProps) {
-  const data = useSyncExternalStore(subscribe, availability, () => undefined);
+  const data = useSyncExternalStore(
+    subscribeLocalData,
+    availability,
+    () => undefined,
+  );
   const [request, setRequest] = useState<Removal>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -167,6 +183,7 @@ function useLocalDataRemoval({ themeCookie, onClear }: ControlProps) {
       setMessage(
         removal.scope === "build" ? "Montagem apagada." : "Buscas apagadas.",
       );
+      notifyLocalData();
     } catch {
       setMessage(unavailable);
     } finally {

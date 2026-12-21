@@ -73,6 +73,9 @@ export function RadarSection({
           Dados de demonstração · Imagens ilustrativas
         </p>
       )}
+      {!highlights && (
+        <h2 className="sr-only">Resultados da busca de ofertas</h2>
+      )}
       <Suspense fallback={<RadarSkeleton />}>
         <RadarResults scenario={scenario} view={view} />
       </Suspense>
