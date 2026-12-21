@@ -37,7 +37,7 @@ export function ViewSwitch() {
     try {
       localStorage.setItem(viewKey, next);
     } catch {
-      /* A seleção continua disponível nesta página. */
+      // A seleção continua disponível nesta página.
     }
   }
   return (
@@ -163,7 +163,7 @@ function save(link: HTMLAnchorElement, selected: string[]) {
       }),
     );
   } catch {
-    /* O fragmento ainda identifica o produto. */
+    // O fragmento ainda identifica o produto.
   }
 }
 function readPosition() {
@@ -173,12 +173,12 @@ function readPosition() {
       JSON.parse(sessionStorage.getItem(returnKey) ?? "null"),
     ).data;
   } catch {
-    /* Sem posição anterior. */
+    // Sem posição anterior.
   }
   return saved;
 }
 function restoreId(saved: ReturnType<typeof readPosition>) {
-  const hash = location.hash.slice(1);
+  const hash = window.location.hash.slice(1);
 
   const id = hash.startsWith("produto-") ? hash : saved?.id;
   if (
@@ -226,10 +226,10 @@ function destination(event: Event, target: Element) {
 
   if (
     link?.pathname === "/busca" &&
-    link.origin === location.origin &&
-    link.search !== location.search
+    link.origin === window.location.origin &&
+    link.search !== window.location.search
   )
-    return link.pathname + link.search + link.hash;
+    return `${link.pathname}${link.search}${link.hash}`;
   if (event.type === "submit" && target instanceof HTMLFormElement) {
     const url = new URL(target.action);
     return `/busca${formSearch(target)}${url.hash}`;

@@ -110,7 +110,7 @@ function PreferenceForm({
     <section aria-label="Suas preferências" className="min-w-0 lg:col-span-5">
       <form
         ref={form}
-        onSubmit={actions.handleSubmit}
+        onSubmit={actions.submit}
         onFocus={(event) => {
           if (event.relatedTarget) consultation.preserveEditingFocus();
         }}

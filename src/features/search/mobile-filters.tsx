@@ -13,34 +13,27 @@ type MobileFiltersProps = {
   controls: (result: FilterPreview, mobile: boolean) => ReactNode;
 };
 export function MobileFilters({ initial, controls }: MobileFiltersProps) {
-  const { dialog, open, show } = useSearchDialog("filters");
+  const { open, show, requestClose, dialog } = useSearchDialog();
   const state = useFilterDraft(initial);
   const { draft, dirty, reset, update } = state;
-  function cancel() {
-    return history.back();
-  }
   return (
     <>
       {!open && controls(initial, false)}
       <button
         type="button"
         aria-haspopup="dialog"
-        onClick={() => {
+        onClick={(event) => {
           reset();
-          show();
+          show(event.currentTarget);
         }}
         className="flex min-h-11 w-full items-center justify-between border-t border-outline-variant px-5 text-label-md lg:hidden"
       >
         Abrir filtros <SlidersHorizontal size={16} aria-hidden="true" />
       </button>
       <dialog
-        ref={dialog}
+        {...dialog}
         data-search-filters
         aria-label="Filtros"
-        onCancel={(event) => {
-          event.preventDefault();
-          cancel();
-        }}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-container-low text-on-surface"
       >
         {open && (
@@ -50,7 +43,7 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
               <button
                 className="grid size-11 place-items-center"
                 aria-label="Fechar filtros"
-                onClick={cancel}
+                onClick={requestClose}
               >
                 <X size={18} aria-hidden="true" />
               </button>
@@ -85,7 +78,7 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
             >
               {controls(draft, true)}
             </div>
-            <Confirmation state={state} cancel={cancel} />
+            <Confirmation state={state} cancel={requestClose} />
           </div>
         )}
       </dialog>

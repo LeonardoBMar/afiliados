@@ -64,9 +64,8 @@ type BuildPanelContentProps = {
   busy: boolean;
 };
 export function BuildPanelTotals({ prices }: BuildPanelTotalsProps) {
-  return prices.status === "available" ? (
-    <Subtotal total={prices.combined} />
-  ) : null;
+  if (prices.status !== "available") return null;
+  return <Subtotal total={prices.combined} />;
 }
 export function BuildPanelContent({
   snapshot,

@@ -63,6 +63,7 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
   };
   render(
     <ComparisonTable
+      onReturn={vi.fn()}
       query="torre"
       filters={{}}
       items={[

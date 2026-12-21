@@ -6,6 +6,7 @@ import { Illustration, ItemPrice } from "./product-summary";
 import { facetKeys } from "./result-schemas";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
 type ComparisonTableProps = {
+  onReturn: () => void;
   items: ResultItem[];
   query: string;
   filters: CommercialFilters;
@@ -16,6 +17,7 @@ type RowProps = {
   values: (string | undefined)[];
 };
 export function ComparisonTable({
+  onReturn,
   items,
   query,
   filters,
@@ -24,7 +26,7 @@ export function ComparisonTable({
     <div className="flex max-h-dvh flex-col">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant p-3">
         <h2 className="text-title-lg">Comparar modelos</h2>
-        <Button tone="neutral" size="sm" onClick={() => history.back()}>
+        <Button tone="neutral" size="sm" onClick={onReturn}>
           Voltar à busca
         </Button>
       </header>
@@ -58,12 +60,19 @@ export function ComparisonTable({
                 >
                   <a
                     className="mt-2 block scroll-ml-36 py-2 text-title-md underline"
+                    onFocus={(event) =>
+                      event.currentTarget.lastElementChild?.scrollIntoView?.({
+                        block: "nearest",
+                        inline: "center",
+                        behavior: "instant",
+                      })
+                    }
                     href={searchUrl(query, item.id, item.revision, filters)}
                   >
                     <div className="mx-auto max-w-36">
                       <Illustration item={item} />
                     </div>
-                    {item.name}
+                    <span className="block scroll-ml-32">{item.name}</span>
                   </a>
                 </th>
               ))}
