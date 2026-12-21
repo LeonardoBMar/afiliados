@@ -1,16 +1,19 @@
 import { z } from "zod";
 import { compareId } from "./availability";
-import { modelSchema, type Catalog } from "./schemas";
+import { modelSchema } from "./schemas";
 import { recordsForModels } from "./slices";
+import type { ProductCatalog } from "./products";
 
 const selectionSchema = z.strictObject({
   originModelId: modelSchema.shape.id,
   modelId: modelSchema.shape.id,
 });
 
-// O catálogo já passou por catalogSchema. Os IDs não comprovam disponibilidade.
-export function resolveProductVariant(catalog: Catalog, input: unknown) {
-  const { originModelId, modelId } = selectionSchema.parse(input);
+// Os IDs identificam os anúncios da variante. A elegibilidade cabe a indexOffers.
+export function resolveProductVariant(catalog: ProductCatalog, input: unknown) {
+  const selection = selectionSchema.safeParse(input);
+  if (!selection.success) return undefined;
+  const { originModelId, modelId } = selection.data;
   const origin = catalog.models.find((entry) => entry.id === originModelId);
   if (origin?.status !== "published") return undefined;
 

@@ -1,12 +1,13 @@
-import { sellerIdSchema } from "./sellers";
 import { expect, it } from "vitest";
 import {
   createCatalog,
   createDetailedCompositionCatalog,
   referenceTime,
 } from "../../mocks/catalog";
+import { createStorageVariantCatalog } from "../../mocks/storage-variants";
 import { evaluateTowers } from "./availability";
 import { catalogSchema } from "./schemas";
+import { sellerIdSchema } from "./sellers";
 
 const request = {
   game: "cs2",
@@ -72,20 +73,9 @@ it.each(["in-review", "restricted", "suspended", "archived"] as const)(
 );
 
 it("não substitui o SSD de 1 TB sem estoque por outro de 2 TB com mesmo nome e preço", () => {
-  const { catalog } = singleTower();
-  const ssd = catalog.models.find((model) => model.id === "storage");
-  const offer = catalog.offers.find((entry) => entry.modelId === "storage");
-  if (ssd?.role !== "storage" || ssd.subcategory !== "ssd" || !offer)
-    throw new Error("SSD ou oferta ausente");
-  ssd.name = "SSD Nova";
-  catalog.models.push({
-    ...ssd,
-    id: "storage-2",
-    capacityGb: 2000,
-    capacitySource: { kind: "manufacturer", reference: "Ficha Nova 2 TB" },
-    specifications: { summary: "Formato M.2" },
-  });
-  catalog.offers.push({ ...offer, id: "other", modelId: "storage-2" });
+  const catalog = createStorageVariantCatalog();
+  const offer = catalog.offers.find((row) => row.modelId === "storage");
+  if (!offer) throw new Error("Oferta do SSD ausente");
   offer.inStock = false;
 
   const parsed = catalogSchema.parse(catalog);
