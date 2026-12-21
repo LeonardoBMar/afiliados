@@ -8,12 +8,8 @@ export function FilterFocus() {
     if (!id.startsWith("filtro-") && id !== "criterios-atualizados") return;
     const target = document.getElementById(id);
     if (!target || !target.closest("aside")) return;
-    const toggle = document.getElementById("expand-search");
-    if (
-      target.closest("#search-shortcuts") &&
-      toggle instanceof HTMLInputElement
-    )
-      toggle.checked = true;
+    for (const group of target.closest("aside")!.querySelectorAll("details"))
+      if (group.contains(target)) group.open = true;
     if (
       document.activeElement === document.body ||
       document.activeElement === target

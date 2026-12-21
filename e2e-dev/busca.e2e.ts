@@ -258,12 +258,13 @@ test("em tela estreita, mostra a pendência e restringe a ofertas elegíveis", a
   const cards = page.getByRole("article");
   await expect(cards.last()).toContainText("Preço pendente");
   await expect(cards.last()).not.toContainText("1.875");
-  await page.getByText("Mostrar filtros rápidos").click();
+  await page.getByRole("button", { name: /Abrir filtros/ }).click();
   await expect(
     page.getByRole("link", { name: /^Loja A \(simulação\) \d+$/ }),
   ).toHaveAttribute("aria-current", "true");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("link", { name: /^Em estoque \d+$/ }).press("Enter");
+  await page.getByRole("button", { name: "Ver 1 produto" }).click();
   await expect(cards).toHaveCount(1);
   await page.getByRole("link", { name: "Remover Em estoque" }).click();
   await expect(cards).toHaveCount(2);
@@ -311,6 +312,7 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await page.goto("/busca");
   await expect(cards).toHaveCount(24);
   await page.getByRole("link", { name: "Próxima página" }).click();
+  await expect(page).toHaveURL(/pagina=2/);
   await page.reload();
   await expect(cards).toHaveCount(1);
   await cards.first().getByRole("link").click();
@@ -350,4 +352,122 @@ test("distingue chip da marca e mantém a navegação por teclado", async ({
       .locator("summary")
       .filter({ hasText: "Mais relevantes" }),
   ).toBeFocused();
+});
+test("rascunho móvel não altera a URL antes da confirmação", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 590 });
+  await page.goto("/busca?q=RTX4060");
+  const trigger = page.getByRole("button", { name: /Abrir filtros/ });
+  const dialog = page.getByRole("dialog", { name: "Filtros" });
+  for (const action of ["cancel", "back", "escape", "apply"]) {
+    await trigger.click();
+    await dialog.getByRole("link", { name: /^ASUS 1$/ }).click();
+    const apply = dialog.getByRole("button", { name: "Ver 1 produto" });
+    await expect(apply).toBeEnabled();
+    await expect(dialog.getByRole("link", { name: /^ASUS 1$/ })).toBeFocused();
+    await expect(page).toHaveURL(/busca\?q=RTX4060$/);
+    if (action === "cancel")
+      await dialog.getByRole("button", { name: "Cancelar" }).click();
+    if (action === "back") await page.goBack();
+    if (action === "escape") await page.keyboard.press("Escape");
+    if (action === "apply") await apply.click();
+    await expect(dialog).not.toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(
+      action === "apply" ? 1 : 2,
+    );
+  }
+  await expect(page).toHaveURL(/marca=ASUS/);
+});
+test("lista retoma o produto e a posição após a prévia", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/busca");
+  const list = page.getByRole("button", { name: "Mostrar lista" });
+  await list.click();
+  await page.reload();
+  await expect(list).toHaveAttribute("aria-pressed", "true");
+  const card = page.getByRole("article").nth(12).getByRole("link");
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const before = (await card.boundingBox())!.y;
+  await card.click();
+  await page.getByText("Voltar à busca").click();
+  await expect(card).toBeFocused();
+  await expect
+    .poll(async () => Math.abs((await card.boundingBox())!.y - before))
+    .toBeLessThan(8);
+});
+test("mostra preços da categoria e recupera filtros restritivos", async ({
+  page,
+}) => {
+  await page.goto("/busca?categoria=mouse");
+  await expect(page.getByRole("link", { name: "Até R$ 400" })).toBeVisible();
+  const range = page.getByRole("slider", { name: "Preço máximo" });
+  await range.press("Home");
+  await range.press("ArrowRight");
+  await page.getByRole("button", { name: "Aplicar faixa" }).click();
+  await expect(page.getByText(/filtros atuais/)).toBeVisible();
+  await page.getByRole("link", { name: /Remover Máximo/ }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+});
+test("pesquisa marcas, recolhe o grupo e preserva a consulta na recuperação", async ({
+  page,
+}) => {
+  await page.goto("/busca");
+  await page.getByRole("button", { name: "Ver todas", exact: true }).click();
+  const brands = page.getByRole("searchbox", { name: "Pesquisar marcas" });
+  await brands.fill("asu");
+  await expect(page.getByRole("link", { name: /^ASUS 1$/ })).toBeVisible();
+  await page.getByRole("heading", { name: "Marca", exact: true }).click();
+  await expect(brands).toBeHidden();
+  for (const scenario of ["arquivada", "sem-compatibilidade"]) {
+    await page.goto("/busca?q=RTX4060&marca=ASUS&cenario=" + scenario);
+    await page.getByRole("link", { name: "Retomar a busca" }).click();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await expect(page.getByRole("combobox")).toHaveValue("RTX4060");
+  }
+});
+test("recupera falha da prévia e limpa só o rascunho", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/busca?q=RTX4060&marca=ASUS");
+  await page.route(
+    "**/api/busca/filtros**",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "Abrir filtros" }).click();
+  const clear = page.getByRole("link", { name: "Limpar filtros" });
+  await clear.click();
+  await expect(page.getByText(/Não foi possível atualizar/)).toBeVisible();
+  await clear.click();
+  await expect(
+    page.getByRole("button", { name: "Ver 2 produtos" }),
+  ).toBeEnabled();
+  await page.getByRole("button", { name: "Fechar filtros" }).click();
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page).toHaveURL(/marca=ASUS/);
+});
+test("preserva resultados durante atualização e não anuncia atualização no fragmento", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=RTX4060");
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/busca?*marca=ASUS*", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.getByRole("link", { name: "ASUS 1", exact: true }).click();
+  try {
+    await expect(page.getByText("Atualizando resultados…")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(2);
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.goto("/busca?q=zzzxyz");
+  await page.getByRole("link", { name: "Revisar pesquisa" }).click();
+  await expect(page.getByRole("combobox")).toBeFocused();
+  await expect(page.getByText("Atualizando resultados…")).toBeHidden();
 });

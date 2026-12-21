@@ -7,6 +7,7 @@ import { SearchPanel } from "@/features/search/search-panel";
 import { PreviewItem, SearchResults } from "@/features/search/results";
 import { readResults } from "@/features/search/dal";
 import {
+  filterPreview,
   searchInput,
   previewSchema,
   type Preview,
@@ -46,7 +47,13 @@ export default function SearchPage({ searchParams }: Props) {
         className="mx-auto w-full max-w-7xl flex-1 px-gutter-md pt-8 pb-20 sm:px-page-margin 2xl:max-w-360"
       >
         <h1 className="sr-only">Busca</h1>
-        <Suspense fallback={<p role="status">Carregando busca…</p>}>
+        <Suspense
+          fallback={
+            <p className="min-h-96" role="status">
+              Carregando busca…
+            </p>
+          }
+        >
           <Content searchParams={searchParams} />
         </Suspense>
       </main>
@@ -78,6 +85,21 @@ async function Content({ searchParams }: Props) {
       </p>
     );
   const filters = selected.data;
+  if (cenario === "arquivada" || cenario === "sem-compatibilidade")
+    return (
+      <>
+        <SearchField filters={filters} initial={query} />
+        <p role="status" className="py-6">
+          Simulação ·{" "}
+          {cenario === "arquivada"
+            ? "Referência arquivada."
+            : "Nenhum produto com compatibilidade confirmada."}{" "}
+          <a className="underline" href={listUrl(query, filters)}>
+            Retomar a busca
+          </a>
+        </p>
+      </>
+    );
   if (item !== undefined || revisao !== undefined) {
     const preview = previewSchema.safeParse({ item, revisao });
     return preview.success ? (
@@ -87,17 +109,14 @@ async function Content({ searchParams }: Props) {
     );
   }
   return (
-    <div className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8">
+    <div
+      key={JSON.stringify(values)}
+      className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8"
+    >
       <div className="min-w-0 lg:col-start-2">
         <SearchField filters={filters} initial={query} />
       </div>
-      <Suspense fallback={<p role="status">Carregando resultados…</p>}>
-        <Results
-          filters={filters}
-          query={query}
-          failure={cenario === "falha"}
-        />
-      </Suspense>
+      <Results filters={filters} query={query} failure={cenario === "falha"} />
     </div>
   );
 }
@@ -133,7 +152,7 @@ async function Results({
     );
   return (
     <>
-      <SearchPanel result={result} />
+      <SearchPanel initial={filterPreview(result)} />
       <SearchResults result={result} />
     </>
   );

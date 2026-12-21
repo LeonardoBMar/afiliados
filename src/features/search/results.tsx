@@ -1,4 +1,5 @@
-import { pageSize } from "./facets";
+import { SearchNavigation, ViewSwitch } from "./presentation";
+import { discount, pageSize } from "./facets";
 import { SortSummary } from "./sort-summary";
 import Image from "next/image";
 import {
@@ -49,7 +50,10 @@ function Illustration({
     icons[item.category ?? item.kind] ??
     (item.kind === "accessory" ? Package : Cpu);
   return (
-    <div className="grid w-full max-w-96 place-items-center rounded-md border border-outline-variant bg-surface p-2">
+    <div
+      data-search-illustration
+      className="grid w-full max-w-96 place-items-center rounded-md border border-outline-variant bg-surface p-2"
+    >
       {item.thumbnail ? (
         <Image
           src={item.thumbnail}
@@ -68,6 +72,12 @@ function Illustration({
     </div>
   );
 }
+function description(item: ResultItem) {
+  const facts = Object.entries(item.attributes ?? {}).map(([key, value]) =>
+    key === "chip" ? "Chip " + value : value,
+  );
+  return facts.length ? facts.slice(0, 3).join(" · ") : item.summary;
+}
 function ItemPrice({ item }: { item: ResultItem }) {
   if (!item.pixCents)
     return (
@@ -77,6 +87,12 @@ function ItemPrice({ item }: { item: ResultItem }) {
     );
   return (
     <span className="grid gap-1">
+      {item.referenceCents && (
+        <span className="text-label-sm text-on-surface-variant">
+          <s>{formatBrlFromCents(item.referenceCents)}</s> ·{" "}
+          {Math.floor(100 * discount(item))}% de desconto
+        </span>
+      )}
       <span className="font-mono text-mono-md tabular-nums">
         {formatBrlFromCents(item.pixCents)}
       </span>
@@ -95,6 +111,9 @@ function ItemPrice({ item }: { item: ResultItem }) {
   );
 }
 
+function productId(item: ResultItem) {
+  return "produto-" + (item.revision ?? 0) + "-" + encodeURIComponent(item.id);
+}
 export function PreviewItem({
   item,
   query,
@@ -108,7 +127,10 @@ export function PreviewItem({
     <div className="grid justify-items-start gap-5">
       <a
         className="py-2 text-label-lg underline"
-        href={searchUrl(query, undefined, undefined, filters)}
+        href={
+          searchUrl(query, undefined, undefined, filters) +
+          (item ? "#" + productId(item) : "")
+        }
       >
         Voltar à busca
       </a>
@@ -146,10 +168,14 @@ function ResultCard({
     <li className="min-w-0">
       <article className="h-full">
         <a
+          id={productId(item)}
           href={searchUrl(query, item.id, item.revision, filters)}
-          className="group block h-full rounded-lg"
+          className="group block h-full scroll-mt-24 rounded-lg"
         >
-          <Card className="h-full justify-between wrap-anywhere group-hover:border-outline-control">
+          <Card
+            data-search-card
+            className="h-full justify-between wrap-anywhere group-hover:border-outline-control"
+          >
             <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-mono-xs text-on-surface-variant">
               <span>
                 {[item.brand, category || label].filter(Boolean).join(" • ")}
@@ -160,11 +186,16 @@ function ResultCard({
             <Illustration item={item} preload={first} />
             <CardBody className="space-y-1.5">
               <h3 className="text-title-md text-balance">{item.name}</h3>
+              {item.fps && (
+                <p className="text-label-sm">
+                  {item.fps} FPS médios · {item.preset}
+                </p>
+              )}
               <p className="font-mono text-mono-xs text-on-surface-variant">
-                {item.summary || label}
+                {description(item) || label}
               </p>
             </CardBody>
-            <CardFooter className="justify-between">
+            <CardFooter data-search-price className="justify-between">
               <ItemPrice item={item} />
               <span className="rounded-control bg-primary px-3 py-2 text-label-md text-on-primary group-hover:bg-primary-hover">
                 Ver
@@ -235,8 +266,10 @@ export function SearchResults({ result }: { result: SearchResult }) {
         <div className="flex flex-wrap items-center gap-3 text-label-md">
           <span>Catálogo simulado</span>
           <SortOrder result={result} />
+          <ViewSwitch />
         </div>
       </div>
+      <SearchNavigation />
       {game && (
         <a
           className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
@@ -263,14 +296,13 @@ export function SearchResults({ result }: { result: SearchResult }) {
             aria-hidden
             className="mx-auto mb-4 text-on-surface-variant"
           />
-          Revise os termos ou{" "}
-          <a className="underline" href="/busca">
-            explore todo o catálogo
-          </a>
-          .
+          <Recovery result={result} />
         </p>
       )}
-      <ul className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4">
+      <ul
+        data-search-items
+        className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
+      >
         {items.map((item, index) => (
           <ResultCard
             first={index === 0}
@@ -283,6 +315,45 @@ export function SearchResults({ result }: { result: SearchResult }) {
       </ul>
       <Pages result={result} />
     </section>
+  );
+}
+function Recovery({
+  result: { query, filters, emptyReason },
+}: {
+  result: SearchResult;
+}) {
+  if (emptyReason === "stock")
+    return (
+      <>
+        Nenhuma oferta em estoque com preço válido.{" "}
+        <a
+          className="underline"
+          href={listUrl(query, {
+            ...filters,
+            inStock: false,
+            offersOnly: false,
+          })}
+        >
+          Ver também itens sem preço
+        </a>
+      </>
+    );
+  if (emptyReason === "filters")
+    return (
+      <>
+        Nenhum produto atende aos filtros atuais.{" "}
+        <a className="underline" href={listUrl(query)}>
+          Rever sem filtros adicionais
+        </a>
+      </>
+    );
+  return (
+    <>
+      Não encontramos correspondências.{" "}
+      <a className="underline" href="#campo-busca">
+        Revisar pesquisa
+      </a>
+    </>
   );
 }
 function Pages({

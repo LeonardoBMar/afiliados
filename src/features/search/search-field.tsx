@@ -214,6 +214,7 @@ export function SearchField({ initial = "", filters }: SearchFieldProps) {
           <Search size={22} aria-hidden />
         </button>
         <input
+          id="campo-busca"
           ref={input}
           className="min-h-11 min-w-0 flex-1 rounded-sm bg-transparent px-1 text-body-lg placeholder:text-on-surface-variant"
           aria-label="Buscar produtos ou jogos"

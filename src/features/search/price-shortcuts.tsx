@@ -1,31 +1,47 @@
-import { formatBrlBudget } from "@/lib/brl-budget";
+import { useState } from "react";
+import { FilterGroup } from "./filter-group";
+import { formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
 import { filterParams, listUrl } from "./navigation";
 import type { CommercialFilters } from "./result-schemas";
+function limits(category?: string) {
+  switch (category) {
+    case "mouse":
+      return [100, 200, 400];
+    case "placa-de-video":
+    case "graphics":
+      return [1500, 2500, 4000];
+    case "computador":
+      return [3000, 5000, 8000];
+    default:
+      return [300, 1000, 5000];
+  }
+}
 export function PriceShortcuts({
   term,
-  query,
+  category,
   price,
   filters,
 }: {
   term: string;
-  query: string;
+  category?: string;
   price?: number;
   filters: CommercialFilters;
 }) {
-  const range = filters.minPriceCents || filters.maxPriceCents;
+  const range = filters.minPriceCents;
   return (
-    <div className="grid gap-3 p-5">
-      <h3
-        id="filtro-preco"
-        tabIndex={-1}
-        className="scroll-mt-24 text-title-md"
-      >
-        Faixa de preço
-      </h3>
-      <PriceRange filters={filters} query={query} />
+    <FilterGroup id="preco" label="Faixa de preço">
+      <PriceRange
+        key={[term, filters.minPriceCents, filters.maxPriceCents, price].join(
+          ":",
+        )}
+        filters={filters}
+        query={term}
+        ceiling={Math.max(...limits(category))}
+        price={price}
+      />
       <div className="grid grid-cols-2 gap-2">
-        {[0, 300, 1000, 5000].map((amount) => {
-          const query = [term, amount ? "até " + amount : ""].join(" ").trim();
+        {[0, ...limits(category)].map((amount) => {
+          const query = term;
           return (
             query.length <= 160 && (
               <a
@@ -34,11 +50,13 @@ export function PriceShortcuts({
                   listUrl(query, {
                     ...filters,
                     minPriceCents: undefined,
-                    maxPriceCents: undefined,
+                    maxPriceCents: amount ? amount * 100 : undefined,
                   }) + "#filtro-preco"
                 }
                 aria-current={
-                  (!range && (price ?? 0) === amount * 100) || undefined
+                  (!range &&
+                    (filters.maxPriceCents ?? price ?? 0) === amount * 100) ||
+                  undefined
                 }
                 className="flex min-h-9 items-center justify-end rounded-control border border-outline-variant bg-surface px-2 text-right font-mono text-mono-xs text-on-surface-variant tabular-nums hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high aria-current:text-on-surface"
               >
@@ -50,16 +68,25 @@ export function PriceShortcuts({
           );
         })}
       </div>
-    </div>
+    </FilterGroup>
   );
 }
 function PriceRange({
   filters,
   query,
+  ceiling,
+  price,
 }: {
   filters: CommercialFilters;
   query: string;
+  ceiling: number;
+  price?: number;
 }) {
+  const [low, setLow] = useState(
+    filters.minPriceCents ? formatBrlBudget(filters.minPriceCents) : "",
+  );
+  const max = filters.maxPriceCents ?? price;
+  const [high, setHigh] = useState(max ? formatBrlBudget(max) : "");
   return (
     <form
       action="/busca#filtro-preco"
@@ -77,18 +104,40 @@ function PriceRange({
       )}
       <input type="hidden" name="q" value={query} />
       {(["precoMin", "precoMax"] as const).map((name) => {
-        const value =
-          name === "precoMin" ? filters.minPriceCents : filters.maxPriceCents;
+        const minimum = name === "precoMin";
+        const value = minimum ? low : high;
+        const set = minimum ? setLow : setHigh;
+        const slider = Math.min(
+          ceiling,
+          (readBrlBudget(value) ?? (minimum ? 0 : ceiling * 100)) / 100,
+        );
         return (
-          <label key={name}>
-            {name === "precoMin" ? "Mínimo" : "Máximo"} (R$)
+          <div key={name}>
+            <label>
+              {name === "precoMin" ? "Mínimo" : "Máximo"} (R$)
+              <input
+                name={name}
+                inputMode="decimal"
+                className="mt-1 min-h-9 w-full rounded-control border border-outline-control bg-surface px-2 text-right font-mono tabular-nums"
+                value={value}
+                onChange={(e) => set(e.target.value)}
+              />
+            </label>
             <input
-              name={name}
-              inputMode="decimal"
-              className="mt-1 min-h-9 w-full rounded-control border border-outline-control bg-surface px-2 text-right font-mono tabular-nums"
-              defaultValue={value ? formatBrlBudget(value) : ""}
+              type="range"
+              className="mt-2 h-7 w-full accent-primary"
+              min={minimum ? 0 : 1}
+              max={ceiling}
+              aria-label={minimum ? "Preço mínimo" : "Preço máximo"}
+              aria-valuetext={
+                slider ? "R$ " + slider.toLocaleString("pt-BR") : "Sem limite"
+              }
+              value={slider}
+              onChange={(e) =>
+                set(e.target.value === "0" ? "" : e.target.value)
+              }
             />
-          </label>
+          </div>
         );
       })}
       <button className="col-span-2 min-h-9 rounded-control bg-primary text-on-primary">
