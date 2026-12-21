@@ -113,7 +113,7 @@ jobs:
           else
             args=(--grep-invert "$JOURNEYS|$SEARCH_GROUP" --shard="$GROUP/2")
           fi
-          npm run test:e2e:dev -- --workers=1 "${args[@]}"
+          npm run test:e2e:dev -- --workers=2 "${args[@]}"
 
       - name: Resumir as jornadas disponíveis por ID
         if: always() && matrix.group == 'jornadas' && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure')
