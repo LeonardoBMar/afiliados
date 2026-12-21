@@ -232,6 +232,7 @@ test("retira o aviso obsoleto após outra aba editar a montagem", async ({
     page.getByRole("button", { name: "Minha Build 2 modelos" }),
   ).toBeVisible();
   await expect(undo).toHaveCount(0);
+  await expect(action(page, "storage")).toBeFocused();
   await expect(page.getByRole("button", { name: "Ver montagem" })).toHaveCount(
     0,
   );

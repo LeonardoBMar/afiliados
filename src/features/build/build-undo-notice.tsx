@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 
 type BuildUndoNoticeProps = {
   stale?: boolean;
+  onRestore?: () => void;
   message: string;
   onUndo: () => void;
   onExpire: () => void;
@@ -16,6 +17,7 @@ const undoDuration = 10_000;
 
 export function BuildUndoNotice({
   stale,
+  onRestore,
   message,
   onUndo,
   onExpire,
@@ -58,9 +60,7 @@ export function BuildUndoNotice({
   if (!active) return null;
 
   const notice = stale ? (
-    <p role="status">
-      A montagem mudou. Não foi possível desfazer essa alteração.
-    </p>
+    <ExpiredNotice focused={focused} onRestore={onRestore} />
   ) : (
     <div
       className="grid min-w-0 gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-high p-gutter-sm text-on-surface"
@@ -95,4 +95,22 @@ export function BuildUndoNotice({
   );
   if (target) return createPortal(notice, target);
   return target === null ? null : notice;
+}
+
+function ExpiredNotice({
+  focused,
+  onRestore,
+}: {
+  focused: boolean;
+  onRestore?: () => void;
+}) {
+  const restore = useEffectEvent(() => onRestore?.());
+  useEffect(() => {
+    if (focused) restore();
+  }, [focused]);
+  return (
+    <p role="status">
+      A montagem mudou. Não foi possível desfazer essa alteração.
+    </p>
+  );
 }

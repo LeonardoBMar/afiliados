@@ -66,9 +66,12 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const originRef = useRef<HTMLButtonElement>(null);
   const { notice } = editing;
-  function undo() {
+  function restore() {
     if (!drawer.opened)
       restoreProduct(host, originRef.current, notice?.highlight);
+  }
+  function undo() {
+    restore();
     editing.undo();
   }
 
@@ -124,6 +127,7 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
           key={notice.build.editRevision}
           stale={!sameSnapshot(notice.build, snapshot.build)}
           message={notice.message}
+          onRestore={restore}
           onUndo={undo}
           onExpire={editing.expire}
           onView={canView ? (el) => drawer.open(el, canView) : undefined}
