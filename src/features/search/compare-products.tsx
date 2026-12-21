@@ -25,6 +25,11 @@ type ComparisonBarProps = Pick<CompareProductsProps, "filters" | "query"> & {
   notice: string;
   onRemove: (item?: ResultItem) => void;
 };
+type SelectedModelsProps = {
+  items: ResultItem[];
+  first: RefObject<HTMLButtonElement | null>;
+  remove: (item: ResultItem) => void;
+};
 export function CompareProducts({
   children,
   available,
@@ -147,19 +152,6 @@ function ComparisonBar({
     </>
   );
 }
-function controlId(item: ResultItem) {
-  return `comparar-${encodeURIComponent(item.id)}`;
-}
-
-function modelLabel(item: ResultItem) {
-  return [item.name, item.hardwareRevision].filter(Boolean).join(" ");
-}
-
-type SelectedModelsProps = {
-  items: ResultItem[];
-  first: RefObject<HTMLButtonElement | null>;
-  remove: (item: ResultItem) => void;
-};
 function SelectedModels({ items, first, remove }: SelectedModelsProps) {
   return (
     <div className="flex min-w-0 gap-2 overflow-x-auto p-1">
@@ -180,4 +172,12 @@ function SelectedModels({ items, first, remove }: SelectedModelsProps) {
       ))}
     </div>
   );
+}
+
+function controlId(item: ResultItem) {
+  return `comparar-${encodeURIComponent(item.id)}`;
+}
+
+function modelLabel(item: ResultItem) {
+  return [item.name, item.hardwareRevision].filter(Boolean).join(" ");
 }

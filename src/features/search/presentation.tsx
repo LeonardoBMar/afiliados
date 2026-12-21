@@ -20,6 +20,10 @@ const position = z.strictObject({
   top: z.number().finite(),
   url: z.string(),
 });
+type SearchNavigationProps = {
+  selected: string[];
+  onRestore: (ids: string[]) => void;
+};
 export function ViewSwitch() {
   const stored = useSyncExternalStore(
     subscribe,
@@ -61,10 +65,7 @@ export function ViewSwitch() {
     </div>
   );
 }
-type SearchNavigationProps = {
-  selected: string[];
-  onRestore: (ids: string[]) => void;
-};
+
 export function SearchNavigation({
   selected,
   onRestore,
