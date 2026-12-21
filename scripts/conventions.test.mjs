@@ -23,6 +23,16 @@ function lint(code, filename = "src/features/example/example.tsx") {
   );
 }
 it.each([
+  ['function Widget(){ return <button data-open=""/> }', "data-"],
+  [
+    "function Widget(){ return <div data-open={flag ? true : undefined}/> }",
+    "data-",
+  ],
+  [
+    'function Widget(){ return <div className="motion-reduce:transition-none"/> }',
+    "motion-safe",
+  ],
+  ["function Widget(){ return <div aria-hidden={true}/> }", "aria-hidden"],
   [
     "function Widget(){return <div aria-controls={items.length ? id : undefined}/>}",
     "length",

@@ -104,9 +104,24 @@ function checkHandler(node, report, client) {
   const param = node.value?.expression?.params?.[0];
   if (param?.name === "e") report(node, "Nomeie o evento event.");
 }
+function implicitBoolean(value) {
+  return !value || value.expression?.value === true;
+}
+function checkPresence(node, report) {
+  if (!node.value) return;
+  const expression = node.value.expression;
+  if (
+    node.value.value === "" ||
+    expression?.value === true ||
+    (expression?.consequent?.value === true &&
+      expression.alternate?.name === "undefined")
+  )
+    report(node, "Use data-flag ou data-flag={condition || undefined}.");
+}
 function checkJsx(node, report, client) {
   const name = node.name.name;
-  if (name === "aria-hidden" && !node.value)
+  if (/^data-/.test(name)) checkPresence(node, report);
+  if (name === "aria-hidden" && implicitBoolean(node.value))
     report(node, 'Use aria-hidden="true".');
   if (name === "key" && node.value?.expression?.operator === "+")
     report(node, "Use template na chave.");
@@ -195,6 +210,12 @@ function objectStyle(report) {
     },
   };
 }
+function checkLiteral(node, report) {
+  if (typeof node.value === "string" && node.value.includes("motion-reduce:"))
+    report(node, "Use a variante motion-safe para ativar movimento.");
+  if (typeof node.value === "number" && /^\d{5,}$/.test(node.raw))
+    report(node, "Separe milhares com _.");
+}
 function clientVisitor(file, report, context) {
   const bindings = new Map();
   let client = false;
@@ -249,8 +270,7 @@ function clientVisitor(file, report, context) {
       checkVariable(node, report);
     },
     Literal(node) {
-      if (typeof node.value === "number" && /^\d{5,}$/.test(node.raw))
-        report(node, "Separe milhares com _.");
+      checkLiteral(node, report);
     },
   };
 }

@@ -172,7 +172,7 @@ function OfferRecoveryView({
   return (
     <Card
       className="grid gap-gutter-sm"
-      data-guided-restoring={restored === "pending" ? true : undefined}
+      data-guided-restoring={restored === "pending" || undefined}
     >
       {restored === "failed" ? (
         <>

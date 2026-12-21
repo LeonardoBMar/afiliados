@@ -71,7 +71,7 @@ export function BudgetEditor(props: BudgetEditorProps) {
       {/* A validação no blur não deve deslocar a barra ou os atalhos durante um clique. */}
       <p
         id={errorId}
-        data-error={message ? true : undefined}
+        data-error={Boolean(message) || undefined}
         className="min-h-9 text-body-sm text-on-surface-variant data-error:text-error-text @sm:min-h-4.5"
       >
         {message ?? "Considere só o valor das peças da torre."}

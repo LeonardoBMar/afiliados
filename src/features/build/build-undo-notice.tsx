@@ -76,7 +76,7 @@ export function BuildUndoNotice({
         </Button>
         {onView && (
           <Button
-            data-build-notice-view=""
+            data-build-notice-view
             size="sm"
             tone="neutral"
             onClick={(event) => onView(event.currentTarget)}
