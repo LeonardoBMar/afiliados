@@ -99,3 +99,27 @@ it("ignora quantidade divergente e não serializa a auditoria da oferta", async 
   });
   expect(JSON.stringify(result)).not.toMatch(/interno|https?:/);
 });
+
+it("aceita a galeria local autorizada da variante e rejeita a foto da origem", async () => {
+  const photo = {
+    kind: "photo",
+    modelId: target.modelId,
+    src: "/imagens/produtos/ssd-frente.webp",
+    source: "Fabricante simulado",
+    rights: "authorized",
+  };
+  const images = [photo, { ...photo, src: "/imagens/produtos/ssd-verso.webp" }];
+  const query = createProductDetailQuery({
+    load: async () => ({ ...slice(), images }),
+    clock: catalogClock,
+  });
+  expect(await query(change)).toMatchObject({ status: "available", images });
+  photo.modelId = change.originModelId;
+  expect(await query(change)).toEqual({ status: "invalid-response" });
+  photo.modelId = target.modelId;
+  photo.rights = "unknown";
+  expect(await query(target)).toEqual({ status: "invalid-response" });
+  photo.rights = "authorized";
+  photo.src = "/imagens/produtos/../privado.webp";
+  expect(await query(target)).toEqual({ status: "invalid-response" });
+});

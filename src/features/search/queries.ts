@@ -6,6 +6,7 @@ import {
   referencePrice,
 } from "@/features/catalog/availability";
 import {
+  modelThumbnail,
   productCatalogSchema,
   productThumbnail,
 } from "@/features/catalog/products";
@@ -73,7 +74,7 @@ function otherMatch(
         kind,
         brand,
         category,
-        thumbnail: productThumbnail(kind),
+        thumbnail: modelThumbnail(model),
         summary: evidence.rationale,
       };
     return;
@@ -95,7 +96,7 @@ function otherMatch(
       brand,
       category,
       summary: terms.join(" · ") || undefined,
-      thumbnail: productThumbnail(kind === "desktop" ? kind : category),
+      thumbnail: modelThumbnail(model),
     };
 }
 
@@ -338,7 +339,7 @@ export function searchCatalog(
         brand: model.brand,
         hardwareRevision: model.hardwareRevision,
         familyId: model.familyId,
-        thumbnail: productThumbnail(model.role),
+        thumbnail: modelThumbnail(model),
         summary: model.specifications?.summary,
       });
   }

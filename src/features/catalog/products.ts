@@ -65,3 +65,10 @@ export const productCatalogSchema = z
   );
 
 export type ProductCatalog = z.infer<typeof productCatalogSchema>;
+
+export function modelThumbnail(model: ProductCatalog["models"][number]) {
+  if ("role" in model) return productThumbnail(model.role);
+  return productThumbnail(
+    model.kind === "desktop" ? model.kind : model.category,
+  );
+}

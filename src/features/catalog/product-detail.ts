@@ -3,9 +3,9 @@ import { compareId } from "./availability";
 import { presentUnitOffers } from "./present-offer";
 import { isPublishedVariant, resolveProductVariant } from "./product-variant";
 import {
+  modelThumbnail,
   productCatalogSchema,
   productDisplaySchema,
-  productThumbnail,
 } from "./products";
 import { modelSchema, presentedOfferSchema } from "./schemas";
 import { detailInputSchema } from "./slices";
@@ -14,24 +14,29 @@ import type { CatalogSource } from "./read";
 
 type Product = ProductCatalog["models"][number];
 
-function imageCategory(model: Product) {
-  if ("role" in model) return model.role;
-  return model.kind === "desktop" ? model.kind : model.category;
-}
-
 export function categoryImages(model: Product) {
-  const src = productThumbnail(imageCategory(model));
-  return src ? [{ src, source: "KuroTech BR", kind: "illustration" }] : [];
+  const src = modelThumbnail(model);
+  return src
+    ? [{ src, source: "KuroTech BR", kind: "illustration", rights: "owned" }]
+    : [];
 }
 
-const imageSchema = z.strictObject({
+const illustration = z.strictObject({
   src: z.string().startsWith("/"),
   source: z.literal("KuroTech BR"),
   kind: z.literal("illustration"),
+  rights: z.literal("owned"),
+});
+const photo = z.strictObject({
+  kind: z.literal("photo"),
+  modelId: modelSchema.shape.id,
+  src: z.string().regex(/^\/imagens\/produtos\/[a-z0-9_-]+\.webp$/i),
+  source: z.string().trim().min(1),
+  rights: z.enum(["owned", "authorized"]),
 });
 const detailSlice = productCatalogSchema.safeExtend({
   modelId: modelSchema.shape.id,
-  images: z.array(imageSchema).max(1),
+  images: z.union([z.array(illustration).max(1), z.array(photo)]),
 });
 
 function variant(model: Product) {
@@ -55,7 +60,13 @@ function presentDetail(
   now: number,
 ) {
   const images = data.images;
-  if (images.length && images[0]?.src !== categoryImages(model)[0]?.src)
+  if (
+    images.some((image) =>
+      image.kind === "photo"
+        ? image.modelId !== model.id
+        : image.src !== modelThumbnail(model),
+    )
+  )
     return { status: "invalid-response" } as const;
   const offers = z
     .array(presentedOfferSchema)
