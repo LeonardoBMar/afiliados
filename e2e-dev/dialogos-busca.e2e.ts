@@ -12,7 +12,7 @@ test("cancelar filtros preserva a entrada substituída e o foco na busca", async
     ),
   );
   const trigger = page.getByRole("button", { name: "Abrir filtros" });
-  await trigger.click();
+  await trigger.evaluate((button: HTMLButtonElement) => button.click());
   const dialog = page.getByRole("dialog", { name: "Filtros" });
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(/busca\?q=RTX4060$/);

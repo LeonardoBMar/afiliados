@@ -126,7 +126,7 @@ function ComparisonBar({
             size="sm"
             disabled={items.length < 2}
             aria-haspopup="dialog"
-            onClick={show}
+            onClick={(event) => show(event.currentTarget)}
           >
             Comparar
           </Button>

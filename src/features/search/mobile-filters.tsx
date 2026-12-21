@@ -22,9 +22,9 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
       <button
         type="button"
         aria-haspopup="dialog"
-        onClick={() => {
+        onClick={(event) => {
           reset();
-          show();
+          show(event.currentTarget);
         }}
         className="flex min-h-11 w-full items-center justify-between border-t border-outline-variant px-5 text-label-md lg:hidden"
       >

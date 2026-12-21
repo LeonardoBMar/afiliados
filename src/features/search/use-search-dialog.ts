@@ -19,8 +19,9 @@ export function useSearchDialog() {
     return () => window.removeEventListener("popstate", close);
   }, [open]);
 
-  function show() {
+  function show(trigger: HTMLButtonElement) {
     if (dialog.current?.open) return;
+    trigger.focus({ preventScroll: true });
     try {
       const url = new URL(window.location.href);
       if (url.hash.startsWith("#produto-")) {
