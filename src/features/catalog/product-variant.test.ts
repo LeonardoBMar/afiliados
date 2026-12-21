@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { referenceTime } from "../../mocks/catalog";
-import { createProductCatalog } from "../../mocks/products";
-import { createStorageVariantCatalog } from "../../mocks/storage-variants";
+import { referenceTime } from "@/mocks/catalog";
+import { createProductCatalog } from "@/mocks/products";
+import { createStorageVariantCatalog } from "@/mocks/storage-variants";
 import { indexOffers } from "./availability";
 import { resolveProductVariant } from "./product-variant";
 import { catalogSchema } from "./schemas";

@@ -3,8 +3,8 @@ import {
   createCatalog,
   createDetailedCompositionCatalog,
   referenceTime,
-} from "../../mocks/catalog";
-import { createStorageVariantCatalog } from "../../mocks/storage-variants";
+} from "@/mocks/catalog";
+import { createStorageVariantCatalog } from "@/mocks/storage-variants";
 import { evaluateTowers } from "./availability";
 import { catalogSchema } from "./schemas";
 import { sellerIdSchema } from "./sellers";
