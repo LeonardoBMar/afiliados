@@ -179,3 +179,40 @@ test("preserva a intenção de adicionar outra memória ao filtrar", async ({
   await expect(target).toHaveValue("");
   await expect(page.getByLabel("Quantidade")).toHaveValue("3");
 });
+
+test("cancelar uma adição enfileirada preserva a montagem e a próxima seleção", async ({
+  page,
+  context,
+}) => {
+  await page.goto(demo);
+  await page.getByRole("button", { name: "Bancada · GPU" }).click();
+  const select = page
+    .getByRole("article")
+    .filter({ hasText: "GeForce RTX 4060 Ti" })
+    .getByRole("button", { name: "Selecionar" });
+  await expect(select).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(demo);
+  await other.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        void navigator.locks.request(
+          "kurotech:minha-build",
+          () => new Promise<void>(() => resolve()),
+        );
+      }),
+  );
+  await select.click();
+  await expect(page.getByText("Salvando seleção…")).toBeVisible();
+  await page.getByRole("button", { name: /^Cancelar seleção/ }).click();
+  await page.getByRole("button", { name: "Guiado · RAM" }).click();
+  await expect(page.getByLabel("Quantidade")).toBeVisible();
+  await other.close();
+  await page.evaluate(() =>
+    navigator.locks.request("kurotech:minha-build", () => {}),
+  );
+  expect(
+    await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+  ).toBeNull();
+  await expect(page.getByLabel("Quantidade")).toBeVisible();
+});

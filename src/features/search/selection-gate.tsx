@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { searchUrl } from "./navigation";
 import { returnId, selectionActive, selectionKey } from "./selection";
 import type { CommercialFilters } from "./result-schemas";
@@ -14,6 +14,7 @@ type SelectionGateProps = {
 type Session = {
   update: (changes: Pick<SelectionEntry, "mode" | "draft">) => void;
   entry: SelectionEntry;
+  valid: () => boolean;
   finish: (preview?: ReactNode) => void;
 };
 const SessionContext = createContext<Session | null>(null);
@@ -28,6 +29,7 @@ export function SelectionGate({
   const [entry, setEntry] = useState<SelectionEntry>();
   const [preview, setPreview] = useState<ReactNode>();
   const router = useRouter();
+  const live = useRef(false);
   const free = searchUrl(query, undefined, undefined, {
     ...filters,
     origin: undefined,
@@ -40,12 +42,14 @@ export function SelectionGate({
       router.replace(free);
       return;
     }
+    live.current = true;
     const timer = window.setTimeout(
       () => router.replace(free),
       next.expires - Date.now(),
     );
     const frame = requestAnimationFrame(() => setEntry(next));
     return () => {
+      live.current = false;
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
@@ -54,7 +58,15 @@ export function SelectionGate({
   if (preview) return preview;
   if (!entry) return <p role="status">Conferindo a origem da seleção…</p>;
   const id = returnId(entry);
+  function valid() {
+    return live.current && selectionActive(filters)?.expires === entry?.expires;
+  }
   function finish(next?: ReactNode) {
+    if (!valid()) {
+      router.replace(free);
+      return;
+    }
+    live.current = false;
     try {
       sessionStorage.removeItem(selectionKey);
     } catch {
@@ -78,7 +90,7 @@ export function SelectionGate({
     router.replace(free);
   }
   return (
-    <SessionContext value={{ entry, finish, update }}>
+    <SessionContext value={{ entry, finish, update, valid }}>
       <button
         type="button"
         className="min-h-11 underline"

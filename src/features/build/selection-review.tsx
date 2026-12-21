@@ -156,7 +156,8 @@ function ConfirmSelection({
       if (!valid()) throw new Error();
       const next = review.decide(review.build, "confirm");
       if (next.status !== "applied") throw new Error();
-      if (!temporary) await saveChoice(store, review.build, next, choice);
+      if (!temporary)
+        await saveChoice(store, review.build, next, { choice, valid });
       complete(next.build);
     } catch {
       setError(
@@ -205,8 +206,8 @@ function ImmediateSelection({
     async function apply() {
       try {
         if (!valid()) throw new Error();
-        await saveChoice(store, snapshot.build, result, choice);
-        complete(result.build);
+        await saveChoice(store, snapshot.build, result, { choice, valid });
+        if (valid()) complete(result.build);
       } catch {
         setFailed(true);
       }
@@ -254,11 +255,11 @@ async function saveChoice(
   store: ReturnType<typeof useBuildDemoEdits>,
   base: Build,
   next: Applied,
-  choice: Choice,
+  { choice, valid }: Pick<SelectionReviewProps, "choice" | "valid">,
 ) {
   const active = store?.getStore();
   if (!active || !store) throw new Error();
-  const result = await active.save(next.build, base);
+  const result = await active.save(next.build, base, valid);
   if (result.status !== "applied") throw new Error();
   const item = next.build.items.find((row) => row.modelId === choice.id);
   if (!item) throw new Error();

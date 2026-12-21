@@ -17,7 +17,7 @@ import {
 import { useSelectionReference } from "@/features/build/use-selection-reference";
 import { optionLabel } from "@/features/search/facet-labels";
 import { EvaluationContext } from "@/features/search/part-evaluation";
-import { positions, selectionActive } from "@/features/search/selection";
+import { positions } from "@/features/search/selection";
 import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
 import type { BuildSnapshot } from "@/features/build/local-store";
@@ -152,15 +152,13 @@ function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
           onChange={changePosition}
         />
       )}
-      {choice && (
+      {choice && session && (
         <SelectionReview
           snapshot={snapshot}
           choice={choice}
           assessment={assess(build, choice.id)}
           temporary={temporary}
-          valid={() =>
-            selectionActive(result.filters)?.expires === entry.expires
-          }
+          valid={session.valid}
           cancel={() => setChoice(undefined)}
           complete={complete}
         />

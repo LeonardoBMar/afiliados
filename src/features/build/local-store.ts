@@ -103,9 +103,14 @@ export function openBuildStore(
     ) {
       return transaction(undo);
     },
-    save(input: unknown, base = storage.implicitBase()) {
+    save(
+      input: unknown,
+      base = storage.implicitBase(),
+      valid: () => boolean = () => true,
+    ) {
       const build = recordSchema.parse(input);
       return transaction((current) =>
+        valid() &&
         sameSnapshot(current, base) &&
         (storage.details().warning ||
           build.editRevision === current.editRevision + 1)
