@@ -19,3 +19,5 @@
 - [ ] Registrei os resultados das verificações e confirmei o CI na revisão atual.
 - [ ] Revisei os achados de `/code-review` e resolvi os bloqueadores.
 - [ ] Atualizei a documentação e os ADRs afetados, quando aplicável.
+- [ ] Comparei os módulos alterados com [as convenções](../blob/main/docs/code-conventions.md) e procurei uma implementação equivalente antes de criar outra.
+- [ ] Revisei estados, cancelamento, acessibilidade e validação nas fronteiras aplicáveis. Registrei a justificativa técnica de cada diferença e o teste que a protege.

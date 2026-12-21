@@ -1,0 +1,176 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import { TEST_FILE } from "./architecture/analyze-dependencies.mjs";
+
+function rank(node) {
+  if (!ts.isFunctionDeclaration(node)) return 0;
+  if (node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+    return 1;
+  return /^[A-Z]/.test(node.name?.text) ? 2 : 3;
+}
+function checkServer(file, root, fail) {
+  const first = root.statements[0];
+  const server =
+    first &&
+    ts.isExpressionStatement(first) &&
+    first.expression.text === "use server";
+  const privateImport = root.statements.some(
+    (n) =>
+      ts.isImportDeclaration(n) && n.moduleSpecifier.text === "server-only",
+  );
+  if (/\/actions\.ts$/.test(file) !== !!server)
+    fail("actions.ts exige use server e vice-versa");
+  if (/\/(dal|[^/]+\.server)\.ts$/.test(file) && !privateImport)
+    fail("Falta server-only");
+  if (
+    privateImport &&
+    file.startsWith("src/features/") &&
+    !/(\/dal|\.server)\.ts$/.test(file)
+  )
+    fail("Privado de feature fora de dal.ts ou *.server.ts");
+}
+export function modulePolicy(file, root, fail) {
+  checkServer(file, root, fail);
+  if (/\/index\.[cm]?tsx?$/.test(file)) fail("Importe diretamente o módulo");
+  if (file.endsWith(".tsx")) checkOrder(root, fail);
+  if (file.includes("/api/") && /\/route(\.dev)?\.ts$/.test(file))
+    checkApi(root, fail);
+}
+function checkApi(root, fail) {
+  const headers = root.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((n) => Array.from(n.declarationList.declarations))
+    .find((d) => d.name.getText() === "headers")?.initializer;
+  if (
+    !headers ||
+    !ts.isObjectLiteralExpression(headers) ||
+    !headers.properties.some(noStore)
+  )
+    fail("Cabeçalho Cache-Control no-store ausente");
+  function checkResponse(node) {
+    if (
+      (ts.isNewExpression(node) || ts.isCallExpression(node)) &&
+      ["Response", "Response.json"].includes(node.expression.getText())
+    ) {
+      const options = node.arguments?.[1];
+      if (
+        !options ||
+        !ts.isObjectLiteralExpression(options) ||
+        !options.properties.some(
+          (n) =>
+            ts.isShorthandPropertyAssignment(n) && n.name.text === "headers",
+        )
+      )
+        fail("Use headers em cada resposta");
+    }
+    ts.forEachChild(node, checkResponse);
+  }
+  checkResponse(root);
+}
+function noStore(n) {
+  return (
+    ts.isPropertyAssignment(n) &&
+    n.name.text === "Cache-Control" &&
+    n.initializer.text === "no-store"
+  );
+}
+function checkOrder(root, fail) {
+  let previous = 0;
+  for (const node of root.statements) {
+    if (ts.isEmptyStatement(node)) continue;
+    const current = rank(node);
+    if (current < previous) {
+      fail("Ordem TSX: contratos, exports, componentes privados, auxiliares");
+      return;
+    }
+    previous = current;
+  }
+}
+function countFunction(node, add) {
+  const name = node.name?.text ?? "";
+  if (/^use[A-Z]/.test(name)) add("hooks");
+  if (/^[A-Z]/.test(name)) add("components");
+  add(ts.isSourceFile(node.parent) ? "topFunctions" : "localFunctions");
+}
+function countCall(node, add) {
+  const name = node.expression.getText();
+  if (/^use[A-Z]/.test(name)) add(name);
+  if (["fetch", "z.strictObject", "z.object"].includes(name)) add(name);
+  if (
+    ts.isPropertyAccessExpression(node.expression) &&
+    ["parse", "safeParse"].includes(node.expression.name.text)
+  )
+    add(node.expression.name.text);
+}
+function countSyntax(node, add) {
+  if (ts.isFunctionDeclaration(node)) countFunction(node, add);
+  if (ts.isCallExpression(node)) countCall(node, add);
+  if (
+    ts.isVariableDeclaration(node) &&
+    node.initializer &&
+    ts.isArrowFunction(node.initializer)
+  )
+    add(
+      ts.isSourceFile(node.parent.parent.parent) ? "topArrows" : "localArrows",
+    );
+  if (ts.isCatchClause(node))
+    add(node.variableDeclaration ? "catchBinding" : "catchNoBinding");
+  countTypes(node, add);
+}
+function countTypes(node, add) {
+  if (ts.isImportSpecifier(node) && node.isTypeOnly) add("inlineType");
+  if (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly)
+    add("importType");
+  if (ts.isNonNullExpression(node)) add("nonNull");
+  if (ts.isTypeAliasDeclaration(node)) add("type");
+}
+export function audit(directory) {
+  const stats = {
+    files: 0,
+    topArrows: 0,
+    localArrows: 0,
+    inlineType: 0,
+    nonNull: 0,
+    useMemo: 0,
+    useCallback: 0,
+  };
+  const violations = [];
+  function add(key) {
+    stats[key] = (stats[key] ?? 0) + 1;
+  }
+  function visit(node) {
+    countSyntax(node, add);
+    ts.forEachChild(node, visit);
+  }
+  for (const relative of readdirSync(path.join(directory, "src"), {
+    recursive: true,
+  })) {
+    if (!/\.(?:ts|tsx|mts)$/.test(relative) || TEST_FILE.test(relative))
+      continue;
+    const file = "src/" + relative.replaceAll("\\", "/");
+    const source = readFileSync(path.join(directory, file), "utf8");
+    const root = ts.createSourceFile(
+      file,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    add("files");
+    if (source.startsWith('"use client"')) add("client");
+    if (source.startsWith('"use server"')) add("server");
+    if (source.includes('import "server-only"')) add("serverOnly");
+    modulePolicy(file, root, (message) => violations.push({ file, message }));
+    visit(root);
+  }
+  return { stats, violations };
+}
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const result = audit(process.cwd());
+  console.log(JSON.stringify(result, null, 2));
+  if (result.violations.length) process.exitCode = 1;
+}

@@ -108,6 +108,18 @@ function recordInternalDependency(entry, fromInfo, state) {
 function analyzeFile(rawPath, content, state) {
   const file = toPosix(rawPath);
   if (!file.startsWith("src/") || TEST_FILE.test(file)) return;
+  if (/^src\/features\/catalog\/.*\.[jt]sx$/.test(file)) {
+    state.violations.push({
+      file,
+      line: 1,
+      rule: "catalog-no-jsx",
+      syntax: "file",
+      mode: "runtime",
+      target: file,
+      message:
+        "Mantenha o catálogo sem JSX. Mova a apresentação para componentes compartilhados.",
+    });
+  }
   const fromInfo = classifyPath(file);
   for (const dependency of extractDependencies(file, content)) {
     const resolved = state.resolve(file, dependency.specifier, dependency.mode);

@@ -1,3 +1,4 @@
+import { conventions } from "./scripts/conventions.mjs";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -253,6 +254,28 @@ const eslintConfig = defineConfig([
     },
   },
   prettier,
+  {
+    files: ["src/**/*.{ts,tsx,mts}"],
+    ignores: ["**/*.{test,spec}.{ts,tsx,mts}"],
+    plugins: { kuro: { rules: { conventions } } },
+    rules: {
+      "kuro/conventions": "error",
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "separate-type-imports" },
+      ],
+      "@typescript-eslint/no-import-type-side-effects": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "@typescript-eslint/consistent-type-definitions": ["error", "type"],
+      "prefer-template": "error",
+      "no-nested-ternary": "error",
+      "new-cap": ["error", { capIsNewExceptions: ["Inter", "JetBrains_Mono"] }],
+      "sort-imports": [
+        "error",
+        { ignoreDeclarationSort: true, ignoreCase: true },
+      ],
+    },
+  },
   {
     files: ["{src,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     ignores: complexityIgnores,
