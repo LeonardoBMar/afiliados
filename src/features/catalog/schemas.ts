@@ -297,7 +297,7 @@ export const configurationSchema = z.strictObject({
     ]),
   ),
 });
-export const offerSchema = catalogItemSchema.extend({
+const currentOfferSchema = catalogItemSchema.extend({
   id: text,
   storeId: storeIdSchema,
   sellerId: sellerIdSchema,
@@ -318,6 +318,19 @@ export const offerSchema = catalogItemSchema.extend({
   destinationBlocked: z.boolean().optional(),
   inStock: z.boolean(),
   conditional: z.boolean(),
+});
+export const offerSchema = currentOfferSchema.extend({
+  reference: currentOfferSchema
+    .pick({
+      modelId: true,
+      storeId: true,
+      sellerId: true,
+      quantity: true,
+      pixCents: true,
+      checkedAt: true,
+      conditional: true,
+    })
+    .optional(),
 });
 export type Offer = z.infer<typeof offerSchema>;
 export const offerSelectionSchema = z.string().regex(/^[\w-]{43}$/);

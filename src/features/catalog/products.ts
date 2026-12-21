@@ -15,12 +15,27 @@ export function productThumbnail(category: string) {
   if (["graphics", "storage", "mouse", "keyboard"].includes(category))
     return `/radar/${category}.webp`;
 }
+import { technicalSource } from "./specifications";
+const productFact = z.strictObject({ value: text, source: technicalSource });
 const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   familyId: text,
   brand: text.optional(),
   status: modelStatusSchema,
   category: text,
   terms: z.array(text).optional(),
+  technical: z
+    .strictObject({
+      layout: productFact.optional(),
+      switchType: productFact.optional(),
+      processor: productFact.optional(),
+      graphics: productFact.optional(),
+      memory: productFact.optional(),
+      storage: productFact.optional(),
+      resolution: productFact.optional(),
+      panel: productFact.optional(),
+      refreshRate: productFact.optional(),
+    })
+    .optional(),
   kind: z.enum(["peripheral", "accessory", "desktop"]),
   profiles: z.array(evidenceSchema).optional(),
 });

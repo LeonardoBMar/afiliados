@@ -52,7 +52,10 @@ const unavailable = "Serviço indisponível na simulação.";
 
 it("compartilha as identidades da Busca, Radar e Minha Build sem duplicar a GPU da torre", async () => {
   const search = createSearchQuery(developmentCatalog({ journey: "search" }));
-  const { items } = await search("");
+  const first = await search("");
+  const second = await search("", undefined, { page: 2 });
+  const items = [...first.items, ...second.items];
+  expect(items).toHaveLength(first.total);
   const addable = items.filter((item) =>
     ["component", "peripheral", "accessory"].includes(item.kind),
   );

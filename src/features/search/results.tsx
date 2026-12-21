@@ -1,3 +1,4 @@
+import { pageSize } from "./facets";
 import { SortSummary } from "./sort-summary";
 import Image from "next/image";
 import {
@@ -14,7 +15,7 @@ import {
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { listUrl, searchUrl } from "./navigation";
-import { categoryLabels } from "./search-panel";
+import { categoryLabels } from "./facet-labels";
 import type {
   CommercialFilters,
   ResultItem,
@@ -107,7 +108,7 @@ export function PreviewItem({
     <div className="grid justify-items-start gap-5">
       <a
         className="py-2 text-label-lg underline"
-        href={listUrl(query, filters)}
+        href={searchUrl(query, undefined, undefined, filters)}
       >
         Voltar à busca
       </a>
@@ -176,11 +177,17 @@ function ResultCard({
   );
 }
 
-function SortOrder({ result: { filters, query } }: { result: SearchResult }) {
+function SortOrder({
+  result: { filters, query, hasDiscount },
+}: {
+  result: SearchResult;
+}) {
   const options = [
     { label: "Mais relevantes", order: undefined },
     { label: "Menor preço", order: "price-asc" },
     { label: "Maior preço", order: "price-desc" },
+    { label: "Nome de A a Z", order: "name" },
+    { label: "Maior desconto", order: "discount" },
   ] as const;
   return (
     <div className="flex flex-wrap items-start gap-2">
@@ -191,7 +198,11 @@ function SortOrder({ result: { filters, query } }: { result: SearchResult }) {
           <ChevronDown size={16} aria-hidden />
         </SortSummary>
         {options
-          .filter((o) => o.order !== filters.order)
+          .filter(
+            (o) =>
+              o.order !== filters.order &&
+              (o.order !== "discount" || hasDiscount),
+          )
           .map(({ label, order }) => (
             <a
               key={label}
@@ -215,8 +226,8 @@ export function SearchResults({ result }: { result: SearchResult }) {
       <div className="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant">
         <h2 className="font-mono text-mono-sm" aria-live="polite">
           {items.length
-            ? items.length +
-              (items.length === 1
+            ? result.total +
+              (result.total === 1
                 ? " resultado encontrado"
                 : " resultados encontrados")
             : "Nenhum resultado"}
@@ -270,6 +281,39 @@ export function SearchResults({ result }: { result: SearchResult }) {
           />
         ))}
       </ul>
+      <Pages result={result} />
     </section>
+  );
+}
+function Pages({
+  result: { total, filters, query },
+}: {
+  result: SearchResult;
+}) {
+  const pages = Math.ceil(total / pageSize);
+  if (pages < 2) return null;
+  const page = filters.page ?? 1;
+  function url(n: number) {
+    return searchUrl(query, undefined, undefined, { ...filters, page: n });
+  }
+  return (
+    <nav
+      aria-label="Páginas da busca"
+      className="flex flex-wrap items-center justify-center gap-4 text-label-md"
+    >
+      {page > 1 && (
+        <a className="py-3 underline" href={url(page - 1)}>
+          Página anterior
+        </a>
+      )}
+      <span>
+        Página {page} de {pages}
+      </span>
+      {page < pages && (
+        <a className="py-3 underline" href={url(page + 1)}>
+          Próxima página
+        </a>
+      )}
+    </nav>
   );
 }

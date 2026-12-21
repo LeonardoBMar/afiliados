@@ -4,11 +4,24 @@ import {
   productThumbnail,
   type ProductCatalog,
 } from "../catalog/products";
-import { compareId, indexOffers } from "../catalog/availability";
+import {
+  attributes,
+  otherAttributes,
+  queryPlan,
+  matchesFacets,
+  facetResults,
+  meetsPrice,
+  pageSize,
+} from "./facets";
+import {
+  compareId,
+  indexOffers,
+  referencePrice,
+} from "../catalog/availability";
 import { gameSchema, type Game } from "../catalog/schemas";
 import type { CatalogSource } from "../catalog/read";
 import { matchComponentQuery } from "./search-query";
-import { compareRelevance } from "./text-match";
+
 import { parseSearchText } from "./normalize";
 import {
   commercialSchema,
@@ -52,6 +65,7 @@ function otherMatch(
       return {
         id,
         familyId,
+        attributes: otherAttributes(model),
         name,
         kind,
         brand,
@@ -72,6 +86,7 @@ function otherMatch(
     return {
       id,
       familyId,
+      attributes: otherAttributes(model),
       name,
       kind,
       brand,
@@ -205,6 +220,7 @@ function applyPrices(
     const best = offers[0];
     item.pixCents = best?.pixCents;
     if (best) {
+      item.referenceCents = referencePrice(best);
       item.store = stores.get(best.storeId);
       item.otherStoreCount = bestByStore.size - 1;
     }
@@ -231,42 +247,6 @@ function inStores(data: ProductCatalog, { stores }: CommercialFilters) {
     offers: data.offers.filter((o) => selected.has(o.storeId)),
   };
 }
-function meetsPrice(
-  pix: number | undefined,
-  filters: CommercialFilters,
-  limit?: number,
-) {
-  const { minPriceCents, maxPriceCents, inStock, offersOnly } = filters;
-  if (pix === undefined)
-    return !(minPriceCents || maxPriceCents || limit || inStock || offersOnly);
-  return (
-    pix >= (minPriceCents ?? 0) &&
-    pix <= Math.min(maxPriceCents ?? Infinity, limit ?? Infinity)
-  );
-}
-function ordered(
-  items: ResultItem[],
-  { order }: CommercialFilters,
-  match: Match,
-) {
-  function rank(item: ResultItem) {
-    return item.kind === "component" ? match.relevance.get(item.id) : undefined;
-  }
-  return items.sort((a, b) => {
-    if (!order) {
-      const difference = compareRelevance(rank(a), rank(b));
-      if (difference) return difference;
-    }
-    if (a.pixCents === undefined || b.pixCents === undefined)
-      return (
-        Number(a.pixCents === undefined) - Number(b.pixCents === undefined)
-      );
-    if (!order) return 0;
-    return order === "price-asc"
-      ? a.pixCents - b.pixCents
-      : b.pixCents - a.pixCents;
-  });
-}
 function storeOptions(data: z.infer<typeof searchSliceSchema>) {
   return data.storeOptions ?? data.stores.map(({ id, name }) => ({ id, name }));
 }
@@ -278,6 +258,37 @@ function correctionFor(query: string, parts: ProductCatalog["models"]) {
     ? candidate
     : undefined;
 }
+function countStores(
+  data: z.infer<typeof searchSliceSchema>,
+  items: ResultItem[],
+  filters: CommercialFilters,
+  { match, now, game }: { match: Match; now: number; game?: Game },
+) {
+  const candidates = items.filter((i) => matchesFacets(i, filters));
+  return Object.fromEntries(
+    storeOptions(data).map(({ id }) => {
+      const select = indexOffers(inStores(data, { stores: [id] }), now);
+      const towers = new Map(
+        configurations(data, match, select, game).map((t) => [
+          t.id,
+          t.pixCents,
+        ]),
+      );
+      const count = candidates.filter((item) => {
+        const price =
+          item.kind === "configuration"
+            ? towers.get(item.id)
+            : select(item.id, 1).offers[0]?.pixCents;
+        return (
+          price !== undefined &&
+          meetsPrice(price, filters, match.criteria.maxPriceCents)
+        );
+      }).length;
+      return [id, count];
+    }),
+  );
+}
+
 export function searchCatalog(
   data: z.infer<typeof searchSliceSchema>,
   query: string,
@@ -286,8 +297,12 @@ export function searchCatalog(
 ) {
   const select = indexOffers(inStores(data, filters), now);
   const parts = data.models.filter((model) => "role" in model);
-  const match = matchComponentQuery(query, parts);
-  const { modelIds, criteria } = match;
+  const { text, criteria, effective } = queryPlan(query, filters);
+  const match = {
+    ...matchComponentQuery(text, parts),
+    criteria: { maxPriceCents: criteria.maxPriceCents },
+  };
+  const { modelIds } = match;
   const models = new Map(parts.map((model) => [model.id, model]));
   const items: ResultItem[] = [];
   for (const id of modelIds) {
@@ -298,6 +313,8 @@ export function searchCatalog(
         name: model.name,
         kind: "component",
         category: model.role,
+        subcategory: "subcategory" in model ? model.subcategory : undefined,
+        attributes: attributes(model),
         brand: model.brand,
         hardwareRevision: model.hardwareRevision,
         familyId: model.familyId,
@@ -313,19 +330,19 @@ export function searchCatalog(
   if (!filters.offersOnly)
     items.push(...configurations(data, match, select, game));
   if (!query) browseOrder(items);
-  const limit = criteria.maxPriceCents;
+
   const correction = items.length ? undefined : correctionFor(query, parts);
+  const { order, ...results } = facetResults(items, effective, match);
   return resultSchema.parse({
     query,
-    filters,
+    filters: { ...filters, order },
     stores: storeOptions(data),
     criteria,
     brands: data.brands ?? publishedBrands(data.models),
     correction,
     game,
-    items: ordered(items, filters, match).filter((item) =>
-      meetsPrice(item.pixCents, filters, limit),
-    ),
+    ...results,
+    storeCounts: countStores(data, items, effective, { match, now, game }),
   });
 }
 
@@ -335,7 +352,12 @@ export function createSearchQuery({ load, clock }: CatalogSource) {
     const filters = commercialSchema.parse(options);
     const preview = previewSchema.optional().parse(detail);
     const data = searchSliceSchema.parse(
-      await load({ kind: "search", query, suggestions: false, preview }),
+      await load({
+        kind: "search",
+        query: queryPlan(query).text,
+        suggestions: false,
+        preview,
+      }),
     );
     const result = searchCatalog(
       data,
@@ -350,6 +372,14 @@ export function createSearchQuery({ load, clock }: CatalogSource) {
           item.revision ===
             (preview.revisao ? Number(preview.revisao) : undefined),
       );
+    else {
+      const page = Math.min(
+        filters.page ?? 1,
+        Math.max(1, Math.ceil(result.total / pageSize)),
+      );
+      if (filters.page) result.filters.page = page;
+      result.items = result.items.slice((page - 1) * pageSize, page * pageSize);
+    }
     return result;
   };
 }
