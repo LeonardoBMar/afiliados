@@ -38,6 +38,15 @@ function featuredModel(product: (typeof featuredProducts)[number]) {
 
 const additionalModels = [
   {
+    id: "arc-base",
+    familyId: "arc",
+    brand: "Arc",
+    name: "Arc Base • Apoio de monitor",
+    status: "published",
+    kind: "accessory",
+    category: "suporte",
+  },
+  {
     id: "flux-d32",
     familyId: "flux-d",
     brand: "Flux",
@@ -82,7 +91,11 @@ const additionalModels = [
   {
     id: "gpu-4060",
     familyId: "rtx-4060",
-    brand: "NVIDIA",
+    brand: "ASUS",
+    technical: {
+      chipManufacturer: { value: "NVIDIA", source: dataSheet("gpu-4060") },
+      videoMemory: { value: 8, unit: "GB", source: dataSheet("gpu-4060") },
+    },
     name: "GeForce RTX 4060",
     role: "graphics",
     status: "published",
@@ -126,11 +139,7 @@ export function createProductCatalog() {
     ],
     offers: [
       ...base.offers,
-      ...radar.offers.map((entry) => {
-        const copy = { ...entry };
-        delete copy.reference;
-        return copy;
-      }),
+      ...radar.offers,
       offer("gpu-4060", 1, 184900),
       storeB("gpu-4060", 189900),
       storeB("gpu-4060-ti", 187500),

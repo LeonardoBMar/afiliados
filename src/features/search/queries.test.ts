@@ -107,7 +107,7 @@ it("oferece apenas marcas publicadas e exige evidência de jogo dos PCs", async 
     false,
   );
   expect((await read("rtx4060")).items[0]).toMatchObject({
-    brand: "NVIDIA",
+    brand: "ASUS",
     category: "graphics",
     store: expect.any(String),
   });
@@ -135,7 +135,7 @@ it("separa produtos e revisões de configuração com o mesmo ID e valida antes 
 it.each([
   ["Teclado", "keyboard", 1],
   ["PC montado", "computador", 1],
-  ["Acessórios", "accessory", 1],
+  ["Acessórios", "accessory", 2],
   ["Configurações", "configuration", 3],
 ] as const)(
   "reconhece a categoria %s oferecida nas sugestões",

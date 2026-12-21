@@ -5,6 +5,7 @@ import { createCatalogSample } from "../src/mocks/catalog-sample";
 import { catalogClock, referenceTime } from "../src/mocks/catalog-clock";
 import { sliceCatalog, profileRequest } from "../src/features/catalog/slices";
 import { createRecommendationQuery } from "../src/features/recommendations/queries";
+import { createSearchQuery } from "../src/features/search/queries";
 import { createSuggestionQuery } from "../src/features/search/suggestions";
 import { measureAgainstBaseline } from "./measurements";
 
@@ -111,4 +112,40 @@ it("mede as sugestões após o envio da consulta", async () => {
   const last = attempts.at(-1);
   if (!last || last.p95 > 300 || last.errors)
     throw new Error("Sugestões fora da meta");
+}, 60000);
+it("mede a busca filtrada com ordenação e paginação na amostra do catálogo", async () => {
+  const catalog = createCatalogSample();
+  const read = createSearchQuery({
+    load: async () => catalog,
+    clock: catalogClock,
+  });
+  const filters = {
+    facets: { tipo: ["component"] },
+    stores: ["sample-1", "sample-2"],
+    minPriceCents: 100,
+    maxPriceCents: 500000,
+    order: "price-asc",
+    page: 2,
+  };
+  const baseline = { p95: 8.595, errors: 0 };
+  const attempts = await measureAgainstBaseline(
+    () =>
+      measure(
+        () => read("", undefined, filters),
+        (result) => {
+          if (
+            result.items.length !== 24 ||
+            result.items.some(
+              (i) => !i.pixCents || i.store !== "Loja simulada 2",
+            )
+          )
+            throw Error("Página comercial divergente");
+        },
+      ),
+    baseline,
+  );
+  console.log({ filters, warmup, runs, baseline, attempts });
+  const last = attempts.at(-1);
+  if (!last || last.p95 > 600 || last.errors)
+    throw Error("Busca filtrada fora da meta");
 }, 60000);

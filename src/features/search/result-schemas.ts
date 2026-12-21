@@ -26,14 +26,48 @@ export type SearchOption = z.infer<typeof optionSchema>;
 export const previewSchema = searchRequestSchema.shape.preview.unwrap();
 export type Preview = z.infer<typeof previewSchema>;
 export const searchInput = searchRequestSchema.shape.query;
+export const kinds = [
+  "component",
+  "peripheral",
+  "accessory",
+  "desktop",
+  "configuration",
+] as const;
+export const facetKeys = [
+  "tipo",
+  "categoria",
+  "marca",
+  "chip",
+  "geracao",
+  "capacidade",
+  "soquete",
+  "protocolo",
+  "video",
+  "potencia",
+  "formato",
+  "diametro",
+  "frequencia",
+] as const;
+export type FacetKey = (typeof facetKeys)[number];
+const selections = z
+  .partialRecord(
+    z.enum(facetKeys),
+    z.array(z.string().trim().min(1).max(96)).max(64),
+  )
+  .refine(
+    (value) =>
+      value.tipo?.every((v) => z.enum(kinds).safeParse(v).success) ?? true,
+  );
 export const commercialSchema = z
   .strictObject({
     stores: z.array(storeIdSchema).optional(),
+    facets: selections.optional(),
+    page: z.int().positive().optional(),
     minPriceCents: centsSchema.optional(),
     maxPriceCents: centsSchema.optional(),
     inStock: z.boolean().optional(),
     offersOnly: z.boolean().optional(),
-    order: z.enum(["price-asc", "price-desc"]).optional(),
+    order: z.enum(["price-asc", "price-desc", "name", "discount"]).optional(),
   })
   .refine(
     (f) =>
@@ -46,13 +80,9 @@ export type CommercialFilters = z.infer<typeof commercialSchema>;
 export const storeOptionSchema = storeSchema.pick({ id: true, name: true });
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
-  kind: z.enum([
-    "component",
-    "peripheral",
-    "accessory",
-    "desktop",
-    "configuration",
-  ]),
+  kind: z.enum(kinds),
+  referenceCents: centsSchema.optional(),
+  attributes: z.partialRecord(z.enum(facetKeys), z.string()).optional(),
   familyId: modelSchema.shape.id.optional(),
   brand: modelSchema.shape.name.optional(),
   category: modelSchema.shape.name.optional(),
@@ -70,6 +100,14 @@ export const resultSchema = z.strictObject({
   stores: z.array(storeOptionSchema),
   criteria: searchCriteriaSchema,
   items: z.array(resultItem),
+  total: z.int().nonnegative(),
+  counts: z.partialRecord(
+    z.enum(facetKeys),
+    z.record(z.string(), z.int().nonnegative()),
+  ),
+  storeCounts: z.record(z.string(), z.int().nonnegative()),
+  stockCount: z.int().nonnegative(),
+  hasDiscount: z.boolean(),
   brands: z.array(modelSchema.shape.name),
   game: gameSchema.optional(),
   correction: searchInput.optional(),
