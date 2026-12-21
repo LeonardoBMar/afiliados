@@ -137,6 +137,7 @@ function ComparisonBar({
       </section>
       <dialog
         {...dialog}
+        data-build-host
         data-search-comparison
         aria-label="Comparar modelos"
         className="fixed inset-0 m-auto max-h-dvh w-full max-w-5xl rounded-lg bg-surface-container-low text-on-surface"

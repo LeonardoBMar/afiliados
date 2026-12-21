@@ -14,21 +14,50 @@ type Selection = {
   assess: (id: string) => PartAssessment;
   action?: (item: ResultItem) => ReactNode;
 };
+export const BuildActionContext = createContext<{
+  action: (item: ResultItem, placement: "card" | "table") => ReactNode;
+  notice: ReactNode;
+} | null>(null);
 export const EvaluationContext = createContext<Selection | null>(null);
 type PartEvaluationProps = { item: ResultItem };
 export function PartEvaluation({ item }: PartEvaluationProps) {
   const selection = useContext(EvaluationContext);
-  if (!selection || item.kind !== "component") return null;
-  const evaluation = selection.assess(item.id);
+  const build = useBuildAction();
+  const evaluation =
+    item.kind === "component" ? selection?.assess(item.id) : undefined;
+  if (build)
+    return (
+      <>
+        {build.action(item, "card")}
+        {item.kind === "component" && (
+          <div className="min-h-9 p-2 text-label-sm text-on-surface-variant">
+            {evaluation ? (
+              <details>
+                <summary className="cursor-pointer text-on-surface">
+                  {labels[evaluation.status]} · Simulação
+                </summary>
+                {evaluation.evidence}
+              </details>
+            ) : (
+              "Compatibilidade sem referência"
+            )}
+          </div>
+        )}
+      </>
+    );
+  if (!evaluation) return null;
   return (
     <div className="space-y-1 p-2 text-label-sm">
       <strong>{labels[evaluation.status]}</strong>
       <p className="text-on-surface-variant">
         Simulação · {evaluation.evidence}
       </p>
-      {selection.action?.(item)}
+      {selection?.action?.(item)}
     </div>
   );
+}
+export function useBuildAction() {
+  return useContext(BuildActionContext);
 }
 export function useEvaluation() {
   return useContext(EvaluationContext);

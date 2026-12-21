@@ -1,6 +1,7 @@
 "use client";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { focusWithinViewport } from "@/lib/focus";
 import { readDevelopmentBuild, readDevelopmentBuildImpact } from "./actions";
 import { BuildPanelConfirmation } from "./build-panel-confirmation";
 import { BuildPanelContent, BuildPanelTotals } from "./build-panel-content";
@@ -13,6 +14,11 @@ import { useBuildPanelStore } from "./use-build-panel-store";
 import type { BuildItem } from "./schemas";
 import type { BuildPosition } from "./use-build-panel-editing";
 import type { ReactNode } from "react";
+type OutsideFeedbackProps = {
+  hidden: boolean;
+  target: (node: HTMLDivElement | null) => void;
+  message: string;
+};
 type PanelAccess = {
   count: number;
   dialogId: string;
@@ -22,6 +28,10 @@ const DemoEditsContext = createContext<
   | (ReturnType<typeof useBuildPanelStore> & {
       record: ReturnType<typeof useBuildPanelEditing>["record"];
       onClear: () => void;
+      noticeTarget: (node: HTMLDivElement | null) => void;
+      cardNotice: ReactNode;
+      noticeId?: string;
+      feedback: string;
       ids: readonly string[];
       busy: boolean;
       add: (
@@ -55,6 +65,14 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
   );
   const [outside, setOutside] = useState<HTMLDivElement | null>(null);
   const [inside, setInside] = useState<HTMLDivElement | null>(null);
+  const [card, setCard] = useState<HTMLDivElement | null>(null);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const originRef = useRef<HTMLButtonElement>(null);
+  function undo() {
+    const origin = originRef.current;
+    if (!drawer.opened && origin?.isConnected) focusWithinViewport(origin);
+    editing.undo();
+  }
   const notice = editing.notice;
   const canView = !drawer.opened && notice?.highlight;
   return (
@@ -69,13 +87,19 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
             editing.expire();
             editing.refresh();
           },
+          noticeTarget: setHost,
+          cardNotice: <div className="mt-2 empty:hidden" ref={setCard} />,
+          noticeId: notice?.highlight,
+          feedback: editing.feedback,
           busy: editing.busy,
           ids: snapshot.build.items.map((item) => item.modelId),
-          add: (item, position, origin) =>
+          add: (item, position, origin) => {
+            originRef.current = origin;
             editing.edit(
               { type: "add", item },
               { position, onConfirmation: () => drawer.open(origin) },
-            ),
+            );
+          },
           open: drawer.open,
         }}
       >
@@ -85,20 +109,11 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
           open: drawer.open,
         })}
       </DemoEditsContext>
-      <div
-        hidden={drawer.opened || (!notice && !editing.feedback)}
-        className="fixed right-4 bottom-4 left-4 z-30 ml-auto max-w-md"
-      >
-        <div ref={setOutside} />
-        {editing.feedback && (
-          <p
-            role="status"
-            className="rounded-md bg-surface-container p-gutter-sm"
-          >
-            {editing.feedback}
-          </p>
-        )}
-      </div>
+      <OutsideFeedback
+        hidden={!!host || drawer.opened}
+        target={setOutside}
+        message={editing.feedback}
+      />
       <BuildDrawerView
         drawer={drawer}
         snapshot={snapshot}
@@ -107,10 +122,10 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
       />
       {notice && (
         <BuildUndoNotice
-          target={drawer.opened ? inside : outside}
+          target={drawer.opened ? inside : (host ?? card ?? outside)}
           key={notice.revision}
           message={notice.message}
-          onUndo={editing.undo}
+          onUndo={undo}
           onExpire={editing.expire}
           onView={
             canView ? (origin) => drawer.open(origin, canView) : undefined
@@ -118,6 +133,24 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
         />
       )}
     </>
+  );
+}
+function OutsideFeedback({ hidden, target, message }: OutsideFeedbackProps) {
+  return (
+    <div
+      hidden={hidden}
+      className="fixed right-4 bottom-4 left-4 z-30 ml-auto max-w-md"
+    >
+      <div ref={target} />
+      {message && (
+        <p
+          role="status"
+          className="rounded-md bg-surface-container p-gutter-sm"
+        >
+          {message}
+        </p>
+      )}
+    </div>
   );
 }
 function PendingBuildActions({

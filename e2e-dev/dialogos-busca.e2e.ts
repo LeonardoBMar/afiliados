@@ -64,8 +64,18 @@ test("percorre a região rolável e os links da comparação sem sair do diálog
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("link").last()).toBeFocused();
   await visibleName(1);
+  const actions = dialog.getByRole("button", { name: /Minha Build/ });
+  for (const index of [0, 1]) {
+    await page.keyboard.press("Tab");
+    await expect(actions.nth(index)).toBeFocused();
+    await expect(actions.nth(index)).toBeInViewport({ ratio: 1 });
+  }
   await page.keyboard.press("Tab");
   await expect(exit).toBeFocused();
+  for (const index of [1, 0]) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(actions.nth(index)).toBeFocused();
+  }
   await page.keyboard.press("Shift+Tab");
   await expect(dialog.getByRole("link").last()).toBeFocused();
   await visibleName(1);

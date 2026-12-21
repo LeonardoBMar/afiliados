@@ -1,7 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { useBuildDemoEdits } from "@/features/build/development-build";
+import { BuildProductAction } from "@/features/build/build-product-action";
 import type { BuildItem } from "@/features/build/schemas";
 import type { BuildPosition } from "@/features/build/use-build-panel-editing";
 
@@ -44,33 +43,22 @@ const products = [
 }[];
 
 export function BuildDemoProducts() {
-  const edits = useBuildDemoEdits();
-  if (!edits) return null;
   return (
     <ul className="grid gap-gutter-md md:grid-cols-3">
       {products.map(({ id, name, kind, position }) => {
-        const added = edits.ids.includes(id);
         return (
           <li
             key={id}
             className="space-y-gutter-sm rounded-lg border border-outline-variant p-gutter-md"
           >
             <h2 className="text-title-md">{name}</h2>
-            <Button
-              disabled={edits.busy}
-              aria-label={added ? `Adicionado: ${name}` : `Adicionar ${name}`}
-              onClick={(event) => {
-                if (added) edits.open(event.currentTarget, id);
-                else
-                  edits.add(
-                    { modelId: id, kind, mode: "buy", quantity: 1 },
-                    position,
-                    event.currentTarget,
-                  );
-              }}
-            >
-              {added ? "Adicionado" : `Adicionar ${name}`}
-            </Button>
+            <BuildProductAction
+              id={id}
+              name={name}
+              kind={kind}
+              position={position}
+              label={`Adicionar ${name}`}
+            />
           </li>
         );
       })}
