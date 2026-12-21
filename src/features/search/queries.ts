@@ -304,7 +304,7 @@ function emptyReason(
   const candidates = items.filter((i) => matchesFacets(i, filters));
   if (!items.length) return "text";
   if (
-    (filters.inStock || filters.offersOnly) &&
+    filters.inStock &&
     candidates.some((i) => i.pixCents === undefined) &&
     !filters.minPriceCents &&
     !filters.maxPriceCents &&

@@ -7,7 +7,7 @@ import { SearchPanel } from "@/features/search/search-panel";
 import { PreviewItem, SearchResults } from "@/features/search/results";
 import { readResults } from "@/features/search/dal";
 import {
-  filterPreviewSchema,
+  filterPreview,
   searchInput,
   previewSchema,
   type Preview,
@@ -109,23 +109,14 @@ async function Content({ searchParams }: Props) {
     );
   }
   return (
-    <div className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8">
+    <div
+      key={JSON.stringify(values)}
+      className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8"
+    >
       <div className="min-w-0 lg:col-start-2">
         <SearchField filters={filters} initial={query} />
       </div>
-      <Suspense
-        fallback={
-          <div className="min-h-96 lg:col-start-2" role="status">
-            Carregando resultados…
-          </div>
-        }
-      >
-        <Results
-          filters={filters}
-          query={query}
-          failure={cenario === "falha"}
-        />
-      </Suspense>
+      <Results filters={filters} query={query} failure={cenario === "falha"} />
     </div>
   );
 }
@@ -161,7 +152,7 @@ async function Results({
     );
   return (
     <>
-      <SearchPanel initial={filterPreviewSchema.strip().parse(result)} />
+      <SearchPanel initial={filterPreview(result)} />
       <SearchResults result={result} />
     </>
   );

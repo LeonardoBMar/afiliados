@@ -1,10 +1,7 @@
 import { readFilters } from "@/features/search/navigation";
 import { isDevelopment } from "@/lib/env/server";
 import { readResults } from "@/features/search/dal";
-import {
-  filterPreviewSchema,
-  searchInput,
-} from "@/features/search/result-schemas";
+import { filterPreview, searchInput } from "@/features/search/result-schemas";
 
 export async function GET(request: Request) {
   if (!isDevelopment) return new Response(null, { status: 404 });
@@ -19,9 +16,7 @@ export async function GET(request: Request) {
     return new Response(null, { status: 400, headers });
   try {
     return Response.json(
-      filterPreviewSchema
-        .strip()
-        .parse(await readResults(parsed.data, undefined, filters.data)),
+      filterPreview(await readResults(parsed.data, undefined, filters.data)),
       {
         headers,
       },

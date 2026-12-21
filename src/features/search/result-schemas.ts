@@ -128,3 +128,6 @@ export const resultSchema = z.strictObject({
 export type SearchResult = z.infer<typeof resultSchema>;
 export const filterPreviewSchema = resultSchema.omit({ items: true });
 export type FilterPreview = z.infer<typeof filterPreviewSchema>;
+export function filterPreview(result: SearchResult) {
+  return filterPreviewSchema.strip().parse(result);
+}

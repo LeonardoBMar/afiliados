@@ -1,5 +1,5 @@
 import { SearchNavigation, ViewSwitch } from "./presentation";
-import { pageSize } from "./facets";
+import { discount, pageSize } from "./facets";
 import { SortSummary } from "./sort-summary";
 import Image from "next/image";
 import {
@@ -90,10 +90,7 @@ function ItemPrice({ item }: { item: ResultItem }) {
       {item.referenceCents && (
         <span className="text-label-sm text-on-surface-variant">
           <s>{formatBrlFromCents(item.referenceCents)}</s> ·{" "}
-          {Math.floor(
-            (100 * (item.referenceCents - item.pixCents)) / item.referenceCents,
-          )}
-          % de desconto
+          {Math.floor(100 * discount(item))}% de desconto
         </span>
       )}
       <span className="font-mono text-mono-md tabular-nums">
@@ -328,7 +325,7 @@ function Recovery({
   if (emptyReason === "stock")
     return (
       <>
-        Sem ofertas em estoque.{" "}
+        Nenhuma oferta em estoque com preço válido.{" "}
         <a
           className="underline"
           href={listUrl(query, {

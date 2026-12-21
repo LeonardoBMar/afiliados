@@ -1,3 +1,5 @@
+import { filterPreview, filterPreviewSchema } from "./result-schemas";
+import { discount } from "./facets";
 import { expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { createCatalog, catalogClock } from "../../mocks/catalog";
@@ -145,3 +147,14 @@ it.each([
     expect(result.items).toHaveLength(count);
   },
 );
+it("separa ausência de texto, limite e estoque e projeta só os filtros", async () => {
+  expect((await search("zzzxyz")).emptyReason).toBe("text");
+  expect((await search("mouse até 1")).emptyReason).toBe("filters");
+  const result = await search("RTX4060");
+  expect(filterPreview(result)).not.toHaveProperty("items");
+  expect(filterPreviewSchema.safeParse(result).success).toBe(false);
+  const item = result.items[0];
+  if (!item) throw new Error();
+  expect(discount({ ...item, referenceCents: 100, pixCents: 90 })).toBe(0.1);
+  expect(discount({ ...item, referenceCents: undefined })).toBe(0);
+});

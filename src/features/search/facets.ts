@@ -152,7 +152,7 @@ export function countsFor(items: ResultItem[], filters: CommercialFilters) {
 
 export function discount(item: ResultItem) {
   return item.referenceCents && item.pixCents
-    ? 1 - item.pixCents / item.referenceCents
+    ? (item.referenceCents - item.pixCents) / item.referenceCents
     : 0;
 }
 export const pageSize = 24;

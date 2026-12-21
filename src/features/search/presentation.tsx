@@ -1,6 +1,12 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { LayoutGrid, List } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useTransition,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { z } from "zod";
 
 const viewKey = "kurotech.search.view.v1";
@@ -47,7 +53,7 @@ export function ViewSwitch() {
             key={mode}
             type="button"
             data-view={mode}
-            className="grid size-8 place-items-center rounded-sm hover:bg-surface-container-high aria-pressed:bg-primary aria-pressed:text-on-primary"
+            className="grid size-8 place-items-center rounded-control hover:bg-surface-container-high aria-pressed:bg-primary aria-pressed:text-on-primary"
             aria-label={mode === "list" ? "Mostrar lista" : "Mostrar grade"}
             aria-pressed={mode === view}
             onClick={() => change(mode)}
@@ -130,8 +136,24 @@ function restore() {
     link.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
-function isSearch(link: HTMLAnchorElement | null, event: Event) {
-  return link?.pathname === "/busca" || event.type === "submit";
+function destination(event: Event, target: Element) {
+  const link = target.closest("a");
+  if (link?.closest("article")) {
+    save(link);
+    return;
+  }
+  if (
+    link?.pathname === "/busca" &&
+    link.origin === location.origin &&
+    link.search !== location.search
+  )
+    return link.pathname + link.search + link.hash;
+  if (event.type === "submit" && target instanceof HTMLFormElement) {
+    const url = new URL(target.action);
+    const params = new URLSearchParams();
+    new FormData(target).forEach((v, k) => params.append(k, String(v)));
+    return "/busca?" + params + url.hash;
+  }
 }
 function modified(event: Event) {
   return (
@@ -144,7 +166,8 @@ function modified(event: Event) {
   );
 }
 export function SearchNavigation() {
-  const [pending, setPending] = useState(false);
+  const router = useRouter();
+  const [pending, start] = useTransition();
   useEffect(() => {
     const main = document.querySelector("main[data-search]");
     const frame = requestAnimationFrame(restore);
@@ -156,12 +179,12 @@ export function SearchNavigation() {
       )
         return;
       if (modified(event) || !main?.contains(event.target)) return;
-      const link = event.target.closest("a");
-      if (link?.closest("article")) save(link);
-      if (isSearch(link, event)) setPending(true);
+      const url = destination(event, event.target);
+      if (!url) return;
+      event.preventDefault();
+      start(() => router.push(url));
     }
     function resume(e: PageTransitionEvent) {
-      setPending(false);
       if (e.persisted) restore();
     }
     document.addEventListener("click", navigate);
@@ -173,7 +196,7 @@ export function SearchNavigation() {
       document.removeEventListener("submit", navigate);
       window.removeEventListener("pageshow", resume);
     };
-  }, []);
+  }, [router]);
   return (
     <span
       role="status"

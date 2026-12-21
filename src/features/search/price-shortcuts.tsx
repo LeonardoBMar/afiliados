@@ -27,7 +27,7 @@ export function PriceShortcuts({
   price?: number;
   filters: CommercialFilters;
 }) {
-  const range = filters.minPriceCents || filters.maxPriceCents;
+  const range = filters.minPriceCents;
   return (
     <FilterGroup id="preco" label="Faixa de preço">
       <PriceRange
@@ -41,7 +41,7 @@ export function PriceShortcuts({
       />
       <div className="grid grid-cols-2 gap-2">
         {[0, ...limits(category)].map((amount) => {
-          const query = [term, amount ? "até " + amount : ""].join(" ").trim();
+          const query = term;
           return (
             query.length <= 160 && (
               <a
@@ -50,11 +50,13 @@ export function PriceShortcuts({
                   listUrl(query, {
                     ...filters,
                     minPriceCents: undefined,
-                    maxPriceCents: undefined,
+                    maxPriceCents: amount ? amount * 100 : undefined,
                   }) + "#filtro-preco"
                 }
                 aria-current={
-                  (!range && (price ?? 0) === amount * 100) || undefined
+                  (!range &&
+                    (filters.maxPriceCents ?? price ?? 0) === amount * 100) ||
+                  undefined
                 }
                 className="flex min-h-9 items-center justify-end rounded-control border border-outline-variant bg-surface px-2 text-right font-mono text-mono-xs text-on-surface-variant tabular-nums hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high aria-current:text-on-surface"
               >
