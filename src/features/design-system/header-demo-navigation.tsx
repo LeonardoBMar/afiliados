@@ -21,7 +21,7 @@ import {
 } from "./header-destinations";
 const start = headerExampleSection.id;
 const navigationControlClasses =
-  "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-label-lg whitespace-nowrap text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-expanded:bg-surface-container-high aria-expanded:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui";
+  "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-label-lg lg:max-xl:px-1.5 whitespace-nowrap text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-expanded:bg-surface-container-high aria-expanded:text-on-surface aria-[current=location]:bg-surface-container-high aria-[current=location]:text-on-surface aria-[current=location]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui";
 const shortcutClasses = `${navigationControlClasses} border border-outline-variant bg-surface-container-low max-md:w-10 max-md:px-0`;
 export function HeaderDemoNavigation() {
   const active = useSyncExternalStore(
