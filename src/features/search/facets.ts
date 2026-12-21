@@ -10,6 +10,63 @@ import {
   type CommercialFilters,
   type ResultItem,
 } from "./result-schemas";
+import { interpretSearchQuery, type SearchCriteria } from "./search-query";
+export function otherAttributes(
+  model: Extract<ProductCatalog["models"][number], { kind: string }>,
+): Attributes {
+  const t = model.technical;
+  if (!t) return {};
+  const result: Attributes =
+    model.kind === "desktop"
+      ? {
+          cpu: t.processor?.value,
+          gpu: t.graphics?.value,
+          ram: t.memory?.value,
+          armazenamento: t.storage?.value,
+        }
+      : peripheralAttributes(model.category, t);
+  return Object.fromEntries(
+    Object.entries(result).filter(([, value]) => value !== undefined),
+  );
+}
+function peripheralAttributes(
+  category: string,
+  t: NonNullable<
+    Extract<ProductCatalog["models"][number], { kind: string }>["technical"]
+  >,
+): Attributes {
+  if (category === "keyboard")
+    return { layout: t.layout?.value, switch: t.switchType?.value };
+  if (category === "monitor")
+    return {
+      resolucao: t.resolution?.value,
+      painel: t.panel?.value,
+      taxa: t.refreshRate?.value,
+    };
+  return {};
+}
+
+export function recognizedFacets(criteria: SearchCriteria): Attributes {
+  const values: Attributes = {};
+  if (criteria.category === "accessory") values.tipo = "accessory";
+  else if (criteria.category)
+    values.categoria = categorySlug(criteria.category);
+  if (criteria.memoryGeneration) values.geracao = criteria.memoryGeneration;
+  if (criteria.memoryCapacityGb)
+    values.capacidade = criteria.memoryCapacityGb + " GB";
+  return values;
+}
+export function queryPlan(query: string, filters: CommercialFilters = {}) {
+  const { remainingQuery, criteria } = interpretSearchQuery(query);
+
+  const facets = { ...filters.facets };
+  for (const [key, value] of Object.entries(recognizedFacets(criteria)) as [
+    FacetKey,
+    string,
+  ][])
+    facets[key] = [...new Set([...(facets[key] ?? []), value])];
+  return { text: remainingQuery, criteria, effective: { ...filters, facets } };
+}
 type Component = Extract<ProductCatalog["models"][number], { role: string }>;
 type Attributes = Partial<Record<FacetKey, string>>;
 
@@ -62,7 +119,14 @@ export function matchesFacets(
   const row = values(item);
   return facetKeys.every((key) => {
     const group = filters.facets?.[key];
-    return key === except || !group?.length || group.includes(row[key] ?? "");
+    if (key === except || !group?.length) return true;
+    if (
+      key === "categoria" &&
+      item.subcategory &&
+      group.includes(item.subcategory)
+    )
+      return true;
+    return group.includes(row[key] ?? "");
   });
 }
 export function countsFor(items: ResultItem[], filters: CommercialFilters) {
@@ -75,6 +139,11 @@ export function countsFor(items: ResultItem[], filters: CommercialFilters) {
         if (!value) continue;
         const count = Number(matchesFacets(item, filters, key));
         options.set(value, (options.get(value) ?? 0) + count);
+        if (key === "categoria" && item.subcategory)
+          options.set(
+            item.subcategory,
+            (options.get(item.subcategory) ?? 0) + count,
+          );
       }
       return [key, Object.fromEntries(options)];
     }),
@@ -161,11 +230,15 @@ export function facetResults(
     meetsPrice(item.pixCents, options, match.criteria.maxPriceCents);
   const priced = items.filter((i) => within(i, filters));
   const filtered = priced.filter((i) => matchesFacets(i, filters));
+  const hasDiscount = filtered.some((item) => discount(item) > 0);
+  const order =
+    filters.order === "discount" && !hasDiscount ? undefined : filters.order;
   return {
+    order,
     counts: countsFor(priced, filters),
     total: filtered.length,
     stockCount: filtered.filter((i) => i.pixCents !== undefined).length,
-    hasDiscount: filtered.some((item) => discount(item) > 0),
-    items: ordered(filtered, filters, match),
+    hasDiscount,
+    items: ordered(filtered, { order }, match),
   };
 }

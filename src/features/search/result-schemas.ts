@@ -47,6 +47,15 @@ export const facetKeys = [
   "formato",
   "diametro",
   "frequencia",
+  "layout",
+  "switch",
+  "cpu",
+  "gpu",
+  "ram",
+  "armazenamento",
+  "resolucao",
+  "painel",
+  "taxa",
 ] as const;
 export type FacetKey = (typeof facetKeys)[number];
 const selections = z
@@ -86,6 +95,7 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   familyId: modelSchema.shape.id.optional(),
   brand: modelSchema.shape.name.optional(),
   category: modelSchema.shape.name.optional(),
+  subcategory: modelSchema.shape.name.optional(),
   otherStoreCount: z.int().nonnegative().optional(),
   store: modelSchema.shape.name.optional(),
   hardwareRevision: modelSchema.shape.name.optional(),

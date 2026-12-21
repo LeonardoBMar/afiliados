@@ -6,6 +6,8 @@ import {
 } from "../catalog/products";
 import {
   attributes,
+  otherAttributes,
+  queryPlan,
   matchesFacets,
   facetResults,
   meetsPrice,
@@ -63,6 +65,7 @@ function otherMatch(
       return {
         id,
         familyId,
+        attributes: otherAttributes(model),
         name,
         kind,
         brand,
@@ -83,6 +86,7 @@ function otherMatch(
     return {
       id,
       familyId,
+      attributes: otherAttributes(model),
       name,
       kind,
       brand,
@@ -293,8 +297,12 @@ export function searchCatalog(
 ) {
   const select = indexOffers(inStores(data, filters), now);
   const parts = data.models.filter((model) => "role" in model);
-  const match = matchComponentQuery(query, parts);
-  const { modelIds, criteria } = match;
+  const { text, criteria, effective } = queryPlan(query, filters);
+  const match = {
+    ...matchComponentQuery(text, parts),
+    criteria: { maxPriceCents: criteria.maxPriceCents },
+  };
+  const { modelIds } = match;
   const models = new Map(parts.map((model) => [model.id, model]));
   const items: ResultItem[] = [];
   for (const id of modelIds) {
@@ -305,6 +313,7 @@ export function searchCatalog(
         name: model.name,
         kind: "component",
         category: model.role,
+        subcategory: "subcategory" in model ? model.subcategory : undefined,
         attributes: attributes(model),
         brand: model.brand,
         hardwareRevision: model.hardwareRevision,
@@ -323,16 +332,17 @@ export function searchCatalog(
   if (!query) browseOrder(items);
 
   const correction = items.length ? undefined : correctionFor(query, parts);
+  const { order, ...results } = facetResults(items, effective, match);
   return resultSchema.parse({
     query,
-    filters,
+    filters: { ...filters, order },
     stores: storeOptions(data),
     criteria,
     brands: data.brands ?? publishedBrands(data.models),
     correction,
     game,
-    ...facetResults(items, filters, match),
-    storeCounts: countStores(data, items, filters, { match, now, game }),
+    ...results,
+    storeCounts: countStores(data, items, effective, { match, now, game }),
   });
 }
 
@@ -342,7 +352,12 @@ export function createSearchQuery({ load, clock }: CatalogSource) {
     const filters = commercialSchema.parse(options);
     const preview = previewSchema.optional().parse(detail);
     const data = searchSliceSchema.parse(
-      await load({ kind: "search", query, suggestions: false, preview }),
+      await load({
+        kind: "search",
+        query: queryPlan(query).text,
+        suggestions: false,
+        preview,
+      }),
     );
     const result = searchCatalog(
       data,

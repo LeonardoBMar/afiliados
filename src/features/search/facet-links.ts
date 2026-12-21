@@ -1,0 +1,99 @@
+import { listUrl } from "./navigation";
+import { queryPlan, recognizedFacets } from "./facets";
+import { formatBrlBudget } from "@/lib/brl-budget";
+import {
+  facetKeys,
+  type CommercialFilters,
+  type FacetKey,
+} from "./result-schemas";
+const applicability: Partial<Record<FacetKey, string[]>> = {
+  layout: ["keyboard"],
+  switch: ["keyboard"],
+  cpu: ["computador"],
+  gpu: ["computador"],
+  ram: ["computador"],
+  armazenamento: ["computador"],
+  resolucao: ["monitor"],
+  painel: ["monitor"],
+  taxa: ["monitor"],
+  chip: ["placa-de-video"],
+  video: ["placa-de-video"],
+  geracao: ["memory"],
+  frequencia: ["memory"],
+  capacidade: ["memory", "storage"],
+  soquete: ["motherboard"],
+  potencia: ["powerSupply"],
+  formato: ["case"],
+  protocolo: ["storage"],
+  diametro: ["cooling"],
+};
+export function facetLink(
+  query: string,
+  filters: CommercialFilters,
+  key: FacetKey,
+  value: string,
+) {
+  const plan = queryPlan(query, filters);
+  const recognized = recognizedFacets(plan.criteria);
+  const implicit = recognized[key] === value;
+  const convert = implicit || needsCategoryCleanup(key, recognized);
+  const facets = { ...(convert ? plan.effective.facets : filters.facets) };
+  if (convert) query = withoutAttributes(plan);
+  const selected = new Set(facets[key]);
+  const active = selected.delete(value) || implicit;
+  if (!active) selected.add(value);
+  facets[key] = [...selected];
+  const categories = chosenCategories(
+    facets.categoria,
+    implicit ? undefined : recognized.categoria,
+  );
+  const removed = key === "categoria" && removeIncompatible(facets, categories);
+  return {
+    href:
+      listUrl(query, { ...filters, facets }) +
+      (removed ? "#criterios-atualizados" : ""),
+    "aria-current": active || undefined,
+  };
+}
+function removeIncompatible(
+  facets: NonNullable<CommercialFilters["facets"]>,
+  selected: Set<string>,
+) {
+  if (!selected.size) return false;
+  let removed = false;
+  for (const field of facetKeys) {
+    const allowed = applicability[field];
+    if (
+      facets[field]?.length &&
+      allowed &&
+      !allowed.some((v) => selected.has(v))
+    ) {
+      delete facets[field];
+      removed = true;
+    }
+  }
+  return removed;
+}
+function needsCategoryCleanup(
+  key: FacetKey,
+  recognized: ReturnType<typeof recognizedFacets>,
+) {
+  return key === "categoria" && !recognized.categoria && !!recognized.geracao;
+}
+function withoutAttributes({ text, criteria }: ReturnType<typeof queryPlan>) {
+  return criteria.maxPriceCents
+    ? [text, "até", formatBrlBudget(criteria.maxPriceCents)].join(" ").trim()
+    : text;
+}
+function chosenCategories(values?: string[], implicit?: string) {
+  const categories = new Set(values);
+  if (implicit) categories.add(implicit);
+  if (categories.has("ssd") || categories.has("hdd")) categories.add("storage");
+  if (
+    [...categories].some((v) =>
+      ["air-cooler", "liquid-cooler", "fan"].includes(v),
+    )
+  )
+    categories.add("cooling");
+  return categories;
+}

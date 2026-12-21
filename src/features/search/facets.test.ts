@@ -1,9 +1,10 @@
+import { facetLink } from "./facet-links";
 import { it, expect } from "vitest";
 import { createProductCatalog } from "../../mocks/products";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { createCatalogSample } from "../../mocks/catalog-sample";
 import { createSearchQuery } from "./queries";
-import { facetLink, readFilters, searchUrl, listUrl } from "./navigation";
+import { readFilters, searchUrl, listUrl } from "./navigation";
 
 function from(text: string) {
   const parsed = readFilters(new URLSearchParams(text));
@@ -112,4 +113,85 @@ it("mantém atributos comuns e avisa quando a categoria invalida um filtro", () 
   expect(url.searchParams.get("geracao")).toBeNull();
   expect(url.searchParams.get("capacidade")).toBe("32 GB");
   expect(url.searchParams.get("marca")).toBe("Flux");
+});
+it("combina a categoria reconhecida com as escolhas da URL", async () => {
+  const r = await search("mouse", undefined, from("categoria=keyboard"));
+  expect(r.items.map((i) => i.id).sort()).toEqual(["axis-k75", "vector-m2"]);
+  expect(r.counts.categoria?.mouse).toBe(1);
+  expect(
+    (await search("ram ddr5 32gb", undefined, from("capacidade=16+GB"))).items,
+  ).toHaveLength(2);
+});
+it("não oferece desconto sem referência nem aceita atributos desconhecidos", async () => {
+  const r = await search("RTX4060", undefined, from("ordem=desconto"));
+  expect(r.filters.order).toBeUndefined();
+  expect(
+    (await search("", undefined, from("categoria=keyboard&layout=ABNT2")))
+      .total,
+  ).toBe(0);
+  expect(
+    (await search("", undefined, from("categoria=computador&gpu=RTX"))).total,
+  ).toBe(0);
+});
+it("preserva marcas válidas ao recuperar filtros", () => {
+  const r = readFilters(
+    new URLSearchParams("marca=ASUS&tipo=errado&geracao=DDR5"),
+  );
+  if (r.success) throw Error("tipo inválido");
+  expect(r.recovered?.facets).toEqual({ marca: ["ASUS"], geracao: ["DDR5"] });
+});
+it("considera categorias do texto ao remover atributos incompatíveis", () => {
+  const added = facetLink("ram", from("geracao=DDR5"), "categoria", "storage");
+  expect(added.href).toContain("geracao=DDR5");
+  expect(added.href).not.toContain("#criterios");
+  const removed = facetLink(
+    "ram ddr5 32gb",
+    from("categoria=storage"),
+    "categoria",
+    "memory",
+  );
+  expect(removed.href).toContain("#criterios-atualizados");
+  expect(removed.href).not.toContain("ddr5");
+  expect(removed.href).toContain("capacidade=32+GB");
+});
+it("reconhece a ficha de periféricos e PCs somente com a evidência estruturada", async () => {
+  const data = createProductCatalog();
+  const source = { kind: "manufacturer" as const, reference: "Ficha simulada" };
+  for (const m of data.models)
+    if ("kind" in m) {
+      if (m.category === "keyboard")
+        m.technical = {
+          layout: { value: "ABNT2", source },
+          switchType: { value: "linear", source },
+        };
+      if (m.kind === "desktop")
+        m.technical = { graphics: { value: "RTX", source } };
+    }
+  const read = createSearchQuery({
+    load: async () => data,
+    clock: catalogClock,
+  });
+  expect(
+    (await read("", undefined, from("layout=ABNT2&switch=linear"))).items.map(
+      (m) => m.id,
+    ),
+  ).toEqual(["axis-k75"]);
+  expect(
+    (await read("", undefined, from("gpu=RTX"))).items.map((m) => m.id),
+  ).toEqual(["atlas-g"]);
+});
+it("combina subcategorias do texto com outra categoria", async () => {
+  const r = await search("SSD", undefined, from("categoria=mouse"));
+  expect(r.items.map((i) => i.id)).toEqual(
+    expect.arrayContaining(["nova-x4", "vector-m2"]),
+  );
+  expect(
+    (await search("SSD")).items.every((i) => i.category === "storage"),
+  ).toBe(true);
+});
+it("mantém capacidade e remove geração implícita sem RAM explícita", () => {
+  const link = facetLink("ddr5 32gb", {}, "categoria", "storage");
+  expect(link.href).toContain("#criterios-atualizados");
+  expect(link.href).not.toContain("ddr5");
+  expect(link.href).toContain("capacidade=32+GB");
 });

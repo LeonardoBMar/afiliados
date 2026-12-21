@@ -71,6 +71,11 @@ export function readFilters(params: URLSearchParams) {
       ([key]) => !parsed.error.issues.some((issue) => issue.path[0] === key),
     ),
   );
+  clean.facets = Object.fromEntries(
+    Object.entries(facets).filter(
+      ([k, v]) => commercialSchema.shape.facets.safeParse({ [k]: v }).success,
+    ),
+  );
   clean.stores = raw.stores.filter((id) => id.trim());
   const recovered =
     routeSchema.safeParse(clean).data ??
@@ -119,56 +124,4 @@ export function listUrl(query: string, filters?: CommercialFilters) {
     ...filters,
     page: undefined,
   });
-}
-const applicability: Partial<Record<FacetKey, string[]>> = {
-  chip: ["placa-de-video"],
-  video: ["placa-de-video"],
-  geracao: ["memory"],
-  frequencia: ["memory"],
-  capacidade: ["memory", "storage"],
-  soquete: ["motherboard"],
-  potencia: ["powerSupply"],
-  formato: ["case"],
-  protocolo: ["storage"],
-  diametro: ["cooling"],
-};
-export function facetLink(
-  query: string,
-  filters: CommercialFilters,
-  key: FacetKey,
-  value: string,
-) {
-  const facets = { ...filters.facets };
-  const selected = new Set(facets[key]);
-  const active = selected.delete(value);
-  if (!active) selected.add(value);
-  facets[key] = [...selected];
-  const removed =
-    key === "categoria" &&
-    selected.size &&
-    removeIncompatible(facets, selected);
-  return {
-    href:
-      listUrl(query, { ...filters, facets }) +
-      (removed ? "#criterios-atualizados" : ""),
-    "aria-current": active || undefined,
-  };
-}
-function removeIncompatible(
-  facets: NonNullable<CommercialFilters["facets"]>,
-  selected: Set<string>,
-) {
-  let removed = false;
-  for (const field of facetKeys) {
-    const allowed = applicability[field];
-    if (
-      facets[field]?.length &&
-      allowed &&
-      !allowed.some((v) => selected.has(v))
-    ) {
-      delete facets[field];
-      removed = true;
-    }
-  }
-  return removed;
 }

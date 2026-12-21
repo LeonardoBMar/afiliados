@@ -1,3 +1,5 @@
+import { queryPlan } from "./facets";
+import type { CommercialFilters } from "./result-schemas";
 import { z } from "zod";
 import type { CatalogSource } from "../catalog/read";
 import { type ProductCatalog } from "../catalog/products";
@@ -68,7 +70,11 @@ export function createSuggestionQuery({ load, clock }: CatalogSource) {
     const prefix = parseSearchText(query).normalized;
     if (!prefix) return [];
     const catalog = searchSliceSchema.parse(
-      await load({ kind: "search", query, suggestions: true }),
+      await load({
+        kind: "search",
+        query: suggestionQueryText(query, filters),
+        suggestions: true,
+      }),
     );
     const now = z.date().parse(clock()).getTime();
     const published = catalog.models.filter(
@@ -107,4 +113,7 @@ export function createSuggestionQuery({ load, clock }: CatalogSource) {
     }
     return z.array(optionSchema).parse(options.slice(0, SUGGESTION_MAX_ITEMS));
   };
+}
+function suggestionQueryText(query: string, filters: CommercialFilters) {
+  return filters.facets ? queryPlan(query).text : query;
 }
