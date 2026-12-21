@@ -52,6 +52,9 @@ jobs:
       - name: Verificar tipos
         run: npm run typecheck
 
+      - name: Executar testes com Vitest
+        run: npm test
+
       # O prebuild executa versões, lint, design, segurança e arquitetura.
       - name: Validar versões, ESLint, design, ambiente e build de produção
         run: npm run build
@@ -84,13 +87,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [jornadas, busca, 1, 2]
+        group: [jornadas, busca, guiado, demais]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       RESULTS: playwright-dev
       GROUP: ${{ matrix.group }}
-      JOURNEYS: "E2E-[0-9]{2}"
+      JOURNEYS: 'E2E-[0-9]{2}|(metricas-modo-guiado|recuperacao-modo-guiado|home-layout)\.e2e\.ts'
+      GUIDED_GROUP: '(sessao-modo-guiado|saida-modo-guiado|teclado-modo-guiado|seo)\.e2e\.ts'
       # Agrupa arquivos pela duração. O complemento sempre inclui arquivos novos.
       SEARCH_GROUP: '(busca|showcase-results|seo-modo-guiado)\.e2e\.ts'
     steps:
@@ -99,10 +103,6 @@ jobs:
       - *dependencies
       - *chromium
 
-      - name: Executar testes com Vitest
-        if: matrix.group == 'jornadas'
-        run: npm test
-
       - name: Testar as demonstrações do catálogo de desenvolvimento
         id: e2e
         run: |
@@ -110,10 +110,12 @@ jobs:
             args=(--grep "$JOURNEYS")
           elif [[ "$GROUP" == busca ]]; then
             args=(--grep "$SEARCH_GROUP" --grep-invert "$JOURNEYS")
+          elif [[ "$GROUP" == guiado ]]; then
+            args=(--grep "$GUIDED_GROUP" --grep-invert "$JOURNEYS|$SEARCH_GROUP")
           else
-            args=(--grep-invert "$JOURNEYS|$SEARCH_GROUP" --shard="$GROUP/2")
+            args=(--grep-invert "$JOURNEYS|$SEARCH_GROUP|$GUIDED_GROUP")
           fi
-          npm run test:e2e:dev -- --workers=2 "${args[@]}"
+          npm run test:e2e:dev -- --workers=1 "${args[@]}"
 
       - name: Resumir as jornadas disponíveis por ID
         if: always() && matrix.group == 'jornadas' && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure')
