@@ -40,6 +40,11 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   profiles: z.array(evidenceSchema).optional(),
 });
 
+export const productDisplaySchema = z.union([
+  catalogSchema.shape.models.element,
+  otherProduct.omit({ terms: true, profiles: true }).strip(),
+]);
+
 export const productCatalogSchema = z
   .strictObject({
     ...catalogSchema.shape,
@@ -60,3 +65,10 @@ export const productCatalogSchema = z
   );
 
 export type ProductCatalog = z.infer<typeof productCatalogSchema>;
+
+export function modelThumbnail(model: ProductCatalog["models"][number]) {
+  if ("role" in model) return productThumbnail(model.role);
+  return productThumbnail(
+    model.kind === "desktop" ? model.kind : model.category,
+  );
+}

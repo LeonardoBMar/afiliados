@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import type { Model, Offer } from "./schemas";
+import { indexOffers, referencePrice } from "./availability";
+import type { Catalog, Model, Offer } from "./schemas";
 
 export function presentOffer(
   model: Pick<Model, "id" | "name">,
@@ -38,4 +39,24 @@ export function presentOffer(
       )
       .digest("base64url"),
   };
+}
+
+export function presentUnitOffers(
+  catalog: Pick<Catalog, "stores" | "offers">,
+  model: Pick<Model, "id" | "name">,
+  now: number,
+  offerId?: string,
+) {
+  const ranked = indexOffers(catalog, now)(model.id, 1, offerId);
+  const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
+  return ranked.offers.flatMap((offer) => {
+    const store = stores.get(offer.storeId);
+    if (!store) return [];
+    return [
+      {
+        ...presentOffer(model, offer, store),
+        referenceCents: referencePrice(offer),
+      },
+    ];
+  });
 }

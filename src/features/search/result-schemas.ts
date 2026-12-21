@@ -1,11 +1,10 @@
 import { z } from "zod";
 import {
   centsSchema,
-  displayOfferSchema,
   gameSchema,
   modelSchema,
   offerSchema,
-  offerSelectionSchema,
+  presentedOfferSchema,
 } from "@/features/catalog/schemas";
 import { storeIdSchema, storeSchema } from "@/features/catalog/sellers";
 import { searchRequestSchema } from "@/features/catalog/slices";
@@ -149,12 +148,6 @@ export function filterPreview(result: SearchResult) {
 
 export const offerResponse = z.strictObject({
   status: z.enum(["available", "confirmed", "changed", "unavailable"]),
-  offers: z.array(
-    z.strictObject({
-      offer: displayOfferSchema,
-      selection: offerSelectionSchema,
-      referenceCents: centsSchema.optional(),
-    }),
-  ),
+  offers: z.array(presentedOfferSchema),
 });
 export type OfferResponse = z.infer<typeof offerResponse>;

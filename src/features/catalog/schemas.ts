@@ -343,6 +343,11 @@ export const displayOfferSchema = offerSchema
   })
   .extend({ store: text, seller: text, directSale: z.boolean() });
 export const offerSelectionSchema = z.string().regex(/^[\w-]{43}$/);
+export const presentedOfferSchema = z.strictObject({
+  offer: displayOfferSchema,
+  selection: offerSelectionSchema,
+  referenceCents: centsSchema.optional(),
+});
 export type Configuration = z.infer<typeof configurationSchema>;
 
 export const catalogSchema = z

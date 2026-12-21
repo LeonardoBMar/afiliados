@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { indexOffers, referencePrice } from "@/features/catalog/availability";
-import { presentOffer } from "@/features/catalog/present-offer";
+import { presentUnitOffers } from "@/features/catalog/present-offer";
 import {
   modelSchema,
   offerSchema,
@@ -37,24 +36,9 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
       (item) => item.id === modelId && item.status === "published",
     );
     const now = z.date().parse(clock()).getTime();
-    const ranked = indexOffers(inStores(catalog, query), now)(
-      modelId,
-      1,
-      offerId,
-    );
-    const stores = new Map(
-      catalog.stores.map((store) => [store.id, store.name]),
-    );
-    const offers = ranked.offers.flatMap((offer) => {
-      const store = stores.get(offer.storeId);
-      if (!store || !model) return [];
-      return [
-        {
-          ...presentOffer(model, offer, store),
-          referenceCents: referencePrice(offer),
-        },
-      ];
-    });
+    const offers = model
+      ? presentUnitOffers(inStores(catalog, query), model, now, offerId)
+      : [];
     const chosen = offers.find((row) => row.offer.id === offerId);
     let status = "available";
     if ((offerId && !chosen) || !offers.length) status = "unavailable";
