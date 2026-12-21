@@ -171,7 +171,9 @@ test("remove o teto sem perder o restante da busca e corrige apenas por escolha"
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto("/busca?q=mouse+até+200");
-  await expect(page.getByText("Nenhum resultado")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Nenhum resultado" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: /Remover.*200/ }).click();
   await expect(page.getByRole("link", { name: /Vector M2/ })).toBeVisible();
   expect(
@@ -231,7 +233,9 @@ test("loja e ordem acompanham o cartão, a prévia, as sugestões e o teto", asy
   ).toHaveAttribute("href", /loja=loja-b/);
   await field.fill("RTX4060 até 1850");
   await field.press("Enter");
-  await expect(page.getByText("Nenhum resultado")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Nenhum resultado" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: /Remover Loja B/ }).click();
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("1.849");
@@ -262,7 +266,21 @@ test("em tela estreita, mostra a pendência e restringe a ofertas elegíveis", a
   await expect(
     page.getByRole("alert").filter({ hasText: "Filtros inválidos" }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Remover filtros inválidos" }).click();
+  await expect(cards.last()).toContainText("Preço pendente");
   expect(
     (await request.get("/api/busca/sugestoes?q=RTX4060&precoMax=x")).status(),
   ).toBe(400);
+});
+test("mantém o foco ao restaurar relevância sem resultados", async ({
+  page,
+}) => {
+  await page.goto(
+    "/busca?q=RTX4060&loja=loja-b&precoMax=1850&ordem=menor-preco",
+  );
+  await page.getByText("Menor preço", { exact: true }).click();
+  await page.getByRole("link", { name: "Mais relevantes" }).press("Enter");
+  await expect(
+    page.locator("summary").filter({ hasText: "Mais relevantes" }),
+  ).toBeFocused();
 });

@@ -1,3 +1,4 @@
+import { SortSummary } from "./sort-summary";
 import Image from "next/image";
 import {
   ChevronDown,
@@ -185,13 +186,10 @@ function SortOrder({ result: { filters, query } }: { result: SearchResult }) {
     <div className="flex flex-wrap items-start gap-2">
       <span className="py-2">Ordenar</span>
       <details className="rounded-control border border-outline-variant bg-surface-container-low text-on-surface">
-        <summary
-          id="ordenar"
-          className="flex min-h-9 cursor-pointer scroll-mt-24 items-center justify-between gap-3 px-3"
-        >
+        <SortSummary>
           {options.find((o) => o.order === filters.order)?.label}
           <ChevronDown size={16} aria-hidden />
-        </summary>
+        </SortSummary>
         {options
           .filter((o) => o.order !== filters.order)
           .map(({ label, order }) => (
@@ -225,9 +223,7 @@ export function SearchResults({ result }: { result: SearchResult }) {
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-label-md">
           <span>Catálogo simulado</span>
-          {(!!items.length || result.filters.order) && (
-            <SortOrder result={result} />
-          )}
+          <SortOrder result={result} />
         </div>
       </div>
       {game && (

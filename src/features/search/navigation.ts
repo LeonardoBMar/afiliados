@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
+import { centsSchema, formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
 import { commercialSchema, type CommercialFilters } from "./result-schemas";
 
 const price = z
   .string()
-  .transform((v) => readBrlBudget(v) ?? 0)
+  .transform((v) => readBrlBudget(v))
+  .pipe(centsSchema)
   .optional();
 const flag = z
   .literal("1")
@@ -34,14 +35,30 @@ export function readFilters(params: URLSearchParams) {
     const values = params.getAll(name);
     return values.length > 1 ? values : values[0];
   }
-  return routeSchema.safeParse({
+  const raw = {
     stores: params.getAll("loja"),
     minPriceCents: single("precoMin"),
     maxPriceCents: single("precoMax"),
     inStock: single("estoque"),
     offersOnly: single("ofertas"),
     order: single("ordem"),
-  });
+  };
+  const parsed = routeSchema.safeParse(raw);
+  if (parsed.success) return parsed;
+  const clean = Object.fromEntries(
+    Object.entries(raw).filter(
+      ([key]) => !parsed.error.issues.some((issue) => issue.path[0] === key),
+    ),
+  );
+  clean.stores = raw.stores.filter((id) => id.trim());
+  const recovered =
+    routeSchema.safeParse(clean).data ??
+    routeSchema.safeParse({
+      ...clean,
+      minPriceCents: undefined,
+      maxPriceCents: undefined,
+    }).data;
+  return { ...parsed, recovered };
 }
 
 export function filterParams(filters: CommercialFilters = {}) {

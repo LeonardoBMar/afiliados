@@ -72,8 +72,8 @@ async function Content({ searchParams }: Props) {
     return (
       <p role="alert">
         Filtros inválidos.{" "}
-        <a className="underline" href={listUrl(query)}>
-          Remover filtros
+        <a className="underline" href={listUrl(query, selected.recovered)}>
+          Remover filtros inválidos
         </a>
       </p>
     );
