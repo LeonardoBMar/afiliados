@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { savedDiskBuild } from "../../mocks/build";
 import { buildKey } from "./storage";
@@ -46,7 +52,7 @@ it("preserva os dados e dá foco ao aviso se a remoção falhar", async () => {
   fireEvent.click(button("Limpar montagem"));
   fireEvent.click(button("Confirmar limpeza"));
   const alert = await screen.findByText(/permissões/);
-  expect(document.activeElement).toBe(alert);
+  await waitFor(() => expect(document.activeElement).toBe(alert));
   expect(localStorage.getItem(buildKey)).not.toBeNull();
 });
 it("interrompe a confirmação se outra aba mudar a montagem", async () => {
@@ -56,8 +62,7 @@ it("interrompe a confirmação se outra aba mudar a montagem", async () => {
   const edit = JSON.stringify({ ...savedDiskBuild(), editRevision: 2 });
   localStorage.setItem(buildKey, edit);
   fireEvent.click(button("Confirmar limpeza"));
-  expect(await screen.findByText(/mudaram em outra aba/)).toBe(
-    document.activeElement,
-  );
+  const alert = await screen.findByText(/mudaram em outra aba/);
+  await waitFor(() => expect(document.activeElement).toBe(alert));
   expect(localStorage.getItem(buildKey)).toBe(edit);
 });
