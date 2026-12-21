@@ -1,3 +1,4 @@
+import { searchMetricsKey } from "../src/lib/search-storage-keys";
 import { expect, test, type Page } from "@playwright/test";
 
 function card(page: Page, id: string) {
@@ -20,6 +21,7 @@ test("E2E-03 adiciona uma vez, mantém a busca e desfaz pelo painel", async ({
   await page.goto(url);
   const button = action(page, "storage");
   await expect(button).toHaveText("+ Minha Build");
+  await expect(button).toBeEnabled();
   await button.evaluate((element) =>
     element.scrollIntoView({ block: "center", behavior: "instant" }),
   );
@@ -32,6 +34,14 @@ test("E2E-03 adiciona uma vez, mantém a busca e desfaz pelo painel", async ({
     element.click();
   });
   await expect(button).toHaveText("Adicionado");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) => JSON.parse(sessionStorage.getItem(key) ?? "{}").counts,
+        searchMetricsKey,
+      ),
+    )
+    .toMatchObject({ addition: 1, filter: 1 });
   await expect(button).toBeFocused();
   await expect(page).toHaveURL(url);
   expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
@@ -102,7 +112,11 @@ test("restaura modelo sem preço e preserva edições de outra aba", async ({
   await expect(action(page, "memory")).toHaveText("Adicionado");
   const other = await context.newPage();
   await other.goto("/busca?q=mouse");
+  await expect(
+    other.getByRole("button", { name: "Minha Build 1 modelo" }),
+  ).toBeVisible();
   await action(other, "vector-m2").click();
+  await expect(action(other, "vector-m2")).toHaveText("Adicionado");
   await page.getByRole("button", { name: "Minha Build 2 modelos" }).click();
   await expect(drawer(page)).toContainText("Vector M2");
   await expect(drawer(page)).toContainText("Sem oferta");

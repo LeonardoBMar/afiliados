@@ -5,6 +5,7 @@ import {
 import {
   returnKey,
   searchesKey,
+  searchMetricsKey,
   selectionKey,
   viewKey,
 } from "@/lib/search-storage-keys";
@@ -32,6 +33,7 @@ function clearSession() {
   for (let i = sessionStorage.length - 1; i >= 0; i--) {
     const name = sessionStorage.key(i);
     if (
+      name === searchMetricsKey ||
       name === selectionKey ||
       name === returnKey ||
       name?.startsWith(guidedSessionPrefix) ||

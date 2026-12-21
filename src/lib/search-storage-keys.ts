@@ -1,3 +1,4 @@
+export const searchMetricsKey = "kurotech.search.metrics.v1";
 export const searchesKey = "kurotech:recent-searches";
 export const selectionKey = "kurotech.search.selection.v1";
 export const viewKey = "kurotech.search.view.v1";

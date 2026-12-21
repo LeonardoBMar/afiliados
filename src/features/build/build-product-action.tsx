@@ -1,9 +1,11 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useBuildDemoEdits } from "./development-build";
 import type { BuildItem } from "./schemas";
 import type { BuildPosition } from "./use-build-panel-editing";
 type BuildProductActionProps = {
+  onApplied?: () => void;
   id: string;
   name: string;
   kind: BuildItem["kind"];
@@ -13,6 +15,7 @@ type BuildProductActionProps = {
   label?: string;
 };
 export function BuildProductAction({
+  onApplied,
   id,
   name,
   kind,
@@ -21,6 +24,7 @@ export function BuildProductAction({
   label,
   inlineNotice,
 }: BuildProductActionProps) {
+  const hydrated = useHydrated();
   const edits = useBuildDemoEdits();
   if (!edits || !position) return null;
   const { text, accessible } = productLabel(name, label);
@@ -30,6 +34,7 @@ export function BuildProductAction({
   return (
     <>
       <Button
+        disabled={!hydrated}
         data-build-product={id}
         className="w-full scroll-ml-32 [article_&]:mt-2 [article_&]:scroll-mt-28"
         tone={added ? "neutral" : "primary"}
@@ -44,6 +49,7 @@ export function BuildProductAction({
               { modelId: id, kind, mode: "buy", quantity: 1, offerId },
               position,
               origin,
+              onApplied,
             );
         }}
       >

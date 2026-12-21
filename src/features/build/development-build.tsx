@@ -39,6 +39,7 @@ const DemoEditsContext = createContext<
         item: BuildItem,
         position: BuildPosition,
         origin: HTMLButtonElement,
+        onApplied?: () => void,
       ) => void;
       open: (origin: HTMLButtonElement, modelId?: string) => void;
     })
@@ -83,22 +84,22 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
           snapshot,
           getStore,
           record: editing.record,
-          onClear: () => {
-            if (snapshot.warning) return window.location.reload();
-            editing.expire();
-            editing.refresh();
-          },
+          onClear: () => clearFeedback(snapshot.warning, editing),
           noticeTarget: setHost,
           cardNotice: <div className="mt-2 empty:hidden" ref={setCard} />,
           noticeId: notice?.highlight,
           feedback: editing.feedback,
           busy: editing.busy,
           ids: snapshot.build.items.map((item) => item.modelId),
-          add: (item, position, origin) => {
+          add: (item, position, origin, onApplied) => {
             originRef.current = origin;
             editing.edit(
               { type: "add", item },
-              { position, onConfirmation: () => drawer.open(origin) },
+              {
+                position,
+                onApplied,
+                onConfirmation: () => drawer.open(origin),
+              },
             );
           },
           open: drawer.open,
@@ -262,4 +263,13 @@ function useDemoEditing(getStore: Parameters<typeof useBuildPanelEditing>[0]) {
     readDevelopmentBuildImpact,
     readDevelopmentBuild,
   );
+}
+
+function clearFeedback(
+  warning: unknown,
+  editing: ReturnType<typeof useDemoEditing>,
+) {
+  if (warning) return window.location.reload();
+  editing.expire();
+  editing.refresh();
 }

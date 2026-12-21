@@ -23,6 +23,7 @@ import {
   BuildActionContext,
   EvaluationContext,
 } from "@/features/search/part-evaluation";
+import { recordSearchEvent } from "@/features/search/search-metrics";
 import { positions } from "@/features/search/selection";
 import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
@@ -125,6 +126,7 @@ function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
   const temporary = entry.origin === "guiado";
   const label = optionLabel("categoria", entry.category);
   function complete(next: Build) {
+    if (!temporary) recordSearchEvent(target ? "replacement" : "addition");
     setChoice(undefined);
     session?.finish(
       temporary ? (
@@ -228,6 +230,7 @@ function productAction(
   if (kind === "configuration" || kind === "desktop") return null;
   return (
     <BuildProductAction
+      onApplied={() => recordSearchEvent("addition")}
       inlineNotice={placement === "card"}
       id={id}
       name={name}

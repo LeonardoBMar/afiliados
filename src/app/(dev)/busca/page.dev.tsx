@@ -12,6 +12,7 @@ import {
 import { PreviewItem, SearchResults } from "@/features/search/results";
 import { SearchField } from "@/features/search/search-field";
 import { SearchPanel } from "@/features/search/search-panel";
+import { SearchVisit } from "@/features/search/search-visit";
 import { SelectionGate } from "@/features/search/selection-gate";
 import { toUrlSearchParams } from "@/lib/page-search-params";
 import { Selection } from "./selection";
@@ -142,14 +143,34 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
     );
   if (preview)
     return (
-      <PreviewItem filters={filters} query={query} item={result.items[0]} />
+      <>
+        {result.items[0] && (
+          <SearchVisit key={result.items[0].id} event="detail" />
+        )}
+        <PreviewItem filters={filters} query={query} item={result.items[0]} />
+      </>
     );
   return (
     <>
+      <SearchVisit
+        event={result.total ? "results" : "empty"}
+        filtered={hasFilters(filters)}
+      />
       <SearchPanel initial={filterPreview(result)} />
       <Selection result={result} tower={await readDemoTower().catch(() => [])}>
         {!filters.origin && <SearchResults result={result} />}
       </Selection>
     </>
+  );
+}
+
+function hasFilters(filters: CommercialFilters) {
+  return Boolean(
+    filters.stores?.length ||
+    Object.keys(filters.facets ?? {}).length ||
+    filters.minPriceCents !== undefined ||
+    filters.maxPriceCents !== undefined ||
+    filters.inStock ||
+    filters.offersOnly,
   );
 }

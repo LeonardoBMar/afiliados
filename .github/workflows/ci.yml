@@ -122,7 +122,7 @@ jobs:
         run: |
           report=build/playwright-dev/jornadas.md
           tee -a "$GITHUB_STEP_SUMMARY" < "$report"
-          for id in E2E-01 E2E-09 E2E-10 E2E-11 E2E-12; do
+          for id in E2E-01 E2E-03 E2E-09 E2E-10 E2E-11 E2E-12; do
             grep -Fxq "## $id" "$report"
           done
 
