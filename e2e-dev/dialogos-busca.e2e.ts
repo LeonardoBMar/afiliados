@@ -29,6 +29,7 @@ test("cancelar filtros preserva a entrada substituída e o foco na busca", async
 test("percorre a região rolável e os links da comparação sem sair do diálogo", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 226 });
   await page.goto("/busca?q=RTX4060");
   const choices = page.getByRole("checkbox", { name: /Comparar/ });
   await choices.first().check();
@@ -37,6 +38,24 @@ test("percorre a região rolável e os links da comparação sem sair do diálog
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Comparar modelos" });
   const exit = dialog.getByRole("button", { name: "Voltar à busca" });
+  async function visibleName(index: number) {
+    const text = dialog.getByRole("link").nth(index);
+    const visible = await text.evaluate((link) => {
+      const range = document.createRange();
+      range.selectNodeContents(link.lastChild ?? link);
+      const name = range.getBoundingClientRect();
+      const edge =
+        link.closest("tr")?.querySelector("th")?.getBoundingClientRect()
+          .right ?? 0;
+      return (
+        name.left >= edge &&
+        name.right <= innerWidth &&
+        name.top >= 0 &&
+        name.bottom <= innerHeight
+      );
+    });
+    expect(visible).toBe(true);
+  }
   await expect(exit).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("region")).toBeFocused();
@@ -44,10 +63,14 @@ test("percorre a região rolável e os links da comparação sem sair do diálog
   await expect(dialog.getByRole("link").first()).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("link").last()).toBeFocused();
+  await visibleName(1);
   await page.keyboard.press("Tab");
   await expect(exit).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(dialog.getByRole("link").last()).toBeFocused();
+  await visibleName(1);
+  await page.keyboard.press("Shift+Tab");
+  await visibleName(0);
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await page.goForward();

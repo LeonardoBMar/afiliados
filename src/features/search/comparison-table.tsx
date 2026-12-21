@@ -60,12 +60,19 @@ export function ComparisonTable({
                 >
                   <a
                     className="mt-2 block scroll-ml-36 py-2 text-title-md underline"
+                    onFocus={(event) =>
+                      event.currentTarget.lastElementChild?.scrollIntoView?.({
+                        block: "nearest",
+                        inline: "center",
+                        behavior: "instant",
+                      })
+                    }
                     href={searchUrl(query, item.id, item.revision, filters)}
                   >
                     <div className="mx-auto max-w-36">
                       <Illustration item={item} />
                     </div>
-                    {item.name}
+                    <span className="block scroll-ml-32">{item.name}</span>
                   </a>
                 </th>
               ))}
