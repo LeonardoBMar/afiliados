@@ -6,11 +6,21 @@ import { focusWithinViewport } from "@/lib/focus";
 export function SortSummary({ children }: { children: ReactNode }) {
   const summary = useRef<HTMLElement>(null);
   useEffect(() => {
+    const element = summary.current;
+    const details = element?.closest("details");
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === "Escape" && details?.open) {
+        details.open = false;
+        focusWithinViewport(element);
+      }
+    }
+    details?.addEventListener("keydown", dismiss);
     if (
       window.location.hash === "#ordenar" &&
       document.activeElement === document.body
     )
-      focusWithinViewport(summary.current);
+      focusWithinViewport(element);
+    return () => details?.removeEventListener("keydown", dismiss);
   }, []);
   return (
     <summary

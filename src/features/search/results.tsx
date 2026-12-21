@@ -15,7 +15,7 @@ import {
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { listUrl, searchUrl } from "./navigation";
-import { categoryLabels } from "./search-panel";
+import { categoryLabels } from "./facet-labels";
 import type {
   CommercialFilters,
   ResultItem,

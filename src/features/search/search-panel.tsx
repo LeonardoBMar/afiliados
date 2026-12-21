@@ -1,3 +1,6 @@
+import { facetLink } from "./facet-links";
+import { FilterFocus } from "./filter-focus";
+import { recognizedFacets } from "./facets";
 import {
   ChevronDown,
   SlidersHorizontal,
@@ -15,32 +18,11 @@ import {
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { PriceShortcuts } from "./price-shortcuts";
 import { facetKeys, kinds, type FacetKey } from "./result-schemas";
-import { facetLink, listUrl } from "./navigation";
+import { listUrl } from "./navigation";
 import { removeSearchCriterion, type SearchCriteria } from "./search-query";
 import type { CommercialFilters, SearchResult } from "./result-schemas";
 
-export const categoryLabels: Record<string, string> = {
-  memory: "RAM",
-  mouse: "Mouse",
-  ssd: "SSD",
-  hdd: "HD",
-  cpu: "Processador",
-  graphics: "GPU",
-  "placa-de-video": "GPU",
-  case: "Gabinete",
-  motherboard: "Placa-mãe",
-  powerSupply: "Fonte",
-  fan: "Ventoinha",
-  "liquid-cooler": "Water cooler",
-  "air-cooler": "Air cooler",
-  storage: "Armazenamento",
-  cooling: "Refrigeração",
-  accessory: "Acessórios",
-  configuration: "Configurações",
-  keyboard: "Teclado",
-  computador: "PC montado",
-  suporte: "Suporte",
-};
+import { categoryLabels } from "./facet-labels";
 
 function priceTerm(cents?: number) {
   return cents
@@ -88,6 +70,7 @@ function commercialChips({ query, filters, stores }: SearchResult) {
 
 function applied(result: SearchResult) {
   const { query, criteria, brands, filters } = result;
+  const recognized = recognizedFacets(criteria);
   const labels = {
     category: criteria.category && categoryLabels[criteria.category],
     memoryGeneration: criteria.memoryGeneration,
@@ -101,7 +84,16 @@ function applied(result: SearchResult) {
     (key) => {
       const label = labels[key];
       return label
-        ? [{ label, href: listUrl(removeSearchCriterion(query, key), filters) }]
+        ? [
+            {
+              label,
+              href:
+                key === "category" && recognized.categoria
+                  ? facetLink(query, filters, "categoria", recognized.categoria)
+                      .href
+                  : listUrl(removeSearchCriterion(query, key), filters),
+            },
+          ]
         : [];
     },
   );
@@ -116,10 +108,11 @@ function applied(result: SearchResult) {
     });
   for (const key of facetKeys)
     for (const value of filters.facets?.[key] ?? [])
-      chips.push({
-        label: optionLabel(key, value),
-        href: facetLink(query, filters, key, value).href,
-      });
+      if (recognized[key] !== value)
+        chips.push({
+          label: groupLabels[key] + " · " + optionLabel(key, value),
+          href: facetLink(query, filters, key, value).href,
+        });
   return chips.concat(commercialChips(result));
 }
 
@@ -143,6 +136,15 @@ const groupLabels: Record<FacetKey, string> = {
   capacidade: "Capacidade",
   geracao: "Geração",
   frequencia: "Taxa de transferência",
+  layout: "Layout",
+  switch: "Switch",
+  cpu: "Processador do PC",
+  gpu: "Placa de vídeo do PC",
+  ram: "Memória do PC",
+  armazenamento: "Armazenamento do PC",
+  resolucao: "Resolução",
+  painel: "Painel",
+  taxa: "Taxa de atualização",
   potencia: "Potência",
   formato: "Formato da placa",
   soquete: "Soquete",
@@ -174,10 +176,18 @@ function StoreFilters({
     "inline-flex min-h-8 items-center rounded-control border border-outline-variant bg-surface px-3 text-label-sm text-on-surface-variant hover:border-outline-control aria-current:bg-primary aria-current:text-on-primary";
   return (
     <div className="grid gap-3 p-5">
-      <h3 className="text-title-md">Lojas</h3>
+      <h3
+        id="filtro-lojas"
+        tabIndex={-1}
+        className="scroll-mt-24 text-title-md"
+      >
+        Lojas
+      </h3>
       <div className="flex flex-wrap gap-2">
         <a
-          href={listUrl(query, { ...filters, stores: undefined })}
+          href={
+            listUrl(query, { ...filters, stores: undefined }) + "#filtro-lojas"
+          }
           aria-current={!filters.stores?.length || undefined}
           className={button}
         >
@@ -186,31 +196,41 @@ function StoreFilters({
         {stores.map(({ id, name }) => (
           <a
             key={id}
-            href={listUrl(query, toggleStore(filters, id))}
+            href={listUrl(query, toggleStore(filters, id)) + "#filtro-lojas"}
+
             aria-current={filters.stores?.includes(id) || undefined}
             className={button}
           >
-            {name}{" "}
-            <span aria-hidden className="ml-1">
-              {storeCounts[id] ?? 0}
-            </span>
+            {name} <span className="ml-1">{storeCounts[id] ?? 0}</span>
           </a>
         ))}
       </div>
       <a
         className={button + " w-fit"}
-        href={listUrl(query, { ...filters, inStock: !filters.inStock })}
+        href={
+          listUrl(query, { ...filters, inStock: !filters.inStock }) +
+          "#filtro-lojas"
+        }
+
         aria-current={filters.inStock || undefined}
       >
-        Em estoque{" "}
-        <span aria-hidden className="ml-1">
-          {stockCount}
-        </span>
+        Em estoque <span className="ml-1">{stockCount}</span>
       </a>
     </div>
   );
 }
 
+function optionLink(
+  { query, filters }: SearchResult,
+  key: FacetKey,
+  value: string,
+) {
+  const link = facetLink(query, filters, key, value);
+  return {
+    ...link,
+    href: link.href.includes("#") ? link.href : link.href + "#filtro-" + key,
+  };
+}
 function FacetGroup({
   result,
   group,
@@ -230,7 +250,13 @@ function FacetGroup({
   if (!values.length) return null;
   return (
     <div className="grid gap-3 p-5">
-      <h3 className="text-title-md">{groupLabels[group]}</h3>
+      <h3
+        id={"filtro-" + group}
+        tabIndex={-1}
+        className="scroll-mt-24 text-title-md"
+      >
+        {groupLabels[group]}
+      </h3>
       <div
         className={brand ? "grid grid-cols-3 gap-2" : "flex flex-wrap gap-2"}
       >
@@ -242,7 +268,7 @@ function FacetGroup({
           return (
             <a
               key={value}
-              {...facetLink(result.query, result.filters, group, value)}
+              {...optionLink(result, group, value)}
               className={
                 brand
                   ? "flex min-h-16 flex-col items-center justify-center gap-1 rounded-md border border-outline-variant bg-surface px-1 text-center font-mono text-mono-xs wrap-anywhere hover:border-outline-control aria-current:border-primary aria-current:bg-surface-container-high"
@@ -273,9 +299,11 @@ function QuickSearch({ result }: { result: SearchResult }) {
         price={result.criteria.maxPriceCents}
         filters={result.filters}
       />
-      {facetKeys.slice(2).map((group) => (
-        <FacetGroup key={group} group={group} result={result} />
-      ))}
+      {facetKeys
+        .filter((key) => key !== "tipo" && key !== "categoria")
+        .map((group) => (
+          <FacetGroup key={group} group={group} result={result} />
+        ))}
       <StoreFilters result={result} />
     </>
   );
@@ -288,7 +316,12 @@ export function SearchPanel({ result }: { result: SearchResult }) {
       className="min-w-0 self-start rounded-lg border border-outline-variant bg-surface-container-low inset-shadow-specular lg:sticky lg:top-28 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:max-h-search-panel lg:overflow-auto"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
-        <h2 className="flex items-center gap-2 text-title-md">
+        <FilterFocus />
+        <h2
+          id="filtro-aplicados"
+          tabIndex={-1}
+          className="flex scroll-mt-24 items-center gap-2 text-title-md"
+        >
           <SlidersHorizontal size={16} aria-hidden />
           Filtros aplicados
           <span className="rounded-full bg-surface-container-high px-2 py-1 font-mono text-mono-xs">
@@ -306,6 +339,7 @@ export function SearchPanel({ result }: { result: SearchResult }) {
       </div>
       <p
         id="criterios-atualizados"
+        tabIndex={-1}
         className="hidden scroll-mt-28 px-5 pb-4 text-body-sm target:block"
       >
         Removemos as especificações incompatíveis com a categoria selecionada.
@@ -314,7 +348,7 @@ export function SearchPanel({ result }: { result: SearchResult }) {
         {chips.map(({ label, href }) => (
           <a
             key={href}
-            href={href}
+            href={href.includes("#") ? href : href + "#filtro-aplicados"}
             aria-label={"Remover " + label}
             className="inline-flex min-h-8 items-center gap-1 rounded-full bg-surface-container-high px-3 font-mono text-mono-xs hover:underline"
           >

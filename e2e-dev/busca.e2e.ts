@@ -122,7 +122,9 @@ test("mantém a lateral, a busca e a grade de produtos das referências", async 
   await panel.getByRole("link", { name: /^ASUS\s+1$/ }).click();
   await expect(page.getByRole("combobox")).toHaveValue("");
   await expect(page.getByRole("article")).toHaveCount(1);
-  await expect(page.getByRole("link", { name: "Remover ASUS" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Remover Marca · ASUS" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: /tema claro/ }).click();
   await expect(
     page.getByRole("button", { name: /tema claro/ }),
@@ -210,17 +212,21 @@ test("loja e ordem acompanham o cartão, a prévia, as sugestões e o teto", asy
 }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto("/busca?q=RTX4060");
-  await page.getByText("Mais relevantes", { exact: true }).click();
+  await page
+    .getByRole("region", { name: "Resultados" })
+    .getByText("Mais relevantes", { exact: true })
+    .click();
   await page.getByRole("link", { name: "Menor preço" }).press("Enter");
   await expect(
-    page.locator("summary").filter({ hasText: "Menor preço" }),
+    page
+      .getByRole("region", { name: "Resultados" })
+      .locator("summary")
+      .filter({ hasText: "Menor preço" }),
   ).toBeFocused();
   const cards = page.getByRole("article");
   await expect(cards.first()).toContainText("1.849");
   await expect(cards.first()).toContainText("1 outra loja");
-  await page
-    .getByRole("link", { name: "Loja B (simulação)", exact: true })
-    .click();
+  await page.getByRole("link", { name: /^Loja B \(simulação\) \d+$/ }).click();
   await expect(cards.first()).toContainText("1.875");
   await expect(cards.last()).toContainText("1.899");
   await cards.last().getByRole("link").click();
@@ -254,12 +260,10 @@ test("em tela estreita, mostra a pendência e restringe a ofertas elegíveis", a
   await expect(cards.last()).not.toContainText("1.875");
   await page.getByText("Mostrar filtros rápidos").click();
   await expect(
-    page.getByRole("link", { name: "Loja A (simulação)", exact: true }),
+    page.getByRole("link", { name: /^Loja A \(simulação\) \d+$/ }),
   ).toHaveAttribute("aria-current", "true");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page
-    .getByRole("link", { name: "Em estoque", exact: true })
-    .press("Enter");
+  await page.getByRole("link", { name: /^Em estoque \d+$/ }).press("Enter");
   await expect(cards).toHaveCount(1);
   await page.getByRole("link", { name: "Remover Em estoque" }).click();
   await expect(cards).toHaveCount(2);
@@ -279,10 +283,16 @@ test("mantém o foco ao restaurar relevância sem resultados", async ({
   await page.goto(
     "/busca?q=RTX4060&loja=loja-b&precoMax=1850&ordem=menor-preco",
   );
-  await page.getByText("Menor preço", { exact: true }).click();
+  await page
+    .getByRole("region", { name: "Resultados" })
+    .getByText("Menor preço", { exact: true })
+    .click();
   await page.getByRole("link", { name: "Mais relevantes" }).press("Enter");
   await expect(
-    page.locator("summary").filter({ hasText: "Mais relevantes" }),
+    page
+      .getByRole("region", { name: "Resultados" })
+      .locator("summary")
+      .filter({ hasText: "Mais relevantes" }),
   ).toBeFocused();
 });
 test("restaura facetas, teto e página pública sem copiar a montagem", async ({
@@ -306,8 +316,38 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await cards.first().getByRole("link").click();
   await page.getByText("Voltar à busca").click();
   await expect(page).toHaveURL(/pagina=2/);
-  await page.getByText("Mais relevantes", { exact: true }).click();
+  await page
+    .getByRole("region", { name: "Resultados" })
+    .getByText("Mais relevantes", { exact: true })
+    .click();
   await page.getByRole("link", { name: "Nome de A a Z" }).click();
   await expect(cards).toHaveCount(24);
   expect(page.url()).not.toContain("pagina=");
+});
+test("distingue chip da marca e mantém a navegação por teclado", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=rtx+4060&marca=NVIDIA&chip=NVIDIA");
+  await page
+    .getByRole("link", { name: "Remover Marca · NVIDIA" })
+    .press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Remover Fabricante do chip · NVIDIA" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: /^ASUS 1$/ }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Marca", exact: true }),
+  ).toBeFocused();
+  await page
+    .getByRole("region", { name: "Resultados" })
+    .getByText("Mais relevantes", { exact: true })
+    .click();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await expect(
+    page
+      .getByRole("region", { name: "Resultados" })
+      .locator("summary")
+      .filter({ hasText: "Mais relevantes" }),
+  ).toBeFocused();
 });
