@@ -1,29 +1,62 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-export function useSearchDialog(layer: "filters" | "comparison") {
+import { dialogEntry, pushDialogEntry } from "@/lib/dialog-history";
+import { cycleDialogFocus } from "@/lib/focus";
+import type { SyntheticEvent } from "react";
+
+export function useSearchDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const entry = useRef<string>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (open) dialog.current?.showModal();
+    if (!open) return;
+    const element = dialog.current;
+    element?.showModal();
     function close() {
-      dialog.current?.close();
-      setOpen(false);
+      element?.close();
     }
     window.addEventListener("popstate", close);
     return () => window.removeEventListener("popstate", close);
   }, [open]);
+
   function show() {
-    if (location.hash.startsWith("#produto-"))
-      history.replaceState(null, "", location.pathname + location.search);
-    history.pushState({ searchLayer: layer }, "", location.href);
+    if (dialog.current?.open) return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.hash.startsWith("#produto-")) {
+        url.hash = "";
+        window.history.replaceState(window.history.state, "", url);
+      }
+      entry.current = pushDialogEntry().id;
+    } catch {
+      // Sem permissão de escrita, o diálogo fecha na própria página.
+      entry.current = null;
+    }
     setOpen(true);
   }
+
+  function requestClose() {
+    if (!entry.current || dialogEntry()?.id !== entry.current)
+      return dialog.current?.close();
+    entry.current = null;
+    window.history.back();
+  }
+
+  function onCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    requestClose();
+  }
+
+  function onClose() {
+    if (dialog.current?.open) return;
+    entry.current = null;
+    setOpen(false);
+  }
+
   return {
     open,
-    dialog,
     show,
-    onClose() {
-      if (!dialog.current?.open) setOpen(false);
-    },
+    requestClose,
+    dialog: { ref: dialog, onCancel, onClose, onKeyDown: cycleDialogFocus },
   };
 }
