@@ -32,7 +32,7 @@ export function HeaderDemoNavigation() {
 
   return (
     <HeaderCapsule>
-      <div className="flex min-w-0 text-title-md">
+      <div className="@container flex w-32 min-w-0 text-title-md">
         <Brand
           href={`#${start}`}
           compact

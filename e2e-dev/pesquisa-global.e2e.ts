@@ -6,7 +6,7 @@ test("Home e Busca compartilham o campo e guardam apenas consultas enviadas", as
   const field = page.getByRole("combobox", {
     name: "Buscar produtos ou jogos",
   });
-  await expect(field).toBeVisible();
+  await expect(field).toBeEditable();
   await page.keyboard.press("Control+k");
   await expect(field).toBeFocused();
   await expect(

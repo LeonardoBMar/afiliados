@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { z } from "zod";
 import { gamingGuidedRequestSchema } from "@/features/catalog/schemas";
 import { focusAndScroll } from "@/lib/focus";
+import { useHydrated } from "@/lib/use-hydrated";
 import { sameGuidedAnswers } from "../session/guided-session";
 import type { useGuidedConsultation } from "../consultation/use-guided-consultation";
 import type { GuidedConsultationResult } from "../schemas";
@@ -36,10 +37,6 @@ function validateAnswers(answers: GuidedAnswers) {
 
 export function focusControl(control: HTMLInputElement | null | undefined) {
   focusAndScroll(control, "nearest", control?.closest("label") ?? null);
-}
-
-function subscribeToHydration() {
-  return () => {};
 }
 
 type Consultation = ReturnType<typeof useGuidedConsultation>;
@@ -120,13 +117,6 @@ export function useGuidedActions(
   };
 }
 
-function useHydrated() {
-  return useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false,
-  );
-}
 function useSubmitFocus(expired: boolean) {
   const submitButton = useRef<HTMLButtonElement>(null);
   function focusSubmit() {

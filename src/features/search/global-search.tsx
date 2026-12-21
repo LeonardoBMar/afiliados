@@ -2,9 +2,11 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { focusWithinViewport } from "@/lib/focus";
+import { useHydrated } from "@/lib/use-hydrated";
 import { SearchField } from "./search-field";
 import { useSearchDialog } from "./use-search-dialog";
 export function HeroSearch() {
+  const hydrated = useHydrated();
   return (
     <div className="w-full max-w-2xl text-left">
       <div className="hidden md:block">
@@ -14,6 +16,7 @@ export function HeroSearch() {
         type="button"
         aria-haspopup="dialog"
         id="busca-home-mobile"
+        disabled={!hydrated}
         className="flex min-h-14 w-full items-center gap-2 rounded-lg border border-outline-control bg-surface-container-low px-3 text-left text-body-md text-on-surface-variant md:hidden"
         onClick={(event) => {
           event.currentTarget.focus({ preventScroll: true });
@@ -27,6 +30,7 @@ export function HeroSearch() {
   );
 }
 export function GlobalSearch() {
+  const hydrated = useHydrated();
   const { open, show, dialog, requestClose } = useSearchDialog();
   const button = useRef<HTMLButtonElement>(null);
   function activate(shortcut: boolean) {
@@ -67,6 +71,7 @@ export function GlobalSearch() {
     <>
       <button
         id="abrir-busca"
+        disabled={!hydrated}
         ref={button}
         type="button"
         aria-label="Buscar peça..."

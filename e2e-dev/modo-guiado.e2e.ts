@@ -119,6 +119,10 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await expect(skipLink).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(brand).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    navigation.getByRole("button", { name: "Buscar peça..." }),
+  ).toBeFocused();
   const build = navigation.getByRole("button", {
     name: "Minha Build",
   });

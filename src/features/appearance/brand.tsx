@@ -32,7 +32,11 @@ export function Brand({ href = "/", current, compact }: BrandProps) {
           strokeWidth="2.5"
         />
       </svg>
-      <span className={compact ? "max-[18rem]:sr-only" : undefined}>
+      <span
+        className={
+          compact ? "max-[18rem]:sr-only @max-[8rem]:sr-only" : undefined
+        }
+      >
         KuroTech BR
       </span>
     </BrandLink>
