@@ -20,11 +20,9 @@ env:
 
 jobs:
   quality:
-    name: Qualidade e build
+    name: Qualidade, testes e canário
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      RESULTS: playwright
     steps:
       - &checkout
         name: Obter código
@@ -55,7 +53,21 @@ jobs:
       - name: Executar testes com Vitest
         run: npm test
 
-      # O prebuild executa versions:check, lint, design:lint e security:check.
+      - name: Verificar build canário isolado
+        run: npm run security:build-check
+
+  production:
+    name: Build e E2E de produção
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RESULTS: playwright
+    steps:
+      - *checkout
+      - *node
+      - *dependencies
+
+      # O prebuild executa versões, lint, design, segurança e arquitetura.
       - name: Validar versões, ESLint, design, ambiente e build de produção
         run: npm run build
 
@@ -65,29 +77,33 @@ jobs:
 
       - name: Testar a Home no build de produção
         id: e2e
-        run: npm run test:e2e -- --workers=2
+        run: npm run test:e2e -- --workers=1
 
       - &evidence
         name: Preservar evidências da suíte E2E que falhou
         if: failure() && steps.e2e.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ env.RESULTS }}-falhas-${{ github.run_attempt }}
+          name: ${{ env.RESULTS }}-${{ env.GROUP || 'prod' }}-falhas-${{ github.run_attempt }}
           path: |
             build/${{ env.RESULTS }}/*/trace.zip
             build/${{ env.RESULTS }}/*/test-failed-*.png
           retention-days: 3
           if-no-files-found: warn
 
-      - name: Verificar build canário isolado
-        run: npm run security:build-check
-
   development:
-    name: E2E de desenvolvimento
+    name: E2E de desenvolvimento (${{ matrix.group }})
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [jornadas, 1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       RESULTS: playwright-dev
+      GROUP: ${{ matrix.group }}
+      # A Busca equilibra a duração do grupo que gera o relatório por ID.
+      JOURNEYS: 'E2E-[0-9]{2}|busca\.e2e\.ts'
     steps:
       - *checkout
       - *node
@@ -96,10 +112,16 @@ jobs:
 
       - name: Testar as demonstrações do catálogo de desenvolvimento
         id: e2e
-        run: npm run test:e2e:dev -- --workers=3
+        run: |
+          if [[ "$GROUP" == jornadas ]]; then
+            args=(--grep "$JOURNEYS")
+          else
+            args=(--grep-invert "$JOURNEYS" --shard="$GROUP/2")
+          fi
+          npm run test:e2e:dev -- --workers=1 "${args[@]}"
 
       - name: Resumir as jornadas disponíveis por ID
-        if: always() && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure')
+        if: always() && matrix.group == 'jornadas' && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure')
         run: |
           report=build/playwright-dev/jornadas.md
           tee -a "$GITHUB_STEP_SUMMARY" < "$report"
