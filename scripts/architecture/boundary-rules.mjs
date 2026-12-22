@@ -36,6 +36,7 @@ const UI_FEATURES = new Set([
   "home",
   "institutional",
   "navigation",
+  "product",
   "radar",
   "showcase",
 ]);
@@ -56,6 +57,7 @@ export const ALLOWED_FEATURE_DEPENDENCIES = {
   home: new Set(["navigation"]),
   institutional: new Set(["appearance"]),
   navigation: new Set(["appearance"]),
+  product: new Set(["catalog"]),
   radar: new Set(["catalog"]),
   recommendations: new Set(["catalog"]),
   search: new Set(["catalog"]),

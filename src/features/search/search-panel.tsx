@@ -14,9 +14,10 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
+import { categoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlBudget } from "@/lib/brl-budget";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { categoryLabels, groupLabels, optionLabel } from "./facet-labels";
+import { groupLabels, optionLabel } from "./facet-labels";
 import { facetLink } from "./facet-links";
 import { recognizedFacets } from "./facets";
 import { FilterFocus } from "./filter-focus";

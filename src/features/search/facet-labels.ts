@@ -1,26 +1,6 @@
+import { categoryLabels } from "@/features/catalog/category-labels";
 import type { FacetKey } from "./result-schemas";
-export const categoryLabels: Record<string, string> = {
-  memory: "RAM",
-  mouse: "Mouse",
-  ssd: "SSD",
-  hdd: "HD",
-  cpu: "Processador",
-  graphics: "GPU",
-  "placa-de-video": "GPU",
-  case: "Gabinete",
-  motherboard: "Placa-mãe",
-  powerSupply: "Fonte",
-  fan: "Ventoinha",
-  "liquid-cooler": "Water cooler",
-  "air-cooler": "Air cooler",
-  storage: "Armazenamento",
-  cooling: "Refrigeração",
-  accessory: "Acessórios",
-  configuration: "Configurações",
-  keyboard: "Teclado",
-  computador: "PC montado",
-  suporte: "Suporte",
-};
+
 export const groupLabels: Record<FacetKey, string> = {
   tipo: "Tipo",
   categoria: "Categoria",

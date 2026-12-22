@@ -1,8 +1,8 @@
 import { ChevronDown, SearchX } from "lucide-react";
 import Link from "next/link";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
+import { categoryLabels } from "@/features/catalog/category-labels";
 import { CompareProducts, CompareToggle } from "./compare-products";
-import { categoryLabels } from "./facet-labels";
 import { pageSize } from "./facets";
 import { listUrl, searchUrl } from "./navigation";
 import { OfferButton, OfferPanel } from "./offer-panel";
