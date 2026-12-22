@@ -77,3 +77,22 @@ export function presentRankedOffers(
     ];
   });
 }
+
+export function checkUnitOffer(
+  catalog: OfferCatalog,
+  model: OfferModel | undefined,
+  now: number,
+  choice: { offerId?: string; selection?: string },
+) {
+  const { offerId, selection } = choice;
+  const offers = model ? presentUnitOffers(catalog, model, now, offerId) : [];
+  const chosen = offers.find((row) => row.offer.id === offerId);
+  if (!offers.length || (offerId && !chosen))
+    return { status: "unavailable", offers } as const;
+  if (!chosen) return { status: "available", offers } as const;
+  const status =
+    chosen.selection === selection
+      ? ("confirmed" as const)
+      : ("changed" as const);
+  return { status, offers, chosen };
+}
