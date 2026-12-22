@@ -421,9 +421,11 @@ test.describe("Comparação de ofertas", () => {
   });
   test("revela outras ofertas por toque", async ({ page }) => {
     await page.goto("/produto/quartz-g8?cenario=marketplace");
-    const toggle = page.getByText(/Outras ofertas.*Orbital Hardware/);
+    const offers = page.getByRole("region", { name: "Ofertas" });
+    const toggle = offers.getByText(/Outras ofertas.*Orbital Hardware/);
+    const extra = offers.getByText(/1\.709,90/);
     await toggle.tap();
-    await expect(page.getByText(/1\.709,90/)).toBeVisible();
+    await expect(extra).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
@@ -435,6 +437,6 @@ test.describe("Comparação de ofertas", () => {
       ).violations,
     ).toEqual([]);
     await toggle.tap();
-    await expect(page.getByText(/1\.709,90/)).toBeHidden();
+    await expect(extra).toBeHidden();
   });
 });
