@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { focusAndScroll } from "@/lib/focus";
+import { focusNotice } from "@/lib/focus";
 import { useHydrated } from "@/lib/use-hydrated";
 import { reviewedScenario } from "./exit-schema";
 import { useProductExit } from "./use-product-exit";
@@ -108,7 +108,7 @@ export function ExitButton({
             if (node)
               return () => {
                 if (document.activeElement === node)
-                  focusAndScroll(trigger.current, "center");
+                  focusNotice(trigger.current);
               };
           }}
           onClick={cancel}
@@ -139,9 +139,6 @@ function ExitWarning({ reviewHref, message }: ExitWarningProps) {
       </a>
     </div>
   );
-}
-function focusNotice(element: HTMLParagraphElement | null) {
-  focusAndScroll(element, "center");
 }
 
 function buttonState(

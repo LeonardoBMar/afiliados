@@ -1,5 +1,6 @@
 import { ChevronDown, SearchX } from "lucide-react";
 import Link from "next/link";
+import { FragmentFocus } from "@/components/fragment-focus";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { categoryLabels } from "@/features/catalog/category-labels";
 import { CompareProducts, CompareToggle } from "./compare-products";
@@ -70,8 +71,14 @@ export function SearchResults({ result }: SearchResultsProps) {
       className="grid min-w-0 content-start gap-5 lg:col-start-2"
       aria-label="Resultados"
     >
+      <FragmentFocus sectionIds={["resultados"]} />
       <div className="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant">
-        <h2 className="font-mono text-mono-sm" aria-live="polite">
+        <h2
+          id="resultados"
+          tabIndex={-1}
+          className="scroll-mt-28 font-mono text-mono-sm"
+          aria-live="polite"
+        >
           {items.length > 0 ? resultCount(result.total) : "Nenhum resultado"}
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-label-md">

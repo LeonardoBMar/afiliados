@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BuildProductAction } from "@/features/build/build-product-action";
 import { useBuildDemoEdits } from "@/features/build/development-build";
@@ -56,6 +56,7 @@ type ActiveProps = {
   result: SearchResult;
   entry: SelectionEntry;
   assess: Assess;
+  setConflict: (value: boolean) => void;
 };
 export function Selection({ result, tower, children }: SelectionProps) {
   const { snapshot, reference } = useSelectionReference(
@@ -66,43 +67,53 @@ export function Selection({ result, tower, children }: SelectionProps) {
     return simulatedAssessment(build, id, reference.items);
   }
   const session = useSelectionSession();
-  if (!result.filters.origin) {
-    const build = snapshot?.build;
-    return (
-      <EvaluationContext
-        value={
-          build?.items.length
-            ? {
-                assess(id) {
-                  return assess(build, id);
-                },
-              }
-            : null
-        }
-      >
-        <FreeSelection>{children}</FreeSelection>
-      </EvaluationContext>
-    );
-  }
+  // A gravação substitui a revisão e desmonta os controles antes de os preços chegarem.
+  const [conflict, setConflict] = useState(false);
+  const saved = session?.savedFrom;
+  useEffect(() => {
+    if (
+      saved !== undefined &&
+      snapshot &&
+      snapshot !== saved &&
+      snapshot.prices.status !== "loading"
+    )
+      session?.finish();
+  }, [saved, session, snapshot]);
+  if (saved !== undefined)
+    return <p role="status">Seleção salva. Atualizando preços…</p>;
+  if (!result.filters.origin)
+    return <FreeSelection assess={assess}>{children}</FreeSelection>;
   if (!snapshot || snapshot.prices.status === "loading")
     return <p role="status">Conferindo a referência…</p>;
-  const entry = session?.entry;
-  if (!entry || snapshot.prices.status === "unavailable")
+  if (!session || snapshot.prices.status === "unavailable")
     return (
       <p role="alert">Referência indisponível. Volte e tente novamente.</p>
     );
   return (
-    <ActiveSelection
-      key={snapshot.build.editRevision}
-      snapshot={snapshot}
-      entry={entry}
-      result={result}
-      assess={assess}
-    />
+    <>
+      {conflict && (
+        <p role="alert">A montagem mudou. Confira antes de repetir.</p>
+      )}
+      <ActiveSelection
+        setConflict={setConflict}
+        key={snapshot.build.editRevision}
+        snapshot={snapshot}
+        entry={session.entry}
+        result={result}
+        assess={assess}
+      />
+    </>
   );
 }
-function FreeSelection({ children }: { children: ReactNode }) {
+function FreeSelection({
+  children,
+  assess,
+}: {
+  children: ReactNode;
+  assess: Assess;
+}) {
   const edits = useBuildDemoEdits();
+  const build = edits?.snapshot.build;
   const notice = (
     <div className="max-h-28 shrink-0 overflow-auto">
       <div ref={edits?.noticeTarget} />
@@ -110,12 +121,25 @@ function FreeSelection({ children }: { children: ReactNode }) {
     </div>
   );
   return (
-    <BuildActionContext value={{ action: productAction, notice }}>
-      {children}
-    </BuildActionContext>
+    <EvaluationContext
+      value={
+        build && build.items.length > 0
+          ? {
+              assess(id) {
+                return assess(build, id);
+              },
+            }
+          : null
+      }
+    >
+      <BuildActionContext value={{ action: productAction, notice }}>
+        {children}
+      </BuildActionContext>
+    </EvaluationContext>
   );
 }
-function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
+function ActiveSelection(props: ActiveProps) {
+  const { snapshot, entry, result, assess, setConflict } = props;
   const session = useSelectionSession();
   const { build, prices } = snapshot;
   const position = positionDetails(snapshot, entry);
@@ -126,17 +150,14 @@ function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
   const temporary = entry.origin === "guiado";
   const label = optionLabel("categoria", entry.category);
   function complete(next: Build) {
-    if (!temporary) recordSearchEvent(target ? "replacement" : "addition");
     setChoice(undefined);
     session?.finish(
-      temporary ? (
-        <Preview
-          preview={next}
-          label={label}
-          models={result.items}
-          lines={prices.status === "available" ? prices.items : []}
-        />
-      ) : undefined,
+      <Preview
+        preview={next}
+        label={label}
+        models={result.items}
+        lines={prices.status === "available" ? prices.items : []}
+      />,
     );
   }
   return (
@@ -152,7 +173,10 @@ function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
               multiple={multiple}
               temporary={temporary}
               quantity={quantity}
-              setChoice={setChoice}
+              setChoice={(next) => {
+                setConflict(false);
+                setChoice(next);
+              }}
             />
           );
         },
@@ -181,7 +205,12 @@ function ActiveSelection({ snapshot, entry, result, assess }: ActiveProps) {
           assessment={assess(build, choice.id)}
           temporary={temporary}
           valid={session.valid}
-          committed={session.committed}
+          conflict={() => setConflict(true)}
+          key={choice.id}
+          committed={() => {
+            session.committed(snapshot);
+            recordSearchEvent(target ? "replacement" : "addition");
+          }}
           cancel={() => setChoice(undefined)}
           complete={complete}
         />

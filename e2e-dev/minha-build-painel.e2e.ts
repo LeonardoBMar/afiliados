@@ -190,3 +190,49 @@ test("E2E-12 duas abas preservam adições e revisam limpeza e desfazer desatual
     other.getByRole("button", { name: "Adicionado: Vector M2 Wireless" }),
   ).toBeVisible();
 });
+
+test("E2E-12 preserva a adição iniciada antes da atualização de preços da outra aba", async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  const demo = "/design-system/minha-build";
+  await Promise.all([page.goto(demo), other.goto(demo)]);
+  const memory = other.getByRole("button", { name: "Adicionar Memória DDR4" });
+  const ssd = page.getByRole("button", { name: "Adicionar SSD NVMe" });
+  await expect(memory).toBeEnabled();
+  await expect(ssd).toBeEnabled();
+  const hold = Promise.withResolvers<void>();
+  await other.route("**/design-system/minha-build*", async (route) => {
+    if (route.request().method() === "POST") await hold.promise;
+    await route.continue();
+  });
+  try {
+    await memory.hover();
+    await other.mouse.down();
+    const loading = other.waitForRequest(
+      (request) => request.method() === "POST",
+    );
+    await ssd.click();
+    await loading;
+    await expect(
+      other.getByRole("button", { name: "Adicionar Processador A" }),
+    ).toBeDisabled();
+    await other.mouse.up();
+    for (const tab of [page, other]) {
+      await expect(
+        tab.getByRole("button", { name: "Minha Build 2 modelos" }),
+      ).toBeVisible();
+    }
+    expect(
+      await page.evaluate(() =>
+        JSON.parse(localStorage.getItem("kurotech:minha-build") ?? "null"),
+      ),
+    ).toMatchObject({
+      editRevision: 2,
+      items: [{ modelId: "storage" }, { modelId: "memory" }],
+    });
+  } finally {
+    hold.resolve();
+  }
+});

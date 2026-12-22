@@ -54,11 +54,29 @@ test("o diálogo respeita outra camada, foco, Escape, Voltar e armazenamento blo
   const hero = page.getByRole("button", {
     name: "Buscar produtos ou jogos...",
   });
-  await hero.click();
+  const header = page.getByRole("button", {
+    name: "Buscar peça...",
+    exact: true,
+  });
+  await header.evaluate((button) =>
+    button.addEventListener("click", () =>
+      button.setAttribute("data-clicked", "true"),
+    ),
+  );
+  await page.getByRole("link", { name: "Ir para o conteúdo" }).press("Enter");
+  await expect(page).toHaveURL(/#conteudo$/);
+  await page.keyboard.press("Tab");
+  await expect(hero).toBeFocused();
+  await hero.press("Space");
   const modal = page.getByRole("dialog", { name: "Busca de produtos" });
   const field = modal.getByRole("combobox");
   await expect(field).toBeFocused();
   await expect(modal).toHaveCSS("height", "600px");
+  await page.keyboard.press("Escape");
+  await expect(hero).toBeFocused();
+  await expect(header).not.toHaveAttribute("data-clicked", "true");
+  await hero.press("Control+k");
+  await expect(field).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(hero).toBeFocused();
   await page.goto("/modo-guiado");

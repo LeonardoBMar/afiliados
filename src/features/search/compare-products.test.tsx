@@ -133,3 +133,22 @@ it("identifica revisões do mesmo modelo ao remover", async () => {
     screen.getByRole("button", { name: "Remover Placa A da comparação" }),
   ).toBe(document.activeElement);
 });
+
+it("mantém a célula vinculada ao modelo quando a ordem das colunas muda", () => {
+  const first: ResultItem = {
+    id: "gpu-1",
+    name: "Placa 1",
+    kind: "component",
+    category: "graphics",
+    brand: "Atlas",
+  };
+  const second = { ...first, id: "gpu-2", name: "Placa 2", brand: "Nova" };
+  const props = { query: "gpu", filters: {}, onReturn: vi.fn() };
+  const { rerender } = render(
+    <ComparisonTable items={[first, second]} {...props} />,
+  );
+  const atlas = screen.getByRole("cell", { name: "Atlas" });
+  rerender(<ComparisonTable items={[second, first]} {...props} />);
+  expect(screen.getByRole("cell", { name: "Atlas" })).toBe(atlas);
+  expect(atlas.previousElementSibling?.textContent).toBe("Nova");
+});

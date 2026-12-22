@@ -180,80 +180,131 @@ test("preserva a intenção de adicionar outra memória ao filtrar", async ({
   await expect(page.getByLabel("Quantidade")).toHaveValue("3");
 });
 
-test("cancelar uma adição enfileirada preserva a montagem e a próxima seleção", async ({
-  page,
-  context,
-}) => {
-  await page.goto(demo);
-  await page.getByRole("button", { name: "Bancada · GPU" }).click();
-  const select = page
-    .getByRole("article")
-    .filter({ hasText: "GeForce RTX 4060 Ti" })
-    .getByRole("button", { name: "Selecionar" });
-  await expect(select).toBeVisible();
-  const other = await context.newPage();
-  await other.goto(demo);
-  await other.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        void navigator.locks.request(
+for (const scenario of [
+  "cancelamento",
+  "referência perdida",
+  "revisão concorrente",
+])
+  test("adição enfileirada com " + scenario, async ({ page, context }) => {
+    await page.goto(demo);
+    await page.getByRole("button", { name: "Bancada · GPU" }).click();
+    const select = page
+      .getByRole("article")
+      .filter({ hasText: "GeForce RTX 4060 Ti" })
+      .getByRole("button", { name: "Selecionar" });
+    await expect(select).toBeVisible();
+    const other = await context.newPage();
+    await other.goto(demo);
+    await other.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          void navigator.locks.request(
+            "kurotech:minha-build",
+            () => new Promise<void>(() => resolve()),
+          );
+        }),
+    );
+    await select.click();
+    await expect(page.getByText("Salvando seleção…")).toBeVisible();
+    if (scenario === "referência perdida") {
+      await page.evaluate(() =>
+        sessionStorage.removeItem("kurotech.search.selection.v1"),
+      );
+      await other.close();
+      await expect(page).toHaveURL(/busca\?categoria=placa-de-video$/);
+      expect(
+        await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+      ).toBeNull();
+      return;
+    }
+    if (scenario === "revisão concorrente") {
+      // A revisão já está no disco, mas a notificação de storage ainda não chegou.
+      await page.evaluate(() =>
+        localStorage.setItem(
           "kurotech:minha-build",
-          () => new Promise<void>(() => resolve()),
-        );
-      }),
-  );
-  await select.click();
-  await expect(page.getByText("Salvando seleção…")).toBeVisible();
-  await page.getByRole("button", { name: /^Cancelar seleção/ }).click();
-  await page.getByRole("button", { name: "Guiado · RAM" }).click();
-  await expect(page.getByLabel("Quantidade")).toBeVisible();
-  await other.close();
-  await page.evaluate(() =>
-    navigator.locks.request("kurotech:minha-build", () => {}),
-  );
-  expect(
-    await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
-  ).toBeNull();
-  await expect(page.getByLabel("Quantidade")).toBeVisible();
-});
-
-test("ao recarregar preços após gravar a troca não oferece cancelamento", async ({
-  page,
-}) => {
-  await page.goto(demo);
-  await page
-    .getByRole("button", { name: "Adicionar Processador A", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Adicionado: Processador A" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Bancada · Processador" }).click();
-  await page
-    .getByRole("article")
-    .filter({ hasText: "Ryzen 5 5600" })
-    .getByRole("button", { name: "Substituir" })
-    .click();
-  const confirm = page.getByRole("button", { name: "Confirmar alteração" });
-  await expect(confirm).toBeVisible();
-  const hold = Promise.withResolvers<void>();
-  await page.route("**/busca?*", async (route) => {
-    if (route.request().method() === "POST") await hold.promise;
-    await route.continue();
+          JSON.stringify({
+            formatVersion: 1,
+            editRevision: 1,
+            updatedAt: "2026-12-01T00:00:00Z",
+            items: [
+              {
+                kind: "component",
+                mode: "buy",
+                modelId: "cpu-5600",
+                quantity: 1,
+              },
+            ],
+          }),
+        ),
+      );
+      await other.close();
+      await expect(
+        page.getByText("A montagem mudou. Confira antes de repetir."),
+      ).toBeVisible();
+      await expect(select).toBeVisible();
+      return;
+    }
+    await page.getByRole("button", { name: /^Cancelar seleção/ }).click();
+    await page.getByRole("button", { name: "Guiado · RAM" }).click();
+    await expect(page.getByLabel("Quantidade")).toBeVisible();
+    await other.close();
+    await page.evaluate(() =>
+      navigator.locks.request("kurotech:minha-build", () => {}),
+    );
+    expect(
+      await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+    ).toBeNull();
+    await expect(page.getByLabel("Quantidade")).toBeVisible();
   });
-  try {
-    await confirm.click();
-    await expect
-      .poll(() =>
-        page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
-      )
-      .toContain("cpu-5600");
-    await expect(
-      page.getByRole("button", { name: /^Cancelar seleção/ }),
-    ).toBeDisabled();
-  } finally {
-    hold.resolve();
-  }
-  await expect(
-    page.getByRole("button", { name: "Bancada · Processador" }),
-  ).toBeFocused();
-});
+
+for (const clear of [false, true])
+  test(
+    "ao recarregar preços após gravar a troca não oferece cancelamento " +
+      (clear ? "com limpeza externa" : "sem limpeza"),
+    async ({ page, context }) => {
+      await page.goto(demo);
+      await page
+        .getByRole("button", { name: "Adicionar Processador A", exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Adicionado: Processador A" }),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Bancada · Processador" }).click();
+      await page
+        .getByRole("article")
+        .filter({ hasText: "Ryzen 5 5600" })
+        .getByRole("button", { name: "Substituir" })
+        .click();
+      const confirm = page.getByRole("button", { name: "Confirmar alteração" });
+      await expect(confirm).toBeVisible();
+      const hold = Promise.withResolvers<void>();
+      await page.route("**/busca?*", async (route) => {
+        if (route.request().method() === "POST") await hold.promise;
+        await route.continue();
+      });
+      try {
+        await confirm.click();
+        await expect
+          .poll(() =>
+            page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+          )
+          .toContain("cpu-5600");
+        await expect(
+          page.getByRole("button", { name: /^Cancelar seleção/ }),
+        ).toBeDisabled();
+        if (clear) {
+          const other = await context.newPage();
+          await other.goto(demo);
+          await other.evaluate(() =>
+            localStorage.removeItem("kurotech:minha-build"),
+          );
+          await other.close();
+        }
+      } finally {
+        hold.resolve();
+      }
+      await expect(
+        page.getByRole("button", { name: "Bancada · Processador" }),
+      ).toBeFocused();
+    },
+  );

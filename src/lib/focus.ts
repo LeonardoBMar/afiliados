@@ -15,6 +15,10 @@ export function focusAndScroll(
     element.scrollIntoView?.({ block: "nearest" });
 }
 
+export function focusNotice(element: HTMLElement | null) {
+  focusAndScroll(element, "center");
+}
+
 type TabCycleEvent = {
   key: string;
   shiftKey: boolean;

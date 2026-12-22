@@ -11,8 +11,18 @@ import {
 } from "./part-evaluation";
 import { Illustration, ItemPrice } from "./product-summary";
 import { facetKeys } from "./result-schemas";
-import type { CommercialFilters, ResultItem } from "./result-schemas";
+import type { CommercialFilters, FacetKey, ResultItem } from "./result-schemas";
 import type { ReactNode } from "react";
+const numericFacets = new Set<FacetKey>([
+  "capacidade",
+  "video",
+  "potencia",
+  "diametro",
+  "frequencia",
+  "ram",
+  "armazenamento",
+  "taxa",
+]);
 type ActionRowProps = {
   label: string;
   items: ResultItem[];
@@ -25,6 +35,7 @@ type ComparisonTableProps = {
   filters: CommercialFilters;
 };
 type RowProps = {
+  items: ResultItem[];
   numeric?: boolean;
   label: string;
   values: (string | undefined)[];
@@ -114,6 +125,7 @@ function Specifications({ items }: { items: ResultItem[] }) {
   return (
     <tbody>
       <Row
+        items={items}
         label="Categoria"
         values={items.map((item) =>
           optionLabel(
@@ -122,8 +134,13 @@ function Specifications({ items }: { items: ResultItem[] }) {
           ),
         )}
       />
-      <Row label="Marca" values={items.map((item) => item.brand)} />
       <Row
+        items={items}
+        label="Marca"
+        values={items.map((item) => item.brand)}
+      />
+      <Row
+        items={items}
         label="Revisão"
         values={items.map((item) => item.hardwareRevision)}
       />
@@ -140,26 +157,27 @@ function Specifications({ items }: { items: ResultItem[] }) {
           </td>
         ))}
       </tr>
-      <Row label="Loja" values={items.map((item) => item.store)} />
+      <Row
+        items={items}
+        label="Loja"
+        values={items.map((item) => item.store)}
+      />
       {facetKeys.map((key) => (
         <Row
+          items={items}
           key={key}
-          numeric={[
-            "capacidade",
-            "video",
-            "potencia",
-            "diametro",
-            "frequencia",
-            "ram",
-            "armazenamento",
-            "taxa",
-          ].includes(key)}
+          numeric={numericFacets.has(key)}
           label={groupLabels[key]}
           values={items.map((item) => item.attributes?.[key])}
         />
       ))}
-      <Row label="Descrição" values={items.map((item) => item.summary)} />
       <Row
+        items={items}
+        label="Descrição"
+        values={items.map((item) => item.summary)}
+      />
+      <Row
+        items={items}
         label="Compatibilidade"
         values={comparisonLabels(items, useEvaluation())}
       />
@@ -177,7 +195,7 @@ function Specifications({ items }: { items: ResultItem[] }) {
 function Difference() {
   return <span className="block text-label-sm text-info">Diferença</span>;
 }
-function Row({ label, values, numeric }: RowProps) {
+function Row({ label, values, numeric, items }: RowProps) {
   if (values.every((value) => value === undefined)) return null;
   const changed = different(values);
   return (
@@ -192,12 +210,12 @@ function Row({ label, values, numeric }: RowProps) {
       >
         {label} {changed && <Difference />}
       </th>
-      {values.map((value, index) => (
+      {items.map((item, index) => (
         <td
-          key={index}
+          key={item.id}
           className={`border-t border-outline-variant p-2 wrap-anywhere ${numeric ? "text-right font-mono text-mono-sm tabular-nums" : ""}`}
         >
-          {value ?? "Pendente"}
+          {values[index] ?? "Pendente"}
         </td>
       ))}
     </tr>

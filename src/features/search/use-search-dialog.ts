@@ -1,14 +1,15 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { dialogEntry, pushDialogEntry } from "@/lib/dialog-history";
-import { cycleDialogFocus } from "@/lib/focus";
+import { cycleDialogFocus, focusWithinViewport } from "@/lib/focus";
 import type { SyntheticEvent } from "react";
 
 export function useSearchDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const entry = useRef<string>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const element = dialog.current;
     element?.showModal();
@@ -22,6 +23,7 @@ export function useSearchDialog() {
 
   function show(trigger: HTMLButtonElement) {
     if (dialog.current?.open) return;
+    opener.current = trigger;
     trigger.focus({ preventScroll: true });
     try {
       const url = new URL(window.location.href);
@@ -51,6 +53,13 @@ export function useSearchDialog() {
 
   function onClose() {
     if (dialog.current?.open) return;
+    // O histórico pode tirar o foco nativo do acionador ao restaurar um fragmento.
+    if (
+      document.activeElement?.matches("body, main:target") &&
+      opener.current?.isConnected
+    )
+      focusWithinViewport(opener.current);
+    opener.current = null;
     entry.current = null;
     setOpen(false);
   }

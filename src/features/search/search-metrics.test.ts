@@ -47,3 +47,16 @@ it("tolerar bloqueio não impede a navegação", () => {
   });
   expect(() => recordSearchEvent("empty")).not.toThrow();
 });
+
+it.each(["{", '{"counts":{"search":-1},"empty":true}'])(
+  "recomeça a contagem sem recuperação fictícia ao ler %s",
+  (raw) => {
+    sessionStorage.setItem(searchMetricsKey, raw);
+    expect(readSearchMetrics()).toEqual({ counts: {}, empty: false });
+    recordSearchEvent("results");
+    expect(readSearchMetrics()).toEqual({
+      counts: { search: 1 },
+      empty: false,
+    });
+  },
+);
