@@ -1,7 +1,4 @@
 import { Suspense } from "react";
-import { SkipLink } from "@/components/skip-link";
-import { FullFooter } from "@/features/footer/footer";
-import { Header } from "@/features/navigation/header";
 import { readRadar } from "@/features/radar/dal";
 import { readDemoTower, readResults } from "@/features/search/dal";
 import { listUrl, readFilters } from "@/features/search/navigation";
@@ -17,6 +14,7 @@ import { SearchPanel } from "@/features/search/search-panel";
 import { SearchVisit } from "@/features/search/search-visit";
 import { SelectionGate } from "@/features/search/selection-gate";
 import { toUrlSearchParams } from "@/lib/page-search-params";
+import { CatalogShell } from "../catalog-shell";
 import { Selection } from "./selection";
 import type {
   CommercialFilters,
@@ -28,11 +26,7 @@ export const metadata: Metadata = {
   title: "Busca",
   robots: { index: false, follow: false },
 };
-const destinations = [
-  { name: "Modo Guiado", href: "/modo-guiado" },
-  { name: "Radar de Ofertas", href: "/#radar-titulo" },
-  { name: "Como funciona", href: "/como-funciona" },
-];
+
 type Props = { searchParams: Promise<PageSearchParams> };
 type ResultsProps = {
   query: string;
@@ -42,27 +36,18 @@ type ResultsProps = {
 };
 export default function SearchPage({ searchParams }: Props) {
   return (
-    <>
-      <SkipLink />
-      <Header home={false} destinations={destinations} />
-      <main
-        id="conteudo"
-        data-search
-        className="mx-auto w-full max-w-7xl flex-1 px-gutter-md pt-8 pb-20 sm:px-page-margin 2xl:max-w-360"
+    <CatalogShell search>
+      <h1 className="sr-only">Busca</h1>
+      <Suspense
+        fallback={
+          <p className="min-h-96" role="status">
+            Carregando busca…
+          </p>
+        }
       >
-        <h1 className="sr-only">Busca</h1>
-        <Suspense
-          fallback={
-            <p className="min-h-96" role="status">
-              Carregando busca…
-            </p>
-          }
-        >
-          <Content searchParams={searchParams} />
-        </Suspense>
-      </main>
-      <FullFooter />
-    </>
+        <Content searchParams={searchParams} />
+      </Suspense>
+    </CatalogShell>
   );
 }
 async function Content({ searchParams }: Props) {
