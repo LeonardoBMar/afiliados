@@ -27,8 +27,8 @@ const illustration = z.strictObject({
   kind: z.literal("illustration"),
   rights: z.literal("owned"),
 });
-const photo = z.strictObject({
-  kind: z.literal("photo"),
+const modelImage = z.strictObject({
+  kind: z.enum(["photo", "render"]),
   modelId: modelSchema.shape.id,
   src: z.string().regex(/^\/imagens\/produtos\/[a-z0-9_-]+\.webp$/i),
   source: z.string().trim().min(1),
@@ -36,7 +36,7 @@ const photo = z.strictObject({
 });
 const detailSlice = productCatalogSchema.safeExtend({
   modelId: modelSchema.shape.id,
-  images: z.union([z.array(illustration).max(1), z.array(photo)]),
+  images: z.union([z.array(illustration).max(1), z.array(modelImage)]),
 });
 
 function variant(model: Product) {
@@ -62,7 +62,7 @@ function presentDetail(
   const images = data.images;
   if (
     images.some((image) =>
-      image.kind === "photo"
+      image.kind !== "illustration"
         ? image.modelId !== model.id
         : image.src !== modelThumbnail(model),
     )

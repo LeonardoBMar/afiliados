@@ -26,7 +26,9 @@ test("abre e recarrega o modelo diretamente sem estado da Busca", async ({
   await expect(
     page.getByRole("region", { name: "Ficha técnica" }),
   ).toContainText("ASUS");
-  const image = page.getByRole("region", { name: "Galeria" }).locator("img");
+  const image = page
+    .getByRole("button", { name: /Ampliar imagem/ })
+    .locator("img");
   await expect
     .poll(() =>
       image.evaluate((node) =>
@@ -77,8 +79,202 @@ test("mantém a ficha sem preço para produto sem estoque e sinaliza imagem ause
   );
   await expect(page.getByRole("main")).not.toContainText("R$");
   await page.goto(path + "?cenario=sem-imagem");
-  await expect(page.getByText("Imagem indisponível")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Galeria" })
+      .getByText("Imagem indisponível"),
+  ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+});
+
+test("troca a capacidade pelo catálogo e restaura a variante pelo histórico", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  const two = page.getByRole("link", { name: "2 TB", exact: true });
+  await two.click();
+  await expect(page).toHaveURL(/\/produto\/storage-2$/);
+  await expect(page).toHaveTitle(/2 TB/);
+  await expect(
+    page.getByRole("button", { name: /Ampliar imagem/ }).locator("img"),
+  ).toHaveAttribute("src", /ssd-2tb-frente/);
+  await expect(
+    page.getByRole("region", { name: "Ficha técnica" }),
+  ).toContainText("2 TB");
+  await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
+    "R$",
+  );
+  await page.reload();
+  await expect(
+    page.getByRole("link", { name: "2 TB", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("1 TB");
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("2 TB");
+});
+
+test("amplia a imagem, percorre as miniaturas e devolve foco ao fechar", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await open.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByText("2 de 2")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Mostrar imagem 2" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("não mantém o preço do modelo anterior ao selecionar o kit sem oferta", async ({
+  page,
+}) => {
+  await page.goto("/produto/flux-d16");
+  await page.getByRole("link", { name: /Flux D32/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Flux D32",
+  );
+  await expect(page.getByRole("main")).not.toContainText("R$");
+});
+
+test("preserva a última seleção quando a resposta da outra variante atrasa", async ({
+  page,
+}) => {
+  const delayed = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route("**/produto/storage-2**", async (route) => {
+    const response = await route.fetch();
+    delayed.resolve();
+    await release.promise;
+    await route.fulfill({ response });
+  });
+  await page.goto("/produto/storage");
+  const current = page.getByRole("link", { name: "1 TB", exact: true });
+  await page.getByRole("link", { name: "2 TB", exact: true }).click();
+  await delayed.promise;
+  try {
+    await current.click();
+  } finally {
+    release.resolve();
+  }
+  await page.unrouteAll({ behavior: "wait" });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/\/produto\/storage$/);
+  await expect(page).toHaveTitle(/1 TB/);
+});
+
+test.describe("Galeria por toque", () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 720 } });
+  test("seleciona miniatura e navega na ampliação", async ({ page }) => {
+    await page.goto("/produto/storage");
+    await page.getByRole("button", { name: "Mostrar imagem 2" }).tap();
+    await page.getByRole("button", { name: /Ampliar imagem 2/ }).tap();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Imagem anterior" }).tap();
+    await expect(dialog.getByText("1 de 2")).toBeVisible();
+    await dialog.getByRole("button", { name: "Fechar" }).tap();
+    await expect(dialog).not.toBeVisible();
+  });
+});
+
+test("preserva o cenário sem imagem na troca e remove a ampliação", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage?cenario=sem-imagem");
+  await page.getByRole("link", { name: "2 TB", exact: true }).click();
+  await expect(page).toHaveTitle(/2 TB/);
+  await expect(
+    page
+      .getByRole("region", { name: "Galeria" })
+      .getByText("Imagem indisponível"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Ampliar imagem/ }),
+  ).toHaveCount(0);
+});
+
+test("amplia em altura reduzida sem o cabeçalho cobrir o acionador", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 216 });
+  await page.goto("/produto/storage");
+  const trigger = page.getByRole("button", { name: /Ampliar imagem/ });
+  await trigger.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("preserva as setas modificadas para o navegador", async ({ page }) => {
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await open.focus();
+  for (const selector of [
+    open,
+    page.getByRole("button", { name: "Mostrar imagem 1" }),
+  ]) {
+    for (const key of ["ArrowLeft", "ArrowRight"]) {
+      expect(
+        await selector.evaluate(
+          (node, key) =>
+            node.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key,
+                altKey: true,
+                cancelable: true,
+                bubbles: true,
+              }),
+            ),
+          key,
+        ),
+      ).toBe(true);
+    }
+  }
+  await expect(open).toHaveAccessibleName(/Ampliar imagem 1/);
+});
+test("descarta apenas a imagem que falhou e impede ampliar uma galeria indisponível", async ({
+  page,
+}) => {
+  await page.route("**/_next/image**", (route) =>
+    route.request().url().includes("ssd-1tb-frente") ||
+    route.request().url().includes("graphics.webp")
+      ? route.fulfill({ status: 503 })
+      : route.continue(),
+  );
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await expect(open.locator("img")).toHaveAttribute("src", /ssd-1tb-detalhe/);
+  await expect(
+    page.getByRole("button", { name: /Mostrar imagem/ }),
+  ).toHaveCount(0);
+  await page.goto("/produto/gpu-4060");
+  await expect(page.getByText("Imagem indisponível")).toBeVisible();
+  await expect(open).toHaveCount(0);
+});
+
+test("mantém a ampliação quando outra miniatura falha depois da abertura", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  await page.getByRole("button", { name: /Ampliar imagem/ }).click();
+  const dialog = page.getByRole("dialog", { name: /Imagens de/ });
+  await expect(dialog).toBeVisible();
+  await page
+    .locator('button[aria-label="Mostrar imagem 2"] img')
+    .dispatchEvent("error");
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Próxima imagem" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: /Ampliar imagem/ }),
+  ).toBeFocused();
 });

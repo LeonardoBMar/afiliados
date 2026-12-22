@@ -41,7 +41,8 @@
 
   body:has(:is(main[data-home], main[data-guided-setup], main[data-search]))
     :is(main, footer)
-    :is(a, button, input):not(dialog *) {
+    :is(a, button, input):not(dialog *),
+  main:has([data-product-gallery]) :is(a, button):not(dialog *) {
     scroll-margin-top: 6rem;
   }
 
@@ -50,6 +51,7 @@
   }
 
   html:has(
+    [data-product-gallery]:modal,
     [data-navigation-drawer]:modal,
     [data-showcase-budget]:modal,
     [data-navigation-preview]:modal,
@@ -62,6 +64,7 @@
     width: calc(100% - var(--spacing-gutter-xl));
   }
 
+  [data-product-gallery]::backdrop,
   [data-global-search]::backdrop,
   [data-search-comparison]::backdrop,
   [data-navigation-drawer]::backdrop,
@@ -176,5 +179,11 @@ html:has(
   }
   html:has([data-comparison-bar]) {
     scroll-padding-bottom: 11rem;
+  }
+}
+
+@media (max-height: 18rem) {
+  body:has([data-product-gallery]) > header {
+    position: static;
   }
 }

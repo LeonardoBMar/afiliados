@@ -1,3 +1,4 @@
+import { formatCapacity } from "@/features/catalog/capacity";
 const gpuModelToken = /^(rtx|gtx|rx|gt|arc)(\d{3,4})(ti|super|xt|xtx|gre|oc)?$/;
 const numberWithSuffixToken =
   /^(\d{4,5})(x3d|ti|super|xt|xtx|gt|ge|kf|ks|oc|x|g|f|k|t)$/;
@@ -65,11 +66,8 @@ function parseCapacityToGb(rawValue: string, unit: string): number | undefined {
   return Number.isSafeInteger(gb) && gb > 0 ? gb : undefined;
 }
 
-export function formatCapacityToken(capacityGb: number): string {
-  if (capacityGb >= 1000 && capacityGb % 1000 === 0) {
-    return `${capacityGb / 1000} tb`;
-  }
-  return `${capacityGb} gb`;
+export function formatCapacityToken(capacityGb: number) {
+  return formatCapacity(capacityGb).toLowerCase();
 }
 
 function expandToken(token: string): string[] {

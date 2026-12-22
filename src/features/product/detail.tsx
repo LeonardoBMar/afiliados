@@ -1,12 +1,13 @@
-import { ArrowLeft, ImageOff, ShoppingBag } from "lucide-react";
-import Image from "next/image";
+import { ArrowLeft, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { categoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { Gallery } from "./gallery";
+import { Variants } from "./variants";
 import type { PublishedProduct } from "./dal";
 
-type ProductDetailProps = { product: PublishedProduct };
+type ProductDetailProps = { product: PublishedProduct; scenario?: string };
 type ProductNoticeProps = { title: string; retryHref?: string };
 
 export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
@@ -33,7 +34,7 @@ export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
   );
 }
 
-export function ProductDetail({ product }: ProductDetailProps) {
+export function ProductDetail({ product, scenario }: ProductDetailProps) {
   const { model } = product;
   const key = "role" in model ? model.role : model.category;
   const category = categoryLabels[key] ?? "Produto";
@@ -49,7 +50,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
     <>
       <Navigation />
       <article className="grid min-w-0 items-start gap-gutter-lg wrap-anywhere md:grid-cols-2 lg:gap-12">
-        <Gallery product={product} />
+        <Gallery key={model.id} images={product.images} name={model.name} />
         <div className="grid min-w-0 gap-6 lg:pt-4">
           <div className="grid gap-3">
             <p className="font-mono text-mono-sm text-on-surface-variant">
@@ -59,6 +60,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
               {model.name}
             </h1>
           </div>
+          <Variants product={product} scenario={scenario} />
           <Offers product={product} />
           <section aria-labelledby="ficha" className="grid gap-4">
             <h2 id="ficha" className="text-title-md">
@@ -102,45 +104,6 @@ function Navigation() {
   );
 }
 
-function Gallery({ product }: ProductDetailProps) {
-  const image = product.images[0];
-  return (
-    <section aria-label="Galeria" className="grid min-w-0 gap-3">
-      <Card>
-        <div className="grid aspect-square place-items-center rounded-md border border-outline-variant bg-surface p-2">
-          {image ? (
-            <Image
-              src={image.src}
-              alt={
-                image.kind === "illustration"
-                  ? "Ilustração da categoria"
-                  : product.model.name
-              }
-              width={600}
-              height={600}
-              sizes="(min-width: 1280px) 560px, (min-width: 768px) 45vw, 90vw"
-              preload
-              className="aspect-square w-full rounded-sm object-contain"
-            />
-          ) : (
-            <p className="grid justify-items-center gap-3 text-body-sm text-on-surface-variant">
-              <ImageOff size={42} strokeWidth={1} aria-hidden="true" />
-              Imagem indisponível
-            </p>
-          )}
-        </div>
-      </Card>
-      {image && (
-        <p className="text-center text-label-sm text-on-surface-variant">
-          {image.kind === "illustration"
-            ? "Imagem ilustrativa"
-            : "Foto do produto"}{" "}
-          · {image.source}
-        </p>
-      )}
-    </section>
-  );
-}
 function Offers({ product }: ProductDetailProps) {
   const best = product.offers[0]?.offer;
   return (
