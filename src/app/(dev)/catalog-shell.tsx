@@ -17,7 +17,7 @@ export function CatalogShell({ children, search }: CatalogShellProps) {
       <main
         id="conteudo"
         data-search={search}
-        className="mx-auto w-full max-w-7xl flex-1 px-gutter-md pt-8 pb-20 sm:px-page-margin 2xl:max-w-360"
+        className={`mx-auto w-full max-w-7xl flex-1 px-gutter-md pt-8 pb-20 sm:px-page-margin ${search ? "2xl:max-w-360" : ""}`}
       >
         {children}
       </main>

@@ -21,12 +21,12 @@ export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
             : "Confira o endereço ou use a busca para encontrar outro produto."}
         </p>
         {retryHref && (
-          <a
+          <Link
             className="inline-flex min-h-11 items-center rounded-control bg-primary px-5 text-label-lg text-on-primary hover:bg-primary-hover"
             href={retryHref}
           >
             Tentar novamente
-          </a>
+          </Link>
         )}
       </Card>
     </>
@@ -164,7 +164,7 @@ function Offers({ product }: ProductDetailProps) {
         {best ? (
           <div className="grid gap-1 border-t border-outline-variant pt-5">
             <p className="text-body-sm text-on-surface-variant">A partir de</p>
-            <p className="font-mono text-headline-md tabular-nums">
+            <p className="font-mono text-mono-lg tabular-nums">
               {formatBrlFromCents(best.pixCents)}{" "}
               <span className="font-sans text-label-md">no PIX</span>
             </p>

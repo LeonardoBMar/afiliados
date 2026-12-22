@@ -44,6 +44,11 @@ test("abre e recarrega o modelo diretamente sem estado da Busca", async ({
 });
 
 test("separa ausência de falha e recupera o mesmo modelo", async ({ page }) => {
+  await page.goto("/produto/%20gpu-4060");
+  await expect(
+    page.getByRole("heading", { name: "Produto não encontrado" }),
+  ).toBeVisible();
+  await expect(page.getByRole("main")).not.toContainText("GeForce");
   await page.goto("/produto/inexistente");
   await expect(
     page.getByRole("heading", { name: "Produto não encontrado" }),
