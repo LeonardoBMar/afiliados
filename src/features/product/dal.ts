@@ -1,6 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { z } from "zod";
+import {
+  detailScenarioSchema,
+  sourceScenario,
+} from "@/features/catalog/detail-scenario";
 import {
   createProductDetailQuery,
   detailModelId,
@@ -18,30 +21,9 @@ import {
 } from "./exit-schema";
 import type { ExitResponse } from "./exit-schema";
 import type { ProductOfferResult } from "@/features/catalog/product-offer-check";
+import type { z } from "zod";
 
-const scenarios = z.object({
-  beneficios: z.literal("benefits"),
-  falha: z.literal("failure"),
-  "sem-estoque": z.literal("out-of-stock"),
-  "sem-imagem": z.literal("missing-image"),
-  vencida: z.literal("expired"),
-  marketplace: z.literal("marketplace"),
-});
-const changes = z.enum([
-  "preco",
-  "vendedor",
-  "destino",
-  "afiliacao",
-  "variante",
-  "estoque",
-]);
-const scenarioKey = z
-  .union([
-    scenarios.keyof(),
-    z.templateLiteral([z.enum(["troca-", "atual-"]), changes]),
-  ])
-  .optional();
-const exitRequest = productChoice.extend({ scenario: scenarioKey });
+const exitRequest = productChoice.extend({ scenario: detailScenarioSchema });
 
 type ProductDetail = Awaited<
   ReturnType<ReturnType<typeof createProductDetailQuery>>
@@ -53,13 +35,13 @@ export const readProduct = cache(async function readProduct(
   modelId: string,
   scenario: unknown,
 ): Promise<ProductDetail> {
-  const key = scenarioKey.safeParse(scenario);
+  const key = detailScenarioSchema.safeParse(scenario);
   if (!key.success || !detailModelId.safeParse(modelId).success)
     return { status: "invalid-input" };
   return createProductDetailQuery(detailSource(key.data))({ modelId });
 });
 
-function detailSource(key: z.infer<typeof scenarioKey>) {
+function detailSource(key: z.infer<typeof detailScenarioSchema>) {
   return developmentCatalog({
     journey: "detail",
     scenario: sourceScenario(key),
@@ -71,16 +53,9 @@ export async function checkProductOffer(
   reference: unknown,
   scenario?: unknown,
 ): Promise<ProductOfferResult> {
-  const key = scenarioKey.safeParse(scenario);
+  const key = detailScenarioSchema.safeParse(scenario);
   if (!key.success) return { status: "invalid-input" };
   return createProductOfferCheck(detailSource(key.data))(input, reference);
-}
-
-function sourceScenario(key: z.infer<typeof scenarioKey>) {
-  if (!key) return;
-  const base = scenarios.keyof().safeParse(key);
-  if (base.success) return scenarios.shape[base.data].value;
-  if (key.startsWith("atual-")) return changes.parse(key.slice(6));
 }
 
 // Apenas a simulação determinística consegue reconstruir a apresentação original

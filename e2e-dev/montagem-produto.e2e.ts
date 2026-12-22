@@ -138,3 +138,42 @@ test("cancela durante atualização em outra aba, confirma e desfaz a substitui�
   await expect(panel.getByRole("article", { name: /4060/ })).toBeVisible();
   await expect(panel.getByRole("article", { name: /2 TB/ })).toBeVisible();
 });
+
+test("recupera o foco da oferta quando outra aba adiciona o mesmo produto", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  const other = await context.newPage();
+  const path = "/produto/quartz-g8?cenario=marketplace";
+  await other.goto(path);
+  await page.goto(path);
+  const option = page.getByRole("radio", { name: /Venda direta.*1.709,90/ });
+  await option.focus();
+  await expect(option).toBeFocused();
+  await addProduct(other).click();
+  await expect(added(page)).toBeFocused();
+  await expect(added(page)).toBeInViewport({ ratio: 1 });
+});
+
+for (const scenario of ["sem-estoque", "vencida", "atual-estoque"]) {
+  test(
+    "mantém SSD pendente após recarregar com oferta " + scenario,
+    async ({ page }) => {
+      await page.goto("/produto/storage?cenario=" + scenario);
+      await expect(page.getByRole("main")).toContainText(
+        "Sem oferta disponível",
+      );
+      await addProduct(page).click();
+      await expect(added(page)).toBeVisible();
+      await page.reload();
+      await added(page).click();
+      await expect(drawer(page).getByRole("article")).toContainText(
+        "Sem oferta",
+      );
+      await page.goto("/produto/storage");
+      await added(page).click();
+      await expect(drawer(page).getByRole("article")).toContainText(/650,00/);
+    },
+  );
+}

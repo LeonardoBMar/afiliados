@@ -24,7 +24,7 @@ export function BuildChoice({ options, ...item }: BuildChoiceProps) {
   return (
     <div ref={group} className="grid min-w-0 gap-2">
       {!added && options.length > 1 && (
-        <fieldset className="min-w-0">
+        <fieldset ref={restoreChoiceFocus} className="min-w-0">
           <legend className="text-label-lg">Oferta para a Minha Build</legend>
           {options.map((option) => (
             <label
@@ -59,4 +59,16 @@ export function BuildChoice({ options, ...item }: BuildChoiceProps) {
       />
     </div>
   );
+}
+
+function restoreChoiceFocus(group: HTMLFieldSetElement | null) {
+  if (!group) return;
+  return () => {
+    if (group.contains(document.activeElement)) {
+      const button = group.parentElement?.querySelector<HTMLButtonElement>(
+        "button[data-build-product]",
+      );
+      button?.focus({ preventScroll: true });
+    }
+  };
 }

@@ -10,7 +10,7 @@ import { Variants } from "./variants";
 import type { PublishedProduct } from "./dal";
 import type { ReactNode } from "react";
 type ProductDetailProps = {
-  children: ReactNode;
+  children?: ReactNode;
   product: PublishedProduct;
   scenario?: string;
 };

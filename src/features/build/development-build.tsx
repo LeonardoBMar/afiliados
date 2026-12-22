@@ -58,7 +58,7 @@ export function useBuildDemoEdits() {
   return useContext(DemoEditsContext);
 }
 export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
-  const { snapshot, getStore } = useBuildPanelStore(readDevelopmentBuild);
+  const { snapshot, getStore } = useBuildPanelStore(readPanel);
   const drawer = useBuildDrawer();
   const editing = useDemoEditing(getStore);
   const [outside, setOutside] = useState<HTMLDivElement | null>(null);
@@ -262,13 +262,22 @@ function restoreProduct(
 }
 
 function useDemoEditing(getStore: Parameters<typeof useBuildPanelEditing>[0]) {
-  return useBuildPanelEditing(
-    getStore,
-    readDevelopmentBuildImpact,
-    readDevelopmentBuild,
-  );
+  return useBuildPanelEditing(getStore, readPanelImpact, readPanel);
 }
 
+// O cenário pertence à página de desenvolvimento e nunca à montagem persistida.
+function currentDetail() {
+  const url = new URL(window.location.href);
+  const modelId = /^\/produto\/([^/]+)$/.exec(url.pathname)?.[1];
+  const scenario = url.searchParams.get("cenario");
+  return modelId && scenario ? { modelId, scenario } : undefined;
+}
+function readPanel(input: unknown, previous: unknown) {
+  return readDevelopmentBuild(input, previous, currentDetail());
+}
+function readPanelImpact(current: unknown, proposed: unknown) {
+  return readDevelopmentBuildImpact(current, proposed, currentDetail());
+}
 function clearFeedback(
   warning: BuildDrawerViewProps["snapshot"]["warning"],
   editing: ReturnType<typeof useDemoEditing>,

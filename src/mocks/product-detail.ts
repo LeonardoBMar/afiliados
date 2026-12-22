@@ -1,3 +1,4 @@
+import { sourceScenario } from "@/features/catalog/detail-scenario";
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
@@ -5,6 +6,7 @@ import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
 import { directId, partnerId } from "./stores";
+import type { BuildDetail } from "@/features/catalog/detail-scenario";
 import type { Offer } from "@/features/catalog/schemas";
 import type { detailRequestSchema } from "@/features/catalog/slices";
 import type { z } from "zod";
@@ -28,9 +30,16 @@ function createDetailCatalog() {
   addStorageVariant(catalog);
   return catalog;
 }
-export function createBuildCatalog(modelIds: string[]) {
+export function createBuildCatalog(modelIds: string[], detail?: BuildDetail) {
   const catalog = createDetailCatalog();
   for (const modelId of modelIds) addMarketplaceOffer(catalog.offers, modelId);
+  if (detail && modelIds.includes(detail.modelId)) {
+    const { offers, models } = recordsForModels(
+      catalog,
+      new Set([detail.modelId]),
+    );
+    applyChange(offers, models[0], sourceScenario(detail.scenario));
+  }
   return catalog;
 }
 export function createDetailSlice(
@@ -45,10 +54,7 @@ export function createDetailSlice(
   );
   const model = models[0];
   applyChange(offers, model, scenario);
-  for (const row of offers) {
-    if (scenario === "expired") row.checkedAt = expiredAtBoundary;
-    if (scenario === "out-of-stock") row.inStock = false;
-  }
+
   if (scenario === "marketplace") addMarketplaceOffer(offers, modelId);
   return {
     modelId,
@@ -108,6 +114,8 @@ function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
     }
     if (scenario === "destino") row.url += "-novo";
     if (scenario === "afiliacao") row.affiliate = !row.affiliate;
-    if (scenario === "estoque") row.inStock = false;
+    if (scenario === "expired") row.checkedAt = expiredAtBoundary;
+    if (scenario === "estoque" || scenario === "out-of-stock")
+      row.inStock = false;
   }
 }
