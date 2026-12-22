@@ -35,9 +35,9 @@ export default function ProductPage(props: Props) {
   );
 }
 async function Content(props: Props) {
-  const { product, title, retryHref } = await lookup(props);
+  const { product, title, retryHref, scenario } = await lookup(props);
   return product ? (
-    <ProductDetail product={product} />
+    <ProductDetail product={product} scenario={scenario} />
   ) : (
     <ProductNotice title={title} retryHref={retryHref} />
   );
@@ -47,7 +47,11 @@ async function lookup({ params, searchParams }: Props) {
   const [{ modelId }, { cenario }] = await Promise.all([params, searchParams]);
   const result = await readProduct(modelId, cenario);
   if (result.status === "available" || result.status === "no-price")
-    return { title: result.model.name, product: result };
+    return {
+      title: result.model.name,
+      product: result,
+      scenario: typeof cenario === "string" ? cenario : undefined,
+    };
   if (result.status === "unavailable" || result.status === "invalid-response")
     return {
       title: "Não foi possível carregar o produto",

@@ -62,6 +62,7 @@
     width: calc(100% - var(--spacing-gutter-xl));
   }
 
+  [data-product-gallery]::backdrop,
   [data-global-search]::backdrop,
   [data-search-comparison]::backdrop,
   [data-navigation-drawer]::backdrop,

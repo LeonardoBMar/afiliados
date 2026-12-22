@@ -35,7 +35,11 @@ it("fornece a ficha do SSD escolhido e as duas capacidades sem alterar a Busca",
   expect(result).toMatchObject({
     status: "available",
     variants: [{ capacityGb: 1000 }, { capacityGb: 2000 }],
-    images: [{ source: "KuroTech BR", src: "/radar/storage.webp" }],
+    images: ["frente", "detalhe"].map((view) => ({
+      modelId: "storage-2",
+      source: "KuroTech BR",
+      src: `/imagens/produtos/ssd-2tb-${view}.webp`,
+    })),
     model: { capacityGb: 2000 },
     offers: [{ offer: { id: "nova-2" } }],
   });

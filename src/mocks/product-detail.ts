@@ -43,6 +43,19 @@ export function createDetailSlice(
     models: catalog.models.filter((item) => item.familyId === model?.familyId),
     stores,
     offers,
-    images: model && scenario !== "missing-image" ? categoryImages(model) : [],
+    images: model && scenario !== "missing-image" ? modelImages(model) : [],
   };
+}
+
+function modelImages(model: Parameters<typeof categoryImages>[0]) {
+  const modelId = model.id;
+  if (modelId !== "storage" && modelId !== "storage-2")
+    return categoryImages(model);
+  return ["frente", "detalhe"].map((view) => ({
+    kind: "render",
+    modelId,
+    src: `/imagens/produtos/ssd-${modelId === "storage" ? "1" : "2"}tb-${view}.webp`,
+    rights: "owned",
+    source: "KuroTech BR",
+  }));
 }
