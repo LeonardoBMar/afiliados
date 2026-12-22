@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { compareId } from "./availability";
+import { compareId, indexOffers } from "./availability";
 import { evidenceSchema, presentedBenefits } from "./benefits";
-import { presentUnitOffers } from "./present-offer";
+import { presentRankedOffers } from "./present-offer";
 import { isPublishedVariant, resolveProductVariant } from "./product-variant";
 import {
   modelThumbnail,
@@ -10,6 +10,7 @@ import {
 } from "./products";
 import { modelSchema, presentedOfferSchema } from "./schemas";
 import { detailInputSchema } from "./slices";
+import type { RankedOffers } from "./present-offer";
 import type { ProductCatalog } from "./products";
 import type { CatalogSource } from "./read";
 
@@ -20,6 +21,27 @@ export function categoryImages(model: Product) {
   return src
     ? [{ src, source: "KuroTech BR", kind: "illustration", rights: "owned" }]
     : [];
+}
+
+const detailOffer = presentedOfferSchema.extend(presentedBenefits);
+type DetailOffer = z.infer<typeof detailOffer>;
+
+function groupOffers(ranked: RankedOffers, offers: DetailOffer[]) {
+  const byId = new Map(offers.map((row) => [row.offer.id, row]));
+  const groups = new Map<
+    string,
+    { best: DetailOffer; others: DetailOffer[] }
+  >();
+  for (const [storeId, leader] of ranked.bestByStore) {
+    const best = byId.get(leader.id);
+    if (best) groups.set(storeId, { best, others: [] });
+  }
+  for (const { id, storeId } of ranked.offers) {
+    const group = groups.get(storeId);
+    const row = byId.get(id);
+    if (group && row && group.best !== row) group.others.push(row);
+  }
+  return Array.from(groups.values());
 }
 
 const illustration = z.strictObject({
@@ -70,9 +92,10 @@ function presentDetail(
     )
   )
     return { status: "invalid-response" } as const;
+  const ranked = indexOffers(data, now)(model.id, 1);
   const offers = z
-    .array(presentedOfferSchema.extend(presentedBenefits))
-    .parse(presentUnitOffers(data, model, now));
+    .array(detailOffer)
+    .parse(presentRankedOffers(data, model, now, ranked));
   const variants = data.models
     .filter((item) => isPublishedVariant(item, model.familyId))
     .map(variant)
@@ -83,6 +106,7 @@ function presentDetail(
     variants,
     images,
     offers,
+    offerGroups: groupOffers(ranked, offers),
   };
 }
 

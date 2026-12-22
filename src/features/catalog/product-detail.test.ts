@@ -191,3 +191,32 @@ it("desempata por identificação sem comissão e remove vendedores suspensos e 
     offers: [],
   });
 });
+
+it("agrupa pelo ID da plataforma e mantém seleção, entrega distinta e deduplicação", async () => {
+  const data = createProductCatalog();
+  const modelId = "gpu-4060";
+  const first = data.offers.find((row) => row.modelId === modelId);
+  if (!first) throw new Error("Oferta ausente");
+  for (const store of data.stores) store.name = "Loja homônima";
+  data.offers.push(
+    { ...first, id: "repetida", pixCents: 185_000 },
+    { ...first, id: "plataforma", fulfilledBy: "platform", pixCents: 191_000 },
+  );
+  data.offers.reverse();
+  const query = createProductDetailQuery({
+    load: async () => ({ ...data, modelId, images: [] }),
+    clock: catalogClock,
+  });
+  const result = await query({ modelId });
+  if (result.status !== "available") throw new Error("Produto indisponível");
+  const [primary, other, alternative] = result.offers;
+  expect(result.offers.map((row) => row.offer.pixCents)).toEqual([
+    184_900, 189_900, 191_000,
+  ]);
+  expect(result.offerGroups).toEqual([
+    { best: primary, others: [alternative] },
+    { best: other, others: [] },
+  ]);
+  expect(alternative?.offer.id).toBe("plataforma");
+  expect(alternative?.selection).not.toBe(primary?.selection);
+});

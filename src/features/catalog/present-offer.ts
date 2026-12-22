@@ -43,13 +43,27 @@ export function presentOffer(
   };
 }
 
+type OfferCatalog = Pick<Catalog, "stores" | "offers"> & {
+  evidence?: Evidence[];
+};
+type OfferModel = Pick<Model, "id" | "name">;
+export type RankedOffers = ReturnType<ReturnType<typeof indexOffers>>;
+
 export function presentUnitOffers(
-  catalog: Pick<Catalog, "stores" | "offers"> & { evidence?: Evidence[] },
-  model: Pick<Model, "id" | "name">,
+  catalog: OfferCatalog,
+  model: OfferModel,
   now: number,
   offerId?: string,
 ) {
   const ranked = indexOffers(catalog, now)(model.id, 1, offerId);
+  return presentRankedOffers(catalog, model, now, ranked);
+}
+export function presentRankedOffers(
+  catalog: OfferCatalog,
+  model: OfferModel,
+  now: number,
+  ranked: RankedOffers,
+) {
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   return ranked.offers.flatMap((offer) => {
     const store = stores.get(offer.storeId);
