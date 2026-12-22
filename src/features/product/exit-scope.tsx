@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { createContext, useContext, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { focusAndScroll } from "@/lib/focus";
@@ -92,8 +91,8 @@ export function ExitButton({
         aria-label={`${action} na ${store} · ${seller}`}
         aria-describedby={`${id} ${id}-link`}
         aria-disabled={disabled}
-        onClick={() => {
-          if (!disabled) void confirm(offerId, retry);
+        onClick={(event) => {
+          if (!disabled && event.detail <= 1) void confirm(offerId, retry);
         }}
       >
         {action}
@@ -129,13 +128,12 @@ function ExitWarning({ reviewHref, message }: ExitWarningProps) {
       >
         {message} Confira as ofertas atuais e escolha novamente.
       </p>
-      <Link
+      <a
         href={reviewHref}
-        prefetch={false}
         className="inline-flex min-h-11 items-center text-label-lg text-primary underline"
       >
         Rever ofertas
-      </Link>
+      </a>
     </div>
   );
 }

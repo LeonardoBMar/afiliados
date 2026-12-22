@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { requestJson } from "@/lib/http";
 import { openDemo } from "@/lib/open-demo";
 import { recordSearchEvent } from "@/lib/search-metrics";
@@ -22,12 +22,12 @@ type State = { offerId: string } & (
 export function useProductExit(modelId: string, scenario?: string) {
   const [state, setState] = useState<State>();
   const active = useRef<AbortController>(null);
-  useLayoutEffect(() => {
-    function invalidate() {
-      active.current?.abort();
-      active.current = null;
-      setState(undefined);
-    }
+  function invalidate() {
+    active.current?.abort();
+    active.current = null;
+    setState(undefined);
+  }
+  useEffect(() => {
     const controller = new AbortController();
     window.addEventListener("pagehide", invalidate, {
       signal: controller.signal,
@@ -43,9 +43,7 @@ export function useProductExit(modelId: string, scenario?: string) {
   }, []);
   function cancel() {
     if (!active.current) return;
-    active.current.abort();
-    active.current = null;
-    setState(undefined);
+    invalidate();
   }
   async function confirm(offerId: string, verifyOnly: boolean) {
     if (active.current) return;

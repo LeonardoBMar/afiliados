@@ -110,6 +110,11 @@ for (const failure of ["rede", "bloqueio"]) {
       expect(context.pages()).toHaveLength(1);
       expect(await exits(page)).toBe(0);
       if (failure === "rede") {
+        // A resposta da reconferência chegou entre os dois cliques.
+        await buy(page).dispatchEvent("click", { detail: 2 });
+        await expect(page.getByRole("main")).toContainText("Oferta conferida", {
+          timeout: 1000,
+        });
         const popup = page.waitForEvent("popup");
         await buy(page).click();
         await (await popup).close();
