@@ -324,7 +324,7 @@ test("consulta as fontes por teclado e troca o kit sem manter a ficha anterior",
   await expect(sheet.getByText(/Ficha simulada de flux-d16/)).toBeVisible();
 });
 
-test("explica a oferta principal sem permitir saída e preserva a ficha ao vencer", async ({
+test("explica a oferta principal sem link externo e preserva a ficha ao vencer", async ({
   page,
 }) => {
   const offers = page.getByRole("region", { name: "Ofertas" });
@@ -347,7 +347,10 @@ test("explica a oferta principal sem permitir saída e preserva a ficha ao vence
     "datetime",
     "2026-12-13T11:42:00-03:00",
   );
-  await expect(offers.locator("a, button")).toHaveCount(0);
+  await expect(offers.locator("a")).toHaveCount(0);
+  await expect(
+    offers.getByRole("button", { name: /Simular compra/ }),
+  ).toHaveCount(2);
   await page.goto(path + "?cenario=beneficios");
   await expect(offers).toContainText("Vendido e entregue por Loja A");
   await expect(offers).toContainText("Sem link de afiliado");

@@ -1,9 +1,11 @@
 import { ShoppingBag } from "lucide-react";
 import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
+import { FragmentFocus } from "@/components/fragment-focus";
 import { Card } from "@/components/ui/card";
 import { benefitLabel } from "@/features/catalog/benefit-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { ExitButton } from "./exit-scope";
 import { commercialQuantity } from "./specification-rows";
 import type { PublishedProduct } from "./dal";
 type OffersProps = { product: PublishedProduct };
@@ -24,11 +26,13 @@ export function Offers({ product }: OffersProps) {
   const quantity = commercialQuantity(model);
   return (
     <section aria-labelledby="ofertas">
+      <FragmentFocus sectionIds={["ofertas"]} />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
-            className="inline-flex items-center gap-2 text-title-md"
+            className="inline-flex scroll-mt-28 items-center gap-2 text-title-md"
             id="ofertas"
+            tabIndex={-1}
           >
             <ShoppingBag size={18} aria-hidden="true" />
             Ofertas
@@ -145,6 +149,13 @@ function OfferDetails({ row, quantity, kind, id }: OfferDetailsProps) {
       </div>
       <div className="grid gap-1 border-t border-outline-variant pt-3 text-on-surface-variant">
         <OfferDisclosure id={id} offer={offer} />
+        <ExitButton
+          id={id}
+          offerId={offer.id}
+          store={offer.store}
+          seller={offer.seller}
+          primary={primary}
+        />
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { offerChange } from "./offer-change";
 import { checkUnitOffer, offerIdentity } from "./present-offer";
 import {
   detailModelId,
@@ -14,7 +15,7 @@ import {
 } from "./schemas";
 import type { CatalogSource } from "./read";
 
-const choice = z.strictObject({
+export const productChoice = z.strictObject({
   modelId: detailModelId,
   offerId: z
     .string()
@@ -25,14 +26,14 @@ const referenceSchema = z.strictObject({
   model: productDisplaySchema,
   row: detailOffer,
   identity: z.strictObject({
-    id: choice.shape.offerId,
+    id: productChoice.shape.offerId,
     store: offerSelectionSchema,
     seller: offerSelectionSchema,
     destination: offerSelectionSchema,
   }),
 });
 const requestSchema = z
-  .strictObject({ input: choice, reference: referenceSchema })
+  .strictObject({ input: productChoice, reference: referenceSchema })
   .refine(
     ({ input, reference }) =>
       input.modelId === reference.model.id &&
@@ -47,17 +48,7 @@ const response = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("changed"),
     offer: displayOfferSchema,
-    reason: z.enum([
-      "price-increased",
-      "price-decreased",
-      "seller",
-      "store",
-      "delivery",
-      "affiliate",
-      "destination",
-      "conditions",
-      "variant",
-    ]),
+    reason: offerChange,
   }),
 ]);
 type DisplayOffer = z.infer<typeof displayOfferSchema>;

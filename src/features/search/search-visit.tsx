@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { recordSearchEvent } from "./search-metrics";
+import { recordSearchEvent } from "@/lib/search-metrics";
 type SearchVisitProps = {
   event: "results" | "empty" | "detail";
   filtered?: boolean;

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, it, expect, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { readSearchMetrics } from "@/lib/search-metrics";
 import { catalogClock } from "../../mocks/catalog";
 import { createProductCatalog } from "../../mocks/products";
 import { checkSearchOffer } from "./actions";
-import { OfferPanel, OfferButton } from "./offer-panel";
+import { OfferButton, OfferPanel } from "./offer-panel";
 import { createOfferCheck } from "./offers";
-import { readSearchMetrics } from "./search-metrics";
 vi.mock("./actions", () => ({ checkSearchOffer: vi.fn() }));
 afterEach(() => {
   cleanup();
