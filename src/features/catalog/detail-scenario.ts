@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { modelSchema } from "./schemas";
-const scenarios = z.object({
+const scenarioMapSchema = z.object({
   beneficios: z.literal("benefits"),
   falha: z.literal("failure"),
   "sem-estoque": z.literal("out-of-stock"),
@@ -8,7 +8,7 @@ const scenarios = z.object({
   vencida: z.literal("expired"),
   marketplace: z.literal("marketplace"),
 });
-const changes = z.enum([
+const changeSchema = z.enum([
   "preco",
   "vendedor",
   "destino",
@@ -18,8 +18,8 @@ const changes = z.enum([
 ]);
 export const detailScenarioSchema = z
   .union([
-    scenarios.keyof(),
-    z.templateLiteral([z.enum(["troca-", "atual-"]), changes]),
+    scenarioMapSchema.keyof(),
+    z.templateLiteral([z.enum(["troca-", "atual-"]), changeSchema]),
   ])
   .optional();
 export const buildDetailSchema = z
@@ -31,7 +31,7 @@ export const buildDetailSchema = z
 export type BuildDetail = z.infer<typeof buildDetailSchema>;
 export function sourceScenario(key: z.infer<typeof detailScenarioSchema>) {
   if (!key) return;
-  const base = scenarios.keyof().safeParse(key);
-  if (base.success) return scenarios.shape[base.data].value;
-  if (key.startsWith("atual-")) return changes.parse(key.slice(6));
+  const base = scenarioMapSchema.keyof().safeParse(key);
+  if (base.success) return scenarioMapSchema.shape[base.data].value;
+  if (key.startsWith("atual-")) return changeSchema.parse(key.slice(6));
 }

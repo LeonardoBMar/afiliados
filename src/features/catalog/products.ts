@@ -9,7 +9,7 @@ import {
   validateConfigurations,
 } from "./schemas";
 import { validateSellers } from "./sellers";
-import { technicalSource } from "./specifications";
+import { technicalSourceSchema } from "./specifications";
 
 const text = modelSchema.shape.id;
 export function productThumbnail(category: string) {
@@ -17,7 +17,10 @@ export function productThumbnail(category: string) {
   if (["graphics", "storage", "mouse", "keyboard"].includes(category))
     return `/radar/${category}.webp`;
 }
-const productFact = z.strictObject({ value: text, source: technicalSource });
+const productFact = z.strictObject({
+  value: text,
+  source: technicalSourceSchema,
+});
 const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   familyId: text,
   brand: text.optional(),

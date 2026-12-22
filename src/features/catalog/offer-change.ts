@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const offerChange = z.enum([
+export const offerChangeSchema = z.enum([
   "price-increased",
   "price-decreased",
   "seller",

@@ -1,5 +1,6 @@
 import ts from "typescript";
 import {
+  schemaViolations,
   modulePolicy,
   effectWithoutDependencies,
 } from "./audit-conventions.mjs";
@@ -262,6 +263,89 @@ it("reconhece self definido no escopo local", () => {
   expect(
     lint(
       'export function read(self:{fetch(id:string):string}){return self.fetch("id")}',
+    ),
+  ).toEqual([]);
+});
+
+it("distingue schemas Zod exportados de tabelas, tipos e dados já validados", () => {
+  const file = "contracts.ts";
+  const code = `
+ import { z } from "zod";
+ const local=z.string();
+ export const nameSchema=local;
+ export const labels={name:local};
+ export const parsed=local.parse("ok");
+ export const title=local.optional();
+ export type Name=z.infer<typeof local>;
+ export {local as alias};
+ export type {local as Contract};
+ `;
+  const options = {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    skipLibCheck: true,
+    strict: true,
+  };
+  const host = ts.createCompilerHost(options);
+  const read = host.readFile;
+  const exists = host.fileExists;
+  const barrel = "index.ts";
+  const exports = `
+ import type { nameSchema } from "./contracts.js";
+ export { nameSchema as OnlyType };
+ export { nameSchema as runtime } from "./contracts.js";
+ `;
+  host.fileExists = (name) => name.endsWith("/contracts.ts") || exists(name);
+  host.readFile = (name) => {
+    if (name === barrel) return exports;
+    if (name === file || name.endsWith("/contracts.ts")) return code;
+    return read(name);
+  };
+  const program = ts.createProgram([file, barrel], options, host);
+  expect(
+    schemaViolations(program.getTypeChecker(), program.getSourceFile(barrel)),
+  ).toEqual(["runtime"]);
+  expect(
+    schemaViolations(
+      program.getTypeChecker(),
+      program.getSourceFile(file),
+    ).sort(),
+  ).toEqual(["alias", "title"]);
+});
+it("reutiliza PageSearchParams somente em páginas de desenvolvimento", () => {
+  const page = "src/app/(dev)/demo/page.dev.tsx";
+  const raw =
+    "type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }";
+  expect(
+    lint(raw, page).some((m) => m.message.includes("PageSearchParams")),
+  ).toBe(true);
+  expect(lint(raw, "src/features/example/gateway.ts")).toEqual([]);
+  expect(
+    lint("type Props = { searchParams: Promise<PageSearchParams> }", page),
+  ).toEqual([]);
+});
+it("identifica start ambíguo somente na transição do React", () => {
+  function check(binding) {
+    return lint(
+      `"use client"; import { useTransition } from "react"; function Panel(){const [pending, ${binding}]=useTransition();return null;}`,
+    ).filter((m) => m.message.includes("startTransition"));
+  }
+  expect(
+    lint(
+      '"use client"; import * as React from "react";function Panel(){const [pending,start]=React.useTransition();return null;}',
+    ).some((m) => m.message.includes("startTransition")),
+  ).toBe(true);
+  expect(check("start")).toHaveLength(1);
+  expect(check("startTransition")).toHaveLength(0);
+  expect(check("startNavigation")).toHaveLength(0);
+  expect(
+    lint(
+      '"use client"; import {useTransition} from "./timer";function Timer(){const [time,start]=useTransition();return null;}',
+    ).filter((m) => m.message.includes("startTransition")),
+  ).toHaveLength(0);
+  expect(
+    lint(
+      '"use client";function Timer(){ const [time,start]=useTimer(); return null; }',
     ),
   ).toEqual([]);
 });

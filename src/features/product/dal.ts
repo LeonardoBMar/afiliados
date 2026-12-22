@@ -6,16 +6,16 @@ import {
 } from "@/features/catalog/detail-scenario";
 import {
   createProductDetailQuery,
-  detailModelId,
+  detailModelIdSchema,
   offerReference,
 } from "@/features/catalog/product-detail";
 import {
   createProductOfferCheck,
-  productChoice,
+  productChoiceSchema,
 } from "@/features/catalog/product-offer-check";
 import { developmentCatalog } from "@/server/catalog/development-source";
 import {
-  exitResponse,
+  exitResponseSchema,
   productExitDestination,
   reviewedScenario,
 } from "./exit-schema";
@@ -23,7 +23,9 @@ import type { ExitResponse } from "./exit-schema";
 import type { ProductOfferResult } from "@/features/catalog/product-offer-check";
 import type { z } from "zod";
 
-const exitRequest = productChoice.extend({ scenario: detailScenarioSchema });
+const exitRequest = productChoiceSchema.extend({
+  scenario: detailScenarioSchema,
+});
 
 type ProductDetail = Awaited<
   ReturnType<ReturnType<typeof createProductDetailQuery>>
@@ -36,7 +38,7 @@ export const readProduct = cache(async function readProduct(
   scenario: unknown,
 ): Promise<ProductDetail> {
   const key = detailScenarioSchema.safeParse(scenario);
-  if (!key.success || !detailModelId.safeParse(modelId).success)
+  if (!key.success || !detailModelIdSchema.safeParse(modelId).success)
     return { status: "invalid-input" };
   return createProductDetailQuery(detailSource(key.data))({ modelId });
 });
@@ -76,7 +78,7 @@ export async function verifyProductExit(input: unknown): Promise<ExitResponse> {
     reviewedScenario(scenario),
   );
   if (result.status === "confirmed")
-    return exitResponse.parse({
+    return exitResponseSchema.parse({
       status: result.status,
       modelId,
       offerId,
@@ -84,6 +86,9 @@ export async function verifyProductExit(input: unknown): Promise<ExitResponse> {
       destination: productExitDestination,
     });
   if (result.status === "changed")
-    return exitResponse.parse({ status: result.status, reason: result.reason });
+    return exitResponseSchema.parse({
+      status: result.status,
+      reason: result.reason,
+    });
   return result;
 }

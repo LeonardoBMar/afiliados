@@ -29,7 +29,7 @@ type ComparisonBarProps = Pick<CompareProductsProps, "filters" | "query"> & {
 type SelectedModelsProps = {
   items: ResultItem[];
   first: RefObject<HTMLButtonElement | null>;
-  remove: (item: ResultItem) => void;
+  onRemove: (item: ResultItem) => void;
 };
 export function CompareProducts({
   children,
@@ -110,7 +110,7 @@ function ComparisonBar({
         data-comparison-bar
         className="z-10 grid min-w-0 gap-1 rounded-lg border border-outline-control bg-surface-container-high p-2 text-label-md"
       >
-        <SelectedModels items={items} first={first} remove={remove} />
+        <SelectedModels items={items} first={first} onRemove={remove} />
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="ml-10 sm:ml-0" role="status">
             {items.length} de 4
@@ -159,7 +159,7 @@ function ComparisonBar({
     </>
   );
 }
-function SelectedModels({ items, first, remove }: SelectedModelsProps) {
+function SelectedModels({ items, first, onRemove }: SelectedModelsProps) {
   return (
     <div className="flex min-w-0 gap-2 overflow-x-auto p-1">
       {items.map((item, index) => (
@@ -169,7 +169,7 @@ function SelectedModels({ items, first, remove }: SelectedModelsProps) {
           ref={index === 0 ? first : undefined}
           className="flex min-h-9 max-w-48 shrink-0 items-center gap-1 rounded-control bg-surface px-2"
           aria-label={`Remover ${modelLabel(item)} da comparação`}
-          onClick={() => remove(item)}
+          onClick={() => onRemove(item)}
         >
           <span className="truncate">{item.name}</span>
           {item.hardwareRevision && (

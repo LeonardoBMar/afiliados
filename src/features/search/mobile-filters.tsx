@@ -81,7 +81,7 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
             >
               {controls(draft, true)}
             </div>
-            <Confirmation state={state} cancel={requestClose} />
+            <Confirmation state={state} onRequestClose={requestClose} />
           </div>
         )}
       </dialog>
@@ -90,14 +90,25 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
 }
 function Confirmation({
   state,
-  cancel,
+  onRequestClose,
 }: {
   state: ReturnType<typeof useFilterDraft>;
-  cancel: () => void;
+  onRequestClose: () => void;
 }) {
   const router = useRouter();
-  const [applying, start] = useTransition();
+  const [applying, startTransition] = useTransition();
   const { draft, busy, error, dirty, notice } = state;
+  function applyFilters(button: HTMLButtonElement) {
+    const url = listUrl(draft.query, draft.filters);
+    if (url === window.location.pathname + window.location.search) {
+      button
+        .closest("dialog")
+        ?.addEventListener("close", focusResults, { once: true });
+      onRequestClose();
+      return;
+    }
+    startTransition(() => router.replace(`${url}#resultados`));
+  }
   return (
     <footer className="border-t border-outline-variant px-4 py-2">
       <span aria-live="polite" className="sr-only">
@@ -114,24 +125,14 @@ function Confirmation({
           : error || (dirty ? "Aplique a faixa de preço para continuar." : "")}
       </p>
       <div className="flex items-center justify-between gap-2 text-label-md">
-        <button type="button" className="min-h-11" onClick={cancel}>
+        <button type="button" className="min-h-11" onClick={onRequestClose}>
           Cancelar
         </button>
         <button
           type="button"
           disabled={applying || busy || dirty || error !== ""}
           className="min-h-11 rounded-control bg-primary px-3 text-on-primary disabled:border disabled:border-outline disabled:bg-disabled disabled:text-on-disabled"
-          onClick={(event) => {
-            const url = listUrl(draft.query, draft.filters);
-            if (url === window.location.pathname + window.location.search) {
-              event.currentTarget
-                .closest("dialog")
-                ?.addEventListener("close", focusResults, { once: true });
-              cancel();
-              return;
-            }
-            start(() => router.replace(`${url}#resultados`));
-          }}
+          onClick={(event) => applyFilters(event.currentTarget)}
         >
           Ver {draft.total} {draft.total === 1 ? "produto" : "produtos"}
         </button>

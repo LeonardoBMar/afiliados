@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { offerChange } from "./offer-change";
+import { offerChangeSchema } from "./offer-change";
 import { checkUnitOffer, offerIdentity } from "./present-offer";
 import {
-  detailModelId,
-  detailOffer,
-  detailSlice,
+  detailModelIdSchema,
+  detailOfferSchema,
+  detailSliceSchema,
   productVariant,
 } from "./product-detail";
 import { productDisplaySchema } from "./products";
@@ -15,8 +15,8 @@ import {
 } from "./schemas";
 import type { CatalogSource } from "./read";
 
-export const productChoice = z.strictObject({
-  modelId: detailModelId,
+export const productChoiceSchema = z.strictObject({
+  modelId: detailModelIdSchema,
   offerId: z
     .string()
     .refine((value) => value === value.trim())
@@ -24,16 +24,16 @@ export const productChoice = z.strictObject({
 });
 const referenceSchema = z.strictObject({
   model: productDisplaySchema,
-  row: detailOffer,
+  row: detailOfferSchema,
   identity: z.strictObject({
-    id: productChoice.shape.offerId,
+    id: productChoiceSchema.shape.offerId,
     store: offerSelectionSchema,
     seller: offerSelectionSchema,
     destination: offerSelectionSchema,
   }),
 });
 const requestSchema = z
-  .strictObject({ input: productChoice, reference: referenceSchema })
+  .strictObject({ input: productChoiceSchema, reference: referenceSchema })
   .refine(
     ({ input, reference }) =>
       input.modelId === reference.model.id &&
@@ -48,7 +48,7 @@ const response = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("changed"),
     offer: displayOfferSchema,
-    reason: offerChange,
+    reason: offerChangeSchema,
   }),
 ]);
 type DisplayOffer = z.infer<typeof displayOfferSchema>;
@@ -64,7 +64,9 @@ export function createProductOfferCheck({ load, clock }: CatalogSource) {
     const { modelId, offerId } = request.data.input;
     const { row, model: previous } = request.data.reference;
     try {
-      const data = detailSlice.parse(await load({ kind: "detail", modelId }));
+      const data = detailSliceSchema.parse(
+        await load({ kind: "detail", modelId }),
+      );
       if (data.modelId !== modelId)
         return response.parse({ status: "failure" });
       const model = data.models.find(
@@ -96,7 +98,7 @@ export function createProductOfferCheck({ load, clock }: CatalogSource) {
 function changeReason(
   reference: z.infer<typeof referenceSchema>,
   current: DisplayOffer,
-  data: z.infer<typeof detailSlice>,
+  data: z.infer<typeof detailSliceSchema>,
 ) {
   const source = data.offers.find((item) => item.id === current.id);
   if (!source) return "conditions";

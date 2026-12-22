@@ -10,18 +10,20 @@ import type { Build } from "./schemas";
 import type { PartAssessment } from "@/features/catalog/part-assessment";
 import type { z } from "zod";
 
-export const partChoice = catalogItemSchema.omit({ modelId: true }).extend({
-  role: modelSchema.shape.role.extract([
-    "graphics",
-    "cpu",
-    "memory",
-    "storage",
-  ]),
-  id: catalogItemSchema.shape.modelId,
-  target: catalogItemSchema.shape.modelId.optional(),
-  offerId: offerSchema.shape.id.optional(),
-});
-export type Choice = z.infer<typeof partChoice>;
+export const partChoiceSchema = catalogItemSchema
+  .omit({ modelId: true })
+  .extend({
+    role: modelSchema.shape.role.extract([
+      "graphics",
+      "cpu",
+      "memory",
+      "storage",
+    ]),
+    id: catalogItemSchema.shape.modelId,
+    target: catalogItemSchema.shape.modelId.optional(),
+    offerId: offerSchema.shape.id.optional(),
+  });
+export type Choice = z.infer<typeof partChoiceSchema>;
 
 export type Assess = (reference: Build, id: string) => PartAssessment;
 export function simulatedAssessment(
@@ -87,7 +89,8 @@ export function planSelection(
     temporary?: boolean;
   },
 ) {
-  const { role, id, quantity, target, offerId } = partChoice.parse(choice);
+  const { role, id, quantity, target, offerId } =
+    partChoiceSchema.parse(choice);
   const edit = createBuildEditor({
     clock,
     modelFor(model) {

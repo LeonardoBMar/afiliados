@@ -4,7 +4,11 @@ import { gameLabels } from "@/features/catalog/profile-labels";
 import { queryPlan } from "./facets";
 import { parseSearchText } from "./normalize";
 import { publishedBrands, searchCatalog, searchSliceSchema } from "./queries";
-import { commercialSchema, optionSchema, searchInput } from "./result-schemas";
+import {
+  commercialSchema,
+  optionSchema,
+  searchInputSchema,
+} from "./result-schemas";
 import { suggestionMaxItems } from "./suggestion-scheduler";
 import type { CommercialFilters, SearchOption } from "./result-schemas";
 import type { ProductCatalog } from "@/features/catalog/products";
@@ -63,7 +67,7 @@ function expandPrefix(
 export function createSuggestionQuery({ load, clock }: CatalogSource) {
   return async (input: unknown, optionsInput: unknown = {}) => {
     const filters = commercialSchema.parse(optionsInput);
-    const query = searchInput.parse(input);
+    const query = searchInputSchema.parse(input);
     const prefix = parseSearchText(query).normalized;
     if (!prefix) return [];
     const catalog = searchSliceSchema.parse(

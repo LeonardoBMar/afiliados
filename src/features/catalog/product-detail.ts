@@ -23,13 +23,13 @@ export function categoryImages(model: Product) {
     : [];
 }
 
-export const detailModelId = z
+export const detailModelIdSchema = z
   .string()
   .regex(/^[^\\/]+$/)
   .refine((value) => value === value.trim())
   .pipe(modelSchema.shape.id);
-export const detailOffer = presentedOfferSchema.extend(presentedBenefits);
-type DetailOffer = z.infer<typeof detailOffer>;
+export const detailOfferSchema = presentedOfferSchema.extend(presentedBenefits);
+type DetailOffer = z.infer<typeof detailOfferSchema>;
 
 export function offerReference(
   detail: {
@@ -76,7 +76,7 @@ const modelImage = z.strictObject({
   source: z.string().trim().min(1),
   rights: z.enum(["owned", "authorized"]),
 });
-export const detailSlice = productCatalogSchema.safeExtend({
+export const detailSliceSchema = productCatalogSchema.safeExtend({
   evidence: z.array(evidenceSchema).optional(),
   modelId: modelSchema.shape.id,
   images: z.union([z.array(illustration).max(1), z.array(modelImage)]),
@@ -98,7 +98,7 @@ export function productVariant(model: Product) {
 }
 
 function presentDetail(
-  data: z.infer<typeof detailSlice>,
+  data: z.infer<typeof detailSliceSchema>,
   model: Product,
   now: number,
 ) {
@@ -113,7 +113,7 @@ function presentDetail(
     return { status: "invalid-response" } as const;
   const ranked = indexOffers(data, now)(model.id, 1);
   const offers = z
-    .array(detailOffer)
+    .array(detailOfferSchema)
     .parse(presentRankedOffers(data, model, now, ranked));
   const variants = data.models
     .filter((item) => isPublishedVariant(item, model.familyId))
@@ -140,7 +140,7 @@ export function createProductDetailQuery({ load, clock }: CatalogSource) {
     } catch {
       return { status: "unavailable" } as const;
     }
-    const parsed = detailSlice.safeParse(response);
+    const parsed = detailSliceSchema.safeParse(response);
     const { modelId, originModelId } = request.data;
     if (!parsed.success || parsed.data.modelId !== modelId)
       return { status: "invalid-response" } as const;

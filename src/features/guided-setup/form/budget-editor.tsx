@@ -25,14 +25,13 @@ export function BudgetEditor(props: BudgetEditorProps) {
   const {
     errorId,
     input,
-    setTouched,
     draft,
-    setDraft,
     cents,
     message,
     hasCurrencyPrefix,
     applyBudget,
-    onBudgetChange,
+    changeDraft,
+    finishEditing,
   } = useBudgetEditor(props);
   return (
     <div className="@container grid gap-gutter-sm">
@@ -55,16 +54,8 @@ export function BudgetEditor(props: BudgetEditorProps) {
           autoComplete="off"
           placeholder="Digite o valor"
           value={draft}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            setTouched(false);
-            setDraft(value);
-            onBudgetChange?.(parseBrlBudget(value).cents);
-          }}
-          onBlur={() => {
-            setTouched(true);
-            if (cents !== undefined) applyBudget(cents);
-          }}
+          onChange={(event) => changeDraft(event.currentTarget.value)}
+          onBlur={finishEditing}
           className={`min-h-12 w-full min-w-0 scroll-mt-28 rounded-control border border-outline-control bg-surface py-2 pr-3 text-right font-mono text-headline-md text-on-surface tabular-nums placeholder:text-body-md placeholder:text-on-surface-variant hover:border-on-surface aria-invalid:border-error-text md:text-mono-lg ${hasCurrencyPrefix ? "pl-3" : "pl-11"}`}
         />
       </label>
@@ -111,6 +102,17 @@ function useBudgetEditor({
     (showError || touched) && error ? budgetErrors[error] : undefined;
   const hasCurrencyPrefix = draft.trimStart().startsWith("R$");
 
+  function changeDraft(value: string) {
+    setTouched(false);
+    setDraft(value);
+    onBudgetChange?.(parseBrlBudget(value).cents);
+  }
+
+  function finishEditing() {
+    setTouched(true);
+    if (cents !== undefined) applyBudget(cents);
+  }
+
   function applyBudget(value: number) {
     setDraft(formatGroupedBrlBudget(value));
     onBudgetChange?.(value);
@@ -126,13 +128,12 @@ function useBudgetEditor({
   return {
     errorId,
     input,
-    setTouched,
     draft,
-    setDraft,
     cents,
     message,
     hasCurrencyPrefix,
     applyBudget,
-    onBudgetChange,
+    changeDraft,
+    finishEditing,
   };
 }

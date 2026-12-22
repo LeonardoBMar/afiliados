@@ -1,6 +1,9 @@
 import { readResults } from "@/features/search/dal";
 import { readFilters } from "@/features/search/navigation";
-import { filterPreview, searchInput } from "@/features/search/result-schemas";
+import {
+  filterPreview,
+  searchInputSchema,
+} from "@/features/search/result-schemas";
 import { isDevelopment } from "@/lib/env/server";
 
 const headers = { "Cache-Control": "no-store" };
@@ -9,7 +12,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const filters = readFilters(params);
   const values = params.getAll("q");
-  const parsed = searchInput.safeParse(
+  const parsed = searchInputSchema.safeParse(
     values.length > 1 ? null : (values[0] ?? ""),
   );
   if (!parsed.success || !filters.success)

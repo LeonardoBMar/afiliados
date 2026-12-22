@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { optionLabel } from "./facet-labels";
 import { listUrl } from "./navigation";
-import { returnId, selectionEntry, startSelection } from "./selection";
+import { returnId, selectionEntrySchema, startSelection } from "./selection";
 import type { SelectionEntry } from "./selection";
 export function SelectionStart() {
   const router = useRouter();
@@ -31,9 +31,9 @@ export function SelectionStart() {
         Bancada usa a Minha Build ativa. Guiado usa a recomendação temporária
         Torre A, com teto de R$ 6.500,00. Nenhuma importação.
       </p>
-      {selectionEntry.shape.origin.options.map((origin) => (
+      {selectionEntrySchema.shape.origin.options.map((origin) => (
         <div key={origin} className="flex flex-wrap gap-2">
-          {selectionEntry.shape.category.options.map((category) => (
+          {selectionEntrySchema.shape.category.options.map((category) => (
             <Button
               key={category}
               id={returnId({ origin, category })}

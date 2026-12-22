@@ -6,7 +6,7 @@ import {
   offerSelectionSchema,
 } from "@/features/catalog/schemas";
 import { inStores, searchSliceSchema } from "./queries";
-import { commercialSchema, offerResponse } from "./result-schemas";
+import { commercialSchema, offerResponseSchema } from "./result-schemas";
 import type { CatalogSource } from "@/features/catalog/read";
 const request = z
   .strictObject({
@@ -21,7 +21,7 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
   return async (input: unknown) => {
     const parsed = request.safeParse(input);
     if (!parsed.success)
-      return offerResponse.parse({ status: "unavailable", offers: [] });
+      return offerResponseSchema.parse({ status: "unavailable", offers: [] });
     const query = parsed.data;
     const { modelId } = query;
     const catalog = searchSliceSchema.parse(
@@ -42,6 +42,6 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
       now,
       query,
     );
-    return offerResponse.parse({ status, offers });
+    return offerResponseSchema.parse({ status, offers });
   };
 }

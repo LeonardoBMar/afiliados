@@ -28,7 +28,7 @@ import {
   commercialSchema,
   previewSchema,
   resultSchema,
-  searchInput,
+  searchInputSchema,
   storeOptionSchema,
 } from "./result-schemas";
 import { matchComponentQuery } from "./search-query";
@@ -374,7 +374,7 @@ export function searchCatalog(
 
 export function createSearchQuery({ load, clock }: CatalogSource) {
   return async (input: unknown, detail?: unknown, options: unknown = {}) => {
-    const query = searchInput.parse(input);
+    const query = searchInputSchema.parse(input);
     const filters = commercialSchema.parse(options);
     const preview = previewSchema.optional().parse(detail);
     const data = searchSliceSchema.parse(

@@ -2,13 +2,13 @@ import { z } from "zod";
 import { offerDestinationSchema, offerSchema } from "./schemas";
 import type { Offer } from "./schemas";
 
-export const observedConditions = offerSchema.omit({
+export const observedConditionsSchema = offerSchema.omit({
   previousObservationIds: true,
   active: true,
   sellerSuspended: true,
   destinationBlocked: true,
 });
-const offerObservationSchema = observedConditions.extend({
+const offerObservationSchema = observedConditionsSchema.extend({
   url: offerDestinationSchema,
   observationId: offerSchema.shape.observationId.unwrap(),
   origin: offerSchema.shape.origin.unwrap(),
@@ -44,7 +44,7 @@ export function confirmOfferObservation(
     return current;
 
   return {
-    ...observedConditions.strip().parse(confirmed),
+    ...observedConditionsSchema.strip().parse(confirmed),
     previousObservationIds: current.observationId
       ? [...(current.previousObservationIds ?? []), current.observationId]
       : current.previousObservationIds,

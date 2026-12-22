@@ -33,6 +33,9 @@ it("informa quantos modelos podem ser recuperados e devolve o foco ao cancelar",
   expect(document.activeElement).toBe(notice);
   fireEvent.keyDown(notice, { key: "Escape" });
   expect(document.activeElement).toBe(button("Limpar montagem"));
+  fireEvent.click(button("Limpar montagem"));
+  fireEvent.click(button("Cancelar"));
+  expect(document.activeElement).toBe(button("Limpar montagem"));
   expect(localStorage.getItem(buildKey)).not.toBeNull();
 });
 it("avisa quando o armazenamento está bloqueado", () => {

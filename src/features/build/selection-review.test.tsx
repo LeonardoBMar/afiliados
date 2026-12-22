@@ -33,10 +33,10 @@ function select(read: ReadBuild = async () => ({ status: "unavailable" })) {
     assessment: { status: "unknown", evidence: "Sem referência" },
     temporary: false,
     valid,
-    committed,
-    conflict: vi.fn(),
-    complete,
-    cancel: vi.fn(),
+    onCommitted: committed,
+    onConflict: vi.fn(),
+    onComplete: complete,
+    onCancel: vi.fn(),
   } as const;
   const view = render(
     <StrictMode>

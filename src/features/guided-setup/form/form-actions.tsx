@@ -1,14 +1,17 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import type { useGuidedActions } from "./use-guided-actions";
-type GuidedFormControlsProps = ReturnType<typeof useGuidedActions>;
+type Actions = ReturnType<typeof useGuidedActions>;
+type GuidedFormControlsProps = Omit<Actions, "submit" | "discard"> & {
+  onDiscard: Actions["discard"];
+};
 export function GuidedFormControls({
   editing,
   expired,
   submitButton,
   hydrated,
   state,
-  discard,
+  onDiscard,
   secondary,
   wait,
 }: GuidedFormControlsProps) {
@@ -31,7 +34,7 @@ export function GuidedFormControls({
       </Button>
       <div className="flex flex-wrap gap-x-gutter-sm">
         {editing && (
-          <Button tone="neutral" onClick={() => discard(editing)}>
+          <Button tone="neutral" onClick={() => onDiscard(editing)}>
             Descartar alterações
           </Button>
         )}

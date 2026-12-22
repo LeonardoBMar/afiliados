@@ -34,7 +34,7 @@ export type SearchOption = z.infer<typeof optionSchema>;
 
 export const previewSchema = searchRequestSchema.shape.preview.unwrap();
 export type Preview = z.infer<typeof previewSchema>;
-export const searchInput = searchRequestSchema.shape.query;
+export const searchInputSchema = searchRequestSchema.shape.query;
 export const kinds = [
   "component",
   "peripheral",
@@ -77,10 +77,10 @@ const selections = z
     (value) =>
       value.tipo?.every((v) => z.enum(kinds).safeParse(v).success) ?? true,
   );
-export const selectionOrigin = z.enum(["bancada", "guiado"]);
+export const selectionOriginSchema = z.enum(["bancada", "guiado"]);
 export const commercialSchema = z
   .strictObject({
-    origin: selectionOrigin.optional(),
+    origin: selectionOriginSchema.optional(),
     stores: z.array(storeIdSchema).optional(),
     facets: selections.optional(),
     page: z.int().positive().optional(),
@@ -122,7 +122,7 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
 });
 export type ResultItem = z.infer<typeof resultItem>;
 export const resultSchema = z.strictObject({
-  query: searchInput,
+  query: searchInputSchema,
   filters: commercialSchema,
   stores: z.array(storeOptionSchema),
   criteria: searchCriteriaSchema,
@@ -138,7 +138,7 @@ export const resultSchema = z.strictObject({
   hasDiscount: z.boolean(),
   brands: z.array(modelSchema.shape.name),
   game: gameSchema.optional(),
-  correction: searchInput.optional(),
+  correction: searchInputSchema.optional(),
 });
 export type SearchResult = z.infer<typeof resultSchema>;
 export const filterPreviewSchema = resultSchema.omit({ items: true });
@@ -147,8 +147,8 @@ export function filterPreview(result: SearchResult) {
   return filterPreviewSchema.strip().parse(result);
 }
 
-export const offerResponse = z.strictObject({
+export const offerResponseSchema = z.strictObject({
   status: z.enum(["available", "confirmed", "changed", "unavailable"]),
   offers: z.array(presentedOfferSchema),
 });
-export type OfferResponse = z.infer<typeof offerResponse>;
+export type OfferResponse = z.infer<typeof offerResponseSchema>;
