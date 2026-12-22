@@ -1,9 +1,10 @@
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { categoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { Gallery } from "./gallery";
+import { productCategory } from "./specification-rows";
+import { ProductSpecifications } from "./specifications";
 import { Variants } from "./variants";
 import type { PublishedProduct } from "./dal";
 
@@ -36,16 +37,7 @@ export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
 
 export function ProductDetail({ product, scenario }: ProductDetailProps) {
   const { model } = product;
-  const key = "role" in model ? model.role : model.category;
-  const category = categoryLabels[key] ?? "Produto";
-  const facts = [
-    ["Categoria", category],
-    ["Marca", model.brand],
-    [
-      "Revisão",
-      "hardwareRevision" in model ? model.hardwareRevision : undefined,
-    ],
-  ] as const;
+  const category = productCategory(model);
   return (
     <>
       <Navigation />
@@ -62,28 +54,7 @@ export function ProductDetail({ product, scenario }: ProductDetailProps) {
           </div>
           <Variants product={product} scenario={scenario} />
           <Offers product={product} />
-          <section aria-labelledby="ficha" className="grid gap-4">
-            <h2 id="ficha" className="text-title-md">
-              Ficha técnica
-            </h2>
-            <dl className="divide-y divide-outline-variant text-body-sm">
-              {facts.map(
-                ([label, value]) =>
-                  value && (
-                    <div
-                      key={label}
-                      className="flex flex-wrap justify-between gap-2 py-3"
-                    >
-                      <dt className="text-on-surface-variant">{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ),
-              )}
-            </dl>
-            {"specifications" in model && model.specifications && (
-              <p>{model.specifications.summary}</p>
-            )}
-          </section>
+          <ProductSpecifications model={model} />
         </div>
       </article>
     </>
