@@ -1,8 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { z } from "zod";
-import { createProductDetailQuery } from "@/features/catalog/product-detail";
+import {
+  createProductDetailQuery,
+  detailModelId,
+} from "@/features/catalog/product-detail";
+import { createProductOfferCheck } from "@/features/catalog/product-offer-check";
 import { developmentCatalog } from "@/server/catalog/development-source";
+import type { ProductOfferResult } from "@/features/catalog/product-offer-check";
 
 const scenarios = z.object({
   beneficios: z.literal("benefits"),
@@ -24,11 +29,24 @@ export const readProduct = cache(async function readProduct(
   scenario: unknown,
 ): Promise<ProductDetail> {
   const key = scenarioKey.safeParse(scenario);
-  if (!key.success || modelId !== modelId.trim() || /[\\/]/.test(modelId))
+  if (!key.success || !detailModelId.safeParse(modelId).success)
     return { status: "invalid-input" };
-  const source = developmentCatalog({
-    journey: "detail",
-    scenario: key.data ? scenarios.shape[key.data].value : undefined,
-  });
-  return createProductDetailQuery(source)({ modelId });
+  return createProductDetailQuery(detailSource(key.data))({ modelId });
 });
+
+function detailSource(key: z.infer<typeof scenarioKey>) {
+  return developmentCatalog({
+    journey: "detail",
+    scenario: key ? scenarios.shape[key].value : undefined,
+  });
+}
+// A referência fica no servidor. A reconferência não reutiliza a leitura em cache da página.
+export async function checkProductOffer(
+  input: unknown,
+  reference: unknown,
+  scenario?: unknown,
+): Promise<ProductOfferResult> {
+  const key = scenarioKey.safeParse(scenario);
+  if (!key.success) return { status: "invalid-input" };
+  return createProductOfferCheck(detailSource(key.data))(input, reference);
+}

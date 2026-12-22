@@ -4,6 +4,18 @@ import { verifiedBenefits } from "./benefits";
 import type { Evidence } from "./benefits";
 import type { Catalog, Model, Offer } from "./schemas";
 
+export function offerIdentity(offer: Offer) {
+  function fingerprint(value: string) {
+    return createHash("sha256").update(value).digest("base64url");
+  }
+  return {
+    id: offer.id,
+    store: fingerprint(offer.storeId),
+    seller: fingerprint(offer.sellerId),
+    destination: fingerprint(offer.url),
+  };
+}
+
 export function presentOffer(
   model: Pick<Model, "id" | "name">,
   offer: Offer & { seller: string; directSale: boolean },
@@ -76,4 +88,23 @@ export function presentRankedOffers(
       },
     ];
   });
+}
+
+export function checkUnitOffer(
+  catalog: OfferCatalog,
+  model: OfferModel | undefined,
+  now: number,
+  choice: { offerId?: string; selection?: string },
+) {
+  const { offerId, selection } = choice;
+  const offers = model ? presentUnitOffers(catalog, model, now, offerId) : [];
+  const chosen = offers.find((row) => row.offer.id === offerId);
+  if (!offers.length || (offerId && !chosen))
+    return { status: "unavailable", offers } as const;
+  if (!chosen) return { status: "available", offers } as const;
+  const status =
+    chosen.selection === selection
+      ? ("confirmed" as const)
+      : ("changed" as const);
+  return { status, offers, chosen };
 }

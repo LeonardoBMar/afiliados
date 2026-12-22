@@ -1,6 +1,7 @@
 import "server-only";
 import { expect, it, vi } from "vitest";
-import { readProduct } from "./dal";
+import { offerReference } from "@/features/catalog/product-detail";
+import { checkProductOffer, readProduct } from "./dal";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 
@@ -27,5 +28,28 @@ it("isola as simulações e recupera a leitura normal", async () => {
   });
   expect(await readProduct("gpu-4060", undefined)).toMatchObject({
     status: "available",
+  });
+});
+
+it("reconsulta a alternativa do marketplace sem revelar a referência nem o destino", async () => {
+  const modelId = "quartz-g8";
+  const detail = await readProduct(modelId, "marketplace");
+  if (detail.status !== "available") throw new Error("Produto ausente");
+  const row = detail.offerGroups[0]?.others[0];
+  if (!row) throw new Error("Alternativa ausente");
+  const choice = { modelId, offerId: row.offer.id };
+  const reference = offerReference(detail, row);
+  expect(await checkProductOffer(choice, reference, "marketplace")).toEqual({
+    status: "confirmed",
+    offer: row.offer,
+  });
+  expect(await checkProductOffer(choice, reference, "vencida")).toEqual({
+    status: "unavailable",
+  });
+  expect(await checkProductOffer(choice, reference, "falha")).toEqual({
+    status: "failure",
+  });
+  expect(await checkProductOffer(choice, reference, "outro")).toEqual({
+    status: "invalid-input",
   });
 });
