@@ -1,11 +1,11 @@
 import { z } from "zod";
-import {
-  centsSchema,
-  modelSchema,
-  offerSchema,
-} from "@/features/catalog/schemas";
-import type { Offer } from "@/features/catalog/schemas";
+import { centsSchema, modelSchema, offerSchema } from "./schemas";
+import type { Offer } from "./schemas";
 export const benefitSchema = z.enum(["cupom", "minima-30", "minima-90"]);
+export const presentedBenefits = {
+  benefits: z.array(benefitSchema).optional(),
+  coverage: z.string().optional(),
+};
 const instant = z.iso.datetime({ offset: true });
 export const evidenceSchema = z.strictObject({
   modelId: modelSchema.shape.id,
@@ -30,7 +30,7 @@ export const evidenceSchema = z.strictObject({
     })
     .optional(),
 });
-type Evidence = z.infer<typeof evidenceSchema>;
+export type Evidence = z.infer<typeof evidenceSchema>;
 const calendar = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Sao_Paulo",
   year: "numeric",

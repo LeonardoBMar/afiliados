@@ -1,3 +1,4 @@
+import { graphicsEvidence } from "../../mocks/offer-evidence";
 import { expect, it, vi } from "vitest";
 import { catalogClock } from "../../mocks/catalog";
 import { createProductCatalog } from "../../mocks/products";
@@ -17,7 +18,7 @@ it("reconfere o vendedor escolhido e impede saída com preço antigo ou vencido"
   expect(load).not.toHaveBeenCalled();
   const list = await check(request);
   expect(list.offers.map((row) => row.offer.pixCents)).toEqual([
-    184900, 189900,
+    184_900, 189_900,
   ]);
   expect(JSON.stringify(list)).not.toContain("https:");
   const second = list.offers[1]!;
@@ -41,4 +42,20 @@ it("reconfere o vendedor escolhido e impede saída com preço antigo ou vencido"
   expect((await check({ ...request, stores: ["loja-b"] })).offers).toHaveLength(
     0,
   );
+});
+
+it("preserva a reconferência quando o recorte de Busca contém provas comerciais", async () => {
+  const data = createProductCatalog();
+  const { modelId, evidence } = graphicsEvidence(data.offers);
+  const check = createOfferCheck({
+    load: async () => ({ ...data, evidence }),
+    clock: catalogClock,
+  });
+  expect(await check({ modelId })).toMatchObject({
+    status: "available",
+    offers: [
+      { offer: { pixCents: 184_900 } },
+      { offer: { pixCents: 189_900 } },
+    ],
+  });
 });

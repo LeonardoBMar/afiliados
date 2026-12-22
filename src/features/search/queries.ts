@@ -5,13 +5,13 @@ import {
   indexOffers,
   referencePrice,
 } from "@/features/catalog/availability";
+import { evidenceSchema, verifiedBenefits } from "@/features/catalog/benefits";
 import {
   modelThumbnail,
   productCatalogSchema,
   productThumbnail,
 } from "@/features/catalog/products";
 import { gameSchema } from "@/features/catalog/schemas";
-import { evidenceSchema, verifiedBenefits } from "./benefits";
 import { emptyReason } from "./empty-reason";
 import {
   attributes,
@@ -252,7 +252,7 @@ function browseOrder(items: ResultItem[]) {
 }
 
 export function inStores(data: ProductCatalog, { stores }: CommercialFilters) {
-  if (!stores?.length) return data;
+  if (!stores?.length) return { stores: data.stores, offers: data.offers };
   const selected = new Set(stores);
   return {
     stores: data.stores,

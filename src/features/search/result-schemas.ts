@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { presentedBenefits } from "@/features/catalog/benefits";
 import {
   centsSchema,
   gameSchema,
@@ -8,7 +9,6 @@ import {
 } from "@/features/catalog/schemas";
 import { storeIdSchema, storeSchema } from "@/features/catalog/sellers";
 import { searchRequestSchema } from "@/features/catalog/slices";
-import { benefitSchema } from "./benefits";
 import { searchCriteriaSchema } from "./search-query";
 import { suggestionOptionSchema } from "./suggestion-scheduler";
 const thumbnail = z
@@ -100,8 +100,7 @@ export const storeOptionSchema = storeSchema.pick({ id: true, name: true });
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
   highlight: z.boolean().optional(),
-  benefits: z.array(benefitSchema).optional(),
-  coverage: z.string().optional(),
+  ...presentedBenefits,
   kind: z.enum(kinds),
   fps: z.number().positive().optional(),
   preset: z.string().optional(),

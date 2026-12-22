@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { compareId } from "./availability";
+import { evidenceSchema, presentedBenefits } from "./benefits";
 import { presentUnitOffers } from "./present-offer";
 import { isPublishedVariant, resolveProductVariant } from "./product-variant";
 import {
@@ -35,6 +36,7 @@ const modelImage = z.strictObject({
   rights: z.enum(["owned", "authorized"]),
 });
 const detailSlice = productCatalogSchema.safeExtend({
+  evidence: z.array(evidenceSchema).optional(),
   modelId: modelSchema.shape.id,
   images: z.union([z.array(illustration).max(1), z.array(modelImage)]),
 });
@@ -69,7 +71,7 @@ function presentDetail(
   )
     return { status: "invalid-response" } as const;
   const offers = z
-    .array(presentedOfferSchema)
+    .array(presentedOfferSchema.extend(presentedBenefits))
     .parse(presentUnitOffers(data, model, now));
   const variants = data.models
     .filter((item) => isPublishedVariant(item, model.familyId))

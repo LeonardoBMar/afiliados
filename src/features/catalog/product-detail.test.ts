@@ -1,3 +1,5 @@
+import { graphicsEvidence } from "@/mocks/offer-evidence";
+import { createProductCatalog } from "@/mocks/products";
 import { expect, it, vi } from "vitest";
 import { catalogClock } from "@/mocks/catalog-clock";
 import { createStorageVariantCatalog } from "@/mocks/storage-variants";
@@ -122,4 +124,70 @@ it("aceita a galeria local autorizada da variante e rejeita a foto da origem", a
   photo.rights = "authorized";
   photo.src = "/imagens/produtos/../privado.webp";
   expect(await query(target)).toEqual({ status: "invalid-response" });
+});
+
+it.each([false, true])(
+  "vincula o cupom à oferta e a mínima à série comparável, inversão %s",
+  async (reverse) => {
+    const data = createProductCatalog();
+    const { modelId, evidence, proofs } = graphicsEvidence(data.offers);
+    if (reverse) evidence.reverse();
+    const query = createProductDetailQuery({
+      load: async () => ({ ...data, modelId, evidence, images: [] }),
+      clock: catalogClock,
+    });
+    expect(await query({ modelId })).toMatchObject({
+      status: "available",
+      offers: [
+        { offer: { pixCents: 184_900 }, benefits: ["cupom"] },
+        {
+          offer: { pixCents: 189_900 },
+          benefits: ["cupom", "minima-30"],
+          coverage: "Lojas monitoradas",
+        },
+      ],
+    });
+    for (const proof of proofs)
+      proof.coupon.expiresAt = catalogClock().toISOString();
+    const expired = await query({ modelId });
+    if (expired.status !== "available") throw new Error("Produto indisponível");
+    expect(expired.offers[0]).not.toHaveProperty("benefits");
+    expect(expired.offers[1]).toMatchObject({ benefits: ["minima-30"] });
+  },
+);
+
+it("desempata por identificação sem comissão e remove vendedores suspensos e preços vencidos", async () => {
+  const data = createProductCatalog();
+  const modelId = "gpu-4060";
+  const offers = data.offers.filter((row) => row.modelId === modelId);
+  const [first, second] = offers;
+  if (!first || !second) throw new Error("Duas lojas necessárias");
+  second.pixCents = first.pixCents;
+  first.id = "a";
+  second.id = "b";
+  const query = createProductDetailQuery({
+    load: async () => ({ ...data, modelId, images: [] }),
+    clock: catalogClock,
+  });
+  for (const affiliate of [false, true]) {
+    first.affiliate = affiliate;
+    second.affiliate = !affiliate;
+    data.offers.reverse();
+    expect(await query({ modelId })).toMatchObject({
+      offers: [{ offer: { id: first.id } }, { offer: { id: second.id } }],
+    });
+  }
+  second.checkedAt = "2026-12-13T14:30:00Z";
+  expect(await query({ modelId })).toMatchObject({
+    offers: [{ offer: { id: second.id } }, { offer: { id: first.id } }],
+  });
+  first.sellerSuspended = true;
+  expect(await query({ modelId })).toMatchObject({
+    offers: [{ offer: { id: second.id } }],
+  });
+  second.sourceExpiresAt = catalogClock().toISOString();
+  expect(await query({ modelId })).toMatchObject({
+    status: "no-price",
+    offers: [],
+  });
 });
