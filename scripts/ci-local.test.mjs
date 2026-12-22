@@ -35,6 +35,8 @@ it("interrompe o CI no primeiro erro e registra a etapa sem copiar segredos", ()
     const raw = readFileSync(join(dir, files[0]), "utf8");
     expect(raw).not.toContain("private-token");
     const metrics = JSON.parse(raw);
+    expect(metrics.dirty).toBeNull();
+    expect(metrics.tree).toBeNull();
     expect(metrics.status).toBe("failed");
     expect(metrics.steps.map((step) => step.exitCode)).toEqual([0, 7]);
     expect(metrics.durationMs).toBeGreaterThanOrEqual(

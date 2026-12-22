@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism, release, totalmem } from "node:os";
-import { projectSummary } from "./ci-results.mts";
 
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error("Execute npm run ci:local.");
@@ -26,13 +25,15 @@ function git(...args) {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
+const status = git("status", "--porcelain");
 const metrics = {
   runId,
   startedAt: new Date().toISOString(),
   mode: "local-full",
   sha: git("rev-parse", "HEAD"),
   base: git("merge-base", "HEAD", "origin/staging"),
-  dirty: Boolean(git("status", "--porcelain")),
+  dirty: status === null ? null : Boolean(status),
+  tree: git("rev-parse", "HEAD^{tree}"),
   platform: process.platform,
   release: release(),
   arch: process.arch,
@@ -79,7 +80,8 @@ function run(...args) {
   }
 }
 
-function testProject(script, folder) {
+async function testProject(script, folder) {
+  const { projectSummary } = await import("./ci-results.mts");
   const path = "build/" + folder + "/results.json";
   try {
     run("run", script, "--", "--workers=" + workers);
@@ -101,11 +103,18 @@ try {
   ).version;
   run("run", "build");
   run("exec", "--", "playwright", "install", "--only-shell", "chromium");
-  testProject("test:e2e", "playwright");
+  await testProject("test:e2e", "playwright");
   run("run", "security:build-check");
-  testProject("test:e2e:dev", "playwright-dev");
+  await testProject("test:e2e:dev", "playwright-dev");
   run("run", "ci:journeys");
-  metrics.status = "passed";
+  metrics.status =
+    metrics.sha && metrics.tree && metrics.base && metrics.dirty === false
+      ? "passed"
+      : "unverified";
+  if (metrics.status === "unverified")
+    console.warn(
+      "Verificações concluídas sem comprovação de checkout limpo para integração.",
+    );
 } catch (error) {
   console.error(error);
   process.exitCode ??= 1;

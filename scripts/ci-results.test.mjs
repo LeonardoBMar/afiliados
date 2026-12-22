@@ -7,10 +7,10 @@ it("conta casos por projeto sem inflar o total com tentativas e recusa resultado
     status: "failed",
     workers: 4,
     tests: [
-      { attempts: ["failed", "passed"] },
-      { attempts: ["passed"] },
-      { attempts: ["failed"] },
-      { attempts: [] },
+      { title: "case", attempts: ["failed", "passed"] },
+      { title: "case", attempts: ["passed"] },
+      { title: "case", attempts: ["failed"] },
+      { title: "case", attempts: [] },
     ],
   };
   expect(projectSummary(results, "new")).toEqual({
@@ -23,4 +23,15 @@ it("conta casos por projeto sem inflar o total com tentativas e recusa resultado
     notRun: 1,
   });
   expect(() => projectSummary(results, "old")).toThrow("execução");
+});
+
+it("rejeita inventário inválido e não aprova resultado instável", () => {
+  const run = { runId: "new", workers: 1, status: "passed", tests: "abc" };
+  expect(() => projectSummary(run, "new")).toThrow();
+  expect(
+    projectSummary(
+      { ...run, tests: [{ title: "case", attempts: ["failed", "passed"] }] },
+      "new",
+    ).status,
+  ).toBe("failed");
 });

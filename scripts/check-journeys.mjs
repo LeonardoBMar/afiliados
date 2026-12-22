@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 
-import { runId as currentRunId } from "./ci-results.mts";
+import {
+  journeyKey,
+  parseResults,
+  runId as currentRunId,
+} from "./ci-results.mts";
 
 export const requiredJourneys = [
   "E2E-01 @budget-limit",
@@ -26,20 +30,21 @@ export const requiredJourneys = [
 
 function checkExecution(report, run, runId) {
   const lines = new Set(report.split(/\r?\n/));
-  if (!runId || run.runId !== runId || !lines.has("Execução: " + runId))
+  if (!lines.has("Execução: " + runId))
     throw new Error("Relatório de outra execução ou sem identificação");
   if (run.status !== "passed")
     throw new Error("Execução Playwright: " + run.status);
   return lines;
 }
 
-export function checkJourneys(report, run, runId) {
+export function checkJourneys(report, input, runId) {
+  const run = parseResults(input, runId);
   const lines = checkExecution(report, run, runId);
   const pending = new Set(requiredJourneys);
   for (const { title, attempts } of run.tests) {
-    const [id, name] = title.split(" ");
-    if (!/^E2E-\d{2}$/.test(id)) continue;
-    const key = id + " " + name;
+    const journey = journeyKey(title);
+    if (!journey) continue;
+    const { id, key } = journey;
     if (!requiredJourneys.includes(key))
       throw new Error("Caso não previsto: " + key);
     if (!pending.delete(key)) throw new Error("Caso duplicado: " + key);

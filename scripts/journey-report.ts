@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { runId, type ProjectResults } from "./ci-results.mts";
+import { journeyKey, runId, type ProjectResults } from "./ci-results.mts";
 import type {
   Suite,
   FullResult,
@@ -14,8 +14,8 @@ type Attempt = { title: string; status: TestResult["status"]; files: string[] };
 export function journeyReport(attempts: Attempt[]) {
   const groups = new Map<string, string[]>();
   for (const { title, status, files } of attempts) {
-    const [id] = title.split(" ");
-    if (!id || !/^E2E-\d{2}$/.test(id)) continue;
+    const id = journeyKey(title)?.id;
+    if (!id) continue;
     const lines = groups.get(id) ?? [];
     lines.push("- **" + status + "** · " + title.slice(id.length + 1));
     for (const file of files) {

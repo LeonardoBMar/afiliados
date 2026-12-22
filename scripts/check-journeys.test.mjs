@@ -9,7 +9,7 @@ const tests = requiredJourneys.map((key) => ({
   title: key + " descrição alterada",
   attempts: ["passed"],
 }));
-const run = { runId: "current", status: "passed", tests };
+const run = { workers: 4, runId: "current", status: "passed", tests };
 
 it("aceita o relatório completo no Windows e no Linux", () => {
   for (const text of [report, report.replaceAll("\r", "")])

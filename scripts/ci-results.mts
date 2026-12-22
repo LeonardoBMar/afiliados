@@ -1,4 +1,4 @@
-import type { FullResult, TestResult } from "@playwright/test/reporter";
+import { z } from "zod";
 
 const { CI_RUN_ID, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT } = process.env;
 export const runId =
@@ -7,17 +7,37 @@ export const runId =
     ? GITHUB_RUN_ID + "-" + GITHUB_RUN_ATTEMPT
     : undefined);
 
-export type ProjectResults = {
-  runId?: string;
-  status: FullResult["status"];
-  workers: number;
-  runnerPeakRssKiB?: number;
-  tests: { title: string; attempts: TestResult["status"][] }[];
-};
+const resultsSchema = z.object({
+  runId: z.string().min(1).optional(),
+  status: z.enum(["passed", "failed", "timedout", "interrupted"]),
+  workers: z.number().int().positive(),
+  runnerPeakRssKiB: z.number().nonnegative().optional(),
+  tests: z
+    .array(
+      z.object({
+        title: z.string(),
+        attempts: z.array(
+          z.enum(["passed", "failed", "timedOut", "skipped", "interrupted"]),
+        ),
+      }),
+    )
+    .min(1),
+});
+export type ProjectResults = z.infer<typeof resultsSchema>;
 
-export function projectSummary(results: ProjectResults, expectedId: string) {
+export function journeyKey(title: string) {
+  const [id, name] = title.split(" ");
+  if (!id || !/^E2E-\d{2}$/.test(id)) return;
+  return { id, key: id + " " + name };
+}
+export function parseResults(input: unknown, expectedId: string) {
+  const results = resultsSchema.parse(input);
   if (!expectedId || results.runId !== expectedId)
     throw new Error("Resultados de outra execução");
+  return results;
+}
+export function projectSummary(input: unknown, expectedId: string) {
+  const results = parseResults(input, expectedId);
   const { status, workers, tests } = results;
   const summary = {
     status,
@@ -36,5 +56,7 @@ export function projectSummary(results: ProjectResults, expectedId: string) {
     else if (attempts.some((value) => value !== "passed")) summary.flaky++;
     else summary.passed++;
   }
+  if (summary.status === "passed" && summary.passed !== summary.total)
+    summary.status = "failed";
   return summary;
 }
