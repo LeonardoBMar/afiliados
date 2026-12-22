@@ -177,3 +177,17 @@ for (const scenario of ["sem-estoque", "vencida", "atual-estoque"]) {
     },
   );
 }
+
+test("cenário inválido de produto não interrompe a consulta da montagem salva", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  await addProduct(page).click();
+  await expect(added(page)).toBeVisible();
+  await page.goto("/produto/gpu-4060?cenario=invalido");
+  await expect(
+    page.getByRole("heading", { name: "Produto não encontrado" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Minha Build 1 modelo" }).click();
+  await expect(drawer(page).getByRole("article")).toContainText(/650,00/);
+});

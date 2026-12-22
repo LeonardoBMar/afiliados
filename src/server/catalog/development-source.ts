@@ -143,7 +143,10 @@ async function loadBuild(input: unknown, detail?: unknown) {
   const { modelIds } = modelsRequestSchema.parse(input);
   const ids = new Set(modelIds);
   const { createBuildCatalog } = await import("../../mocks/product-detail");
-  const catalog = createBuildCatalog(modelIds, buildDetailSchema.parse(detail));
+  const catalog = createBuildCatalog(
+    modelIds,
+    buildDetailSchema.safeParse(detail).data,
+  );
   const slice = recordsForModels(catalog, ids);
   return {
     ...slice,
