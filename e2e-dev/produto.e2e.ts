@@ -94,9 +94,13 @@ test("troca a capacidade pelo catálogo e restaura a variante pelo histórico", 
 }) => {
   await page.goto("/produto/storage");
   const two = page.getByRole("link", { name: "2 TB", exact: true });
-  await two.click();
+  await page.getByText("Consultar fontes").press("Enter");
+  await two.press("Enter");
   await expect(page).toHaveURL(/\/produto\/storage-2$/);
   await expect(page).toHaveTitle(/2 TB/);
+  await expect(
+    page.getByRole("region", { name: "Ficha técnica" }).locator("details"),
+  ).not.toHaveAttribute("open", "");
   await expect(
     page.getByRole("button", { name: /Ampliar imagem/ }).locator("img"),
   ).toHaveAttribute("src", /ssd-2tb-frente/);
@@ -290,6 +294,18 @@ test("consulta as fontes por teclado e troca o kit sem manter a ficha anterior",
   await toggle.focus();
   await page.keyboard.press("Enter");
   await expect(sheet.getByText(/Ficha simulada de flux-d32/)).toBeVisible();
+  const gap = await toggle.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const bottom =
+      element.getBoundingClientRect().bottom +
+      parseFloat(style.outlineWidth) +
+      parseFloat(style.outlineOffset);
+    return (
+      (element.parentElement?.querySelector("li")?.getBoundingClientRect()
+        .top ?? 0) - bottom
+    );
+  });
+  expect(gap).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

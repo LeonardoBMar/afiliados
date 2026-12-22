@@ -39,7 +39,7 @@ export function ProductSpecifications({ model }: ProductSpecificationsProps) {
           <summary className="min-h-11 cursor-pointer py-3 text-label-lg text-primary">
             Consultar fontes
           </summary>
-          <ul className="grid gap-3 pb-4">
+          <ul className="grid gap-3 pt-3 pb-4">
             {Array.from(sources, ([reference, labels]) => (
               <li key={reference}>
                 {reference}
