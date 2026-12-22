@@ -98,6 +98,19 @@ test("percorre a região rolável e os links da comparação sem sair do diálog
   await expect(trigger).toBeFocused();
 });
 
+test("ao passar para desktop, fechar os filtros devolve o foco aos resultados", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/busca?q=SSD");
+  await page.getByRole("button", { name: "Abrir filtros" }).click();
+  const dialog = page.getByRole("dialog", { name: "Filtros" });
+  await expect(dialog).toBeVisible();
+  await page.setViewportSize({ width: 1350, height: 800 });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#resultados")).toBeFocused();
+});
 test("dois pedidos de fechar aguardam uma única volta antes de liberar o foco", async ({
   page,
 }) => {

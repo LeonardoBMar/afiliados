@@ -48,13 +48,7 @@ export function useSearchDialog(afterClose?: () => void) {
   function onClose() {
     if (dialog.current?.open || !opener.current) return;
     afterClose?.();
-    // O histórico pode tirar o foco nativo do acionador ao restaurar um fragmento.
-    const focused = document.activeElement;
-    if (
-      focused?.matches("body, main:target") ||
-      dialog.current?.contains(focused)
-    )
-      restoreDialogTrigger(opener.current, id);
+    if (dialog.current) restoreSearchFocus(dialog.current, opener.current);
     opener.current = null;
     entry.current = null;
     setOpen(false);
@@ -88,4 +82,18 @@ function pushSearchEntry() {
     // Sem permissão de escrita, o diálogo fecha na própria página.
     return null;
   }
+}
+
+function restoreSearchFocus(
+  dialog: HTMLDialogElement,
+  trigger: HTMLButtonElement,
+) {
+  // O histórico pode tirar o foco nativo do acionador ao restaurar um fragmento.
+  const focused = document.activeElement;
+  if (focused?.matches("body, main:target") || dialog.contains(focused))
+    restoreDialogTrigger(
+      trigger,
+      dialog.id,
+      document.getElementById("resultados"),
+    );
 }
