@@ -43,6 +43,14 @@ type Request =
   | { status: "failed" }
   | { status: "ready"; quote: Quote };
 type ReferenceCostProps = { snapshot: BuildSnapshot };
+type ReviewDialogProps = SelectionReviewProps & {
+  review: Exclude<ReturnType<typeof planSelection>, { status: "applied" }>;
+};
+type ConfirmSelectionProps = SelectionReviewProps & {
+  review: Review;
+  lock: (busy: boolean) => boolean;
+};
+type ImmediateSelectionProps = SelectionReviewProps & { result: Applied };
 export function ReferenceCost({ snapshot }: ReferenceCostProps) {
   const { build, prices } = snapshot;
   const pc = prices.status === "available" ? prices.pc : undefined;
@@ -76,11 +84,7 @@ export function SelectionReview(props: SelectionReviewProps) {
     return <ImmediateSelection {...props} result={review} />;
   return <ReviewDialog {...props} review={review} />;
 }
-function ReviewDialog(
-  props: SelectionReviewProps & {
-    review: Exclude<ReturnType<typeof planSelection>, { status: "applied" }>;
-  },
-) {
+function ReviewDialog(props: ReviewDialogProps) {
   const { review, onCancel } = props;
   const titleId = useId();
   const running = useRef(false);
@@ -138,10 +142,7 @@ function ConfirmSelection({
   onConflict,
   choice,
   lock,
-}: SelectionReviewProps & {
-  review: Review;
-  lock: (busy: boolean) => boolean;
-}) {
+}: ConfirmSelectionProps) {
   const store = useBuildDemoEdits();
   const request = useQuote(review);
   const [error, setError] = useState("");
@@ -212,7 +213,7 @@ function ImmediateSelection({
   onCommitted,
   onConflict,
   onCancel,
-}: SelectionReviewProps & { result: Applied }) {
+}: ImmediateSelectionProps) {
   const store = useBuildDemoEdits();
   const [failure, setFailure] = useState("");
   const apply = useEffectEvent(async (signal: AbortSignal) => {

@@ -288,8 +288,23 @@ it("distingue schemas Zod exportados de tabelas, tipos e dados já validados", (
   };
   const host = ts.createCompilerHost(options);
   const read = host.readFile;
-  host.readFile = (name) => (name === file ? code : read(name));
-  const program = ts.createProgram([file], options, host);
+  const exists = host.fileExists;
+  const barrel = "index.ts";
+  const exports = `
+ import type { nameSchema } from "./contracts.js";
+ export { nameSchema as OnlyType };
+ export { nameSchema as runtime } from "./contracts.js";
+ `;
+  host.fileExists = (name) => name.endsWith("/contracts.ts") || exists(name);
+  host.readFile = (name) => {
+    if (name === barrel) return exports;
+    if (name === file || name.endsWith("/contracts.ts")) return code;
+    return read(name);
+  };
+  const program = ts.createProgram([file, barrel], options, host);
+  expect(
+    schemaViolations(program.getTypeChecker(), program.getSourceFile(barrel)),
+  ).toEqual(["runtime"]);
   expect(
     schemaViolations(
       program.getTypeChecker(),

@@ -134,15 +134,27 @@ function countTypes(node, add) {
   if (ts.isNonNullExpression(node)) add("nonNull");
   if (ts.isTypeAliasDeclaration(node)) add("type");
 }
+function isTypeOnlyAlias(checker, symbol) {
+  const visited = new Set();
+  while (
+    symbol &&
+    symbol.flags & ts.SymbolFlags.Alias &&
+    !visited.has(symbol)
+  ) {
+    if (symbol.declarations?.every(ts.isTypeOnlyImportOrExportDeclaration))
+      return true;
+    visited.add(symbol);
+    symbol = checker.getImmediateAliasedSymbol(symbol);
+  }
+  return false;
+}
+
 export function schemaViolations(checker, root) {
   const moduleSymbol = checker.getSymbolAtLocation(root);
   if (!moduleSymbol) return [];
   const names = [];
   for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
-    if (
-      symbol.name.endsWith("Schema") ||
-      symbol.declarations?.every(ts.isTypeOnlyExportDeclaration)
-    )
+    if (symbol.name.endsWith("Schema") || isTypeOnlyAlias(checker, symbol))
       continue;
     const type = checker.getTypeOfSymbolAtLocation(symbol, root);
     if (type.getProperty("_zod") && type.getProperty("safeParse"))

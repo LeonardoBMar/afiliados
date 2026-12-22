@@ -27,18 +27,27 @@ type FormContext = {
   consultation: ReturnType<typeof useGuidedConsultation>;
   budgetEditor: RefObject<BudgetEditorHandle | null>;
 };
-export function GuidedForm({
-  initialAnswers,
-  consultAction,
-  demo,
-  children,
-}: {
+type GuidedFormProps = {
   initialAnswers?: GuidedAnswers;
   children?: ReactNode;
 } & (
   | { consultAction: GuidedConsultationAction; demo?: never }
   | { demo: GuidedDemoContext; consultAction?: never }
-)) {
+);
+type PreferenceFormProps = FormContext & {
+  form: RefObject<HTMLFormElement | null>;
+  draft: ReturnType<typeof useGuidedDraft>;
+};
+type GuidedResultSectionProps = FormContext & {
+  onEdit: () => void;
+  children: ReactNode;
+};
+export function GuidedForm({
+  initialAnswers,
+  consultAction,
+  demo,
+  children,
+}: GuidedFormProps) {
   const draft = useGuidedDraft(initialAnswers);
   const consultation = useGuidedConsultation({
     demo,
@@ -102,10 +111,7 @@ function PreferenceForm({
   consultation,
   draft,
   budgetEditor,
-}: FormContext & {
-  form: RefObject<HTMLFormElement | null>;
-  draft: ReturnType<typeof useGuidedDraft>;
-}) {
+}: PreferenceFormProps) {
   return (
     <section aria-label="Suas preferências" className="min-w-0 lg:col-span-5">
       <form
@@ -148,7 +154,7 @@ function GuidedResultSection({
   budgetEditor,
   onEdit,
   children,
-}: FormContext & { onEdit: () => void; children: ReactNode }) {
+}: GuidedResultSectionProps) {
   const { wait, outcome, saveSelection } = consultation;
   if (!outcome) return children;
   const { runId, request, result, demo, attemptId, restore, lastExit } =
