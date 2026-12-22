@@ -48,8 +48,11 @@ it("mantém o foco no valor inválido e aplica o teto em centavos antes de volta
     fireEvent.click(submit);
     expect(apply).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
-    expect(screen.getByText(/Informe um valor positivo/)).toBeTruthy();
-    fireEvent.change(input, { target: { value: "4419,99" } });
+    expect(screen.getByText("Informe um valor maior que zero.")).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "4.419,999" } });
+    expect(screen.getByText("Use no máximo duas casas decimais.")).toBeTruthy();
+    fireEvent.change(input, { target: { value: "4.419,99" } });
     fireEvent.click(submit);
     expect(apply).toHaveBeenCalledExactlyOnceWith(441999);
     expect(close).toHaveBeenCalledTimes(1);
