@@ -11,9 +11,7 @@ type Props = {
 };
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { result } = await lookup(props);
-  const title =
-    "model" in result ? result.model.name : noticeTitle(result.status);
+  const { title } = await lookup(props);
   return {
     title,
     description: "Detalhe do catálogo simulado do KuroTech BR.",
@@ -37,25 +35,23 @@ export default function ProductPage(props: Props) {
   );
 }
 async function Content(props: Props) {
-  const { modelId, result } = await lookup(props);
-  if ("model" in result) return <ProductDetail product={result} />;
-  const retry =
-    result.status === "unavailable" || result.status === "invalid-response";
-  return (
-    <ProductNotice
-      title={noticeTitle(result.status)}
-      retryHref={retry ? `/produto/${encodeURIComponent(modelId)}` : undefined}
-    />
+  const { product, title, retryHref } = await lookup(props);
+  return product ? (
+    <ProductDetail product={product} />
+  ) : (
+    <ProductNotice title={title} retryHref={retryHref} />
   );
 }
 
 async function lookup({ params, searchParams }: Props) {
   const [{ modelId }, { cenario }] = await Promise.all([params, searchParams]);
-  return { modelId, result: await readProduct(modelId, cenario) };
-}
-
-function noticeTitle(status: string) {
-  return status === "invalid-input" || status === "not-found"
-    ? "Produto não encontrado"
-    : "Não foi possível carregar o produto";
+  const result = await readProduct(modelId, cenario);
+  if (result.status === "available" || result.status === "no-price")
+    return { title: result.model.name, product: result };
+  if (result.status === "unavailable" || result.status === "invalid-response")
+    return {
+      title: "Não foi possível carregar o produto",
+      retryHref: `/produto/${encodeURIComponent(modelId)}`,
+    };
+  return { title: "Produto não encontrado" };
 }
