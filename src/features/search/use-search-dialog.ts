@@ -54,7 +54,10 @@ export function useSearchDialog() {
   function onClose() {
     if (dialog.current?.open) return;
     // O histórico pode tirar o foco nativo do acionador ao restaurar um fragmento.
-    if (document.activeElement === document.body && opener.current?.isConnected)
+    if (
+      document.activeElement?.matches("body, main:target") &&
+      opener.current?.isConnected
+    )
       focusWithinViewport(opener.current);
     opener.current = null;
     entry.current = null;

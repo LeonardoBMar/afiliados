@@ -63,7 +63,11 @@ test("o diálogo respeita outra camada, foco, Escape, Voltar e armazenamento blo
       button.setAttribute("data-clicked", "true"),
     ),
   );
-  await hero.click();
+  await page.getByRole("link", { name: "Ir para o conteúdo" }).press("Enter");
+  await expect(page).toHaveURL(/#conteudo$/);
+  await page.keyboard.press("Tab");
+  await expect(hero).toBeFocused();
+  await hero.press("Space");
   const modal = page.getByRole("dialog", { name: "Busca de produtos" });
   const field = modal.getByRole("combobox");
   await expect(field).toBeFocused();
