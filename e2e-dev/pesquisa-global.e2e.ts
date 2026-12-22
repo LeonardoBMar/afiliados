@@ -68,7 +68,7 @@ test("o diálogo respeita outra camada, foco, Escape, Voltar e armazenamento blo
   await page.keyboard.press("Tab");
   await expect(hero).toBeFocused();
   await hero.press("Space");
-  const modal = page.getByRole("dialog", { name: "Busca de produtos" });
+  const modal = page.getByRole("dialog", { name: "Buscar produtos ou jogos" });
   const field = modal.getByRole("combobox");
   await expect(field).toBeFocused();
   await expect(modal).toHaveCSS("height", "600px");

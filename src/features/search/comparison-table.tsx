@@ -29,6 +29,7 @@ type ActionRowProps = {
   actions: ReactNode[];
 };
 type ComparisonTableProps = {
+  titleId?: string;
   onReturn: () => void;
   items: ResultItem[];
   query: string;
@@ -40,12 +41,8 @@ type RowProps = {
   label: string;
   values: (string | undefined)[];
 };
-export function ComparisonTable({
-  onReturn,
-  items,
-  query,
-  filters,
-}: ComparisonTableProps) {
+export function ComparisonTable(props: ComparisonTableProps) {
+  const { titleId, onReturn, items, query, filters } = props;
   const build = useBuildAction();
   const region = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -62,7 +59,9 @@ export function ComparisonTable({
   return (
     <div className="flex max-h-dvh flex-col overflow-auto">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant p-3">
-        <h2 className="text-title-lg">Comparar modelos</h2>
+        <h2 id={titleId} className="text-title-lg">
+          Comparar modelos
+        </h2>
         <Button tone="neutral" size="sm" onClick={onReturn}>
           Voltar à busca
         </Button>

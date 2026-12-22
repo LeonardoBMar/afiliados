@@ -32,6 +32,12 @@ test("reconfere outra loja sem sair e preserva a comparação", async ({
   await expect(dialog.getByText(/Conferida/)).toHaveCount(2);
   await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
   await expect(dialog).toHaveAccessibleName(/Ofertas para .*4060/);
+  const title = dialog.getByRole("heading", { level: 2 });
+  await expect(title).toHaveAttribute("id", /.+/);
+  await expect(dialog).toHaveAttribute(
+    "aria-labelledby",
+    (await title.getAttribute("id")) ?? "",
+  );
   await expect(dialog).toContainText(/R\$\s*1.899,00/);
   await expect(dialog).toContainText(/afiliado/i);
   await dialog

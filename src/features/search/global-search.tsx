@@ -40,7 +40,7 @@ export function HeroSearch() {
 }
 export function GlobalSearch() {
   const hydrated = useHydrated();
-  const { open, show, dialog, requestClose } = useGlobalSearch();
+  const { open, show, dialog, requestClose, titleId } = useGlobalSearch();
   const button = useRef<HTMLButtonElement>(null);
   function activate(shortcut?: KeyboardEvent) {
     if (document.querySelector("dialog[open]")) return;
@@ -94,13 +94,14 @@ export function GlobalSearch() {
       <dialog
         {...dialog}
         data-global-search
-        aria-label="Busca de produtos"
         className="fixed inset-0 m-auto max-h-dvh w-full max-w-2xl overflow-y-auto overscroll-contain bg-surface p-4 text-on-surface max-md:h-dvh max-md:max-w-none md:rounded-lg md:p-6"
       >
         {open && (
           <>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-title-lg">Buscar produtos ou jogos</h2>
+              <h2 id={titleId} className="text-title-lg">
+                Buscar produtos ou jogos
+              </h2>
               <button
                 type="button"
                 className="grid size-11 place-items-center rounded-full"

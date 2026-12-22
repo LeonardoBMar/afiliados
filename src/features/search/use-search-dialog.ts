@@ -9,8 +9,9 @@ import { cycleDialogFocus, restoreDialogTrigger } from "@/lib/focus";
 import type { DialogEntry } from "@/lib/dialog-history";
 import type { SyntheticEvent } from "react";
 
-export function useSearchDialog() {
+export function useSearchDialog(afterClose?: () => void) {
   const id = useId();
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const entry = useRef<DialogEntry>(null);
@@ -31,17 +32,7 @@ export function useSearchDialog() {
     if (dialog.current?.open || opener.current) return;
     opener.current = trigger;
     trigger.focus({ preventScroll: true });
-    try {
-      const url = new URL(window.location.href);
-      if (url.hash.startsWith("#produto-")) {
-        url.hash = "";
-        window.history.replaceState(window.history.state, "", url);
-      }
-      entry.current = pushDialogEntry();
-    } catch {
-      // Sem permissão de escrita, o diálogo fecha na própria página.
-      entry.current = null;
-    }
+    entry.current = pushSearchEntry();
     setOpen(true);
   }
 
@@ -55,7 +46,8 @@ export function useSearchDialog() {
   }
 
   function onClose() {
-    if (dialog.current?.open) return;
+    if (dialog.current?.open || !opener.current) return;
+    afterClose?.();
     // O histórico pode tirar o foco nativo do acionador ao restaurar um fragmento.
     const focused = document.activeElement;
     if (
@@ -70,8 +62,30 @@ export function useSearchDialog() {
 
   return {
     open,
+    titleId,
     show,
     requestClose,
-    dialog: { id, ref: dialog, onCancel, onClose, onKeyDown: cycleDialogFocus },
+    dialog: {
+      id,
+      "aria-labelledby": open ? titleId : undefined,
+      ref: dialog,
+      onCancel,
+      onClose,
+      onKeyDown: cycleDialogFocus,
+    },
   };
+}
+
+function pushSearchEntry() {
+  try {
+    const url = new URL(window.location.href);
+    if (url.hash.startsWith("#produto-")) {
+      url.hash = "";
+      window.history.replaceState(window.history.state, "", url);
+    }
+    return pushDialogEntry();
+  } catch {
+    // Sem permissão de escrita, o diálogo fecha na própria página.
+    return null;
+  }
 }

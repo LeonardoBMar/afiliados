@@ -206,6 +206,22 @@ test("preserva o cenário sem imagem na troca e remove a ampliação", async ({
   ).toHaveCount(0);
 });
 
+test("devolve o foco à galeria quando a última imagem falha durante a ampliação", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  const trigger = page.getByRole("button", { name: /Ampliar imagem/ });
+  const modal = page.getByRole("dialog");
+  for (const remaining of [1, 0]) {
+    await trigger.click();
+    await modal.locator("img").dispatchEvent("error");
+    await expect(modal).toBeHidden();
+    if (remaining > 0) await expect(trigger).toBeFocused();
+  }
+  const gallery = page.getByRole("region", { name: "Galeria" });
+  await expect(gallery).toContainText("Imagem indisponível");
+  await expect(gallery).toBeFocused();
+});
 test("amplia em altura reduzida sem o cabeçalho cobrir o acionador", async ({
   page,
 }) => {

@@ -103,7 +103,7 @@ useEffect(() => {
 
 - Use retorno antecipado para a raiz, condições explícitas para números e ternário simples para duas alternativas. Extraia condições compostas. Use `aria-hidden="true"` em decoração, `data-flag` para presença fixa, `data-flag={condition || undefined}` para presença condicional com expressão booleana, `data-state={value}` para estado e `motion-safe:` para movimento. Passe props nomeadas. Espalhe apenas contratos agrupados como atributos nativos ou controles de diálogo.
 - Rotas internas sem fragmento usam Link. Em destinos mistos consulte `isInternalRoute`. Fragmentos e destinos externos usam âncoras. Os filtros de busca usam âncoras para oferecer GET sem JavaScript e interceptar o rascunho ou a transição da lista. O rodapé compacto também usa navegação de documento para que Voltar restaure a seção de origem mesmo quando ela foi aberta por fragmento. A prévia simulada usa navegação de documento para restaurar histórico, posição e foco. Preserve o texto e a preferência da pessoa.
-- Use SkipLink, foco de `src/lib/focus.ts`, `cycleDialogFocus` nas gavetas e `useDialogBackdrop` onde o fundo fecha o diálogo. Modal de orçamento tem extremos conhecidos. Filtros e comparação da Busca fecham pelos controles, Escape ou Voltar. Preserve o fundo sem ação. Use `cycleDialogFocus` apenas para ligar os extremos e mantenha a ordem nativa de `summary` e da região rolável entre eles. Use `pushDialogEntry` e confira o identificador antes de voltar pelo histórico. Se a gravação falhar ou a entrada mudar, feche localmente. Para o foco na montagem e nas transições, siga os critérios de PAD02. Reserve flushSync para foco no mesmo evento. Use disabled para bloqueio nativo e aria-disabled quando a ação precisa reter foco, com guarda no handler.
+- Use SkipLink e as funções de foco de `src/lib/focus.ts`. Siga PAD04 para diálogos. Para o foco na montagem e nas transições, siga os critérios de PAD02. Reserve flushSync para foco no mesmo evento. Use disabled para bloqueio nativo e aria-disabled quando a ação precisa reter foco, com guarda no handler.
 - Se o valor está controlado, valide esse estado. Use FormData para campos nativos ou para serializar o formulário GET completo, incluindo campos ocultos e repetidos. Use noValidate quando a aplicação substituir toda a validação do navegador. A quantidade inteira conserva min, step e required. Mostre o erro junto ao campo e associe a descrição ao controle. Para orçamentos e limites de preço, siga PAD03.
 
 ```tsx
@@ -116,6 +116,31 @@ useEffect(() => {
   offers.length > 0 && <Icon aria-hidden="true" />;
 }
 ```
+
+### Diálogos (PAD04)
+
+Abra com `showModal()` e use o evento nativo de fechamento para concluir a transição. O navegador mantém o restante da página inerte e `html:has(dialog:modal)` bloqueia a rolagem do fundo até sair a última camada. Preserve a rolagem interna. Use `cycleDialogFocus` nos extremos e Tab nativo entre os controles. No orçamento os extremos são conhecidos e usam `cycleFocusEdges` apenas em modo modal.
+
+Associe o título visível com `aria-labelledby` e um ID único. Inclua o contexto necessário no nome, como “Ofertas para” antes do modelo. Uma galeria sem título textual usa `aria-label`. Confira o nome calculado na página aberta, pois um atributo isolado não comprova a presença do título.
+
+- Com histórico, grave uma entrada por abertura com `pushDialogEntry`. Escape e o botão pedem `requestDialogClose`. Só volte se a entrada ainda pertencer ao diálogo. Aguarde o evento de navegação antes de liberar o foco. Pedidos repetidos durante a volta não têm efeito. Se o histórico estiver indisponível ou tiver sido substituído, feche localmente. Avançar não recria a camada.
+- Use `useSearchDialog` para Busca, Filtros, Comparação e Ofertas. O listener de navegação existe só enquanto o diálogo está aberto. Para invalidar respostas, use `useSearchDialog(afterClose)`. Evite `<dialog {...dialog} onClose={outroHandler}>`, que sobrescreve a restauração original. Ao aplicar filtros sem mudar a URL, use o mesmo callback de uso único para focar os resultados.
+- Sem entrada própria, Voltar e Avançar pertencem à página. Respeite a restauração nativa. Se ela falhar, use `restoreDialogTrigger` para localizar o controle equivalente sem retirar o foco de outro destino válido. Ao fechar pelo fundo, use `closedby="any"` com `useDialogBackdrop` para navegadores sem suporte.
+
+| Diálogo                         | Fechamento e foco                                                                                                                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu · NavigationDrawer         | Escape, fundo, botão ou destino. Na passagem para desktop a marca substitui o botão oculto. Abrir Minha Build encerra o menu primeiro.                                                                                        |
+| Prévia · HeaderBuildPreview     | Escape e formulário nativo. A prévia do catálogo de desenvolvimento não abre o painel real. Restaura o botão equivalente.                                                                                                     |
+| Orçamento · CustomBudget        | Modal no celular e `show()` no desktop para permitir trocar de teto. Aplicar, Cancelar ou Escape devolvem foco a Personalizar. Navegação descarta o rascunho.                                                                 |
+| Galeria · ZoomDialog            | Escape, Fechar e fundo. Setas navegam pelas imagens. Sem a última imagem, o foco volta à região Galeria.                                                                                                                      |
+| Minha Build · BuildPanelSurface | Botão, Escape, fundo e Voltar. Captura apenas o retorno à origem do painel para preservar a edição do Guiado e a comparação inferior. O efeito de foco avalia cada render porque a atualização pode remover o controle ativo. |
+| Seleção · ReviewDialog          | Abre na montagem antes da pintura e fecha ao desmontar. Cancelar ou Escape preservam a montagem e devolvem o foco à escolha. Bloqueie o cancelamento durante a confirmação. O fundo não decide uma troca.                     |
+| Busca global · GlobalSearch     | Campo em foco ao abrir. Botão, Escape e Voltar. O cabeçalho substitui o botão da Home se ele desaparecer.                                                                                                                     |
+| Filtros · MobileFilters         | Fechar, Cancelar, Escape ou Voltar descartam alterações. Aplicar leva aos resultados.                                                                                                                                         |
+| Comparação · ComparisonBar      | Voltar à busca, Escape ou Voltar restauram Comparar. Preserve o foco da região rolável e a ordem das colunas.                                                                                                                 |
+| Ofertas · OfferPanel            | Fechar ofertas, Escape ou Voltar invalidam a consulta pendente e preservam a comparação inferior.                                                                                                                             |
+
+O fundo não dispensa os quatro diálogos de Busca. Verifique `dialogos-busca`, `pesquisa-global`, `ofertas-busca`, `minha-build-painel`, `selecao`, `produto`, `header` e `showcase-filters` em Playwright. Na revisão, confira toque, altura reduzida, histórico, origem removida e sobreposição de camadas. A análise estática não comprova foco nem distingue sozinha um título condicional de uma galeria sem título.
 
 ### Valores em reais (PAD03)
 

@@ -107,6 +107,11 @@ test("confere o total com a placa dedicada e cancela a troca sem gravar", async 
   const first = page.getByRole("article").first();
   await expect(first).toContainText("Compatível");
   await first.getByRole("button", { name: "Trocar" }).click();
+  const review = page.getByRole("dialog", { name: "Revisar seleção" });
+  await expect(
+    review.getByRole("heading", { name: "Revisar seleção" }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
   await expect(page.getByText(/Total estimado/)).toContainText("6.269,00");
   await expect(page.getByText(/Saldo em relação/)).toContainText("231,00");
   await page.keyboard.press("Escape");
