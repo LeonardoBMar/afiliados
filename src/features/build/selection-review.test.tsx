@@ -34,6 +34,7 @@ function select(read: ReadBuild = async () => ({ status: "unavailable" })) {
     temporary: false,
     valid,
     committed,
+    conflict: vi.fn(),
     complete,
     cancel: vi.fn(),
   } as const;

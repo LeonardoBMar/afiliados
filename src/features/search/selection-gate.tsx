@@ -16,8 +16,9 @@ type Session = {
   update: (changes: Pick<SelectionEntry, "mode" | "draft">) => void;
   entry: SelectionEntry;
   valid: () => boolean;
-  committed: (revision: number) => void;
-  savedRevision?: number;
+  // A Busca só compara a identidade da referência anterior à gravação.
+  committed: (reference: object) => void;
+  savedFrom?: object;
   finish: (preview?: ReactNode) => void;
 };
 const SessionContext = createContext<Session | null>(null);
@@ -31,7 +32,7 @@ export function SelectionGate({
 }: SelectionGateProps) {
   const [entry, setEntry] = useState<SelectionEntry>();
   const [preview, setPreview] = useState<ReactNode>();
-  const [savedRevision, setSavedRevision] = useState<number>();
+  const [savedFrom, setSavedFrom] = useState<object>();
   const router = useRouter();
   const live = useRef(false);
   const free = freeSearch(query, filters);
@@ -63,14 +64,14 @@ export function SelectionGate({
   const id = returnId(entry);
   const { expires } = entry;
   function valid() {
-    return live.current && selectionActive(filters)?.expires === expires;
+    if (!live.current) return false;
+    if (selectionActive(filters)?.expires === expires) return true;
+    live.current = false;
+    router.replace(free);
+    return false;
   }
   function finish(next?: ReactNode) {
-    if (!live.current) return;
-    if (!valid()) {
-      router.replace(free);
-      return;
-    }
+    if (!valid()) return;
     live.current = false;
     clearSelection();
     if (next) setPreview(next);
@@ -88,13 +89,13 @@ export function SelectionGate({
         finish,
         update,
         valid,
-        committed: setSavedRevision,
-        savedRevision,
+        committed: setSavedFrom,
+        savedFrom,
       }}
     >
       <button
         type="button"
-        disabled={savedRevision !== undefined}
+        disabled={savedFrom !== undefined}
         className="min-h-11 underline"
         onClick={() => finish()}
       >

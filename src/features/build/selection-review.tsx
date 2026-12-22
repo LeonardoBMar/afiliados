@@ -31,7 +31,8 @@ type SelectionReviewProps = {
   assessment: PartAssessment;
   temporary: boolean;
   valid: () => boolean;
-  committed: (revision: number) => void;
+  committed: () => void;
+  conflict: () => void;
   cancel: () => void;
   complete: (next: Build) => void;
 };
@@ -129,6 +130,7 @@ function ConfirmSelection({
   cancel,
   valid,
   committed,
+  conflict,
   choice,
   lock,
 }: SelectionReviewProps & {
@@ -168,6 +170,7 @@ function ConfirmSelection({
         choice,
         valid,
         committed,
+        conflict,
       });
       if (failure && valid()) setError(failure);
     } finally {
@@ -202,6 +205,7 @@ function ImmediateSelection({
   choice,
   valid,
   committed,
+  conflict,
   cancel,
 }: SelectionReviewProps & { result: Applied }) {
   const store = useBuildDemoEdits();
@@ -215,6 +219,7 @@ function ImmediateSelection({
       choice,
       valid: active,
       committed,
+      conflict,
     });
     if (error && active()) setFailure(error);
   });
@@ -269,7 +274,8 @@ async function saveChoice(
     choice,
     valid,
     committed,
-  }: Pick<SelectionReviewProps, "choice" | "valid" | "committed">,
+    conflict,
+  }: Pick<SelectionReviewProps, "choice" | "valid" | "committed" | "conflict">,
 ) {
   const active = store?.getStore();
   const item = next.build.items.find((row) => row.modelId === choice.id);
@@ -278,19 +284,18 @@ async function saveChoice(
     ? { type: "replace", modelId: choice.target, item }
     : { type: "add", item };
   try {
-    const result = await active.save(next.build, base, {
+    await active.save(next.build, base, {
       valid,
+      conflict,
       committed() {
         // A gravação já ocorreu. Os preços podem chegar depois de a tela desaparecer.
-        committed(next.build.editRevision);
+        committed();
         store.record(
           { ...next, undo: () => active.undoEdit(next.undo) },
           command,
         );
       },
     });
-    if (result.status !== "applied")
-      return "A montagem mudou. Confira antes de repetir.";
   } catch {
     return "Não foi possível salvar a seleção.";
   }

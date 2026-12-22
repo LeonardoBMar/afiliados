@@ -6,6 +6,11 @@ import type { createBuildEditor } from "./operations";
 import type { readBuildPrices } from "./pricing";
 import type { Build } from "./schemas";
 import type { Disk } from "./storage";
+type SelectionSave = {
+  valid: () => boolean;
+  committed: () => void;
+  conflict: () => void;
+};
 type Prices = Awaited<ReturnType<typeof readBuildPrices>>;
 export type BuildSnapshot = {
   build: Build;
@@ -106,7 +111,7 @@ export function openBuildStore(
     save(
       input: unknown,
       base = storage.implicitBase(),
-      selection?: { valid: () => boolean; committed: () => void },
+      selection?: SelectionSave,
     ) {
       const build = recordSchema.parse(input);
       return transaction(
@@ -119,7 +124,7 @@ export function openBuildStore(
             : { status: "stale", build: current },
         undefined,
         undefined,
-        selection?.committed,
+        selection,
       );
     },
   };
@@ -132,7 +137,7 @@ function createTransaction(
     plan: (current: Build) => T,
     command?: Command,
     resuming?: Command,
-    committed?: () => void,
+    selection?: SelectionSave,
   ) {
     const result = await exclusive(() => {
       const current = storage.reload();
@@ -149,10 +154,11 @@ function createTransaction(
         if (!storage.write(result.build, command)) {
           return { status: "conflict", build: storage.build } as const;
         }
-        committed?.();
+        selection?.committed();
       }
       return result;
     });
+    if (result.status !== "applied" && selection?.valid()) selection.conflict();
     // Cancelar não grava a montagem. A leitura publica o estado atual e
     // descarta respostas antigas sem prender o diálogo à consulta de preços.
     const refresh = view.refresh();
