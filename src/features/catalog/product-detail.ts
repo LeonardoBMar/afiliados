@@ -23,7 +23,12 @@ export function categoryImages(model: Product) {
     : [];
 }
 
-const detailOffer = presentedOfferSchema.extend(presentedBenefits);
+export const detailModelId = z
+  .string()
+  .regex(/^[^\\/]+$/)
+  .refine((value) => value === value.trim())
+  .pipe(modelSchema.shape.id);
+export const detailOffer = presentedOfferSchema.extend(presentedBenefits);
 type DetailOffer = z.infer<typeof detailOffer>;
 
 function groupOffers(ranked: RankedOffers, offers: DetailOffer[]) {
@@ -57,13 +62,13 @@ const modelImage = z.strictObject({
   source: z.string().trim().min(1),
   rights: z.enum(["owned", "authorized"]),
 });
-const detailSlice = productCatalogSchema.safeExtend({
+export const detailSlice = productCatalogSchema.safeExtend({
   evidence: z.array(evidenceSchema).optional(),
   modelId: modelSchema.shape.id,
   images: z.union([z.array(illustration).max(1), z.array(modelImage)]),
 });
 
-function variant(model: Product) {
+export function productVariant(model: Product) {
   return {
     id: model.id,
     name: model.name,
@@ -98,7 +103,7 @@ function presentDetail(
     .parse(presentRankedOffers(data, model, now, ranked));
   const variants = data.models
     .filter((item) => isPublishedVariant(item, model.familyId))
-    .map(variant)
+    .map(productVariant)
     .sort((a, b) => compareId(a.id, b.id));
   return {
     status: offers.length ? ("available" as const) : ("no-price" as const),
