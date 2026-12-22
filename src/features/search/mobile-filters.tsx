@@ -81,7 +81,7 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
             >
               {controls(draft, true)}
             </div>
-            <Confirmation state={state} onCancel={requestClose} />
+            <Confirmation state={state} onRequestClose={requestClose} />
           </div>
         )}
       </dialog>
@@ -90,10 +90,10 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
 }
 function Confirmation({
   state,
-  onCancel,
+  onRequestClose,
 }: {
   state: ReturnType<typeof useFilterDraft>;
-  onCancel: () => void;
+  onRequestClose: () => void;
 }) {
   const router = useRouter();
   const [applying, startTransition] = useTransition();
@@ -104,7 +104,7 @@ function Confirmation({
       button
         .closest("dialog")
         ?.addEventListener("close", focusResults, { once: true });
-      onCancel();
+      onRequestClose();
       return;
     }
     startTransition(() => router.replace(`${url}#resultados`));
@@ -125,7 +125,7 @@ function Confirmation({
           : error || (dirty ? "Aplique a faixa de preço para continuar." : "")}
       </p>
       <div className="flex items-center justify-between gap-2 text-label-md">
-        <button type="button" className="min-h-11" onClick={onCancel}>
+        <button type="button" className="min-h-11" onClick={onRequestClose}>
           Cancelar
         </button>
         <button

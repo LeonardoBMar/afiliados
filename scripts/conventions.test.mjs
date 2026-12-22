@@ -297,25 +297,29 @@ it("distingue schemas Zod exportados de tabelas, tipos e dados já validados", (
     ).sort(),
   ).toEqual(["alias", "title"]);
 });
-it("reutiliza PageSearchParams somente para parâmetros de página", () => {
+it("reutiliza PageSearchParams somente em páginas de desenvolvimento", () => {
+  const page = "src/app/(dev)/demo/page.dev.tsx";
+  const raw =
+    "type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }";
   expect(
-    lint(
-      "type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }",
-    ).some((m) => m.message.includes("PageSearchParams")),
+    lint(raw, page).some((m) => m.message.includes("PageSearchParams")),
   ).toBe(true);
+  expect(lint(raw, "src/features/example/gateway.ts")).toEqual([]);
   expect(
-    lint(
-      "type Props = { searchParams: Promise<PageSearchParams>; values: Promise<Record<string,string|string[]|undefined>> }",
-    ),
+    lint("type Props = { searchParams: Promise<PageSearchParams> }", page),
   ).toEqual([]);
 });
-
 it("identifica start ambíguo somente na transição do React", () => {
   function check(binding) {
     return lint(
       `"use client"; import { useTransition } from "react"; function Panel(){const [pending, ${binding}]=useTransition();return null;}`,
     ).filter((m) => m.message.includes("startTransition"));
   }
+  expect(
+    lint(
+      '"use client"; import * as React from "react";function Panel(){const [pending,start]=React.useTransition();return null;}',
+    ).some((m) => m.message.includes("startTransition")),
+  ).toBe(true);
   expect(check("start")).toHaveLength(1);
   expect(check("startTransition")).toHaveLength(0);
   expect(check("startNavigation")).toHaveLength(0);
