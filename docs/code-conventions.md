@@ -2,11 +2,60 @@
 
 Este contrato vale para as features, rotas, componentes, biblioteca, servidor e simulações. O produto e os exemplos visíveis usam pt-BR. Nomes no código usam inglês. Consulte também [AGENTS.md](../AGENTS.md).
 
+## Avaliação da padronização
+
+Na [especificação #184](https://github.com/LeonardoBMar/afiliados/issues/184), avalie cada linha separadamente. Atribua dois pontos por critério comprovado e zero quando houver falha. Registre como pendente quando faltar evidência e não feche a nota. As notas antigas são qualitativas e não podem ser recalculadas por esta rubrica.
+
+1. A decisão por cenário está no guia com exemplos e limites.
+2. Todos os consumidores inventariados seguem a decisão ou têm diferença técnica demonstrada.
+3. O que é objetivo tem fiscalização no CI, com exemplo válido, inválido e falso positivo plausível. Para o restante, há verificação explícita na revisão.
+4. Evidências reproduzíveis no SHA avaliado comprovam comportamento e ausência de regressão nos cenários da linha.
+5. A revisão independente confirma o contrato e a simplicidade. Fragmentação por contagem, indireção sem benefício, generalização especulativa, falso positivo que induz pior código ou divergência injustificada impedem a aprovação e a nota máxima.
+
+| Dimensão                   | O que conferir                                                                |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| Hooks                      | Local do contrato, contexto com guarda, inicialização e ciclo de vida de refs |
+| Estados e efeitos          | Transições, dependências, foco, desmontagem e concorrência                    |
+| Organização de componentes | Responsabilidades, ordem e contratos públicos                                 |
+| Funções, handlers e props  | Assinaturas, eventos, complexidade e tipos de props                           |
+| JSX e composição           | Semântica, teclado, diálogos, atributos e estados                             |
+| Assincronia e erros        | Transporte, cancelamento, falhas e recuperação                                |
+| Formulários                | Envio, validação em reais, foco e anúncios                                    |
+| TypeScript e imports       | Inferência, retornos, tipos separados, caminhos e isolamento                  |
+| Dados e reutilização       | Fontes canônicas, reconferência e duplicação de decisões                      |
+
+### Linha de base de PAD01
+
+O mesmo filtro de aplicação de `scripts/audit-conventions.mjs` em `src/` encontrou 309 arquivos em `0a7869e` e 310 em `5734641`. A auditoria antiga registrava zero violações na segunda árvore. Antes da migração, ambas tinham 7 botões sem tipo, 6 imports de tipos repetidos, 8 funções públicas de módulos privados sem retorno declarado, 3 declarações múltiplas e 2 construtores de array vazio. Na segunda árvore também havia 3 aliases internos, 1 ref com união redundante e 1 efeito sem lista de dependências. Este último requer avaliação do comportamento.
+
+## Decisões verificáveis de PAD01
+
+Use a implementação mais simples que respeite o contrato. A revisão bloqueia divisões por contagem, encaminhamentos sem responsabilidade e generalizações sem consumidor. Ao encontrar um falso positivo, reproduza o caso, corrija a regra e teste que a violação real continua bloqueada. Preserve os limites e as proteções de segurança. Não suprima diagnósticos.
+
+| ID e escopo                              | Correto                                                                  | Incorreto                                               | Verificação e limites                                                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PAD01.1 · Funções em `src/` e `scripts/` | Retornar diretamente `{ name: item?.name ?? "" }`                        | Extrair `readName(item)` apenas para reduzir a contagem | `kuro/complexity` e revisão da necessidade da extração                                                                                                                                                           |
+| PAD01.2 · Botões HTML                    | `<button type="submit">` no envio e `<button type="button">` em comandos | `<button>` ou `type={undefined}`                        | `kuro/conventions` exige o atributo. Conferir o valor dinâmico, a finalidade e o envio pelo teclado na revisão. Reservar `reset` ao reset nativo                                                                 |
+| PAD01.3 · Imports de aplicação           | `import type { A, B } from "./types"`                                    | Dois imports de tipo do mesmo caminho                   | `no-duplicate-imports` permite separar tipos e valores. Preservar efeitos colaterais e aliases de produção                                                                                                       |
+| PAD01.4 · Caminhos internos              | Em `src/lib/a.ts`, usar `./b`                                            | Nesse arquivo, usar `@/lib/b`                           | `kuro/conventions` exige caminho relativo na própria feature, em `lib` e dentro de cada pasta de componentes, como `components/games`                                                                            |
+| PAD01.5 · Variáveis e arrays             | Uma declaração por variável e `const items: Item[] = []`                 | `let a = 0, b = 0` ou `new Array<Item>()`               | `one-var` e `kuro/conventions`. Desestruturação e construção com tamanho explícito têm semântica própria                                                                                                         |
+| PAD01.6 · Refs                           | `useRef<Scope>(undefined)`                                               | `useRef<Scope \| undefined>(undefined)`                 | `kuro/conventions` detecta a união explícita com o próprio inicializador nulo ou indefinido. Preservar estados distintos                                                                                         |
+| PAD01.7 · Funções públicas de servidor   | `export function read(): Result`                                         | `export function read()` com retorno implícito          | `kuro/conventions` verifica declarações em `dal.ts`, `actions.ts` e `*.server.ts`. Usar o contrato existente e inferir os parâmetros internos por contexto                                                       |
+| PAD01.8 · Hooks de contexto              | Ler com `useContext`, validar a presença e devolver o mesmo valor        | Colocar um efeito de rede no leitor de contexto         | `kuro/conventions` reconhece o retorno direto ou a variável inicial com guardas. Conferir a finalidade das guardas na revisão                                                                                    |
+| PAD01.9 · Transporte                     | Usar `requestJson` para JSON com schema                                  | Invocar `window.fetch` fora de `src/lib/http.ts`        | `kuro/conventions` reconhece chamadas diretas e globais conhecidas. Um método local `cache.fetch` não indica rede por si só. Conferir aliases e implementações indiretas na revisão                              |
+| PAD01.10 · Efeitos                       | Reavaliar o foco quando uma atualização puder remover o alvo             | Adicionar `[]` para silenciar um sinal                  | `conventions:check` lista chamadas diretas de `useEffect` e `useLayoutEffect`, inclusive com `React.`, sem lista ou com `undefined`. Revisar aliases, dependências e necessidade de execução a cada renderização |
+
+### Contagem de complexidade
+
+O limite é 10. Quando uma função apenas devolve um objeto de campos simples, cada leitura `item?.campo ?? literal` conta uma vez. Seis campos custam 7 com o caminho inicial. O objeto também pode conter identificadores e literais. Uma chamada de recuperação, chave calculada, condição adicional ou outra instrução mantém a contagem normal do ESLint. Profundidade, parâmetros e tamanho continuam independentes.
+
+A regra delega ao contador nativo por `eslint/use-at-your-own-risk`, uma API interna sujeita a mudanças. Ao atualizar ESLint, valide os testes com a configuração real em [eslint-config.test.mjs](../scripts/eslint-config.test.mjs). [conventions.test.mjs](../scripts/conventions.test.mjs) cobre padrões locais e sinais de revisão. [O teste do painel](../src/features/build/build-panel-surface.test.tsx) cobre a preservação e a recuperação do foco. Em `usePanelFocus`, uma lista vazia limitaria a verificação à montagem.
+
 ## Organização
 
 1. Em TSX, ordene diretiva, imports, contratos e constantes, funções públicas, componentes privados e auxiliares. Mantenha a ordem de inicialização de constantes. Dê um nome ao tipo de props de cada componente público e dos privados com três ou mais campos. Prefira `NomeProps`. Compartilhe o tipo quando o contrato é o mesmo. Use tipos do App Router nas rotas geradas e contratos locais para arquivos de desenvolvimento que a geração exclui.
 2. Declare funções nomeadas com `function`. Use arrows como callbacks anônimos. Retorne métodos de objetos com sintaxe de método ou referência à função existente. Prefira verbos da jornada, como `confirm`. Use `onConfirm` na API do componente. Use `event.currentTarget` para o controle e `event.target` para identificar a origem em delegação, foco ou backdrop.
-3. Use `type`, uniões literais, `as const` e inferência. Declare retornos públicos em DAL e ações. Tipos React são imports nomeados. Reserve default export aos arquivos convencionais do App Router. Sem barrels, enums, asserções não nulas ou `any`. Use camelCase para valores, PascalCase para componentes, tipos e classes, nomes de arquivo em kebab-case, template literals para interpolar e `10_000` para inteiros decimais com cinco ou mais algarismos.
+3. Use `type`, uniões literais, `as const` e inferência. Declare retornos públicos em DAL, ações e `*.server.ts`. Tipos React são imports nomeados. Reserve default export aos arquivos convencionais do App Router. Sem barrels, enums, asserções não nulas ou `any`. Use camelCase para valores, PascalCase para componentes, tipos e classes, nomes de arquivo em kebab-case, template literals para interpolar e `10_000` para inteiros decimais com cinco ou mais algarismos.
 4. Ordene por pacote, alias, relativo e tipo. Ordene pelo caminho dentro do grupo e pelos membros do import. Preserve a sequência de imports de efeito colateral, incluindo CSS e `server-only`. Use caminho relativo dentro da feature, alias ao sair. Use sempre `@/app/build-development-provider` e `@/features/radar/radar-demo-link`. O Turbopack substitui esses dois aliases em produção para isolar as demonstrações.
 5. Use `//` para explicar uma decisão local ou uma recuperação de falha. Reserve JSDoc a contratos públicos cujo uso exija conhecer garantias ou restrições ausentes na assinatura, como prazo, validação e erros do transporte HTTP.
 
@@ -77,6 +126,6 @@ const data = await requestJson(url, resultSchema, { signal });
 
 ## Revisão
 
-Execute `npm run check`, `npm run security:check` e os testes de jornada aplicáveis. Execute `npm run security:build-check` em sequência com o Vitest. Durante o build canário, uma cópia temporária de `src/` em `build/` pode duplicar a coleta de testes. O CI executa também build, design e Playwright. Aplique [a revisão em dois eixos](../.agents/skills/code-review/SKILL.md) contra a base. Em Standards, registre a implementação equivalente consultada, qualquer diferença e a razão técnica. Em Spec, confira o comportamento exigido e a ausência de expansão de escopo.
+Execute `npm run check`, `npm run security:check` e os testes de jornada aplicáveis. Execute `npm run security:build-check` em sequência com o Vitest. Durante o build canário, uma cópia temporária de `src/` em `build/` pode duplicar a coleta de testes. O CI executa também build, design e Playwright. Aplique [a revisão em dois eixos](../.agents/skills/code-review/SKILL.md) contra a base. Em Standards, registre a implementação equivalente consultada, qualquer diferença e a razão técnica. Avalie necessidade, proporcionalidade, indireção, fragmentação, reutilização e a alternativa mais simples. Em Spec, confira o comportamento exigido, a preservação das jornadas afetadas e o escopo.
 
 O ESLint verifica sintaxe e padrões locais. O script de convenções verifica ordem TSX, fronteiras e respostas dinâmicas. A arquitetura verifica dependências, ciclos e JSX no catálogo. A revisão decide se uma abstração é necessária, se a origem é confiável, se o efeito é idempotente, se o cancelamento protege o resultado, se os controles mantêm foco e se uma otimização tem evidência. Não aprove divergência injustificada. Ao descobrir um padrão recorrente, escreva um caso negativo e outro positivo, automatize o que for verificável e atualize este guia.

@@ -18,6 +18,12 @@ function importPolicy(file, node, report) {
     /\/(build-development-provider|radar-demo-link)$/.test(source)
   )
     report(node, "Use o alias de produção do Turbopack.");
+  checkModulePath(file, source, node, report);
+}
+function checkModulePath(file, source, node, report) {
+  const local = file.match(/\/src\/(lib|components\/[^/]+)\//)?.[1];
+  if (local && source.startsWith("@/" + local + "/"))
+    report(node, "Use caminho relativo no próprio módulo.");
   const feature = file.match(/\/src\/features\/([^/]+)\//)?.[1];
   if (!feature) return;
   const prefix = "/src/features/" + feature + "/";
@@ -84,19 +90,39 @@ function checkProps(node, file, exported, report) {
   )
     report(node, "Extraia um tipo NomeProps.");
 }
-function readsContext(node) {
-  return node.body?.body.some((s) => s.argument?.callee?.name === "useContext");
+function isContextRead(expression, bindings) {
+  return (
+    expression?.type === "CallExpression" &&
+    callName(expression.callee, bindings) === "useContext"
+  );
 }
-function checkFunction(node, file, report) {
+function readsContext(node, bindings) {
+  const statements = node.body.body;
+  const result = statements.at(-1)?.argument;
+  if (statements.length === 1) return isContextRead(result, bindings);
+  const [first] = statements;
+  if (first?.type !== "VariableDeclaration" || result?.type !== "Identifier")
+    return false;
+  const declaration = first.declarations[0];
+  return (
+    isContextRead(declaration.init, bindings) &&
+    result.name === declaration.id.name &&
+    statements
+      .slice(1, -1)
+      .every((statement) => statement.type === "IfStatement")
+  );
+}
+function checkFunction(node, { file, bindings, isExported }, report) {
   const name = node.id?.name;
   if (!name) return;
-  const exported = node.parent.type.startsWith("Export");
+  const exported = isExported(node);
   checkProps(node, file, exported, report);
-  if (exported && /^use[A-Z]/.test(name) && !file.includes("/use-")) {
-    if (!readsContext(node))
+  if (!exported) return;
+  if (/^use[A-Z]/.test(name) && !file.includes("/use-")) {
+    if (!readsContext(node, bindings))
       report(node, "Exporte hooks de use-*.ts ou do módulo de contexto.");
   }
-  if (exported && /\/(actions|dal)\.ts$/.test(file) && !node.returnType)
+  if (/(?:\/(?:actions|dal)|\.server)\.ts$/.test(file) && !node.returnType)
     report(node, "Declare o retorno da fronteira.");
 }
 function checkHandler(node, report, client) {
@@ -148,12 +174,15 @@ function checkState(node, report) {
     report(node, "Inicialize useState de forma lazy.");
 }
 function checkRef(node, report) {
+  const [initial] = node.arguments;
+  const types = node.typeArguments?.params[0]?.types;
+  if (!types) return;
   if (
-    node.arguments[0]?.value === null &&
-    node.typeArguments?.params[0]?.types?.some(
-      (t) => t.type === "TSNullKeyword",
-    )
+    initial?.name === "undefined" &&
+    types.some((t) => t.type === "TSUndefinedKeyword")
   )
+    report(node, "Remova undefined redundante em useRef<T>(undefined).");
+  if (initial?.value === null && types.some((t) => t.type === "TSNullKeyword"))
     report(node, "Remova null redundante em useRef<T>(null).");
 }
 function checkThrow(node, report) {
@@ -174,18 +203,46 @@ function checkMember(node, report) {
 function callName(callee, bindings) {
   return bindings.get(callee.name) ?? callee.name ?? callee.property?.name;
 }
+function isFetch(callee, name) {
+  if (callee.type !== "MemberExpression") return name === "fetch";
+  const property = callee.computed
+    ? callee.property.value
+    : callee.property.name;
+  return (
+    property === "fetch" &&
+    ["window", "self", "globalThis", "global"].includes(callee.object.name)
+  );
+}
 function inspectCall(node, { file, client, bindings }, report) {
   const name = callName(node.callee, bindings);
   if (name === "useEffect" && node.arguments[0]?.async)
     report(node, "Use efeito síncrono com limpeza.");
-  if (name === "fetch" && !file.endsWith("/src/lib/http.ts"))
+  if (isFetch(node.callee, name) && !file.endsWith("/src/lib/http.ts"))
     report(node, "Centralize fetch em @/lib/http.");
   if (!client && clientCalls.test(name))
     report(node, 'Declare "use client" no início do módulo.');
   if (name === "useRef") checkRef(node, report);
 }
+function hasButtonType(attribute) {
+  if (attribute.name?.name !== "type" || !attribute.value) return false;
+  const value = attribute.value.expression ?? attribute.value;
+  if (value.type === "Literal")
+    return ["button", "reset", "submit"].includes(value.value);
+  return value.name !== "undefined";
+}
 function objectStyle(report) {
   return {
+    JSXOpeningElement(node) {
+      if (node.name.name === "button" && !node.attributes.some(hasButtonType))
+        report(node, "Declare type no botão nativo.");
+    },
+    NewExpression(node) {
+      if (node.callee.name === "Array" && node.arguments.length === 0)
+        report(
+          node,
+          "Use literal de array vazio com tipo explícito quando necessário.",
+        );
+    },
     Property(node) {
       if (
         node.parent.parent?.type === "ReturnStatement" &&
@@ -216,19 +273,33 @@ function checkLiteral(node, report) {
   if (typeof node.value === "number" && /^\d{5,}$/.test(node.raw))
     report(node, "Separe milhares com _.");
 }
-function clientVisitor(file, report, context) {
+function moduleBindings(program) {
+  const exports = new Set();
   const bindings = new Map();
-  let client = false;
+  for (const node of program.body) {
+    if (node.type === "ExportNamedDeclaration" && !node.source)
+      for (const spec of node.specifiers) exports.add(spec.local.name);
+    if (node.type !== "ImportDeclaration") continue;
+    for (const spec of node.specifiers)
+      if (spec.imported) bindings.set(spec.local.name, spec.imported.name);
+  }
+  return {
+    bindings,
+    isExported(node) {
+      return (
+        node.parent.type.startsWith("Export") ||
+        (node.parent.type === "Program" && exports.has(node.id.name))
+      );
+    },
+  };
+}
+function clientVisitor(file, report, context) {
+  const { bindings, isExported } = moduleBindings(context.sourceCode.ast);
+  const client = context.sourceCode.ast.body[0]?.directive === "use client";
   return {
     ...objectStyle(report),
     Program(program) {
-      client = program.body[0]?.directive === "use client";
       checkImports(program, report, context);
-      for (const node of program.body) {
-        if (node.type !== "ImportDeclaration") continue;
-        for (const spec of node.specifiers)
-          if (spec.imported) bindings.set(spec.local.name, spec.imported.name);
-      }
     },
     CallExpression(node) {
       inspectCall(node, { file, client, bindings }, report);
@@ -264,7 +335,7 @@ function clientVisitor(file, report, context) {
         report(node, "Declare props explícitas.");
     },
     FunctionDeclaration(node) {
-      checkFunction(node, file, report);
+      checkFunction(node, { file, bindings, isExported }, report);
     },
     VariableDeclarator(node) {
       checkVariable(node, report);
