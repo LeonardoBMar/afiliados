@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { brasiliaDay, dayMs } from "@/lib/format-date";
 import { centsSchema, modelSchema, offerSchema } from "./schemas";
 import type { Offer } from "./schemas";
 export const benefitSchema = z.enum(["cupom", "minima-30", "minima-90"]);
@@ -31,12 +32,6 @@ export const evidenceSchema = z.strictObject({
     .optional(),
 });
 export type Evidence = z.infer<typeof evidenceSchema>;
-const calendar = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "America/Sao_Paulo",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
 function minimumPeriods(
   history: Evidence["history"],
   price: number,
@@ -47,13 +42,11 @@ function minimumPeriods(
     history.daily.map((row) => [row.date, row.minimumCents]),
   );
   if (daily.size !== history.daily.length) return [];
-  const today = Date.parse(calendar.format(now));
+  const today = brasiliaDay(now);
   let minimum = Infinity;
   const periods: ("minima-30" | "minima-90")[] = [];
   for (let offset = 1; offset <= 90; offset++) {
-    const date = new Date(today - offset * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+    const date = new Date((today - offset) * dayMs).toISOString().slice(0, 10);
     const value = daily.get(date);
     if (value === undefined || value < price) break;
     minimum = Math.min(minimum, value);

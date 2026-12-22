@@ -6,8 +6,11 @@ import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
 import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
 import type { useGuidedDraft } from "./use-guided-draft";
 export const games = {
-  cs2: { label: gameLabels.cs2, accessibleName: "CS2 — Counter-Strike 2" },
-  valorant: { label: gameLabels.valorant, accessibleName: "Valorant" },
+  cs2: {
+    label: gameLabels.cs2,
+    accessibleName: `${gameLabels.cs2} — Counter-Strike 2`,
+  },
+  valorant: { label: gameLabels.valorant, accessibleName: gameLabels.valorant },
 };
 const gameSizes =
   "(min-width: 1280px) 234px, (min-width: 1024px) calc(20.83vw - 32px), (min-width: 768px) 344px, (min-width: 640px) calc(50vw - 39px), calc(50vw - 23px)";

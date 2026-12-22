@@ -1,8 +1,23 @@
 import { expect, it } from "vitest";
-import { createProductCatalog } from "../../mocks/products";
+import { gameLabels } from "@/features/catalog/profile-labels";
+import { gameSchema } from "@/features/catalog/schemas";
 import { catalogClock } from "../../mocks/catalog";
+import { createProductCatalog } from "../../mocks/products";
 import { createSuggestionQuery } from "./suggestions";
 
+it.each(gameSchema.options)(
+  "sugere o nome de %s usado na vitrine e no Guiado",
+  async (game) => {
+    const suggest = createSuggestionQuery({
+      load: async () => createProductCatalog(),
+      clock: catalogClock,
+    });
+    const label = gameLabels[game];
+    expect(await suggest(label.slice(0, 2))).toContainEqual(
+      expect.objectContaining({ kind: "game", label }),
+    );
+  },
+);
 it("agrupa prefixos, respeita o modelo exato e omite preços expirados", async () => {
   const data = createProductCatalog();
   const source = { load: async () => data, clock: catalogClock };
@@ -19,9 +34,6 @@ it("agrupa prefixos, respeita o modelo exato e omite preços expirados", async (
   );
   expect(await suggest("nv")).toContainEqual(
     expect.objectContaining({ kind: "brand", label: "NVIDIA" }),
-  );
-  expect(await suggest("va")).toContainEqual(
-    expect.objectContaining({ kind: "game", label: "Valorant" }),
   );
   expect((await suggest("RTX4060"))[0]?.id).toBe("gpu-4060");
   const later = createSuggestionQuery({

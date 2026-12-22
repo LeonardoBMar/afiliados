@@ -5,10 +5,12 @@ import {
   gameSchema,
   modelSchema,
   offerSchema,
+  otherCategorySchema,
   presentedOfferSchema,
 } from "@/features/catalog/schemas";
 import { storeIdSchema, storeSchema } from "@/features/catalog/sellers";
 import { searchRequestSchema } from "@/features/catalog/slices";
+import { searchableCatalogSubcategorySchema } from "./schemas";
 import { searchCriteriaSchema } from "./search-query";
 import { suggestionOptionSchema } from "./suggestion-scheduler";
 const thumbnail = z
@@ -108,8 +110,8 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   attributes: z.partialRecord(z.enum(facetKeys), z.string()).optional(),
   familyId: modelSchema.shape.id.optional(),
   brand: modelSchema.shape.name.optional(),
-  category: modelSchema.shape.name.optional(),
-  subcategory: modelSchema.shape.name.optional(),
+  category: z.union([modelSchema.shape.role, otherCategorySchema]).optional(),
+  subcategory: searchableCatalogSubcategorySchema.optional(),
   otherStoreCount: z.int().nonnegative().optional(),
   offerId: offerSchema.shape.id.optional(),
   store: modelSchema.shape.name.optional(),

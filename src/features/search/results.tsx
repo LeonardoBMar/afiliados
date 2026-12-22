@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FragmentFocus } from "@/components/fragment-focus";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
 import { categoryLabels } from "@/features/catalog/category-labels";
+import { gameLabels } from "@/features/catalog/profile-labels";
 import { CompareProducts, CompareToggle } from "./compare-products";
 import { pageSize } from "./facets";
 import { listUrl, searchUrl } from "./navigation";
@@ -93,7 +94,7 @@ export function SearchResults({ result }: SearchResultsProps) {
           className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
           href={`/modo-guiado?jogo=${game}`}
         >
-          Encontrar meu PC ideal para {game === "cs2" ? "CS2" : "Valorant"}
+          Encontrar meu PC ideal para {gameLabels[game]}
         </Link>
       )}
       {correction && (

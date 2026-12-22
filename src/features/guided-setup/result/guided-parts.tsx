@@ -1,35 +1,14 @@
 "use client";
-import {
-  CircuitBoard,
-  Computer,
-  Cpu,
-  Fan,
-  Gpu,
-  HardDrive,
-  MemoryStick,
-  PlugZap,
-} from "lucide-react";
 import { useId } from "react";
+import { categoryIcons } from "@/components/catalog/category-icons";
 import { CardFooter } from "@/components/ui/card";
+import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { GuidedConsultationResult } from "../schemas";
 type Composition = Extract<
   GuidedConsultationResult,
   { status: "recommended" }
 >["configuration"];
-const categories = {
-  cpu: { label: "Processador", Icon: Cpu },
-  graphics: { label: "Placa de vídeo", Icon: Gpu },
-  motherboard: { label: "Placa-mãe", Icon: CircuitBoard },
-  memory: { label: "Memória", Icon: MemoryStick },
-  storage: { label: "Armazenamento", Icon: HardDrive },
-  powerSupply: { label: "Fonte", Icon: PlugZap },
-  case: { label: "Gabinete", Icon: Computer },
-  cooling: { label: "Refrigeração", Icon: Fan },
-} satisfies Record<
-  Composition["items"][number]["role"],
-  { label: string; Icon: typeof Cpu }
->;
 const functions = {
   cpu: "Executa as instruções do jogo e coordena tarefas como física e comandos.",
   graphics:
@@ -74,7 +53,8 @@ export function GuidedParts({ configuration, budgetCents }: PartsProps) {
           className="divide-y divide-outline-variant"
         >
           {configuration.items.map((item, index) => {
-            const { label, Icon } = categories[item.role];
+            const label = fullCategoryLabels[item.role];
+            const Icon = categoryIcons[item.role];
             const quantity = formatPartQuantity(item);
             const model = `${partsTitle}-modelo-${index}`;
             return (

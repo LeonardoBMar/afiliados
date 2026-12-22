@@ -83,6 +83,9 @@ it("distingue vídeo integrado, quantidade de memória e fonte simulada da medi�
     <TowerCard tower={tower} imageSizes="50vw" simulation />,
   );
   expect(screen.getByText("Integrado ao processador")).toBeTruthy();
+  expect(
+    screen.getByText("Vídeo").closest("dt")?.querySelector(".lucide-monitor"),
+  ).toBeTruthy();
   expect(screen.getByText("2 × Módulo DDR4 · 8 GB")).toBeTruthy();
   expect(screen.getByText("Fonte da medição simulada")).toBeTruthy();
   expect(screen.queryByRole("link")).toBeNull();
