@@ -12,14 +12,18 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
   });
   await expect(card.getByText("R$ 1.699,90")).toBeVisible();
   await expect(card.getByText("Queda de preço")).toBeVisible();
-  await expect(card.getByText("Link de afiliado")).toBeVisible();
+  await expect(
+    card.getByText("Link de afiliado · Podemos receber comissão.", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     card.getByText(
       "Vendido por Parceiro Orbital. Entregue por Orbital Hardware",
     ),
   ).toBeVisible();
   await expect(card.getByRole("button")).toHaveAccessibleDescription(
-    /Parceiro Orbital.*Orbital Hardware.*Link de afiliado/,
+    /Parceiro Orbital.*Orbital Hardware.*Brasília.*Link de afiliado.*comissão/,
   );
   await expect(
     card.getByText("Na versão comercial, abre em nova aba."),
@@ -53,7 +57,9 @@ test("E2E-09 /design-system/radar [price-change] · exige nova escolha e substit
   );
   await expect(card.getByText(/Parceiro Orbital/)).toHaveCount(0);
   await expect(card.getByText("Queda de preço")).toHaveCount(0);
-  await expect(card.getByText("Link de afiliado")).toHaveCount(0);
+  await expect(
+    card.getByText("Sem link de afiliado.", { exact: true }),
+  ).toBeVisible();
   expect(context.pages()).toHaveLength(1);
 
   const updated = card.getByRole("button", {

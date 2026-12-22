@@ -1,12 +1,15 @@
 "use client";
 import { ExternalLink, Store } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { offerActivation } from "@/components/catalog/offer-activation";
+import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
+import { useOfferTransition } from "@/components/catalog/use-offer-transition";
 import { Button } from "@/components/ui/button";
 import { focusWithinViewport } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { formatBrasiliaDateAtTime } from "@/lib/format-date";
 import { verifyRadarSelection } from "./actions";
+import { radarRevalidationSchema } from "./schemas";
 import type { RadarScenario } from "./preview-scenarios";
 import type { RadarCard } from "./schemas";
 const feedback = {
@@ -24,7 +27,7 @@ type OfferTermsProps = {
 export function OfferTerms({ initial, scenario, category }: OfferTermsProps) {
   const [card, setCard] = useState(initial);
   const [status, setStatus] = useState<keyof typeof feedback>();
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useOfferTransition();
   const descriptionId = useId();
   const action = useRef<HTMLButtonElement>(null);
   const { offer, model, selection } = card;
@@ -41,13 +44,19 @@ export function OfferTerms({ initial, scenario, category }: OfferTermsProps) {
 
   function choose() {
     if (pending || blocked) return;
-    startTransition(async () => {
+    run(async () => {
       try {
-        const result = await verifyRadarSelection(
-          { modelId: model.id, selection },
-          scenario,
+        const result = radarRevalidationSchema.parse(
+          await verifyRadarSelection(
+            { modelId: model.id, selection },
+            scenario,
+          ),
         );
-        if (result.status === "changed") setCard(result.card);
+        if (result.status === "changed") {
+          if (result.card.model.id !== model.id)
+            throw new Error("Modelo diferente do solicitado");
+          setCard(result.card);
+        }
         setStatus(result.status);
       } catch {
         setStatus("error");
@@ -70,23 +79,23 @@ export function OfferTerms({ initial, scenario, category }: OfferTermsProps) {
       </div>
       <OfferPrice offer={offer} unavailable={unavailable} />
       <OfferParties offer={offer} id={`${descriptionId}-partes`} />
+      <div className="text-body-sm text-on-surface-variant">
+        <OfferDisclosure id={descriptionId} offer={offer} />
+      </div>
       <div className="grid gap-gutter-xs border-t border-outline-variant pt-gutter-sm">
         <Button
           ref={action}
           tone="neutral"
-          onClick={choose}
+          {...offerActivation(choose)}
           aria-disabled={pending || blocked}
           aria-label={`${label} de ${model.name} na ${offer.store}`}
-          aria-describedby={`${descriptionId}-partes ${descriptionId}`}
+          aria-describedby={`${descriptionId}-partes ${descriptionId}-hora ${descriptionId}-link ${descriptionId}`}
           className="w-full scroll-mt-22"
         >
           {pending ? "Conferindo…" : label}
           <ExternalLink size={15} aria-hidden="true" className="shrink-0" />
         </Button>
         <p id={descriptionId} className="text-body-sm text-on-surface-variant">
-          <span className="block min-h-5 font-medium">
-            {offer.affiliate && "Link de afiliado"}
-          </span>
           Na versão comercial, abre em nova aba.
         </p>
         <div role="status" className="text-body-sm font-medium">
@@ -116,12 +125,6 @@ function OfferPrice({
       <p className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
         <Store size={13} aria-hidden="true" className="shrink-0" />{" "}
         {offer.store}
-      </p>
-      <p className="text-body-sm text-on-surface-variant">
-        Conferida{" "}
-        <time dateTime={offer.checkedAt}>
-          {formatBrasiliaDateAtTime(offer.checkedAt)}
-        </time>
       </p>
     </div>
   );

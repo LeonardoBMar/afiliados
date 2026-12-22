@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useRef } from "react";
+import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { focusNotice } from "@/lib/focus";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -89,14 +90,11 @@ export function ExitButton({
         ref={trigger}
         tone={primary ? "primary" : "neutral"}
         aria-label={`${action} na ${store} · ${seller}`}
-        aria-describedby={`${id} ${id}-link`}
+        aria-describedby={`${id} ${id}-hora ${id}-link`}
         aria-disabled={disabled}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && event.repeat) event.preventDefault();
-        }}
-        onClick={(event) => {
-          if (!disabled && event.detail <= 1) void confirm(offerId, retry);
-        }}
+        {...offerActivation(
+          disabled ? undefined : () => void confirm(offerId, retry),
+        )}
       >
         {action}
       </Button>

@@ -1,10 +1,11 @@
 "use client";
 import { useId } from "react";
 import { flushSync } from "react-dom";
+import { offerActivation } from "@/components/catalog/offer-activation";
+import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { formatBrasiliaDateTime } from "@/lib/format-date";
 import { formatPartQuantity } from "../result/guided-parts";
 import type { GuidedOffer, GuidedPart } from "./offer-selection";
 import type { Ref } from "react";
@@ -77,18 +78,9 @@ function OfferDetails({ offer, id }: { offer: GuidedOffer; id: string }) {
         </p>
       </div>
       <OfferParties offer={offer} id={`${id}-partes`} />
-      <p id={`${id}-hora`} className="text-body-sm text-on-surface-variant">
-        Conferida{" "}
-        <time dateTime={offer.checkedAt}>
-          {formatBrasiliaDateTime(offer.checkedAt)}
-        </time>{" "}
-        (Brasília)
-      </p>
-      {offer.affiliate && (
-        <p id={id} className="text-label-md">
-          Link de afiliado
-        </p>
-      )}
+      <div className="text-body-sm text-on-surface-variant">
+        <OfferDisclosure id={id} offer={offer} sharedCommissionNotice />
+      </div>
     </div>
   );
 }
@@ -106,10 +98,7 @@ function StoreChoices(
           const selected = offer.id === props.selection.id;
           if (!expanded && !selected) return null;
           const detailsId = `${choicesId}-${index}-oferta`;
-          const affiliate = offer.affiliate
-            ? `${detailsId} ${props.noticeId}`
-            : undefined;
-          const description = `${detailsId}-pix ${detailsId}-hora ${detailsId}-partes`;
+          const description = `${detailsId}-pix ${detailsId}-hora ${detailsId}-partes ${detailsId}-link${offer.affiliate ? ` ${props.noticeId}` : ""}`;
           return (
             <div
               key={offer.id}
@@ -125,9 +114,7 @@ function StoreChoices(
                     value={offer.id}
                     checked={selected}
                     disabled={disabled}
-                    aria-describedby={
-                      affiliate ? `${description} ${affiliate}` : description
-                    }
+                    aria-describedby={description}
                     className="size-5 shrink-0 scroll-mt-28 accent-on-surface"
                     onChange={(event) =>
                       chooseAndReveal(event.currentTarget, () =>
@@ -147,11 +134,9 @@ function StoreChoices(
                   className="w-fit scroll-mt-28 scroll-mb-16"
                   ref={leave.ref}
                   disabled={leave.blocked}
-                  aria-describedby={[`${detailsId}-partes`, affiliate]
-                    .filter(Boolean)
-                    .join(" ")}
+                  aria-describedby={description}
                   data-guided-focus={`saida-${part.id}`}
-                  onClick={leave.run}
+                  {...offerActivation(leave.run)}
                 >
                   Ir para {offer.store} · nova aba
                 </Button>
