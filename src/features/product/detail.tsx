@@ -1,8 +1,8 @@
-import { ArrowLeft, ShoppingBag } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { formatBrlFromCents } from "@/lib/format-currency";
 import { Gallery } from "./gallery";
+import { Offers } from "./offers";
 import { productCategory } from "./specification-rows";
 import { ProductSpecifications } from "./specifications";
 import { Variants } from "./variants";
@@ -72,45 +72,5 @@ function Navigation() {
       </Link>
       <span>Catálogo simulado</span>
     </div>
-  );
-}
-
-function Offers({ product }: ProductDetailProps) {
-  const best = product.offers[0]?.offer;
-  return (
-    <section aria-labelledby="ofertas">
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
-            className="inline-flex items-center gap-2 text-title-md"
-            id="ofertas"
-          >
-            <ShoppingBag size={18} aria-hidden="true" />
-            Ofertas
-          </h2>
-          {best && (
-            <span className="inline-flex items-center gap-2 rounded-full bg-success-container px-3 py-1 font-mono text-mono-xs text-on-success-container">
-              <span className="size-1.5 rounded-full bg-current" />
-              Em estoque
-            </span>
-          )}
-        </div>
-        {best ? (
-          <div className="grid gap-1 border-t border-outline-variant pt-5">
-            <p className="text-body-sm text-on-surface-variant">A partir de</p>
-            <p className="font-mono text-mono-lg tabular-nums">
-              {formatBrlFromCents(best.pixCents)}{" "}
-              <span className="font-sans text-label-md">no PIX</span>
-            </p>
-            <p className="text-body-sm text-on-surface-variant">
-              {best.store}
-              {!best.directSale && ` · Vendido por ${best.seller}`}
-            </p>
-          </div>
-        ) : (
-          <p className="text-on-surface-variant">Sem oferta disponível</p>
-        )}
-      </Card>
-    </section>
   );
 }

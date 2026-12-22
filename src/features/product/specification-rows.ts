@@ -19,6 +19,10 @@ const states = {
   unknown: "Não informado",
 };
 
+export function commercialQuantity(model: Model) {
+  return "unitsPerKit" in model && model.unitsPerKit ? "1 kit" : "1 unidade";
+}
+
 export function productCategory(model: Model) {
   if ("role" in model) return categoryLabels[model.role];
   if (model.kind === "desktop") return categoryLabels.computador;
@@ -103,7 +107,7 @@ function memoryRows(model: Extract<Component, { role: "memory" }>): Row[] {
   return [
     {
       label: "Quantidade comercial",
-      value: model.unitsPerKit ? "1 kit" : "1 unidade",
+      value: commercialQuantity(model),
       sources: [model.kitSource],
     },
     {

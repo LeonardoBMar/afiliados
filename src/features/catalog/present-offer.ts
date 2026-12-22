@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { indexOffers, referencePrice } from "./availability";
+import { verifiedBenefits } from "./benefits";
+import type { Evidence } from "./benefits";
 import type { Catalog, Model, Offer } from "./schemas";
 
 export function presentOffer(
@@ -42,7 +44,7 @@ export function presentOffer(
 }
 
 export function presentUnitOffers(
-  catalog: Pick<Catalog, "stores" | "offers">,
+  catalog: Pick<Catalog, "stores" | "offers"> & { evidence?: Evidence[] },
   model: Pick<Model, "id" | "name">,
   now: number,
   offerId?: string,
@@ -55,6 +57,7 @@ export function presentUnitOffers(
     return [
       {
         ...presentOffer(model, offer, store),
+        ...verifiedBenefits(catalog.evidence, offer, now),
         referenceCents: referencePrice(offer),
       },
     ];

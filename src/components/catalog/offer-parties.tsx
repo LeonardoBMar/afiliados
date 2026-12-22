@@ -6,14 +6,19 @@ type OfferPartiesProps = {
     fulfilledBy: "seller" | "platform";
   };
   id: string;
+  showDirectSale?: boolean;
 };
-export function OfferParties({ offer, id }: OfferPartiesProps) {
+export function OfferParties({
+  offer,
+  id,
+  showDirectSale = false,
+}: OfferPartiesProps) {
   const { store, seller, fulfilledBy } = offer;
   return (
     <p
       id={id}
       className={
-        offer.directSale && seller === store
+        !showDirectSale && offer.directSale && seller === store
           ? "sr-only"
           : "text-body-sm wrap-anywhere text-on-surface-variant"
       }

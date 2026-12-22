@@ -1,6 +1,7 @@
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
+import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
 import { directId, partnerId } from "./stores";
@@ -8,7 +9,12 @@ import type { detailRequestSchema } from "@/features/catalog/slices";
 import type { z } from "zod";
 
 export type DetailScenario =
-  "missing-image" | "expired" | "out-of-stock" | "marketplace" | "failure";
+  | "benefits"
+  | "missing-image"
+  | "expired"
+  | "out-of-stock"
+  | "marketplace"
+  | "failure";
 
 export function createDetailSlice(
   { modelId }: z.infer<typeof detailRequestSchema>,
@@ -40,6 +46,10 @@ export function createDetailSlice(
   return {
     modelId,
     configurations: [],
+    evidence:
+      scenario === "benefits"
+        ? graphicsEvidence(offers, 184_900).evidence
+        : undefined,
     models: catalog.models.filter((item) => item.familyId === model?.familyId),
     stores,
     offers,

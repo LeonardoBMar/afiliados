@@ -5,6 +5,7 @@ import { createProductDetailQuery } from "@/features/catalog/product-detail";
 import { developmentCatalog } from "@/server/catalog/development-source";
 
 const scenarios = z.object({
+  beneficios: z.literal("benefits"),
   falha: z.literal("failure"),
   "sem-estoque": z.literal("out-of-stock"),
   "sem-imagem": z.literal("missing-image"),
