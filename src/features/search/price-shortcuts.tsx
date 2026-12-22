@@ -24,6 +24,15 @@ type PriceRangeProps = {
   ceiling: number;
   price?: number;
 };
+type PriceFieldProps = {
+  name: "precoMin" | "precoMax";
+  hint: string;
+  value: string;
+  cents?: number;
+  error?: string;
+  ceiling: number;
+  onChange: (value: string) => void;
+};
 export function PriceShortcuts({
   term,
   category,
@@ -67,11 +76,6 @@ export function PriceShortcuts({
       </div>
     </FilterGroup>
   );
-}
-function optionalPrice(value: string) {
-  if (value === "") return {};
-  const { cents, error } = parseBrlBudget(value);
-  return { cents, error: error ? brlBudgetErrors[error] : undefined };
 }
 function PriceRange({ filters, query, ceiling, price }: PriceRangeProps) {
   const { minPriceCents, maxPriceCents = price, ...rest } = filters;
@@ -146,15 +150,6 @@ function PriceRange({ filters, query, ceiling, price }: PriceRangeProps) {
     </form>
   );
 }
-type PriceFieldProps = {
-  name: "precoMin" | "precoMax";
-  hint: string;
-  value: string;
-  cents?: number;
-  error?: string;
-  ceiling: number;
-  onChange: (value: string) => void;
-};
 function PriceField({
   name,
   hint,
@@ -172,7 +167,7 @@ function PriceField({
   return (
     <div className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0">
       <Input
-        className="[&_input]:scroll-mb-10"
+        className="[&_input]:scroll-mb-10 [&_input]:text-right [&_input]:font-mono [&_input]:tabular-nums"
         name={name}
         label={minimum ? "Mínimo (R$)" : "Máximo (R$)"}
         aria-describedby={hint}
@@ -202,6 +197,11 @@ function PriceField({
       )}
     </div>
   );
+}
+function optionalPrice(value: string) {
+  if (value === "") return {};
+  const { cents, error } = parseBrlBudget(value);
+  return { cents, error: error ? brlBudgetErrors[error] : undefined };
 }
 function limits(category?: string) {
   switch (category) {

@@ -121,6 +121,7 @@ function BudgetEditor({
           Personalizar orçamento
         </h4>
         <Input
+          className="[&_input]:text-right [&_input]:font-mono [&_input]:tabular-nums"
           ref={input}
           name="orcamento"
           label="Teto do orçamento em reais"
