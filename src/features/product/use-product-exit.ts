@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { requestJson } from "@/lib/http";
 import { openDemo } from "@/lib/open-demo";
 import { recordSearchEvent } from "@/lib/search-metrics";
-import { exitResponse } from "./exit-schema";
+import { exitResponseSchema } from "./exit-schema";
 import type { ExitResponse } from "./exit-schema";
 
 type State = { offerId: string } & (
@@ -54,7 +54,7 @@ export function useProductExit(modelId: string, scenario?: string) {
     try {
       const result = await requestJson(
         "/api/produto/reconferencia",
-        exitResponse,
+        exitResponseSchema,
         { body, signal: controller.signal },
       );
       if (controller.signal.aborted) return;

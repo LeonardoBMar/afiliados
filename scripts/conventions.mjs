@@ -235,6 +235,20 @@ function inspectCall(node, { file, client, bindings, source }, report) {
   if (!client && clientCalls.test(name))
     report(node, 'Declare "use client" no início do módulo.');
   if (name === "useRef") checkRef(node, report);
+  if (name === "useTransition") checkTransition(node, source, report);
+}
+function checkTransition(node, source, report) {
+  if (
+    node.parent.type === "VariableDeclarator" &&
+    node.parent.id.elements?.[1]?.name === "start" &&
+    node.callee.type === "Identifier"
+  ) {
+    const binding = source
+      .getScope(node.callee)
+      .references.find((ref) => ref.identifier === node.callee)?.resolved;
+    if (binding?.defs.some((def) => def.parent?.source?.value === "react"))
+      report(node, "Use startTransition ou um nome específico da operação.");
+  }
 }
 function hasButtonType(attribute) {
   if (attribute.name?.name !== "type" || !attribute.value) return false;
@@ -324,6 +338,12 @@ function clientVisitor(file, report, context) {
     },
     MemberExpression(node) {
       checkMember(node, report);
+    },
+    TSPropertySignature(node) {
+      if (node.key.name !== "searchParams" || !node.typeAnnotation) return;
+      const type = source.getText(node.typeAnnotation).replace(/\s/g, "");
+      if (type === ":Promise<Record<string,string|string[]|undefined>>")
+        report(node, "Use Promise<PageSearchParams> nas páginas.");
     },
     TSQualifiedName(node) {
       if (node.left.name === "React")

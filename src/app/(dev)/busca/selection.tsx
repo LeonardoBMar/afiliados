@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { BuildProductAction } from "@/features/build/build-product-action";
 import { useBuildDemoEdits } from "@/features/build/development-build";
 import {
-  partChoice,
+  partChoiceSchema,
   simulatedAssessment,
 } from "@/features/build/part-selection";
 import { buildPosition } from "@/features/build/position";
@@ -49,14 +49,14 @@ type SelectionActionProps = {
   multiple: boolean;
   temporary: boolean;
   quantity: string;
-  setChoice: (choice: Choice) => void;
+  onChoose: (choice: Choice) => void;
 };
 type ActiveProps = {
   snapshot: BuildSnapshot;
   result: SearchResult;
   entry: SelectionEntry;
   assess: Assess;
-  setConflict: (value: boolean) => void;
+  onConflictChange: (value: boolean) => void;
 };
 export function Selection({ result, tower, children }: SelectionProps) {
   const { snapshot, reference } = useSelectionReference(
@@ -95,7 +95,7 @@ export function Selection({ result, tower, children }: SelectionProps) {
         <p role="alert">A montagem mudou. Confira antes de repetir.</p>
       )}
       <ActiveSelection
-        setConflict={setConflict}
+        onConflictChange={setConflict}
         key={snapshot.build.editRevision}
         snapshot={snapshot}
         entry={session.entry}
@@ -139,7 +139,7 @@ function FreeSelection({
   );
 }
 function ActiveSelection(props: ActiveProps) {
-  const { snapshot, entry, result, assess, setConflict } = props;
+  const { snapshot, entry, result, assess, onConflictChange } = props;
   const session = useSelectionSession();
   const { build, prices } = snapshot;
   const position = positionDetails(snapshot, entry);
@@ -173,8 +173,8 @@ function ActiveSelection(props: ActiveProps) {
               multiple={multiple}
               temporary={temporary}
               quantity={quantity}
-              setChoice={(next) => {
-                setConflict(false);
+              onChoose={(next) => {
+                onConflictChange(false);
                 setChoice(next);
               }}
             />
@@ -205,14 +205,14 @@ function ActiveSelection(props: ActiveProps) {
           assessment={assess(build, choice.id)}
           temporary={temporary}
           valid={session.valid}
-          conflict={() => setConflict(true)}
+          onConflict={() => onConflictChange(true)}
           key={choice.id}
-          committed={() => {
+          onCommitted={() => {
             session.committed(snapshot);
             recordSearchEvent(target ? "replacement" : "addition");
           }}
-          cancel={() => setChoice(undefined)}
-          complete={complete}
+          onCancel={() => setChoice(undefined)}
+          onComplete={complete}
         />
       )}
     </SelectionResults>
@@ -226,12 +226,12 @@ function SelectionAction({
   multiple,
   temporary,
   quantity,
-  setChoice,
+  onChoose,
 }: SelectionActionProps) {
   if (item.kind !== "component" || item.category !== role) return null;
   if (item.id === target && !multiple) return <p>Peça atual</p>;
   const operation = target ? "Substituir" : "Selecionar";
-  const candidate = partChoice.safeParse({
+  const candidate = partChoiceSchema.safeParse({
     role,
     id: item.id,
     target,
@@ -244,7 +244,7 @@ function SelectionAction({
       disabled={!candidate.success}
       onClick={(event) => {
         event.currentTarget.focus({ preventScroll: true });
-        if (candidate.success) setChoice(candidate.data);
+        if (candidate.success) onChoose(candidate.data);
       }}
     >
       {temporary ? "Trocar" : operation}

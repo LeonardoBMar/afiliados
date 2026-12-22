@@ -156,20 +156,20 @@ function OutsideFeedback({ hidden, target, message }: OutsideFeedbackProps) {
   );
 }
 function PendingBuildActions({
-  review,
-  discard,
+  onReview,
+  onDiscard,
 }: {
-  review: () => void;
-  discard: () => void;
+  onReview: () => void;
+  onDiscard: () => void;
 }) {
   return (
     <div className="space-y-gutter-xs">
       <p role="status">A montagem mudou em outra aba.</p>
       <div className="flex flex-wrap gap-gutter-xs">
-        <Button tone="neutral" size="sm" onClick={review}>
+        <Button tone="neutral" size="sm" onClick={onReview}>
           Revisar alteração
         </Button>
-        <Button tone="neutral" size="sm" onClick={discard}>
+        <Button tone="neutral" size="sm" onClick={onDiscard}>
           Descartar alteração
         </Button>
       </div>
@@ -191,7 +191,7 @@ function BuildDrawerView({
         editing.dismissConfirmation();
         drawer.onClose();
       }}
-      requestClose={drawer.requestClose}
+      onRequestClose={drawer.requestClose}
       footer={
         !editing.confirmation &&
         snapshot.build.items.length > 0 && (
@@ -211,8 +211,8 @@ function BuildDrawerView({
       {editing.feedback && <p role="status">{editing.feedback}</p>}
       {snapshot.pending && !editing.confirmation && (
         <PendingBuildActions
-          review={editing.resume}
-          discard={editing.dismissPending}
+          onReview={editing.resume}
+          onDiscard={editing.dismissPending}
         />
       )}
       <div ref={noticeTarget} hidden={!editing.notice} />
@@ -230,9 +230,9 @@ function BuildDrawerView({
         <BuildPanelContent
           snapshot={snapshot}
           highlight={drawer.highlight}
-          navigateAway={drawer.navigateAway}
-          edit={editing.edit}
-          refresh={editing.refresh}
+          onNavigateAway={drawer.navigateAway}
+          onEdit={editing.edit}
+          onRefresh={editing.refresh}
           busy={editing.busy}
         />
       )}

@@ -1,5 +1,6 @@
 import ts from "typescript";
 import {
+  schemaViolations,
   modulePolicy,
   effectWithoutDependencies,
 } from "./audit-conventions.mjs";
@@ -262,6 +263,70 @@ it("reconhece self definido no escopo local", () => {
   expect(
     lint(
       'export function read(self:{fetch(id:string):string}){return self.fetch("id")}',
+    ),
+  ).toEqual([]);
+});
+
+it("distingue schemas Zod exportados de tabelas, tipos e dados já validados", () => {
+  const file = "contracts.ts";
+  const code = `
+ import { z } from "zod";
+ const local=z.string();
+ export const nameSchema=local;
+ export const labels={name:local};
+ export const parsed=local.parse("ok");
+ export const title=local.optional();
+ export type Name=z.infer<typeof local>;
+ export {local as alias};
+ export type {local as Contract};
+ `;
+  const options = {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    skipLibCheck: true,
+    strict: true,
+  };
+  const host = ts.createCompilerHost(options);
+  const read = host.readFile;
+  host.readFile = (name) => (name === file ? code : read(name));
+  const program = ts.createProgram([file], options, host);
+  expect(
+    schemaViolations(
+      program.getTypeChecker(),
+      program.getSourceFile(file),
+    ).sort(),
+  ).toEqual(["alias", "title"]);
+});
+it("reutiliza PageSearchParams somente para parâmetros de página", () => {
+  expect(
+    lint(
+      "type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }",
+    ).some((m) => m.message.includes("PageSearchParams")),
+  ).toBe(true);
+  expect(
+    lint(
+      "type Props = { searchParams: Promise<PageSearchParams>; values: Promise<Record<string,string|string[]|undefined>> }",
+    ),
+  ).toEqual([]);
+});
+
+it("identifica start ambíguo somente na transição do React", () => {
+  function check(binding) {
+    return lint(
+      `"use client"; import { useTransition } from "react"; function Panel(){const [pending, ${binding}]=useTransition();return null;}`,
+    ).filter((m) => m.message.includes("startTransition"));
+  }
+  expect(check("start")).toHaveLength(1);
+  expect(check("startTransition")).toHaveLength(0);
+  expect(check("startNavigation")).toHaveLength(0);
+  expect(
+    lint(
+      '"use client"; import {useTransition} from "./timer";function Timer(){const [time,start]=useTransition();return null;}',
+    ).filter((m) => m.message.includes("startTransition")),
+  ).toHaveLength(0);
+  expect(
+    lint(
+      '"use client";function Timer(){ const [time,start]=useTimer(); return null; }',
     ),
   ).toEqual([]);
 });

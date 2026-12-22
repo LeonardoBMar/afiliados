@@ -32,10 +32,10 @@ type SelectionReviewProps = {
   assessment: PartAssessment;
   temporary: boolean;
   valid: () => boolean;
-  committed: () => void;
-  conflict: () => void;
-  cancel: () => void;
-  complete: (next: Build) => void;
+  onCommitted: () => void;
+  onConflict: () => void;
+  onCancel: () => void;
+  onComplete: (next: Build) => void;
 };
 type Quote = Awaited<ReturnType<typeof readDevelopmentBuildImpact>>;
 type Request =
@@ -81,7 +81,7 @@ function ReviewDialog(
     review: Exclude<ReturnType<typeof planSelection>, { status: "applied" }>;
   },
 ) {
-  const { review, cancel } = props;
+  const { review, onCancel } = props;
   const titleId = useId();
   const running = useRef(false);
   const ref = useRef<HTMLDialogElement>(null);
@@ -97,7 +97,7 @@ function ReviewDialog(
       onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
-        if (!running.current) cancel();
+        if (!running.current) onCancel();
       }}
       className="fixed inset-0 m-auto max-h-dvh w-full max-w-md overflow-auto rounded-lg bg-surface-container p-5 text-on-surface"
     >
@@ -122,7 +122,7 @@ function ReviewDialog(
               ? "Este modelo já está na montagem."
               : "Confira a posição e a quantidade."}
           </p>
-          <Button onClick={cancel}>Voltar</Button>
+          <Button onClick={onCancel}>Voltar</Button>
         </>
       )}
     </dialog>
@@ -131,11 +131,11 @@ function ReviewDialog(
 function ConfirmSelection({
   review,
   temporary,
-  complete,
-  cancel,
+  onComplete,
+  onCancel,
   valid,
-  committed,
-  conflict,
+  onCommitted,
+  onConflict,
   choice,
   lock,
 }: SelectionReviewProps & {
@@ -155,7 +155,7 @@ function ConfirmSelection({
               ? "Conferindo a troca…"
               : "Não foi possível conferir os preços.")}
         </p>
-        <Button onClick={cancel}>Voltar</Button>
+        <Button onClick={onCancel}>Voltar</Button>
       </>
     );
   const { quote } = request;
@@ -170,12 +170,12 @@ function ConfirmSelection({
         setError("A montagem mudou. Confira antes de repetir.");
         return;
       }
-      if (temporary) return complete(next.build);
+      if (temporary) return onComplete(next.build);
       const failure = await saveChoice(store, review.build, next, {
         choice,
         valid,
-        committed,
-        conflict,
+        onCommitted,
+        onConflict,
       });
       if (failure && valid()) setError(failure);
     } finally {
@@ -196,7 +196,7 @@ function ConfirmSelection({
           impact: { ...quote.impact, ...review.impact },
         }}
         onDecide={(decision) => {
-          if (decision === "cancel") cancel();
+          if (decision === "cancel") onCancel();
           else void confirm();
         }}
       />
@@ -209,9 +209,9 @@ function ImmediateSelection({
   result,
   choice,
   valid,
-  committed,
-  conflict,
-  cancel,
+  onCommitted,
+  onConflict,
+  onCancel,
 }: SelectionReviewProps & { result: Applied }) {
   const store = useBuildDemoEdits();
   const [failure, setFailure] = useState("");
@@ -223,8 +223,8 @@ function ImmediateSelection({
     const error = await saveChoice(store, snapshot.build, result, {
       choice,
       valid: active,
-      committed,
-      conflict,
+      onCommitted,
+      onConflict,
     });
     if (error && active()) setFailure(error);
   });
@@ -238,7 +238,7 @@ function ImmediateSelection({
   if (failure)
     return (
       <p role="alert">
-        {failure} <Button onClick={cancel}>Voltar</Button>
+        {failure} <Button onClick={onCancel}>Voltar</Button>
       </p>
     );
   return <p role="status">Salvando seleção…</p>;
@@ -278,9 +278,12 @@ async function saveChoice(
   {
     choice,
     valid,
-    committed,
-    conflict,
-  }: Pick<SelectionReviewProps, "choice" | "valid" | "committed" | "conflict">,
+    onCommitted,
+    onConflict,
+  }: Pick<
+    SelectionReviewProps,
+    "choice" | "valid" | "onCommitted" | "onConflict"
+  >,
 ) {
   const active = store?.getStore();
   const item = next.build.items.find((row) => row.modelId === choice.id);
@@ -291,10 +294,10 @@ async function saveChoice(
   try {
     await active.save(next.build, base, {
       valid,
-      conflict,
+      conflict: onConflict,
       committed() {
         // A gravação já ocorreu. Os preços podem chegar depois de a tela desaparecer.
-        committed();
+        onCommitted();
         store.record(
           { ...next, undo: () => active.undoEdit(next.undo) },
           command,

@@ -10,18 +10,18 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import { recordSearchEvent } from "@/lib/search-metrics";
 import { useHydrated } from "@/lib/use-hydrated";
 import { checkSearchOffer } from "./actions";
-import { offerResponse } from "./result-schemas";
+import { offerResponseSchema } from "./result-schemas";
 import { useSearchDialog } from "./use-search-dialog";
 import type { OfferResponse, ResultItem } from "./result-schemas";
 import type { ReactNode } from "react";
 type OfferButtonProps = { item: ResultItem };
 type Row = OfferResponse["offers"][number];
 type OfferPanelProps = { children: ReactNode; stores?: string[] };
-type OfferHeaderProps = { name: string; close: () => void; titleId: string };
+type OfferHeaderProps = { name: string; onClose: () => void; titleId: string };
 type OfferLineProps = {
   row: Row;
   pending: boolean;
-  choose: (row: Row) => void;
+  onChoose: (row: Row) => void;
 };
 type State = {
   item: ResultItem;
@@ -106,12 +106,12 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
             <OfferHeader
               titleId={titleId}
               name={state.item.name}
-              close={requestClose}
+              onClose={requestClose}
             />
             {state.error && (
               <RetryOffer
                 pending={pending}
-                retry={() => load(state.item, undefined, true)}
+                onRetry={() => load(state.item, undefined, true)}
               />
             )}
             <OfferFeedback
@@ -123,7 +123,7 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
                 row={row}
                 key={row.offer.id}
                 pending={pending}
-                choose={(choice) => load(state.item, choice)}
+                onChoose={(choice) => load(state.item, choice)}
               />
             ))}
           </>
@@ -134,10 +134,10 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
 }
 function RetryOffer({
   pending,
-  retry,
+  onRetry,
 }: {
   pending: boolean;
-  retry: () => void;
+  onRetry: () => void;
 }) {
   return (
     <>
@@ -146,14 +146,14 @@ function RetryOffer({
       </p>
       <Button
         aria-disabled={pending}
-        {...offerActivation(pending ? undefined : retry)}
+        {...offerActivation(pending ? undefined : onRetry)}
       >
         Tentar novamente
       </Button>
     </>
   );
 }
-function OfferHeader({ name, close, titleId }: OfferHeaderProps) {
+function OfferHeader({ name, onClose, titleId }: OfferHeaderProps) {
   return (
     <>
       <header className="flex items-center justify-between gap-2">
@@ -161,7 +161,7 @@ function OfferHeader({ name, close, titleId }: OfferHeaderProps) {
           <span className="sr-only">Ofertas para </span>
           {name}
         </h2>
-        <Button size="sm" tone="neutral" onClick={close}>
+        <Button size="sm" tone="neutral" onClick={onClose}>
           Fechar ofertas
         </Button>
       </header>
@@ -191,7 +191,7 @@ function OfferFeedback({
     </div>
   );
 }
-function OfferLine({ row, pending, choose }: OfferLineProps) {
+function OfferLine({ row, pending, onChoose }: OfferLineProps) {
   const { offer } = row;
   const id = useId();
   return (
@@ -206,7 +206,7 @@ function OfferLine({ row, pending, choose }: OfferLineProps) {
         aria-describedby={`${id} ${id}-hora ${id}-link`}
         aria-disabled={pending}
         aria-label={`Comprar na ${offer.store}`}
-        {...offerActivation(pending ? undefined : () => choose(row))}
+        {...offerActivation(pending ? undefined : () => onChoose(row))}
       >
         Comprar
       </Button>
@@ -215,7 +215,7 @@ function OfferLine({ row, pending, choose }: OfferLineProps) {
 }
 
 function checkedOfferResponse(result: unknown, choice?: Row) {
-  const response = offerResponse.parse(result);
+  const response = offerResponseSchema.parse(result);
   if (
     response.status === "confirmed" &&
     !response.offers.some(

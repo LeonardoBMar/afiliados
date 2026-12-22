@@ -58,7 +58,7 @@ export function GuidedOffers(props: Props) {
                 a recomendação para escolher lojas para as novas respostas.
               </p>
             )}
-            <ExitFeedback {...model} />
+            <ExitFeedback model={model} />
             <OfferTotals
               model={model}
               totals={totals}
@@ -90,15 +90,8 @@ export function GuidedOffers(props: Props) {
     </>
   );
 }
-function ExitFeedback({
-  notice,
-  checking,
-  leave,
-  retryDisabled,
-}: Pick<
-  ReturnType<typeof useOffers>,
-  "notice" | "checking" | "leave" | "retryDisabled"
->) {
+function ExitFeedback({ model }: { model: ReturnType<typeof useOffers> }) {
+  const { notice, checking, leave, retryDisabled } = model;
   const changeId = useId();
   const detailsId = useId();
   if (checking)

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { memorySpecs } from "@/features/catalog/specifications";
+import { memorySpecsSchema } from "@/features/catalog/specifications";
 import { centsSchema } from "@/lib/brl-budget";
 import { extractCategoryRequirements, memoryCapacities } from "./model-index";
 import { parseSearchText, stripDiacriticsAndCase } from "./normalize";
@@ -177,7 +177,7 @@ export function removeSearchCriterion(
 }
 
 function matchesGeneration(model: SearchableCatalogModel, expected: string) {
-  const { generation } = memorySpecs.parse(model.technical ?? {});
+  const { generation } = memorySpecsSchema.parse(model.technical ?? {});
   return (
     !!generation &&
     "value" in generation &&

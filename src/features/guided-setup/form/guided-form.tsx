@@ -81,7 +81,7 @@ export function GuidedForm({
             consultation={consultation}
             actions={actions}
             budgetEditor={budgetEditor}
-            focusGame={focusGame}
+            onEdit={focusGame}
           >
             {children}
           </GuidedResultSection>
@@ -98,7 +98,7 @@ export function GuidedForm({
 }
 function PreferenceForm({
   form,
-  actions,
+  actions: { submit, discard, ...controls },
   consultation,
   draft,
   budgetEditor,
@@ -110,7 +110,7 @@ function PreferenceForm({
     <section aria-label="Suas preferências" className="min-w-0 lg:col-span-5">
       <form
         ref={form}
-        onSubmit={actions.submit}
+        onSubmit={submit}
         onFocus={(event) => {
           if (event.relatedTarget) consultation.preserveEditingFocus();
         }}
@@ -137,7 +137,7 @@ function PreferenceForm({
           </CardBody>
         </Card>
         <PriorityGroup draft={draft} />
-        <GuidedFormControls {...actions} />
+        <GuidedFormControls {...controls} onDiscard={discard} />
       </form>
     </section>
   );
@@ -146,9 +146,9 @@ function GuidedResultSection({
   consultation,
   actions,
   budgetEditor,
-  focusGame,
+  onEdit,
   children,
-}: FormContext & { focusGame: () => void; children: ReactNode }) {
+}: FormContext & { onEdit: () => void; children: ReactNode }) {
   const { wait, outcome, saveSelection } = consultation;
   if (!outcome) return children;
   const { runId, request, result, demo, attemptId, restore, lastExit } =
@@ -191,7 +191,7 @@ function GuidedResultSection({
         onRecover={consultation.recover}
         profile={`${game} · ${priority} · ${request.resolution}`}
         onEditBudget={(cents) => budgetEditor.current?.edit(cents)}
-        onEdit={focusGame}
+        onEdit={onEdit}
       />
     </>
   );

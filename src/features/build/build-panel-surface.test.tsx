@@ -11,7 +11,7 @@ it("mantém o foco entre os controles e permite fechar o painel pelo botão", ()
     <BuildPanelSurface
       dialogId="build"
       onClose={vi.fn()}
-      requestClose={onClose}
+      onRequestClose={onClose}
     >
       <button type="button">Ajustar quantidade</button>
     </BuildPanelSurface>,
@@ -30,7 +30,11 @@ it("mantém o foco entre os controles e permite fechar o painel pelo botão", ()
 });
 
 it("preserva o foco válido e o recupera se o controle deixar de existir", () => {
-  const props = { dialogId: "build", onClose: vi.fn(), requestClose: vi.fn() };
+  const props = {
+    dialogId: "build",
+    onClose: vi.fn(),
+    onRequestClose: vi.fn(),
+  };
   function panel(label: string) {
     return (
       <BuildPanelSurface {...props}>

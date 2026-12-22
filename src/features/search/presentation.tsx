@@ -74,7 +74,7 @@ export function SearchNavigation({
     save(link, selected),
   );
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, startTransition] = useTransition();
   useEffect(() => {
     const main = document.querySelector("main[data-search]");
     const frame = requestAnimationFrame(() => restore(resumeSelection));
@@ -94,7 +94,7 @@ export function SearchNavigation({
       const url = destination(event, event.target);
       if (!url) return;
       event.preventDefault();
-      start(() => router.push(url));
+      startTransition(() => router.push(url));
     }
     function resume(event: PageTransitionEvent) {
       if (!event.persisted || !main) return;

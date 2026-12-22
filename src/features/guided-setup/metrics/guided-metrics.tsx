@@ -9,11 +9,7 @@ import {
   profileKey,
 } from "./metrics";
 import { useReport } from "./use-report";
-import type {
-  GuidedMetricsPeriod,
-  GuidedMetricsSummary,
-  ProfileKey,
-} from "./metrics";
+import type { GuidedMetricsSummary, ProfileKey } from "./metrics";
 const profileOptions = gameSchema.options.flatMap((game) =>
   prioritySchema.options.map((priority) => ({
     key: profileKey({ game, priority }),
@@ -121,9 +117,8 @@ function Summary({
   );
 }
 function Report({ scope }: { scope: string }) {
-  const [period, setPeriod] = useState<GuidedMetricsPeriod>("today");
   const [profile, setProfile] = useState<ProfileKey | "all">("all");
-  const { data, setVersion, setData } = useReport(scope, period);
+  const { data, period, changePeriod, refresh } = useReport(scope);
   const style =
     "min-h-11 w-full min-w-0 rounded-control border border-outline-control bg-surface px-3 py-2 text-body-lg text-on-surface enabled:hover:border-on-surface md:text-body-md";
   return (
@@ -143,9 +138,7 @@ function Report({ scope }: { scope: string }) {
               const parsed = guidedMetricsPeriodSchema.safeParse(
                 event.currentTarget.value,
               );
-              if (!parsed.success) return;
-              setData({ status: "loading" });
-              setPeriod(parsed.data);
+              if (parsed.success) changePeriod(parsed.data);
             }}
           >
             {guidedMetricsPeriodSchema.options.map((key) => (
@@ -176,13 +169,7 @@ function Report({ scope }: { scope: string }) {
             ))}
           </select>
         </label>
-        <Button
-          tone="neutral"
-          onClick={() => {
-            setData({ status: "loading" });
-            setVersion((v) => v + 1);
-          }}
-        >
+        <Button tone="neutral" onClick={refresh}>
           Atualizar métricas
         </Button>
       </div>
