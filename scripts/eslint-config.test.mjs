@@ -54,11 +54,14 @@ it("preserva o limite de dez caminhos em decisões de negócio", async () => {
   ).toEqual([expect.stringMatching(/complexity$/)]);
 });
 
-it("continua contando chamadas de recuperação e condições misturadas", async () => {
-  const fields = Array.from(
-    { length: 6 },
-    (_, i) => "field" + i + ": item?.name ?? fallback()",
+function projectionFields(length, fallback = '""') {
+  return Array.from(
+    { length },
+    (_, i) => "field" + i + ": item?.name ?? " + fallback,
   ).join(",");
+}
+it("continua contando chamadas de recuperação e condições misturadas", async () => {
+  const fields = projectionFields(6, "fallback()");
   expect(
     await lintSource(
       "export function describe(item:Item){return {" + fields + "}}",
@@ -85,10 +88,7 @@ it("preserva tamanho de array explícito e separação de tipos", async () => {
 });
 
 it("conta todos os caminhos quando o mapeamento tem uma decisão adicional", async () => {
-  const fields = Array.from(
-    { length: 6 },
-    (_, i) => "field" + i + ': item?.name ?? ""',
-  ).join(",");
+  const fields = projectionFields(6);
   expect(
     await lintSource(
       "export function describe(item:Item){if (!item) return null;return {" +
@@ -101,10 +101,7 @@ it("conta todos os caminhos quando o mapeamento tem uma decisão adicional", asy
 it.each([9, 10])(
   "contabiliza um ponto por leitura com valor padrão em %d campos",
   async (count) => {
-    const fields = Array.from(
-      { length: count },
-      (_, i) => "field" + i + ': item?.name ?? ""',
-    ).join(",");
+    const fields = projectionFields(count);
     const messages = await lintSource(
       "export function describe(item:Item){return {" + fields + "}}",
     );
@@ -117,4 +114,28 @@ it("preserva a ordem de imports com efeitos colaterais e o alias de produção",
       'import "./z";import "./a";import { link } from "@/features/radar/radar-demo-link";export { link }',
     ),
   ).toEqual([]);
+});
+
+it.each(["as const", "satisfies Record<string,string>"])(
+  "preserva a projeção com %s",
+  async (annotation) => {
+    const fields = projectionFields(6);
+    expect(
+      await lintSource(
+        "export function describe(item:Item){return {" +
+          fields +
+          "} " +
+          annotation +
+          "}",
+      ),
+    ).toEqual([]);
+  },
+);
+it("conta uma condição no valor padrão do parâmetro", async () => {
+  const fields = projectionFields(6);
+  expect(
+    await lintSource(
+      "export function describe(item=flag?a:b){return {" + fields + "}}",
+    ),
+  ).toContain("kuro/complexity");
 });

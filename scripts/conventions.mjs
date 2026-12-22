@@ -98,10 +98,12 @@ function isContextRead(expression, bindings) {
 }
 function readsContext(node, bindings) {
   const statements = node.body.body;
-  const result = statements.at(-1)?.argument;
+  const last = statements.at(-1);
+  if (last?.type !== "ReturnStatement") return false;
+  const result = last.argument;
   if (statements.length === 1) return isContextRead(result, bindings);
   const [first] = statements;
-  if (first?.type !== "VariableDeclaration" || result?.type !== "Identifier")
+  if (first.type !== "VariableDeclaration" || result?.type !== "Identifier")
     return false;
   const declaration = first.declarations[0];
   return (
@@ -154,8 +156,10 @@ function checkJsx(node, report, client) {
   if (/^on[A-Z]/.test(name)) checkHandler(node, report, client);
 }
 function checkVariable(node, report) {
-  if (node.init?.type === "ArrowFunctionExpression")
-    report(node, "Declare funções nomeadas com function.");
+  if (
+    ["ArrowFunctionExpression", "FunctionExpression"].includes(node.init?.type)
+  )
+    report(node, "Use uma declaração function para funções nomeadas.");
   if (node.id.name && /^[A-Z][A-Z_0-9]{2,}$/.test(node.id.name))
     report(node, "Prefira camelCase para constantes.");
   if (node.init?.callee?.name === "useState") checkState(node, report);
@@ -203,21 +207,30 @@ function checkMember(node, report) {
 function callName(callee, bindings) {
   return bindings.get(callee.name) ?? callee.name ?? callee.property?.name;
 }
-function isFetch(callee, name) {
-  if (callee.type !== "MemberExpression") return name === "fetch";
-  const property = callee.computed
-    ? callee.property.value
-    : callee.property.name;
-  return (
-    property === "fetch" &&
-    ["window", "self", "globalThis", "global"].includes(callee.object.name)
-  );
+function propertyName(node) {
+  return node.computed ? node.property.value : node.property.name;
 }
-function inspectCall(node, { file, client, bindings }, report) {
+function isFetch(callee, name, source) {
+  if (callee.type !== "MemberExpression") return name === "fetch";
+  if (propertyName(callee) !== "fetch") return false;
+  const globals = ["window", "globalThis", "self", "global"];
+  let owner = callee.object;
+  while (
+    owner.type === "MemberExpression" &&
+    globals.includes(propertyName(owner))
+  )
+    owner = owner.object;
+  if (!globals.includes(owner.name)) return false;
+  const reference = source
+    .getScope(owner)
+    .references.find((ref) => ref.identifier === owner);
+  return !reference?.resolved?.defs.length;
+}
+function inspectCall(node, { file, client, bindings, source }, report) {
   const name = callName(node.callee, bindings);
   if (name === "useEffect" && node.arguments[0]?.async)
     report(node, "Use efeito síncrono com limpeza.");
-  if (isFetch(node.callee, name) && !file.endsWith("/src/lib/http.ts"))
+  if (isFetch(node.callee, name, source) && !file.endsWith("/src/lib/http.ts"))
     report(node, "Centralize fetch em @/lib/http.");
   if (!client && clientCalls.test(name))
     report(node, 'Declare "use client" no início do módulo.');
@@ -236,7 +249,7 @@ function objectStyle(report) {
       if (node.name.name === "button" && !node.attributes.some(hasButtonType))
         report(node, "Declare type no botão nativo.");
     },
-    NewExpression(node) {
+    "NewExpression, CallExpression"(node) {
       if (node.callee.name === "Array" && node.arguments.length === 0)
         report(
           node,
@@ -294,15 +307,17 @@ function moduleBindings(program) {
   };
 }
 function clientVisitor(file, report, context) {
-  const { bindings, isExported } = moduleBindings(context.sourceCode.ast);
-  const client = context.sourceCode.ast.body[0]?.directive === "use client";
+  const source = context.sourceCode;
+  const { bindings, isExported } = moduleBindings(source.ast);
+  const client = source.ast.body[0]?.directive === "use client";
+  const scope = { file, client, bindings, source, isExported };
   return {
     ...objectStyle(report),
     Program(program) {
       checkImports(program, report, context);
     },
     CallExpression(node) {
-      inspectCall(node, { file, client, bindings }, report);
+      inspectCall(node, scope, report);
     },
     ThrowStatement(node) {
       checkThrow(node, report);
@@ -335,7 +350,7 @@ function clientVisitor(file, report, context) {
         report(node, "Declare props explícitas.");
     },
     FunctionDeclaration(node) {
-      checkFunction(node, { file, bindings, isExported }, report);
+      checkFunction(node, scope, report);
     },
     VariableDeclarator(node) {
       checkVariable(node, report);

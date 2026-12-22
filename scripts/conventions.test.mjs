@@ -235,3 +235,33 @@ it("bloqueia hooks sem relação com o contexto lido", () => {
     expect.objectContaining({ message: expect.stringContaining("hooks") }),
   );
 });
+
+it.each([
+  [
+    '"use client";export function useOffer(){const offer=useContext(OfferContext);throw offer}',
+    "hooks",
+  ],
+  ["export function empty(){return Array<string>()}", "literal de array"],
+  [
+    "export const read = function read(){ return 1; }",
+    "function",
+    "src/features/product/read.server.ts",
+  ],
+  [
+    "const read = function(){return 1}; export {read}",
+    "function",
+    "src/features/product/read.server.ts",
+  ],
+  ['function get(){return globalThis.window.fetch("/api")}', "http"],
+])("recusa o caso da revisão %s", (code, message, file) => {
+  expect(lint(code, file)).toContainEqual(
+    expect.objectContaining({ message: expect.stringContaining(message) }),
+  );
+});
+it("reconhece self definido no escopo local", () => {
+  expect(
+    lint(
+      'export function read(self:{fetch(id:string):string}){return self.fetch("id")}',
+    ),
+  ).toEqual([]);
+});

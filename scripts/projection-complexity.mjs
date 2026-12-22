@@ -17,21 +17,37 @@ function simpleField(property) {
   );
 }
 
-function isProjection(node) {
-  const object = node.parent.parent;
-  if (object.type !== "ObjectExpression") return false;
-  const owner = object.parent;
-  const directReturn =
-    owner.type === "ReturnStatement" &&
-    owner.parent.type === "BlockStatement" &&
-    owner.parent.body.length === 1 &&
+function returnedBy(object) {
+  let owner = object.parent;
+  while (
+    ["TSAsExpression", "TSSatisfiesExpression", "TSTypeAssertion"].includes(
+      owner.type,
+    )
+  )
+    owner = owner.parent;
+  if (owner.type === "ArrowFunctionExpression") return owner;
+  if (
+    owner.type !== "ReturnStatement" ||
+    owner.parent.type !== "BlockStatement" ||
+    owner.parent.body.length !== 1
+  )
+    return;
+  const fn = owner.parent.parent;
+  if (
     [
       "FunctionExpression",
       "FunctionDeclaration",
       "ArrowFunctionExpression",
-    ].includes(owner.parent.parent.type);
+    ].includes(fn.type)
+  )
+    return fn;
+}
+function isProjection(node) {
+  const object = node.parent.parent;
+  if (object.type !== "ObjectExpression") return false;
+  const fn = returnedBy(object);
   return (
-    (directReturn || owner.type === "ArrowFunctionExpression") &&
+    fn?.params.every((param) => param.type === "Identifier") &&
     object.properties.every(simpleField)
   );
 }
