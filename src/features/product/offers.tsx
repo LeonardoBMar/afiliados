@@ -7,13 +7,21 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import { commercialQuantity } from "./specification-rows";
 import type { PublishedProduct } from "./dal";
 type OffersProps = { product: PublishedProduct };
-type PrimaryOfferProps = {
+type OfferGroupProps = {
+  group: PublishedProduct["offerGroups"][number];
+  position: number;
+  quantity: string;
+};
+type OfferDetailsProps = {
+  id: string;
+  kind: "primary" | "store" | "alternative";
   row: PublishedProduct["offers"][number];
   quantity: string;
 };
 
 export function Offers({ product }: OffersProps) {
-  const best = product.offers[0];
+  const { offerGroups, model } = product;
+  const quantity = commercialQuantity(model);
   return (
     <section aria-labelledby="ofertas">
       <Card>
@@ -25,18 +33,22 @@ export function Offers({ product }: OffersProps) {
             <ShoppingBag size={18} aria-hidden="true" />
             Ofertas
           </h2>
-          {best && (
+          {offerGroups.length > 0 && (
             <span className="inline-flex items-center gap-2 rounded-full bg-success-container px-3 py-1 font-mono text-mono-xs text-on-success-container">
               <span className="size-1.5 rounded-full bg-current" />
               Em estoque
             </span>
           )}
         </div>
-        {best ? (
-          <PrimaryOffer
-            row={best}
-            quantity={commercialQuantity(product.model)}
-          />
+        {offerGroups.length > 0 ? (
+          offerGroups.map((group, position) => (
+            <OfferGroup
+              key={group.best.offer.id}
+              group={group}
+              position={position}
+              quantity={quantity}
+            />
+          ))
         ) : (
           <p className="text-on-surface-variant">Sem oferta disponível</p>
         )}
@@ -45,12 +57,60 @@ export function Offers({ product }: OffersProps) {
   );
 }
 
-function PrimaryOffer({ row, quantity }: PrimaryOfferProps) {
+function OfferGroup({ group, position, quantity }: OfferGroupProps) {
+  const { best, others } = group;
+  const id = `oferta-${position}`;
+  return (
+    <div className="grid min-w-0 gap-3 border-t border-outline-variant pt-5">
+      <OfferDetails
+        row={best}
+        kind={position === 0 ? "primary" : "store"}
+        id={id}
+        quantity={quantity}
+      />
+      {others.length > 0 && (
+        <details className="rounded-md border border-outline-variant bg-surface px-3">
+          <summary
+            aria-controls={`${id}-alternativas`}
+            className="min-h-11 cursor-pointer scroll-mt-28 py-3 text-label-md text-primary"
+          >
+            Outras ofertas na {best.offer.store} ({others.length})
+          </summary>
+          <div
+            id={`${id}-alternativas`}
+            className="grid gap-4 divide-y divide-outline-variant py-3"
+          >
+            {others.map((row, index) => (
+              <OfferDetails
+                key={row.offer.id}
+                id={`${id}-${index}`}
+                row={row}
+                kind="alternative"
+                quantity={quantity}
+              />
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function OfferDetails({ row, quantity, kind, id }: OfferDetailsProps) {
+  const primary = kind === "primary";
+  const label =
+    kind === "alternative" ? "Outra condição" : "Menor preço na loja";
   const { offer, referenceCents, benefits, coverage } = row;
   return (
-    <div className="grid gap-3 border-t border-outline-variant pt-5 text-body-sm">
+    <div
+      role="group"
+      aria-labelledby={`${id}-loja`}
+      className="grid gap-3 text-body-sm not-first:pt-4"
+    >
       <div className="grid gap-1 text-right">
-        <p className="text-on-surface-variant">Menor preço · {quantity}</p>
+        <p className="text-on-surface-variant">
+          {primary ? "Menor preço" : label} · {quantity}
+        </p>
         {referenceCents !== undefined && (
           <p className="text-on-surface-variant">
             Preço anterior no PIX ·{" "}
@@ -59,7 +119,13 @@ function PrimaryOffer({ row, quantity }: PrimaryOfferProps) {
             </s>
           </p>
         )}
-        <p className="font-mono text-mono-lg tabular-nums">
+        <p
+          className={
+            primary
+              ? "font-mono text-mono-lg tabular-nums"
+              : "font-mono text-mono-md tabular-nums"
+          }
+        >
           {formatBrlFromCents(offer.pixCents)}{" "}
           <span className="block font-sans text-label-md">no PIX à vista</span>
         </p>
@@ -72,11 +138,13 @@ function PrimaryOffer({ row, quantity }: PrimaryOfferProps) {
         {coverage && <p className="text-on-surface-variant">{coverage}</p>}
       </div>
       <div className="grid gap-1">
-        <p className="text-label-lg">{offer.store}</p>
-        <OfferParties id="oferta-principal" offer={offer} showDirectSale />
+        <h3 id={`${id}-loja`} className="text-label-lg">
+          {offer.store}
+        </h3>
+        <OfferParties id={id} offer={offer} showDirectSale />
       </div>
       <div className="grid gap-1 border-t border-outline-variant pt-3 text-on-surface-variant">
-        <OfferDisclosure id="oferta-principal" offer={offer} />
+        <OfferDisclosure id={id} offer={offer} />
       </div>
     </div>
   );

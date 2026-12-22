@@ -53,7 +53,7 @@ export function ProductDetail({ product, scenario }: ProductDetailProps) {
             </h1>
           </div>
           <Variants product={product} scenario={scenario} />
-          <Offers product={product} />
+          <Offers key={model.id} product={product} />
           <ProductSpecifications model={model} />
         </div>
       </article>

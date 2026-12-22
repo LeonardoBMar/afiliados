@@ -334,8 +334,16 @@ test("explica a oferta principal sem permitir saída e preserva a ficha ao vence
   );
   await expect(offers).toContainText("1.699,90");
   await expect(offers).toContainText(/Preço anterior.*1.999,90/);
-  await expect(offers).toContainText("Podemos receber comissão");
-  await expect(offers.locator("time")).toHaveAttribute(
+
+  const primary = offers.getByRole("group", { name: "Orbital Hardware" });
+  await expect(primary).toContainText("Podemos receber comissão");
+  const other = offers.getByRole("group", { name: "Pulso Digital" });
+  await expect(other).toContainText("Sem link de afiliado");
+  await expect(other.locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-13T11:57:00-03:00",
+  );
+  await expect(primary.locator("time")).toHaveAttribute(
     "datetime",
     "2026-12-13T11:42:00-03:00",
   );
@@ -343,7 +351,9 @@ test("explica a oferta principal sem permitir saída e preserva a ficha ao vence
   await page.goto(path + "?cenario=beneficios");
   await expect(offers).toContainText("Vendido e entregue por Loja A");
   await expect(offers).toContainText("Sem link de afiliado");
-  await expect(offers).toContainText("Cupom disponível");
+  await expect(offers.getByRole("group", { name: /Loja A/ })).toContainText(
+    "Cupom disponível",
+  );
   await expect(offers).toContainText("1.849,00");
   await expect(offers).toContainText("Menor preço observado em 30 dias");
   await expect(offers).toContainText("Lojas monitoradas");
@@ -356,4 +366,72 @@ test("explica a oferta principal sem permitir saída e preserva a ficha ao vence
   await expect(
     page.getByRole("region", { name: "Ficha técnica" }),
   ).toBeVisible();
+});
+
+test("compara lojas e remove alternativas ao trocar de variante sem alterar a montagem", async ({
+  page,
+}) => {
+  await page.goto(path);
+  const offers = page.getByRole("region", { name: "Ofertas" });
+  await expect(offers).toContainText(/1\.849,00.*1\.899,00/);
+  await expect(offers).toContainText("Vendido e entregue por Loja B");
+  await expect(offers.locator("time")).toHaveCount(2);
+  await expect(offers.locator("summary")).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.stringify(localStorage));
+  await page.getByRole("link", { name: "GeForce RTX 4060 Ti" }).press("Enter");
+  await expect(offers).toContainText("1.875,00");
+  await expect(offers).not.toContainText(/Loja A|1\.899,00/);
+  await expect(offers.locator("time")).toHaveCount(1);
+  await expect(offers.locator("summary")).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(saved);
+});
+
+test("expande e recolhe alternativas da plataforma por teclado sem deslocar a principal", async ({
+  page,
+}) => {
+  await page.goto("/produto/quartz-g8?cenario=marketplace");
+  const offers = page.getByRole("region", { name: "Ofertas" });
+  const toggle = offers.getByText(/Outras ofertas.*Orbital Hardware/);
+  const main = offers.getByText(/1\.699,90/);
+  const extra = offers.getByText(/1\.709,90/);
+  await expect(extra).toBeHidden();
+  await expect(offers.getByText(/1\.799,90/)).toBeVisible();
+  await toggle.focus();
+  const before = await main.boundingBox();
+  await toggle.press("Enter");
+  await expect(toggle).toBeFocused();
+  await expect(extra).toBeVisible();
+  await expect(offers.getByText(/Vendido por Orbital Hardware/)).toBeVisible();
+  await expect(offers.locator("time:visible")).toHaveCount(3);
+  expect(await main.boundingBox()).toEqual(before);
+  await toggle.press("Space");
+  await expect(toggle).toBeFocused();
+  await expect(extra).toBeHidden();
+  expect(await main.boundingBox()).toEqual(before);
+});
+
+test.describe("Comparação de ofertas", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 320, height: 720 },
+    reducedMotion: "reduce",
+  });
+  test("revela outras ofertas por toque", async ({ page }) => {
+    await page.goto("/produto/quartz-g8?cenario=marketplace");
+    const toggle = page.getByText(/Outras ofertas.*Orbital Hardware/);
+    await toggle.tap();
+    await expect(page.getByText(/1\.709,90/)).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include("section[aria-labelledby=ofertas]")
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await toggle.tap();
+    await expect(page.getByText(/1\.709,90/)).toBeHidden();
+  });
 });
