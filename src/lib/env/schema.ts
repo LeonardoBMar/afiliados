@@ -8,7 +8,7 @@ const databaseUrl = z.string().refine((value) => {
   return (
     url !== null &&
     /^[a-zA-Z0-9_.-]+$/.test(url.username) &&
-    !!url.password &&
+    hasValidPassword(url.password) &&
     /^[a-zA-Z0-9.:[\]-]+$/.test(url.hostname) &&
     url.port !== "0" &&
     /^\/[^/]+$/.test(url.pathname) &&
@@ -51,6 +51,15 @@ const siteUrl = z
   )
   .pipe(z.url({ protocol: /^https?$/, error: originError }))
   .transform((value) => new URL(value).origin);
+
+function hasValidPassword(password: string): boolean {
+  try {
+    return decodeURIComponent(password).length > 0;
+  } catch {
+    // O driver usaria o texto bruto se o escape percentual fosse inválido.
+    return false;
+  }
+}
 
 export function localMigrationUrl(variables: NodeJS.ProcessEnv): string {
   const migration = databaseUrl.safeParse(variables.MIGRATION_DATABASE_URL);

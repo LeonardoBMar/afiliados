@@ -44,6 +44,8 @@ describe("verificação de segurança de ambiente (caracterização)", () => {
       "postgresql:///db",
       "postgresql://user:marker@localhost",
       "postgresql://user:marker@localhost:0/db",
+      "postgresql://user:marker%ZZ@localhost/db",
+      "postgresql://user:marker%FF@localhost/db",
       "postgres://user:marker@localhost/db?host=outro",
     ]) {
       expect(() => validateEnv({ ...base, DATABASE_URL: value })).toThrow(
