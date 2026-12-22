@@ -15,36 +15,34 @@ type ZoomDialogProps = {
   image: GalleryProps["images"][number];
   alt: string;
   name: string;
-  navigate: (event: KeyboardEvent) => void;
+  onFailure: (src: string) => void;
+  onNavigate: (event: KeyboardEvent) => void;
   children: ReactNode;
 };
 type ThumbnailsProps = {
   images: GalleryProps["images"];
   index: number;
-  select: (index: number) => void;
-  navigate: (event: KeyboardEvent) => void;
+  onSelect: (index: number) => void;
+  onFailure: (src: string) => void;
+  onNavigate: (event: KeyboardEvent) => void;
 };
 type ControlsProps = {
   count: number;
   index: number;
-  select: (index: number) => void;
+  onMove: (step: number) => void;
 };
 
 export function Gallery({ images, name }: GalleryProps) {
-  const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
-
-  const image = images[index] ?? images[0];
-  const count = images.length;
-  function navigate(event: KeyboardEvent) {
-    if (count < 2) return;
-    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-      event.preventDefault();
-      const step = event.key === "ArrowRight" ? 1 : -1;
-      setIndex((previous) => (previous + step + count) % count);
-    }
+  const { available, index, select, move, navigate, discard } =
+    useGallery(images);
+  const image = available[index];
+  const count = available.length;
+  function handleFailure(src: string) {
+    if (dialog.current?.open) dialog.current.close();
+    discard(src);
   }
-  const controls = <Controls count={count} index={index} select={setIndex} />;
+  const controls = <Controls count={count} index={index} onMove={move} />;
   const alt =
     image?.kind === "illustration"
       ? "Ilustração da categoria"
@@ -66,6 +64,7 @@ export function Gallery({ images, name }: GalleryProps) {
           >
             <Image
               src={image.src}
+              onError={() => handleFailure(image.src)}
               alt={alt}
               width={600}
               height={600}
@@ -82,10 +81,11 @@ export function Gallery({ images, name }: GalleryProps) {
         )}
         {count > 1 && (
           <Thumbnails
-            images={images}
+            images={available}
             index={index}
-            select={setIndex}
-            navigate={navigate}
+            onSelect={select}
+            onNavigate={navigate}
+            onFailure={handleFailure}
           />
         )}
       </Card>
@@ -100,7 +100,8 @@ export function Gallery({ images, name }: GalleryProps) {
             image={image}
             alt={alt}
             name={name}
-            navigate={navigate}
+            onNavigate={navigate}
+            onFailure={handleFailure}
           >
             {controls}
           </ZoomDialog>
@@ -110,14 +111,14 @@ export function Gallery({ images, name }: GalleryProps) {
   );
 }
 
-function Controls({ count, index, select }: ControlsProps) {
+function Controls({ count, index, onMove }: ControlsProps) {
   if (count < 2) return null;
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <Button
         tone="neutral"
         aria-label="Imagem anterior"
-        onClick={() => select((index + count - 1) % count)}
+        onClick={() => onMove(-1)}
       >
         <ChevronLeft aria-hidden="true" />
       </Button>
@@ -127,7 +128,7 @@ function Controls({ count, index, select }: ControlsProps) {
       <Button
         tone="neutral"
         aria-label="Próxima imagem"
-        onClick={() => select((index + 1) % count)}
+        onClick={() => onMove(1)}
       >
         <ChevronRight aria-hidden="true" />
       </Button>
@@ -135,7 +136,13 @@ function Controls({ count, index, select }: ControlsProps) {
   );
 }
 
-function Thumbnails({ images, index, select, navigate }: ThumbnailsProps) {
+function Thumbnails({
+  images,
+  index,
+  onSelect,
+  onNavigate,
+  onFailure,
+}: ThumbnailsProps) {
   return (
     <div className="flex flex-wrap justify-center gap-3">
       {images.map((item, i) => (
@@ -144,12 +151,13 @@ function Thumbnails({ images, index, select, navigate }: ThumbnailsProps) {
           type="button"
           aria-label={`Mostrar imagem ${i + 1}`}
           aria-pressed={index === i}
-          onClick={() => select(i)}
-          onKeyDown={navigate}
+          onClick={() => onSelect(i)}
+          onKeyDown={onNavigate}
           className="rounded-md border-2 border-outline-variant bg-surface p-1 aria-pressed:border-primary"
         >
           <Image
             src={item.src}
+            onError={() => onFailure(item.src)}
             alt=""
             width={64}
             height={64}
@@ -165,7 +173,8 @@ function ZoomDialog({
   image,
   alt,
   name,
-  navigate,
+  onNavigate,
+  onFailure,
   children,
 }: ZoomDialogProps) {
   const backdrop = useDialogBackdrop(() => dialog.current?.close());
@@ -179,7 +188,7 @@ function ZoomDialog({
       {...backdrop}
       onKeyDown={(event) => {
         cycleDialogFocus(event);
-        navigate(event);
+        onNavigate(event);
       }}
     >
       <div className="flex max-h-dvh flex-col items-center gap-2 p-3">
@@ -193,6 +202,7 @@ function ZoomDialog({
         </Button>
         <Image
           src={image.src}
+          onError={() => onFailure(image.src)}
           alt={alt}
           width={1200}
           height={1200}
@@ -212,4 +222,54 @@ function MissingImage() {
       Imagem indisponível
     </p>
   );
+}
+
+function useGallery(images: GalleryProps["images"]) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string>();
+  const available = images.filter((image) => !failed.includes(image.src));
+  const count = available.length;
+  function position(src: string | undefined) {
+    return Math.max(
+      0,
+      available.findIndex((item) => item.src === src),
+    );
+  }
+  function discard(src: string) {
+    setFailed((previous) =>
+      previous.includes(src) ? previous : [...previous, src],
+    );
+  }
+  function select(index: number) {
+    setSelected(available[index]?.src);
+  }
+  function move(step: number) {
+    if (count > 1)
+      setSelected(
+        (previous) =>
+          available[(position(previous) + step + count) % count]?.src,
+      );
+  }
+  function navigate(event: KeyboardEvent) {
+    if (
+      count < 2 ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    )
+      return;
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      move(event.key === "ArrowRight" ? 1 : -1);
+    }
+  }
+  return {
+    available,
+    index: position(selected),
+    discard,
+    select,
+    move,
+    navigate,
+  };
 }

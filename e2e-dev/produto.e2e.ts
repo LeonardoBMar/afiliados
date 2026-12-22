@@ -211,3 +211,50 @@ test("amplia em altura reduzida sem o cabeçalho cobrir o acionador", async ({
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 });
+
+test("preserva as setas modificadas para o navegador", async ({ page }) => {
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await open.focus();
+  for (const selector of [
+    open,
+    page.getByRole("button", { name: "Mostrar imagem 1" }),
+  ]) {
+    for (const key of ["ArrowLeft", "ArrowRight"]) {
+      expect(
+        await selector.evaluate(
+          (node, key) =>
+            node.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key,
+                altKey: true,
+                cancelable: true,
+                bubbles: true,
+              }),
+            ),
+          key,
+        ),
+      ).toBe(true);
+    }
+  }
+  await expect(open).toHaveAccessibleName(/Ampliar imagem 1/);
+});
+test("descarta apenas a imagem que falhou e impede ampliar uma galeria indisponível", async ({
+  page,
+}) => {
+  await page.route("**/_next/image**", (route) =>
+    route.request().url().includes("ssd-1tb-frente") ||
+    route.request().url().includes("graphics.webp")
+      ? route.fulfill({ status: 503 })
+      : route.continue(),
+  );
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await expect(open.locator("img")).toHaveAttribute("src", /ssd-1tb-detalhe/);
+  await expect(
+    page.getByRole("button", { name: /Mostrar imagem/ }),
+  ).toHaveCount(0);
+  await page.goto("/produto/gpu-4060");
+  await expect(page.getByText("Imagem indisponível")).toBeVisible();
+  await expect(open).toHaveCount(0);
+});
