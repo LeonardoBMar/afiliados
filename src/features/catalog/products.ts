@@ -5,9 +5,11 @@ import {
   evidenceSchema,
   modelSchema,
   modelStatusSchema,
+  otherCategorySchema,
   validateConfigurations,
 } from "./schemas";
 import { validateSellers } from "./sellers";
+import { technicalSource } from "./specifications";
 
 const text = modelSchema.shape.id;
 export function productThumbnail(category: string) {
@@ -15,13 +17,12 @@ export function productThumbnail(category: string) {
   if (["graphics", "storage", "mouse", "keyboard"].includes(category))
     return `/radar/${category}.webp`;
 }
-import { technicalSource } from "./specifications";
 const productFact = z.strictObject({ value: text, source: technicalSource });
 const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   familyId: text,
   brand: text.optional(),
   status: modelStatusSchema,
-  category: text,
+  category: otherCategorySchema,
   terms: z.array(text).optional(),
   technical: z
     .strictObject({
@@ -40,16 +41,28 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   profiles: z.array(evidenceSchema).optional(),
 });
 
+function matchesCategory({ kind, category }: z.infer<typeof otherProduct>) {
+  if (kind === "desktop") return category === "computador";
+  if (kind === "accessory") return category === "suporte";
+  return category !== "computador" && category !== "suporte";
+}
+
 export const productDisplaySchema = z.union([
   catalogSchema.shape.models.element,
-  otherProduct.omit({ terms: true, profiles: true }).strip(),
+  otherProduct
+    .omit({ terms: true, profiles: true })
+    .strip()
+    .refine(matchesCategory),
 ]);
 
 export const productCatalogSchema = z
   .strictObject({
     ...catalogSchema.shape,
     models: z.array(
-      z.union([catalogSchema.shape.models.element, otherProduct]),
+      z.union([
+        catalogSchema.shape.models.element,
+        otherProduct.refine(matchesCategory),
+      ]),
     ),
   })
   .superRefine(validateCatalogReferences)

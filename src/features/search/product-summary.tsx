@@ -1,13 +1,6 @@
-import {
-  CircuitBoard,
-  Cpu,
-  MemoryStick,
-  Monitor,
-  Package,
-  PcCase,
-  Plug,
-} from "lucide-react";
+import { Package, PcCase } from "lucide-react";
 import Image from "next/image";
+import { categoryIcons } from "@/components/catalog/category-icons";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { optionLabel } from "./facet-labels";
 import { discount } from "./facets";
@@ -15,19 +8,9 @@ import type { ResultItem } from "./result-schemas";
 type IllustrationProps = { item: ResultItem; preload?: boolean };
 type ItemPriceProps = { item: ResultItem; variant?: "card" | "table" };
 const priceSizes = { card: "text-mono-md", table: "text-mono-sm" };
-const icons: Record<string, typeof Cpu> = {
-  memory: MemoryStick,
-  case: PcCase,
-  motherboard: CircuitBoard,
-  powerSupply: Plug,
-  accessory: Package,
-  desktop: Monitor,
-};
-
 export function Illustration({ item, preload = false }: IllustrationProps) {
-  const Icon =
-    icons[item.category ?? item.kind] ??
-    (item.kind === "accessory" ? Package : Cpu);
+  const fallback = item.kind === "configuration" ? PcCase : Package;
+  const Icon = item.category ? categoryIcons[item.category] : fallback;
   return (
     <div
       data-search-illustration

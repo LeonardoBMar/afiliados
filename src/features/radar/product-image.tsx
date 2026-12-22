@@ -1,39 +1,9 @@
 "use client";
 
-import {
-  CircuitBoard,
-  Cpu,
-  Fan,
-  Gpu,
-  HardDrive,
-  Headphones,
-  Keyboard,
-  MemoryStick,
-  Monitor,
-  Mouse,
-  PcCase,
-  Plug,
-  RectangleHorizontal,
-} from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
+import { categoryIcons } from "@/components/catalog/category-icons";
 import type { RadarCard } from "./schemas";
-
-const categoryIcons = {
-  cpu: Cpu,
-  motherboard: CircuitBoard,
-  memory: MemoryStick,
-  storage: HardDrive,
-  powerSupply: Plug,
-  case: PcCase,
-  graphics: Gpu,
-  cooling: Fan,
-  mouse: Mouse,
-  keyboard: Keyboard,
-  monitor: Monitor,
-  headset: Headphones,
-  mousepad: RectangleHorizontal,
-} satisfies Record<RadarCard["model"]["category"], typeof Mouse>;
 
 type RadarProductImageProps = {
   model: RadarCard["model"];

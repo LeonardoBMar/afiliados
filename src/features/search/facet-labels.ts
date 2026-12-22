@@ -1,5 +1,5 @@
 import { benefitLabel } from "@/features/catalog/benefit-labels";
-import { categoryLabels } from "@/features/catalog/category-labels";
+import { categoryLabels, isCategory } from "@/features/catalog/category-labels";
 import type { FacetKey } from "./result-schemas";
 
 export const groupLabels: Record<FacetKey, string> = {
@@ -37,7 +37,6 @@ const types: Record<string, string> = {
 export function optionLabel(key: FacetKey, value: string) {
   if (key === "beneficio") return benefitLabel(value);
   if (key === "tipo") return types[value] ?? value;
-  if (key === "categoria" && Object.hasOwn(categoryLabels, value))
-    return categoryLabels[value] ?? value;
+  if (key === "categoria" && isCategory(value)) return categoryLabels[value];
   return value;
 }

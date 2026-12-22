@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  brasiliaDay,
   brasiliaTimeZone,
   formatBrasiliaDateAtTime,
   formatBrasiliaDateTime,
@@ -8,6 +9,16 @@ import {
 } from "./format-date";
 
 describe("format-date", () => {
+  it.each(["2027-01-01", "2028-03-01", "2027-06-01"])(
+    "muda o dia civil somente à meia-noite de Brasília em %s",
+    (date) => {
+      const midnight = Date.parse(`${date}T03:00:00Z`);
+      const day = Date.parse(date) / 86_400_000;
+      expect(brasiliaDay(midnight - 1)).toBe(day - 1);
+      expect(brasiliaDay(midnight)).toBe(day);
+    },
+  );
+
   it("expõe o fuso canônico de Brasília", () => {
     expect(brasiliaTimeZone).toBe("America/Sao_Paulo");
   });

@@ -18,7 +18,7 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
     name: "Torre 8 GB",
     attributes: { ram: "8 GB" },
   };
-  const models = [
+  const models: ResultItem[] = [
     desktop,
     {
       ...desktop,
@@ -28,7 +28,7 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
     },
     {
       ...desktop,
-      kind: "component" as const,
+      kind: "component",
       id: "cpu",
       category: "cpu",
       name: "CPU",
@@ -58,10 +58,10 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
 });
 it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
   const common = {
-    kind: "desktop" as const,
+    kind: "desktop",
     category: "computador",
     familyId: "torre",
-  };
+  } as const;
   render(
     <ComparisonTable
       onReturn={vi.fn()}

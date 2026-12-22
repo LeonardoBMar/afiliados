@@ -25,9 +25,7 @@ export function commercialQuantity(model: Model) {
 
 export function productCategory(model: Model) {
   if ("role" in model) return categoryLabels[model.role];
-  if (model.kind === "desktop") return categoryLabels.computador;
-  if (model.category === "monitor") return "Monitor";
-  return categoryLabels[model.category] ?? "Produto";
+  return categoryLabels[model.category];
 }
 
 export function specificationRows(model: Model) {

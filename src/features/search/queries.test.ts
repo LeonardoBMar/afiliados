@@ -221,6 +221,15 @@ it("exige cobertura diária autorizada e cupom vigente da oferta representativa"
     "minima-90",
   ]);
   expect(result.counts.beneficio?.cupom).toBe(1);
+  const midnight = Date.parse("2026-12-14T03:00:00Z");
+  function searchAt(timestamp: number) {
+    return createSearchQuery({
+      load: async () => ({ ...data, evidence: [proof] }),
+      clock: () => new Date(timestamp),
+    })("RTX4060", undefined, filter);
+  }
+  expect((await searchAt(midnight - 1)).total).toBe(1);
+  expect((await searchAt(midnight)).total).toBe(0);
   for (const day of daily.slice(0, 30)) day.minimumCents = best.pixCents! + 1;
   expect((await query("RTX4060")).items[0]?.benefits).toEqual([
     "cupom",
