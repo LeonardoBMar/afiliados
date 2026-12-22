@@ -4,6 +4,18 @@ import { verifiedBenefits } from "./benefits";
 import type { Evidence } from "./benefits";
 import type { Catalog, Model, Offer } from "./schemas";
 
+export function offerIdentity(offer: Offer) {
+  function fingerprint(value: string) {
+    return createHash("sha256").update(value).digest("base64url");
+  }
+  return {
+    id: offer.id,
+    store: fingerprint(offer.storeId),
+    seller: fingerprint(offer.sellerId),
+    destination: fingerprint(offer.url),
+  };
+}
+
 export function presentOffer(
   model: Pick<Model, "id" | "name">,
   offer: Offer & { seller: string; directSale: boolean },

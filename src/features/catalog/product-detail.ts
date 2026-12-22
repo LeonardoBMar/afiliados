@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { compareId, indexOffers } from "./availability";
 import { evidenceSchema, presentedBenefits } from "./benefits";
-import { presentRankedOffers } from "./present-offer";
+import { offerIdentity, presentRankedOffers } from "./present-offer";
 import { isPublishedVariant, resolveProductVariant } from "./product-variant";
 import {
   modelThumbnail,
@@ -30,6 +30,20 @@ export const detailModelId = z
   .pipe(modelSchema.shape.id);
 export const detailOffer = presentedOfferSchema.extend(presentedBenefits);
 type DetailOffer = z.infer<typeof detailOffer>;
+
+export function offerReference(
+  detail: {
+    model: z.infer<typeof productDisplaySchema>;
+    identities: ReturnType<typeof offerIdentity>[];
+  },
+  row: DetailOffer,
+) {
+  return {
+    model: detail.model,
+    row,
+    identity: detail.identities.find((item) => item.id === row.offer.id),
+  };
+}
 
 function groupOffers(ranked: RankedOffers, offers: DetailOffer[]) {
   const byId = new Map(offers.map((row) => [row.offer.id, row]));
@@ -111,6 +125,7 @@ function presentDetail(
     variants,
     images,
     offers,
+    identities: ranked.offers.map(offerIdentity),
     offerGroups: groupOffers(ranked, offers),
   };
 }

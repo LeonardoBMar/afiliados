@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkUnitOffer } from "./present-offer";
+import { checkUnitOffer, offerIdentity } from "./present-offer";
 import {
   detailModelId,
   detailOffer,
@@ -7,7 +7,11 @@ import {
   productVariant,
 } from "./product-detail";
 import { productDisplaySchema } from "./products";
-import { displayOfferSchema, offerSchema } from "./schemas";
+import {
+  displayOfferSchema,
+  offerSchema,
+  offerSelectionSchema,
+} from "./schemas";
 import type { CatalogSource } from "./read";
 
 const choice = z.strictObject({
@@ -20,13 +24,20 @@ const choice = z.strictObject({
 const referenceSchema = z.strictObject({
   model: productDisplaySchema,
   row: detailOffer,
+  identity: z.strictObject({
+    id: choice.shape.offerId,
+    store: offerSelectionSchema,
+    seller: offerSelectionSchema,
+    destination: offerSelectionSchema,
+  }),
 });
 const requestSchema = z
   .strictObject({ input: choice, reference: referenceSchema })
   .refine(
     ({ input, reference }) =>
       input.modelId === reference.model.id &&
-      input.offerId === reference.row.offer.id,
+      input.offerId === reference.row.offer.id &&
+      input.offerId === reference.identity.id,
   );
 const response = z.discriminatedUnion("status", [
   z.strictObject({
@@ -43,6 +54,7 @@ const response = z.discriminatedUnion("status", [
       "store",
       "delivery",
       "affiliate",
+      "destination",
       "conditions",
       "variant",
     ]),
@@ -82,7 +94,7 @@ export function createProductOfferCheck({ load, clock }: CatalogSource) {
       return response.parse({
         status: "changed",
         offer,
-        reason: changeReason(row.offer, offer),
+        reason: changeReason(request.data.reference, offer, data),
       });
     } catch {
       return response.parse({ status: "failure" });
@@ -90,8 +102,26 @@ export function createProductOfferCheck({ load, clock }: CatalogSource) {
   };
 }
 
-function changeReason(previous: DisplayOffer, current: DisplayOffer) {
-  if (previous.store !== current.store) return "store";
+function changeReason(
+  reference: z.infer<typeof referenceSchema>,
+  current: DisplayOffer,
+  data: z.infer<typeof detailSlice>,
+) {
+  const source = data.offers.find((item) => item.id === current.id);
+  if (!source) return "conditions";
+  const identity = offerIdentity(source);
+  const previous = reference.row.offer;
+  if (
+    identity.store !== reference.identity.store ||
+    previous.store !== current.store
+  )
+    return "store";
+  if (identity.seller !== reference.identity.seller) return "seller";
+  if (identity.destination !== reference.identity.destination)
+    return "destination";
+  return publicChange(previous, current);
+}
+function publicChange(previous: DisplayOffer, current: DisplayOffer) {
   if (
     previous.seller !== current.seller ||
     previous.directSale !== current.directSale
@@ -114,6 +144,11 @@ function sameVariant(before: Product, after: Product) {
       ...variant,
       familyId: model.familyId,
       layout: "layout" in variant ? variant.layout?.value : undefined,
+      technical: Object.entries(model.technical ?? {}).flatMap(([key, fact]) =>
+        fact && key !== "layout"
+          ? [[key, "value" in fact ? fact.value : fact.state]]
+          : [],
+      ),
     };
   }
   return JSON.stringify(identity(before)) === JSON.stringify(identity(after));

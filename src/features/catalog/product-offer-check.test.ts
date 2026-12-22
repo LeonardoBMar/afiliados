@@ -3,7 +3,8 @@ import { catalogClock } from "@/mocks/catalog-clock";
 import { createGuidedDemoCatalog } from "@/mocks/guided-reconfirmation";
 import { createDetailSlice } from "@/mocks/product-detail";
 import { directId } from "@/mocks/stores";
-import { createProductDetailQuery } from "./product-detail";
+import { sellerIdSchema } from "./sellers";
+import { createProductDetailQuery, offerReference } from "./product-detail";
 import { createProductOfferCheck } from "./product-offer-check";
 
 async function setup(modelId = "quartz-g8") {
@@ -25,7 +26,7 @@ async function setup(modelId = "quartz-g8") {
     selected,
     check: createProductOfferCheck(source),
     choice: { modelId, offerId: row.offer.id },
-    reference: { model: detail.model, row },
+    reference: offerReference(detail, row),
   };
 }
 
@@ -69,7 +70,7 @@ it("distingue vendedor ao mesmo preço, entrega e alterações privadas sem expo
   selected.fulfilledBy = "platform";
   selected.url += "-novo";
   const result = await check(choice, reference);
-  expect(result).toMatchObject({ status: "changed", reason: "conditions" });
+  expect(result).toMatchObject({ status: "changed", reason: "destination" });
   expect(JSON.stringify(result)).not.toMatch(
     /https|selection|sellerId|storeId|url/,
   );
@@ -143,7 +144,7 @@ it.each([
   ["price-decreases-on-exit", "price-decreased"],
   ["same-price-new-store", "store"],
   ["affiliate-status-changes", "affiliate"],
-  ["destination-changes-on-exit", "conditions"],
+  ["destination-changes-on-exit", "destination"],
   ["offer-renewed-on-exit", "confirmed"],
   ["cheaper-unselected-offer", "confirmed"],
 ] as const)(
@@ -168,7 +169,7 @@ it.each([
     });
     const result = await check(
       { modelId, offerId: row.offer.id },
-      { model: detail.model, row },
+      offerReference(detail, row),
     );
     expect(result).toMatchObject(
       expected === "confirmed"
@@ -184,6 +185,41 @@ it("interrompe quando a capacidade muda mesmo com anúncio, nome e preço iguais
   if (!drive || !("role" in drive) || drive.role !== "storage")
     throw new Error("SSD ausente");
   drive.capacityGb = 2000;
+  expect(await check(choice, reference)).toMatchObject({
+    status: "changed",
+    reason: "variant",
+  });
+});
+
+it("identifica a troca entre vendedores homônimos da plataforma", async () => {
+  const { data, selected, check, choice, reference } = await setup();
+  const platform = data.stores.find((store) => store.id === selected.storeId);
+  const seller = platform?.sellers.find(
+    (item) => item.id === selected.sellerId,
+  );
+  if (!platform || !seller) throw new Error("Vendedor ausente");
+  selected.sellerId = sellerIdSchema.parse("homonimo");
+  platform.sellers.push({ ...seller, id: selected.sellerId });
+  expect(await check(choice, reference)).toMatchObject({
+    status: "changed",
+    reason: "seller",
+  });
+});
+it("bloqueia mudança de switch sem confundir atualização da fonte com alteração técnica", async () => {
+  const { data, check, choice, reference } = await setup("axis-k75");
+  const model = data.models.find((item) => item.id === choice.modelId);
+  if (!model || "role" in model || "role" in reference.model)
+    throw new Error("Teclado ausente");
+  const source = { kind: "manual" as const, reference: "Ficha" };
+  reference.model.technical = { switchType: { value: "Linear", source } };
+  model.technical = {
+    switchType: {
+      value: "Linear",
+      source: { ...source, reference: "Nova ficha" },
+    },
+  };
+  expect(await check(choice, reference)).toMatchObject({ status: "confirmed" });
+  model.technical.switchType = { value: "Tátil", source };
   expect(await check(choice, reference)).toMatchObject({
     status: "changed",
     reason: "variant",

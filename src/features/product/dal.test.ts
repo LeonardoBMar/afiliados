@@ -1,5 +1,6 @@
 import "server-only";
 import { expect, it, vi } from "vitest";
+import { offerReference } from "@/features/catalog/product-detail";
 import { checkProductOffer, readProduct } from "./dal";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
@@ -37,7 +38,7 @@ it("reconsulta a alternativa do marketplace sem revelar a referência nem o dest
   const row = detail.offerGroups[0]?.others[0];
   if (!row) throw new Error("Alternativa ausente");
   const choice = { modelId, offerId: row.offer.id };
-  const reference = { model: detail.model, row };
+  const reference = offerReference(detail, row);
   expect(await checkProductOffer(choice, reference, "marketplace")).toEqual({
     status: "confirmed",
     offer: row.offer,
