@@ -16,7 +16,8 @@ type Session = {
   update: (changes: Pick<SelectionEntry, "mode" | "draft">) => void;
   entry: SelectionEntry;
   valid: () => boolean;
-  committed: () => void;
+  committed: (revision: number) => void;
+  savedRevision?: number;
   finish: (preview?: ReactNode) => void;
 };
 const SessionContext = createContext<Session | null>(null);
@@ -30,7 +31,7 @@ export function SelectionGate({
 }: SelectionGateProps) {
   const [entry, setEntry] = useState<SelectionEntry>();
   const [preview, setPreview] = useState<ReactNode>();
-  const [saved, setSaved] = useState(false);
+  const [savedRevision, setSavedRevision] = useState<number>();
   const router = useRouter();
   const live = useRef(false);
   const free = freeSearch(query, filters);
@@ -43,10 +44,12 @@ export function SelectionGate({
       return;
     }
     live.current = true;
-    const timer = window.setTimeout(
-      () => router.replace(free),
-      next.expires - Date.now(),
-    );
+    const timer = window.setTimeout(() => {
+      if (live.current) {
+        live.current = false;
+        router.replace(free);
+      }
+    }, next.expires - Date.now());
     const frame = requestAnimationFrame(() => setEntry(next));
     return () => {
       live.current = false;
@@ -58,8 +61,9 @@ export function SelectionGate({
   if (preview) return preview;
   if (!entry) return <p role="status">Conferindo a origem da seleção…</p>;
   const id = returnId(entry);
+  const { expires } = entry;
   function valid() {
-    return live.current && selectionActive(filters)?.expires === entry?.expires;
+    return live.current && selectionActive(filters)?.expires === expires;
   }
   function finish(next?: ReactNode) {
     if (!live.current) return;
@@ -73,26 +77,24 @@ export function SelectionGate({
     else router.replace(`/design-system/minha-build#${id}`);
   }
   function update(changes: Pick<SelectionEntry, "mode" | "draft">) {
-    const current = selectionActive(filters);
-    if (current && current.expires === entry?.expires) {
-      const next = { ...current, ...changes };
-      try {
-        sessionStorage.setItem(selectionKey, JSON.stringify(next));
-        setEntry(next);
-        return;
-      } catch {
-        // Sem persistência, a seleção volta à busca livre.
-      }
-    }
-    router.replace(free);
+    const next = updateSelection(filters, expires, changes);
+    if (next) setEntry(next);
+    else router.replace(free);
   }
   return (
     <SessionContext
-      value={{ entry, finish, update, valid, committed: () => setSaved(true) }}
+      value={{
+        entry,
+        finish,
+        update,
+        valid,
+        committed: setSavedRevision,
+        savedRevision,
+      }}
     >
       <button
         type="button"
-        disabled={saved}
+        disabled={savedRevision !== undefined}
         className="min-h-11 underline"
         onClick={() => finish()}
       >
@@ -104,6 +106,21 @@ export function SelectionGate({
   );
 }
 
+function updateSelection(
+  filters: CommercialFilters,
+  expires: number,
+  changes: Pick<SelectionEntry, "mode" | "draft">,
+) {
+  const current = selectionActive(filters);
+  if (!current || current.expires !== expires) return;
+  const next = { ...current, ...changes };
+  try {
+    sessionStorage.setItem(selectionKey, JSON.stringify(next));
+    return next;
+  } catch {
+    // Sem persistência, a seleção volta à busca livre.
+  }
+}
 function clearSelection() {
   try {
     sessionStorage.removeItem(selectionKey);

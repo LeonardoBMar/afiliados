@@ -2,6 +2,7 @@
 import {
   startTransition,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -30,7 +31,7 @@ type SelectionReviewProps = {
   assessment: PartAssessment;
   temporary: boolean;
   valid: () => boolean;
-  committed: () => void;
+  committed: (revision: number) => void;
   cancel: () => void;
   complete: (next: Build) => void;
 };
@@ -100,6 +101,7 @@ function ReviewDialog(
       {review.status === "confirmation" ? (
         <ConfirmSelection
           {...props}
+          valid={() => !!ref.current?.open && props.valid()}
           lock={(value) => {
             if (value && running.current) return false;
             running.current = value;
@@ -155,23 +157,22 @@ function ConfirmSelection({
     if (!lock(true)) return;
     setBusy(true);
     try {
-      if (!valid()) throw new Error();
+      if (!valid()) return;
       const next = review.decide(review.build, "confirm");
-      if (next.status !== "applied") throw new Error();
-      if (!temporary)
-        await saveChoice(store, review.build, next, {
-          choice,
-          valid,
-          committed,
-        });
-      if (valid()) complete(next.build);
-    } catch {
-      setError(
-        "A seleção expirou ou a montagem mudou. Confira antes de repetir.",
-      );
+      if (next.status !== "applied") {
+        setError("A montagem mudou. Confira antes de repetir.");
+        return;
+      }
+      if (temporary) return complete(next.build);
+      const failure = await saveChoice(store, review.build, next, {
+        choice,
+        valid,
+        committed,
+      });
+      if (failure && valid()) setError(failure);
     } finally {
       lock(false);
-      setBusy(false);
+      if (valid()) setBusy(false);
     }
   }
   return (
@@ -201,35 +202,33 @@ function ImmediateSelection({
   choice,
   valid,
   committed,
-  complete,
   cancel,
 }: SelectionReviewProps & { result: Applied }) {
   const store = useBuildDemoEdits();
-  const [failed, setFailed] = useState(false);
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    async function apply() {
-      try {
-        if (!valid()) throw new Error();
-        await saveChoice(store, snapshot.build, result, {
-          choice,
-          valid,
-          committed,
-        });
-        if (valid()) complete(result.build);
-      } catch {
-        setFailed(true);
-      }
+  const [failure, setFailure] = useState("");
+  const apply = useEffectEvent(async (signal: AbortSignal) => {
+    function active() {
+      return !signal.aborted && valid();
     }
-    void apply();
-  }, [choice, committed, complete, result, snapshot, store, valid]);
-  if (failed)
+    if (!active()) return;
+    const error = await saveChoice(store, snapshot.build, result, {
+      choice,
+      valid: active,
+      committed,
+    });
+    if (error && active()) setFailure(error);
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void apply(controller.signal);
+    });
+    return () => controller.abort();
+  }, [result]);
+  if (failure)
     return (
       <p role="alert">
-        Não foi possível salvar a seleção.{" "}
-        <Button onClick={cancel}>Voltar</Button>
+        {failure} <Button onClick={cancel}>Voltar</Button>
       </p>
     );
   return <p role="status">Salvando seleção…</p>;
@@ -273,13 +272,26 @@ async function saveChoice(
   }: Pick<SelectionReviewProps, "choice" | "valid" | "committed">,
 ) {
   const active = store?.getStore();
-  if (!active || !store) throw new Error();
-  const result = await active.save(next.build, base, { valid, committed });
-  if (result.status !== "applied") throw new Error();
   const item = next.build.items.find((row) => row.modelId === choice.id);
-  if (!item) throw new Error();
+  if (!active || !store || !item) return "Não foi possível preparar a seleção.";
   const command: Command = choice.target
     ? { type: "replace", modelId: choice.target, item }
     : { type: "add", item };
-  store.record({ ...next, undo: () => active.undoEdit(next.undo) }, command);
+  try {
+    const result = await active.save(next.build, base, {
+      valid,
+      committed() {
+        // A gravação já ocorreu. Os preços podem chegar depois de a tela desaparecer.
+        committed(next.build.editRevision);
+        store.record(
+          { ...next, undo: () => active.undoEdit(next.undo) },
+          command,
+        );
+      },
+    });
+    if (result.status !== "applied")
+      return "A montagem mudou. Confira antes de repetir.";
+  } catch {
+    return "Não foi possível salvar a seleção.";
+  }
 }
