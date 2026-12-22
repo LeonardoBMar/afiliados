@@ -23,10 +23,10 @@ import {
   BuildActionContext,
   EvaluationContext,
 } from "@/features/search/part-evaluation";
-import { recordSearchEvent } from "@/features/search/search-metrics";
 import { positions } from "@/features/search/selection";
 import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
+import { recordSearchEvent } from "@/lib/search-metrics";
 import type { BuildSnapshot } from "@/features/build/local-store";
 import type { Assess, Choice } from "@/features/build/part-selection";
 import type { Build } from "@/features/build/schemas";

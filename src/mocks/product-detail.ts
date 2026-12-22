@@ -5,10 +5,17 @@ import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
 import { directId, partnerId } from "./stores";
+import type { Offer } from "@/features/catalog/schemas";
 import type { detailRequestSchema } from "@/features/catalog/slices";
 import type { z } from "zod";
 
 export type DetailScenario =
+  | "preco"
+  | "vendedor"
+  | "destino"
+  | "afiliacao"
+  | "variante"
+  | "estoque"
   | "benefits"
   | "missing-image"
   | "expired"
@@ -28,6 +35,7 @@ export function createDetailSlice(
     new Set([modelId]),
   );
   const model = models[0];
+  applyChange(offers, model, scenario);
   for (const row of offers) {
     if (scenario === "expired") row.checkedAt = expiredAtBoundary;
     if (scenario === "out-of-stock") row.inStock = false;
@@ -68,4 +76,26 @@ function modelImages(model: Parameters<typeof categoryImages>[0]) {
     rights: "owned",
     source: "KuroTech BR",
   }));
+}
+
+function applyChange(
+  offers: Offer[],
+  model: Parameters<typeof categoryImages>[0] | undefined,
+  scenario?: DetailScenario,
+) {
+  applyOfferChange(offers, scenario);
+  if (scenario === "variante" && model && "role" in model)
+    model.hardwareRevision = "B2";
+}
+function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
+  for (const row of offers) {
+    if (scenario === "preco") row.pixCents += 1000;
+    if (scenario === "vendedor" && row.sellerId === partnerId) {
+      row.sellerId = directId;
+      row.reference = undefined;
+    }
+    if (scenario === "destino") row.url += "-novo";
+    if (scenario === "afiliacao") row.affiliate = !row.affiliate;
+    if (scenario === "estoque") row.inStock = false;
+  }
 }

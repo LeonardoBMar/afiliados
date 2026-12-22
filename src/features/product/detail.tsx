@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { ExitScope } from "./exit-scope";
 import { Gallery } from "./gallery";
 import { Offers } from "./offers";
 import { productCategory } from "./specification-rows";
@@ -52,8 +53,14 @@ export function ProductDetail({ product, scenario }: ProductDetailProps) {
               {model.name}
             </h1>
           </div>
-          <Variants product={product} scenario={scenario} />
-          <Offers key={model.id} product={product} />
+          <ExitScope
+            key={JSON.stringify([model.id, scenario])}
+            modelId={model.id}
+            scenario={scenario}
+          >
+            <Variants product={product} scenario={scenario} />
+            <Offers product={product} />
+          </ExitScope>
           <ProductSpecifications model={model} />
         </div>
       </article>

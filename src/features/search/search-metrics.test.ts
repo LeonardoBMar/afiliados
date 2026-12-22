@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { expect, it, vi, afterEach } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { readSearchMetrics, recordSearchEvent } from "@/lib/search-metrics";
 import { searchMetricsKey } from "@/lib/search-storage-keys";
-import { recordSearchEvent, readSearchMetrics } from "./search-metrics";
 afterEach(() => {
   vi.unstubAllGlobals();
   sessionStorage.clear();

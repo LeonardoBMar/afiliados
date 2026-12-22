@@ -1,7 +1,7 @@
 import "server-only";
 import { expect, it, vi } from "vitest";
 import { offerReference } from "@/features/catalog/product-detail";
-import { checkProductOffer, readProduct } from "./dal";
+import { checkProductOffer, readProduct, verifyProductExit } from "./dal";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 
@@ -52,4 +52,40 @@ it("reconsulta a alternativa do marketplace sem revelar a referência nem o dest
   expect(await checkProductOffer(choice, reference, "outro")).toEqual({
     status: "invalid-input",
   });
+});
+
+it("reconstrói no servidor a oferta exibida na simulação e autoriza só o destino interno", async () => {
+  const choice = { modelId: "quartz-g8", offerId: "quartz-g8-orbital" };
+  expect(await verifyProductExit(choice)).toEqual({
+    ...choice,
+    status: "confirmed",
+    affiliate: true,
+    destination: "/produto/saida-simulada",
+  });
+  for (const invalid of [
+    { ...choice, url: "https://example.com" },
+    { ...choice, selection: "privada" },
+    { ...choice, scenario: "desconhecido" },
+    {},
+  ])
+    expect(await verifyProductExit(invalid)).toEqual({
+      status: "invalid-input",
+    });
+  expect(
+    await verifyProductExit({ ...choice, offerId: "inexistente" }),
+  ).toEqual({ status: "unavailable" });
+});
+it.each([
+  ["vendedor", "seller"],
+  ["preco", "price-increased"],
+  ["destino", "destination"],
+  ["afiliacao", "affiliate"],
+] as const)("exige nova escolha após mudança de %s", async (change, reason) => {
+  const choice = { modelId: "quartz-g8", offerId: "quartz-g8-orbital" };
+  expect(
+    await verifyProductExit({ ...choice, scenario: "troca-" + change }),
+  ).toEqual({ status: "changed", reason });
+  expect(
+    await verifyProductExit({ ...choice, scenario: "atual-" + change }),
+  ).toMatchObject({ status: "confirmed" });
 });
