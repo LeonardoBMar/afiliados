@@ -16,7 +16,7 @@ export const GlobalSearchContext = createContext<ReturnType<
 > | null>(null);
 
 export function HeroSearch() {
-  const { show } = useGlobalSearch();
+  const { show, dialog } = useGlobalSearch();
   const hydrated = useHydrated();
   return (
     <div className="w-full max-w-2xl text-left">
@@ -27,6 +27,7 @@ export function HeroSearch() {
         type="button"
         aria-haspopup="dialog"
         id="busca-home-mobile"
+        aria-controls={dialog.id}
         disabled={!hydrated}
         className="flex min-h-14 w-full items-center gap-2 rounded-control border border-outline-control bg-surface-container-low px-3 text-left text-body-md text-on-surface-variant disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled md:hidden"
         onClick={(event) => show(event.currentTarget)}
@@ -78,6 +79,7 @@ export function GlobalSearch() {
     <>
       <button
         id="abrir-busca"
+        aria-controls={dialog.id}
         disabled={!hydrated}
         ref={button}
         type="button"

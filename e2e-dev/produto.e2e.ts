@@ -180,7 +180,9 @@ test.describe("Galeria por toque", () => {
     await page.goto("/produto/storage");
     await page.getByRole("button", { name: "Mostrar imagem 2" }).tap();
     await page.getByRole("button", { name: /Ampliar imagem 2/ }).tap();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog", { name: /^Imagens de .+/ });
+    await expect(dialog.getByRole("heading")).toHaveCount(0);
+    await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Imagem anterior" }).tap();
     await expect(dialog.getByText("1 de 2")).toBeVisible();
     await dialog.getByRole("button", { name: "Fechar" }).tap();

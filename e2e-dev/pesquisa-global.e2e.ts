@@ -96,6 +96,25 @@ test("o diálogo respeita outra camada, foco, Escape, Voltar e armazenamento blo
   await expect(page).toHaveURL(/busca\?q=mouse$/);
 });
 
+test("se o acionador da Home sair da página, Escape devolve o foco à busca do cabeçalho", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 540 });
+  await page.goto("/");
+  const hero = page.getByRole("button", {
+    name: "Buscar produtos ou jogos...",
+  });
+  await hero.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page
+    .locator("#busca-home-mobile")
+    .evaluate((button) => button.remove());
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Buscar peça...", exact: true }),
+  ).toBeFocused();
+});
 test("uma busca aberta reflete a limpeza feita em outra aba", async ({
   page,
   context,

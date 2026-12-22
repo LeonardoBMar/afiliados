@@ -98,6 +98,27 @@ test("percorre a região rolável e os links da comparação sem sair do diálog
   await expect(trigger).toBeFocused();
 });
 
+test("dois pedidos de fechar aguardam uma única volta antes de liberar o foco", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/busca?q=SSD");
+  const trigger = page.getByRole("button", { name: "Abrir filtros" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Filtros" });
+  const pending = await dialog.evaluate((panel) => {
+    const button = panel.querySelector("button");
+    button?.click();
+    button?.click();
+    return panel.matches(":modal");
+  });
+  expect(pending).toBe(true);
+  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(/busca\?q=SSD$/);
+  await page.goForward();
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
 test("mantém o ciclo dos filtros e a navegação nativa entre grupos", async ({
   page,
 }) => {
