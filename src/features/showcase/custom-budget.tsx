@@ -2,7 +2,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
+import {
+  brlBudgetErrors,
+  formatBrlBudget,
+  parseBrlBudget,
+} from "@/lib/brl-budget";
 import { cycleFocusEdges } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { FormEvent, KeyboardEvent, RefObject } from "react";
@@ -79,7 +83,7 @@ function BudgetEditor({
     initialValue === undefined ? "" : formatBrlBudget(initialValue),
   );
   const [edited, setEdited] = useState(false);
-  const cents = readBrlBudget(draft);
+  const { cents, error } = parseBrlBudget(draft);
 
   function closeEditor() {
     dialog.current?.close();
@@ -117,6 +121,7 @@ function BudgetEditor({
           Personalizar orçamento
         </h4>
         <Input
+          className="[&_input]:text-right [&_input]:font-mono [&_input]:tabular-nums"
           ref={input}
           name="orcamento"
           label="Teto do orçamento em reais"
@@ -129,11 +134,7 @@ function BudgetEditor({
             setDraft(event.currentTarget.value);
             setEdited(true);
           }}
-          error={
-            edited && cents === undefined
-              ? "Informe um valor positivo com até duas casas decimais."
-              : undefined
-          }
+          error={edited && error ? brlBudgetErrors[error] : undefined}
         />
         <div className="flex flex-wrap gap-gutter-sm">
           <Button type="submit">Aplicar orçamento</Button>

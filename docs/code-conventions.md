@@ -104,7 +104,7 @@ useEffect(() => {
 - Use retorno antecipado para a raiz, condições explícitas para números e ternário simples para duas alternativas. Extraia condições compostas. Use `aria-hidden="true"` em decoração, `data-flag` para presença fixa, `data-flag={condition || undefined}` para presença condicional com expressão booleana, `data-state={value}` para estado e `motion-safe:` para movimento. Passe props nomeadas. Espalhe apenas contratos agrupados como atributos nativos ou controles de diálogo.
 - Rotas internas sem fragmento usam Link. Em destinos mistos consulte `isInternalRoute`. Fragmentos e destinos externos usam âncoras. Os filtros de busca usam âncoras para oferecer GET sem JavaScript e interceptar o rascunho ou a transição da lista. O rodapé compacto também usa navegação de documento para que Voltar restaure a seção de origem mesmo quando ela foi aberta por fragmento. A prévia simulada usa navegação de documento para restaurar histórico, posição e foco. Preserve o texto e a preferência da pessoa.
 - Use SkipLink, foco de `src/lib/focus.ts`, `cycleDialogFocus` nas gavetas e `useDialogBackdrop` onde o fundo fecha o diálogo. Modal de orçamento tem extremos conhecidos. Filtros e comparação da Busca fecham pelos controles, Escape ou Voltar. Preserve o fundo sem ação. Use `cycleDialogFocus` apenas para ligar os extremos e mantenha a ordem nativa de `summary` e da região rolável entre eles. Use `pushDialogEntry` e confira o identificador antes de voltar pelo histórico. Se a gravação falhar ou a entrada mudar, feche localmente. Para o foco na montagem e nas transições, siga os critérios de PAD02. Reserve flushSync para foco no mesmo evento. Use disabled para bloqueio nativo e aria-disabled quando a ação precisa reter foco, com guarda no handler.
-- Se o valor está controlado, valide esse estado. Use FormData para campos nativos ou para serializar o formulário GET completo, incluindo campos ocultos e repetidos. Use noValidate quando a aplicação substituir toda a validação do navegador. A quantidade inteira conserva min, step e required. Mostre o erro junto ao campo e associe a descrição ao controle. Orçamentos usam parseBrlBudget para diagnóstico, readBrlBudget para valor opcional e formatBrlBudget para edição.
+- Se o valor está controlado, valide esse estado. Use FormData para campos nativos ou para serializar o formulário GET completo, incluindo campos ocultos e repetidos. Use noValidate quando a aplicação substituir toda a validação do navegador. A quantidade inteira conserva min, step e required. Mostre o erro junto ao campo e associe a descrição ao controle. Para orçamentos e limites de preço, siga PAD03.
 
 ```tsx
 // Incorreto
@@ -116,6 +116,12 @@ useEffect(() => {
   offers.length > 0 && <Icon aria-hidden="true" />;
 }
 ```
+
+### Valores em reais (PAD03)
+
+- Guiado, Vitrine e Busca usam `parseBrlBudget` e `brlBudgetErrors` para diagnóstico. Exiba `brlBudgetErrors[error]` quando houver motivo. Não converta com `parseFloat` nem use mensagem genérica para erros distintos. Reserve `readBrlBudget` para consumidores que só precisam dos centavos, como a leitura da URL. Use `formatBrlFromCents` na apresentação e `formatBrlBudget` em campos editáveis e parâmetros da Busca. Atalhos inteiros compactos omitem os centavos zerados.
+- Use `Input` na Vitrine e na Busca. Associe instruções comuns por `aria-describedby` e erros por `error`. O Guiado mantém o campo especializado por causa do prefixo monetário variável, valor agrupado no blur e espaço reservado para a mensagem sem deslocar a barra durante o clique. Preserve o texto de teto obrigatório da torre. A Vitrine exige valor ao aplicar o orçamento personalizado.
+- Na Busca, só o campo vazio omite o limite. Zero digitado é inválido. O servidor e o formulário usam `commercialSchema` para validar a ordem inclusiva. O texto em reais é a fonte de verdade. A barra opera em centavos e sua escala não restringe o texto. Verifique diagnóstico, foco, GET e recarga em `busca.e2e.ts`, `showcase-details.test.tsx`, `guided-setup.test.tsx` e `brl-budget.test.ts`. A revisão confere a equivalência entre jornadas e a legibilidade nos dois temas, que o lint não comprova.
 
 ## Dados e falhas
 

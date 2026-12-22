@@ -399,6 +399,79 @@ test("lista retoma o produto e a posição após a prévia", async ({ page }) =>
     .poll(async () => Math.abs((await card.boundingBox())!.y - before))
     .toBeLessThan(8);
 });
+test("sincroniza centavos pelo teclado e bloqueia envio inválido nos filtros móveis", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/busca?categoria=mouse");
+  await page.getByRole("button", { name: "Abrir filtros" }).click();
+  const high = page.getByRole("textbox", { name: "Máximo (R$)" });
+  const range = page.getByRole("slider", { name: "Preço máximo" });
+  await expect(range).toHaveAttribute("aria-valuetext", "Sem limite");
+  await high.fill("0");
+  await high.press("Tab");
+  await page.keyboard.press("Tab");
+  const apply = page.getByRole("button", { name: "Aplicar faixa" });
+  await expect(apply).toBeFocused();
+  await apply.evaluate((button) => button.scrollIntoView({ block: "start" }));
+  await page.keyboard.press("Enter");
+  await expect(high).toBeFocused();
+  await expect(high).toBeInViewport({ ratio: 1 });
+  await expect(high).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    page.getByRole("button", { name: /Ver \d+ produto/ }),
+  ).toBeDisabled();
+  await apply.evaluate((button) => button.scrollIntoView({ block: "start" }));
+  await page.keyboard.press("Enter");
+  await expect(high).toBeInViewport({ ratio: 1 });
+  await high.fill("399,98");
+  await expect(range).toHaveAttribute("aria-valuetext", /399,98/);
+  await range.press("ArrowRight");
+  await expect(high).toHaveValue("399,99");
+  await high.fill("4.500,50");
+  await expect(range).toHaveAttribute(
+    "aria-valuetext",
+    /4.500,50.*fora da escala/,
+  );
+  await high.press("Enter");
+  await page.getByRole("button", { name: /Ver \d+ produto/ }).click();
+  await expect(page).toHaveURL(/precoMax=4500%2C50/);
+  await expect(page.locator("#resultados")).toBeFocused();
+});
+test("valida limites opcionais sem perder lojas, consulta e centavos no GET", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=RTX4060&loja=loja-a&loja=loja-b");
+  const low = page.getByRole("textbox", { name: "Mínimo (R$)" });
+  const high = page.getByRole("textbox", { name: "Máximo (R$)" });
+  await low.fill("-1");
+  await high.fill("1.899,001");
+  await high.press("Enter");
+  await expect(low).toBeFocused();
+  await expect(low).toHaveAccessibleDescription(
+    /Informe um valor maior que zero/,
+  );
+  await expect(high).toHaveAccessibleDescription(/Use no máximo duas casas/);
+  await low.fill("1.899,01");
+  await high.fill("1899");
+  await high.press("Enter");
+  await expect(high).toBeFocused();
+  await expect(high).toHaveAccessibleDescription(
+    /máximo deve ser maior ou igual ao mínimo/,
+  );
+  await low.fill("");
+  await high.fill("1.899,00");
+  await high.press("Enter");
+  await expect(page).toHaveURL(/#filtro-preco$/);
+  const params = new URL(page.url()).searchParams;
+  expect(params.getAll("loja")).toEqual(["loja-a", "loja-b"]);
+  expect(params.get("q")).toBe("RTX4060");
+  expect(params.get("precoMax")).toBe("1.899,00");
+  await page.reload();
+  await expect(high).toHaveValue("1899");
+  await expect(low).toHaveValue("");
+  await expect(page.getByRole("article").first()).toBeVisible();
+});
 test("mostra preços da categoria e recupera filtros restritivos", async ({
   page,
 }) => {
