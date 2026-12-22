@@ -144,7 +144,7 @@ function useLocalDataRemoval({ themeCookie, onClear }: ControlProps) {
   const [request, setRequest] = useState<Removal>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const origin = useRef<Scope | undefined>(undefined);
+  const origin = useRef<Scope>(undefined);
   const group = useRef<HTMLDivElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
   const status = useRef<HTMLParagraphElement>(null);

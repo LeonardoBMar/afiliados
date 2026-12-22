@@ -3,8 +3,8 @@
 import { Gamepad2 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
-import cs2 from "@/components/games/covers/cs2.jpg";
-import valorant from "@/components/games/covers/valorant.jpg";
+import cs2 from "./covers/cs2.jpg";
+import valorant from "./covers/valorant.jpg";
 import type { Game } from "@/features/catalog/schemas";
 
 const covers = { cs2, valorant } satisfies Record<Game, typeof cs2>;

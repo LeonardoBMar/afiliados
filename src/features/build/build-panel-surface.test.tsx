@@ -28,3 +28,24 @@ it("mantém o foco entre os controles e permite fechar o painel pelo botão", ()
   fireEvent.click(close);
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+it("preserva o foco válido e o recupera se o controle deixar de existir", () => {
+  const props = { dialogId: "build", onClose: vi.fn(), requestClose: vi.fn() };
+  function panel(label: string) {
+    return (
+      <BuildPanelSurface {...props}>
+        {label && <button type="button">{label}</button>}
+      </BuildPanelSurface>
+    );
+  }
+  const { rerender } = render(panel("Ajustar"));
+  document.querySelector("dialog")?.setAttribute("open", "");
+  const control = screen.getByRole("button", { name: "Ajustar" });
+  control.focus();
+  rerender(panel("Continuar"));
+  expect(document.activeElement).toBe(control);
+  rerender(panel(""));
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Fechar Minha Build" }),
+  );
+});

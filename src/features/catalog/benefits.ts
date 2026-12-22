@@ -49,7 +49,7 @@ function minimumPeriods(
   if (daily.size !== history.daily.length) return [];
   const today = Date.parse(calendar.format(now));
   let minimum = Infinity;
-  const periods = new Array<"minima-30" | "minima-90">();
+  const periods: ("minima-30" | "minima-90")[] = [];
   for (let offset = 1; offset <= 90; offset++) {
     const date = new Date(today - offset * 86_400_000)
       .toISOString()
@@ -77,7 +77,7 @@ export function verifiedBenefits(
   if (!proofs?.length) return {};
   const histories = proofs.flatMap((row) => (row.history ? [row.history] : []));
   const history = histories.length === 1 ? histories[0] : undefined;
-  const benefits = new Array<z.infer<typeof benefitSchema>>();
+  const benefits: z.infer<typeof benefitSchema>[] = [];
   if (proofs.some(({ coupon }) => hasCoupon(coupon, offer.id, now)))
     benefits.push("cupom");
   const periods = minimumPeriods(history, offer.pixCents, now);

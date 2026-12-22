@@ -41,6 +41,7 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
             <div className="flex items-center justify-between border-b border-outline-variant px-4">
               <h2 className="text-title-md">Filtros</h2>
               <button
+                type="button"
                 className="grid size-11 place-items-center"
                 aria-label="Fechar filtros"
                 onClick={requestClose}
@@ -111,10 +112,11 @@ function Confirmation({
           : error || (dirty ? "Aplique a faixa de preço para continuar." : "")}
       </p>
       <div className="flex items-center justify-between gap-2 text-label-md">
-        <button className="min-h-11" onClick={cancel}>
+        <button type="button" className="min-h-11" onClick={cancel}>
           Cancelar
         </button>
         <button
+          type="button"
           disabled={applying || busy || dirty || error !== ""}
           className="min-h-11 rounded-control bg-primary px-3 text-on-primary disabled:border disabled:border-outline disabled:bg-disabled disabled:text-on-disabled"
           onClick={() =>

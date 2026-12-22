@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
 import { cycleFocusEdges } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import type { KeyboardEvent, RefObject } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent, RefObject } from "react";
+
 type CustomBudgetProps = {
   budgetCents: number | undefined;
   selected: boolean;

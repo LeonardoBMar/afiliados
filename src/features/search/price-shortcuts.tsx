@@ -132,7 +132,10 @@ function PriceRange({ filters, query, ceiling, price }: PriceRangeProps) {
           </div>
         );
       })}
-      <button className="col-span-2 min-h-9 rounded-control bg-primary text-on-primary">
+      <button
+        type="submit"
+        className="col-span-2 min-h-9 rounded-control bg-primary text-on-primary"
+      >
         Aplicar faixa
       </button>
     </form>

@@ -16,10 +16,10 @@ export function GuidedOffers(props: Props) {
   const { visible, expanded, choices } = model.state;
   const { dispatch, frozen, pending, items, exitFor } = model;
   const { disabled: editing, budgetCents } = props;
-  const sectionId = useId(),
-    noticeId = useId();
-  const heading = useOfferHeading(),
-    totals = useOfferHeading();
+  const sectionId = useId();
+  const noticeId = useId();
+  const heading = useOfferHeading();
+  const totals = useOfferHeading();
   const reviewTotal = { total: model.selectedTotal, onReview: totals.reveal };
 
   return (

@@ -117,6 +117,7 @@ function ComparisonBar({
             <span className="sr-only"> modelos na comparação</span>
           </span>
           <button
+            type="button"
             className="min-h-11 px-2 underline"
             aria-label="Limpar comparação"
             onClick={() => remove()}
@@ -163,6 +164,7 @@ function SelectedModels({ items, first, remove }: SelectedModelsProps) {
     <div className="flex min-w-0 gap-2 overflow-x-auto p-1">
       {items.map((item, index) => (
         <button
+          type="button"
           key={item.id}
           ref={index === 0 ? first : undefined}
           className="flex min-h-9 max-w-48 shrink-0 items-center gap-1 rounded-control bg-surface px-2"

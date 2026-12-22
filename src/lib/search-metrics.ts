@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { searchMetricsKey } from "@/lib/search-storage-keys";
+import { searchMetricsKey } from "./search-storage-keys";
 const names = z.enum([
   "search",
   "empty",
