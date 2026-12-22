@@ -20,7 +20,7 @@ type ZoomDialogProps = {
   children: ReactNode;
 };
 type ThumbnailsProps = {
-  images: GalleryProps["images"];
+  images: GalleryProps["images"][number][];
   index: number;
   onSelect: (index: number) => void;
   onFailure: (src: string) => void;
@@ -39,7 +39,7 @@ export function Gallery({ images, name }: GalleryProps) {
   const image = available[index];
   const count = available.length;
   function handleFailure(src: string) {
-    if (dialog.current?.open) dialog.current.close();
+    if (src === image?.src && dialog.current?.open) dialog.current.close();
     discard(src);
   }
   const controls = <Controls count={count} index={index} onMove={move} />;

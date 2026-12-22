@@ -258,3 +258,23 @@ test("descarta apenas a imagem que falhou e impede ampliar uma galeria indispon�
   await expect(page.getByText("Imagem indisponível")).toBeVisible();
   await expect(open).toHaveCount(0);
 });
+
+test("mantém a ampliação quando outra miniatura falha depois da abertura", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  await page.getByRole("button", { name: /Ampliar imagem/ }).click();
+  const dialog = page.getByRole("dialog", { name: /Imagens de/ });
+  await expect(dialog).toBeVisible();
+  await page
+    .locator('button[aria-label="Mostrar imagem 2"] img')
+    .dispatchEvent("error");
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Próxima imagem" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: /Ampliar imagem/ }),
+  ).toBeFocused();
+});
