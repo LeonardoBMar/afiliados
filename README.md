@@ -23,6 +23,27 @@ O [schema do ambiente](src/lib/env/schema.ts) é validado ao carregar `next.conf
 
 **Limites da proteção automatizada:** o lint e o build canário impedem acessos não autorizados ao ambiente e detectam vazamentos de valores fictícios em bundles públicos e HTML pré-renderizado, mas não impedem um Server Component de interpolar um segredo explicitamente no JSX, repassar campos extras para um Client Component ou usar chaves ofuscadas em tempo de execução. Mantenha credenciais restritas a módulos `server-only`, retorne DTOs com tipos explícitos na DAL e valide fluxos sensíveis com revisão e testes.
 
+## PostgreSQL e Drizzle no M11.1
+
+O catálogo continua simulado. Para desenvolver, testar ou fazer o build, basta manter `SITE_URL`. A [DAL](docs/adr/0001-supabase-drizzle-e-autorizacao-na-dal.md) poderá pedir o [cliente de servidor](src/server/database.ts) com `getDatabase()`. A primeira chamada exige `DATABASE_URL` e inicializa o cliente uma vez por instância do módulo. O driver [Postgres.js com Drizzle](https://supabase.com/docs/guides/database/drizzle) usa `prepare: false` para compatibilidade com o pooler transacional do Supabase. O driver já inclui tipos. O `drizzle-kit` fica nas dependências de desenvolvimento.
+
+### Conexões separadas
+
+- **Aplicação** — Reserve `DATABASE_URL` em `.env.local` para o papel de execução, sem permissões de alteração de estrutura. O Next.js valida o valor quando presente. Nunca use o prefixo `NEXT_PUBLIC_`.
+- **Migrações** — Injete `MIGRATION_DATABASE_URL` somente no processo de migração, com papel próprio e conexão direta ao PostgreSQL local. Mantenha essa variável fora do ambiente do Next.js. A CLI não usa `.env.local` para comparar papéis. Se receber as duas URLs, recusa usuários iguais. Confirme sempre as permissões no banco isolado.
+- Use `postgres://` ou `postgresql://` com usuário, senha codificada para URL e nome do banco. Use letras ASCII, dígitos, ponto, hífen e sublinhado no usuário. O único parâmetro aceito é `sslmode` com valor `disable`, `require` ou `verify-full`. Os exemplos comentados em [.env.example](.env.example) são fictícios.
+
+### Fluxo de migração
+
+O M11.1 ainda não define tabelas. Aguarde o primeiro schema aprovado antes de gerar arquivos. Siga o [ADR 0019](docs/adr/0019-evolucao-versionada-do-banco-de-dados.md) e mantenha cada ambiente isolado.
+
+1. Defina as tabelas em `drizzle/schema/**/*.ts`, sem importar o cliente do Next.js. Execute `npm run db:generate` para gerar SQL em `drizzle/migrations/`. O [gerador](drizzle.config.ts) dispensa conexão.
+2. Revise o SQL, as restrições, permissões e os metadados. Rode `npm run db:check` para verificar os snapshots localmente. Versione o schema, o SQL e os metadados juntos.
+3. **Somente com banco local descartável e migrações revisadas**, confira o destino e injete a variável de migração. `npm run db:migrate:local` aplica as migrações e altera o banco. A [configuração local](drizzle.local.config.ts) aceita apenas `127.0.0.1`, `localhost` ou `[::1]`. Não use túneis para outros ambientes.
+4. Teste separadamente a criação do zero e a atualização da versão anterior com dados de teste. Confira preservação dos dados e negação de DDL ao papel da aplicação. Esses ensaios com PostgreSQL real continuam pendentes no [M11.1](docs/roadmap.md#M11--backend-administração-e-homologação).
+
+Para verificar a configuração sem banco, execute `npm test -- scripts/drizzle.test.mjs scripts/check-env-security.test.mjs src/server/database.test.ts`. O CI executa esses testes na suíte Vitest. Nenhuma migração é aplicada no build ou no início da aplicação.
+
 ## Design system
 
 Com `npm run dev`, abra [o catálogo de componentes](http://localhost:3000/design-system). Alterne entre Obsidian e Alabaster, adicione e remova peças e mude a quantidade para conferir a mensagem de validação. Os exemplos usam dados de demonstração e estado local. A rota e seu JavaScript são exclusivos de `next dev`. Em produção, o endereço usa o 404 padrão.

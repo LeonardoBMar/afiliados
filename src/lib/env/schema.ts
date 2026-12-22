@@ -2,6 +2,20 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const client = {};
+const databaseUrl = z.string().refine((value) => {
+  if (!/^postgres(?:ql)?:\/\//.test(value) || /[\s#]/.test(value)) return false;
+  const url = URL.parse(value);
+  return (
+    url !== null &&
+    /^[a-zA-Z0-9_.-]+$/.test(url.username) &&
+    !!url.password &&
+    /^[a-zA-Z0-9.:[\]-]+$/.test(url.hostname) &&
+    url.port !== "0" &&
+    /^\/[^/]+$/.test(url.pathname) &&
+    /^(?:\?sslmode=(disable|require|verify-full))?$/.test(url.search)
+  );
+}, "URL PostgreSQL inválida.");
+
 // Chaves públicas que a Vercel injeta no build de projetos Next.js.
 const vercelPublicKeys = new Set([
   "NEXT_PUBLIC_VERCEL_ENV",
@@ -38,6 +52,20 @@ const siteUrl = z
   .pipe(z.url({ protocol: /^https?$/, error: originError }))
   .transform((value) => new URL(value).origin);
 
+export function localMigrationUrl(variables: NodeJS.ProcessEnv): string {
+  const migration = databaseUrl.safeParse(variables.MIGRATION_DATABASE_URL);
+  const application = databaseUrl.optional().safeParse(variables.DATABASE_URL);
+  if (migration.success && application.success) {
+    const url = new URL(migration.data);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    const appUser = application.data && new URL(application.data).username;
+    if (local && url.username !== appUser) return migration.data;
+  }
+  throw new Error(
+    "Configure MIGRATION_DATABASE_URL para um banco local com papel próprio.",
+  );
+}
+
 export function validateEnv(
   variables: NodeJS.ProcessEnv,
   options?: { isServer?: boolean },
@@ -54,10 +82,11 @@ export function validateEnv(
 
   return createEnv({
     isServer: options?.isServer,
-    server: { SITE_URL: siteUrl },
+    server: { SITE_URL: siteUrl, DATABASE_URL: databaseUrl.optional() },
     client,
     runtimeEnv: {
       SITE_URL: variables.SITE_URL,
+      DATABASE_URL: variables.DATABASE_URL,
     },
     emptyStringAsUndefined: true,
     onInvalidAccess(variable) {

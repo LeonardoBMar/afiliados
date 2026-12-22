@@ -9,6 +9,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { validateEnv } from "../src/lib/env/schema.ts";
 import {
   buildCanaryEnv,
   scanCanaryLeaks,
@@ -35,6 +36,22 @@ function withTempProject(files, run) {
 }
 
 describe("verificação de segurança de ambiente (caracterização)", () => {
+  it("permite a simulação sem banco e rejeita URLs inválidas sem expor valores", () => {
+    const base = { SITE_URL: "https://kurotech.example" };
+    expect(validateEnv(base).DATABASE_URL).toBeUndefined();
+    for (const value of [
+      "https://user:marker@localhost/db",
+      "postgresql:///db",
+      "postgresql://user:marker@localhost",
+      "postgresql://user:marker@localhost:0/db",
+      "postgres://user:marker@localhost/db?host=outro",
+    ]) {
+      expect(() => validateEnv({ ...base, DATABASE_URL: value })).toThrow(
+        /^Variáveis ausentes ou inválidas: DATABASE_URL: URL PostgreSQL inválida\.$/,
+      );
+    }
+  });
+
   it("valida o contrato do schema de ambiente sem erros", () => {
     expect(() => checkSchemaContract()).not.toThrow();
   });
@@ -75,6 +92,7 @@ describe("verificação de segurança de ambiente (caracterização)", () => {
         NEXT_PUBLIC_OTHER: "outro",
         vercel: "1",
         database_url: "secret",
+        migration_database_url: "secret",
         SITE_URL: "https://original.example",
         NODE_ENV: "development",
       },
@@ -87,22 +105,25 @@ describe("verificação de segurança de ambiente (caracterização)", () => {
     });
   });
 
-  it("detecta vazamento de segredos canário e da senha de DATABASE_URL", () => {
+  it("detecta vazamento de segredos canário e das senhas de banco", () => {
     const clean = scanCanaryLeaks([
       { file: "a.js", content: "console.log('ok')" },
     ]);
     expect(clean).toEqual([]);
 
     const dbPassword = new URL(CANARY_SECRETS.DATABASE_URL).password;
+    const migrationPassword = new URL(CANARY_SECRETS.MIGRATION_DATABASE_URL)
+      .password;
     const leaks = scanCanaryLeaks([
       {
         file: "bundle.js",
-        content: `token=${CANARY_SECRETS.KUROTECH_CANARY_SECRET};pw=${dbPassword}`,
+        content: `token=${CANARY_SECRETS.KUROTECH_CANARY_SECRET};pw=${dbPassword};m=${migrationPassword}`,
       },
     ]);
     expect(leaks).toEqual([
       "KUROTECH_CANARY_SECRET vazou em bundle.js",
       "senha de DATABASE_URL vazou em bundle.js",
+      "senha de MIGRATION_DATABASE_URL vazou em bundle.js",
     ]);
   });
 
