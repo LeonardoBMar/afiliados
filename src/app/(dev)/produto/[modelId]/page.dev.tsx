@@ -1,7 +1,11 @@
 import { Suspense } from "react";
+import { buildPosition } from "@/features/build/position";
 import { readProduct } from "@/features/product/dal";
 import { ProductDetail, ProductNotice } from "@/features/product/detail";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { CatalogShell } from "../../catalog-shell";
+import { BuildChoice } from "../build-choice";
+import type { PublishedProduct } from "@/features/product/dal";
 import type { PageSearchParams } from "@/lib/page-search-params";
 import type { Metadata } from "next";
 
@@ -37,12 +41,38 @@ export default function ProductPage(props: Props) {
 async function Content(props: Props) {
   const { product, title, retryHref, scenario } = await lookup(props);
   return product ? (
-    <ProductDetail product={product} scenario={scenario} />
+    <ProductDetail product={product} scenario={scenario}>
+      {buildChoice(product)}
+    </ProductDetail>
   ) : (
     <ProductNotice title={title} retryHref={retryHref} />
   );
 }
 
+function buildChoice({ model, offers }: PublishedProduct) {
+  const kind = "role" in model ? "component" : model.kind;
+  if (kind === "desktop") return null;
+  const position = buildPosition(
+    kind,
+    "role" in model ? model.role : undefined,
+    "subcategory" in model ? model.subcategory : undefined,
+  );
+  const options = offers.map(({ offer }) => ({
+    id: offer.id,
+    store: offer.store,
+    seller: offer.directSale ? "Venda direta" : offer.seller,
+    price: formatBrlFromCents(offer.pixCents),
+  }));
+  return (
+    <BuildChoice
+      id={model.id}
+      name={model.name}
+      kind={kind}
+      position={position}
+      options={options}
+    />
+  );
+}
 async function lookup({ params, searchParams }: Props) {
   const [{ modelId }, { cenario }] = await Promise.all([params, searchParams]);
   const result = await readProduct(modelId, cenario);

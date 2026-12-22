@@ -1,3 +1,4 @@
+import { sourceScenario } from "@/features/catalog/detail-scenario";
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
@@ -5,6 +6,7 @@ import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
 import { directId, partnerId } from "./stores";
+import type { BuildDetail } from "@/features/catalog/detail-scenario";
 import type { Offer } from "@/features/catalog/schemas";
 import type { detailRequestSchema } from "@/features/catalog/slices";
 import type { z } from "zod";
@@ -23,34 +25,37 @@ export type DetailScenario =
   | "marketplace"
   | "failure";
 
+function createDetailCatalog() {
+  const catalog = createProductCatalog();
+  addStorageVariant(catalog);
+  return catalog;
+}
+export function createBuildCatalog(modelIds: string[], detail?: BuildDetail) {
+  const catalog = createDetailCatalog();
+  for (const modelId of modelIds) addMarketplaceOffer(catalog.offers, modelId);
+  if (detail && modelIds.includes(detail.modelId)) {
+    const { offers, models } = recordsForModels(
+      catalog,
+      new Set([detail.modelId]),
+    );
+    applyChange(offers, models[0], sourceScenario(detail.scenario));
+  }
+  return catalog;
+}
 export function createDetailSlice(
   { modelId }: z.infer<typeof detailRequestSchema>,
   scenario?: DetailScenario,
 ) {
   if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
-  const catalog = createProductCatalog();
-  addStorageVariant(catalog);
+  const catalog = createDetailCatalog();
   const { offers, stores, models } = recordsForModels(
     catalog,
     new Set([modelId]),
   );
   const model = models[0];
   applyChange(offers, model, scenario);
-  for (const row of offers) {
-    if (scenario === "expired") row.checkedAt = expiredAtBoundary;
-    if (scenario === "out-of-stock") row.inStock = false;
-  }
-  if (scenario === "marketplace") {
-    const partner = offers.find((row) => row.sellerId === partnerId);
-    if (partner)
-      offers.push({
-        ...partner,
-        id: `${partner.id}-direct`,
-        sellerId: directId,
-        reference: undefined,
-        pixCents: partner.pixCents + 1000,
-      });
-  }
+
+  if (scenario === "marketplace") addMarketplaceOffer(offers, modelId);
   return {
     modelId,
     configurations: [],
@@ -65,6 +70,19 @@ export function createDetailSlice(
   };
 }
 
+function addMarketplaceOffer(offers: Offer[], modelId: string) {
+  const partner = offers.find(
+    (row) => row.modelId === modelId && row.sellerId === partnerId,
+  );
+  if (partner)
+    offers.push({
+      ...partner,
+      id: `${partner.id}-direct`,
+      sellerId: directId,
+      reference: undefined,
+      pixCents: partner.pixCents + 1000,
+    });
+}
 function modelImages(model: Parameters<typeof categoryImages>[0]) {
   const modelId = model.id;
   if (modelId !== "storage" && modelId !== "storage-2")
@@ -96,6 +114,8 @@ function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
     }
     if (scenario === "destino") row.url += "-novo";
     if (scenario === "afiliacao") row.affiliate = !row.affiliate;
-    if (scenario === "estoque") row.inStock = false;
+    if (scenario === "expired") row.checkedAt = expiredAtBoundary;
+    if (scenario === "estoque" || scenario === "out-of-stock")
+      row.inStock = false;
   }
 }

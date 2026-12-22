@@ -153,7 +153,10 @@ function createTransaction(
       }
       return result;
     });
-    await view.refresh();
+    // Cancelar não grava a montagem. A leitura publica o estado atual e
+    // descarta respostas antigas sem prender o diálogo à consulta de preços.
+    const refresh = view.refresh();
+    if (result.status !== "cancelled") await refresh;
     return result;
   }
   return transaction;
