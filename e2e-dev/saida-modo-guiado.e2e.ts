@@ -86,7 +86,7 @@ for (const [scenario, title] of [
 ] as const) {
   const expiresOnExit = scenario === "offer-expires-on-exit";
   const journey = expiresOnExit
-    ? "E2E-10 /modo-guiado [" + scenario + "] · "
+    ? "E2E-10 @exit-expired /modo-guiado [" + scenario + "] · "
     : "";
   test(
     journey + "E11 interrompe e apresenta " + title,

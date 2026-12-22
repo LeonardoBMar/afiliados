@@ -189,7 +189,7 @@ test("a recarga não confirma o excesso pendente nem mudanças posteriores da lo
   await expect(changed).toHaveCount(0);
 });
 
-test("E2E-10 /modo-guiado [offer-expires-on-exit] · oferta vencida na recuperação pode tornar o orçamento insuficiente antes das 24 h da tentativa", async ({
+test("E2E-10 @recovery-expired /modo-guiado [offer-expires-on-exit] · oferta vencida na recuperação pode tornar o orçamento insuficiente antes das 24 h da tentativa", async ({
   page,
 }) => {
   await submit(page, "&guiadoCenario=offer-expires-on-exit");
@@ -208,7 +208,7 @@ test("E2E-10 /modo-guiado [offer-expires-on-exit] · oferta vencida na recupera�
   );
 });
 
-test("E2E-11 a montagem sobrevive à mudança de tema, edição e expiração da tentativa em 24 h", async ({
+test("E2E-11 @session-theme a montagem sobrevive à mudança de tema, edição e expiração da tentativa em 24 h", async ({
   page,
 }) => {
   await page.goto("/design-system/minha-build");

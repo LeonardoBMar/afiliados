@@ -14,7 +14,7 @@ function drawer(page: Page) {
   return page.getByRole("dialog", { name: "Minha Build" });
 }
 
-test("E2E-03 adiciona uma vez, mantém a busca e desfaz pelo painel", async ({
+test("E2E-03 @search-undo adiciona uma vez, mantém a busca e desfaz pelo painel", async ({
   page,
 }) => {
   const url = "/busca?q=ssd&estoque=1&ordem=nome";

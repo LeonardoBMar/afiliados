@@ -65,7 +65,7 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   expect(errors).toEqual([]);
 });
 
-test("E2E-01 /modo-guiado [single-build] · o teto inclusivo muda o resultado por um centavo e o foco acompanha a atualização", async ({
+test("E2E-01 @budget-limit /modo-guiado [single-build] · o teto inclusivo muda o resultado por um centavo e o foco acompanha a atualização", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 720 });
