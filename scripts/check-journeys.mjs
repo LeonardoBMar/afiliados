@@ -1,19 +1,64 @@
 import { readFileSync } from "node:fs";
 
-export function checkJourneys(report) {
+import { runId as currentRunId } from "./ci-results.mts";
+
+export const requiredJourneys = [
+  "E2E-01 @budget-limit",
+  "E2E-01 @home-reopen",
+  "E2E-01 @home-valorant",
+  "E2E-03 @search-undo",
+  "E2E-09 @radar-price",
+  "E2E-10 @metrics-expired",
+  "E2E-10 @exit-expired",
+  "E2E-10 @recovery-expired",
+  "E2E-11 @session-theme",
+  "E2E-11 @privacy-clear",
+  "E2E-11 @privacy-cancel",
+  "E2E-11 @build-reopen",
+  "E2E-11 @panel-edit",
+  "E2E-12 @concurrent-locks",
+  "E2E-12 @concurrent-fallback",
+  "E2E-12 @write-failure",
+  "E2E-12 @quantity-conflict",
+  "E2E-12 @stale-undo",
+  "E2E-12 @concurrent-price",
+];
+
+function checkExecution(report, run, runId) {
   const lines = new Set(report.split(/\r?\n/));
-  for (const id of [
-    "E2E-01",
-    "E2E-03",
-    "E2E-09",
-    "E2E-10",
-    "E2E-11",
-    "E2E-12",
-  ]) {
-    if (!lines.has("## " + id))
-      throw new Error("Jornada ausente no relatório: " + id);
-  }
+  if (!runId || run.runId !== runId || !lines.has("Execução: " + runId))
+    throw new Error("Relatório de outra execução ou sem identificação");
+  if (run.status !== "passed")
+    throw new Error("Execução Playwright: " + run.status);
+  return lines;
 }
 
-if (import.meta.main)
-  checkJourneys(readFileSync("build/playwright-dev/jornadas.md", "utf8"));
+export function checkJourneys(report, run, runId) {
+  const lines = checkExecution(report, run, runId);
+  const pending = new Set(requiredJourneys);
+  for (const { title, attempts } of run.tests) {
+    const [id, name] = title.split(" ");
+    if (!/^E2E-\d{2}$/.test(id)) continue;
+    const key = id + " " + name;
+    if (!requiredJourneys.includes(key))
+      throw new Error("Caso não previsto: " + key);
+    if (!pending.delete(key)) throw new Error("Caso duplicado: " + key);
+    if (!lines.has("## " + id))
+      throw new Error("Jornada ausente no relatório: " + id);
+    if (!attempts.length || attempts.some((status) => status !== "passed"))
+      throw new Error(
+        "Caso sem aprovação limpa: " + key + " " + attempts.join(", "),
+      );
+  }
+  if (pending.size)
+    throw new Error("Casos ausentes: " + [...pending].join(", "));
+}
+
+if (import.meta.main) {
+  const read = (file) => readFileSync("build/playwright-dev/" + file, "utf8");
+  checkJourneys(
+    read("jornadas.md"),
+    JSON.parse(read("results.json")),
+    currentRunId,
+  );
+}

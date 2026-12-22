@@ -7,7 +7,7 @@ async function expectFocusInside(panel: Locator) {
     .toBe(true);
 }
 
-test("E2E-11 adiciona sem abrir, destaca o item, edita e recupera a montagem no desktop", async ({
+test("E2E-11 @panel-edit adiciona sem abrir, destaca o item, edita e recupera a montagem no desktop", async ({
   page,
   context,
 }) => {
@@ -129,7 +129,7 @@ test("explica o impacto antes de trocar o processador e permite cancelar", async
   ).toBeFocused();
 });
 
-test("E2E-12 preserva o rascunho e pede confirmação se outra aba mudar a quantidade", async ({
+test("E2E-12 @quantity-conflict preserva o rascunho e pede confirmação se outra aba mudar a quantidade", async ({
   page,
   context,
 }) => {
@@ -151,7 +151,7 @@ test("E2E-12 preserva o rascunho e pede confirmação se outra aba mudar a quant
   await expect(panel.getByRole("spinbutton")).toHaveValue("2");
 });
 
-test("E2E-12 duas abas preservam adições e revisam limpeza e desfazer desatualizados", async ({
+test("E2E-12 @stale-undo duas abas preservam adições e revisam limpeza e desfazer desatualizados", async ({
   page,
   context,
 }) => {
@@ -191,7 +191,7 @@ test("E2E-12 duas abas preservam adições e revisam limpeza e desfazer desatual
   ).toBeVisible();
 });
 
-test("E2E-12 preserva a adição iniciada antes da atualização de preços da outra aba", async ({
+test("E2E-12 @concurrent-price preserva a adição iniciada antes da atualização de preços da outra aba", async ({
   page,
   context,
 }) => {

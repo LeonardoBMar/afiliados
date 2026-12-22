@@ -41,7 +41,7 @@ async function open(page: Page) {
   await page.addScriptTag({ content: script });
 }
 
-test("E2E-11 reabre a montagem, retém a escolha sem catálogo e recalcula preço e estoque", async ({
+test("E2E-11 @build-reopen reabre a montagem, retém a escolha sem catálogo e recalcula preço e estoque", async ({
   page,
   context,
 }) => {
@@ -187,7 +187,9 @@ async function openTab(page: Page, locks: boolean) {
 }
 for (const locks of [true, false]) {
   test(
-    "E2E-12 preserva adições, reconcilia quantidades e reabre " +
+    "E2E-12 " +
+      (locks ? "@concurrent-locks" : "@concurrent-fallback") +
+      " preserva adições, reconcilia quantidades e reabre " +
       (locks ? "com Web Locks" : "sem Web Locks"),
     async ({ page, context }) => {
       const other = await context.newPage();
@@ -246,7 +248,7 @@ for (const locks of [true, false]) {
   );
 }
 
-test("E2E-12 falha de gravação mantém a intenção em memória e o original na outra aba", async ({
+test("E2E-12 @write-failure falha de gravação mantém a intenção em memória e o original na outra aba", async ({
   page,
   context,
 }) => {

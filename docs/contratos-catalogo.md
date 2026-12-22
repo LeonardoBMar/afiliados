@@ -26,7 +26,7 @@ Troque a semente para variar a ordem. Cada caso prepara seus dados antes da cons
 
 ## Relatório por jornada
 
-Execute `npm run test:e2e:dev` para a suíte completa ou acrescente `-- --grep E2E-10` para repetir um ID. O [relatório](../scripts/journey-report.ts) grava `jornadas.md` no diretório de saída, por padrão `build/playwright-dev`. Cada ID reúne os títulos com rota, cenário e resultado. O CI registra o Markdown no log e no resumo da execução e verifica a presença dos três IDs abaixo e de E2E-11 e E2E-12 da [Minha Build](minha-build.md).
+Execute `npm run test:e2e:dev` para a suíte completa ou acrescente `-- --grep E2E-10` para repetir um ID. O [relatório](../scripts/journey-report.ts) grava `jornadas.md` no diretório de saída, por padrão `build/playwright-dev`. Cada ID reúne os títulos com rota, cenário e resultado. O CI registra o Markdown no log e no resumo da execução e confere a aprovação de cada [caso obrigatório](../scripts/check-journeys.mjs) da mesma execução, incluindo os três IDs abaixo, E2E-03 da Busca e E2E-11 e E2E-12 da [Minha Build](minha-build.md).
 
 | ID     | Percurso já disponível                                                                                                                                                                                                                                                                                              |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

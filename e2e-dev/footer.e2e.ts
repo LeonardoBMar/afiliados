@@ -51,7 +51,7 @@ test("o catálogo demonstra o rodapé compacto do Modo Guiado e do Modo Bancada"
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
 
-test("E2E-11 Privacidade separa montagem, buscas e limpeza geral confirmada", async ({
+test("E2E-11 @privacy-clear Privacidade separa montagem, buscas e limpeza geral confirmada", async ({
   page,
 }) => {
   await page.goto("/design-system/minha-build");
@@ -111,7 +111,7 @@ test("E2E-11 Privacidade separa montagem, buscas e limpeza geral confirmada", as
     ]),
   ).toEqual([null, null, "manter", "manter"]);
 });
-test("E2E-11 ao cancelar a limpeza em tela baixa, o botão em foco fica abaixo do cabeçalho", async ({
+test("E2E-11 @privacy-cancel ao cancelar a limpeza em tela baixa, o botão em foco fica abaixo do cabeçalho", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 232 });

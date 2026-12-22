@@ -87,7 +87,7 @@ test("E15 restaura a loja, deduplica saídas e isola outra aba", async ({
   await other.close();
 });
 
-test("E2E-10 /modo-guiado [offer-expires-on-exit] · E15 preserva a recomendação inicial quando o novo total excede o teto em R$ 30", async ({
+test("E2E-10 @metrics-expired /modo-guiado [offer-expires-on-exit] · E15 preserva a recomendação inicial quando o novo total excede o teto em R$ 30", async ({
   page,
 }) => {
   await submit(page, "offer-expires-on-exit");
