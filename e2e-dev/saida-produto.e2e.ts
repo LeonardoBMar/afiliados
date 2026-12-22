@@ -105,8 +105,14 @@ for (const failure of ["rede", "bloqueio"]) {
       await page
         .getByRole("button", { name: /Conferir novamente/ })
         .first()
-        .press("Enter");
+        .focus();
+      await page.keyboard.down("Enter");
       await expect(page.getByRole("main")).toContainText("Oferta conferida");
+      await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+      await expect(page.getByRole("main")).toContainText("Oferta conferida", {
+        timeout: 1000,
+      });
       expect(context.pages()).toHaveLength(1);
       expect(await exits(page)).toBe(0);
       if (failure === "rede") {
@@ -170,6 +176,8 @@ for (const width of [320, 1280]) {
       await expect(page).toHaveURL(/atual-vendedor#ofertas/);
       const title = page.getByRole("heading", { name: "Ofertas", exact: true });
       await expect(title).toBeInViewport();
+      await expect(buy(page)).toBeEnabled();
+      await expect(title).toBeFocused();
       const bottom = await page
         .getByRole("banner")
         .evaluate((el) => el.getBoundingClientRect().bottom);

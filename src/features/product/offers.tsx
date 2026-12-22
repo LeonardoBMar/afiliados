@@ -1,6 +1,7 @@
 import { ShoppingBag } from "lucide-react";
 import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
+import { FragmentFocus } from "@/components/fragment-focus";
 import { Card } from "@/components/ui/card";
 import { benefitLabel } from "@/features/catalog/benefit-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
@@ -25,6 +26,7 @@ export function Offers({ product }: OffersProps) {
   const quantity = commercialQuantity(model);
   return (
     <section aria-labelledby="ofertas">
+      <FragmentFocus sectionIds={["ofertas"]} />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2

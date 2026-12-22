@@ -91,6 +91,9 @@ export function ExitButton({
         aria-label={`${action} na ${store} · ${seller}`}
         aria-describedby={`${id} ${id}-link`}
         aria-disabled={disabled}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && event.repeat) event.preventDefault();
+        }}
         onClick={(event) => {
           if (!disabled && event.detail <= 1) void confirm(offerId, retry);
         }}

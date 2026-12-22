@@ -2,12 +2,10 @@
 import { useEffect } from "react";
 import { focusAndScroll } from "@/lib/focus";
 
-type EditorialFragmentFocusProps = {
+type FragmentFocusProps = {
   sectionIds: readonly string[];
 };
-export function EditorialFragmentFocus({
-  sectionIds,
-}: EditorialFragmentFocusProps) {
+export function FragmentFocus({ sectionIds }: FragmentFocusProps) {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (!sectionIds.includes(id) || document.activeElement !== document.body)
