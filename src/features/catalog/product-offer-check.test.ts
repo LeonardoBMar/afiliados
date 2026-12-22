@@ -3,9 +3,9 @@ import { catalogClock } from "@/mocks/catalog-clock";
 import { createGuidedDemoCatalog } from "@/mocks/guided-reconfirmation";
 import { createDetailSlice } from "@/mocks/product-detail";
 import { directId } from "@/mocks/stores";
-import { sellerIdSchema } from "./sellers";
 import { createProductDetailQuery, offerReference } from "./product-detail";
 import { createProductOfferCheck } from "./product-offer-check";
+import { sellerIdSchema } from "./sellers";
 
 async function setup(modelId = "quartz-g8") {
   const data = createDetailSlice({ kind: "detail", modelId });
