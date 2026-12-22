@@ -113,7 +113,7 @@ export function Gallery({ images, name }: GalleryProps) {
 function Controls({ count, index, select }: ControlsProps) {
   if (count < 2) return null;
   return (
-    <div className="flex items-center justify-center gap-3">
+    <div className="flex flex-wrap items-center justify-center gap-2">
       <Button
         tone="neutral"
         aria-label="Imagem anterior"
@@ -175,7 +175,7 @@ function ZoomDialog({
       data-product-gallery
       closedby="any"
       aria-label={`Imagens de ${name}`}
-      className="fixed inset-0 m-auto max-h-dvh w-fit max-w-full rounded-lg bg-surface text-on-surface"
+      className="fixed inset-0 m-auto max-h-dvh w-full max-w-4xl rounded-lg bg-surface text-on-surface"
       {...backdrop}
       onKeyDown={(event) => {
         cycleDialogFocus(event);
@@ -197,7 +197,7 @@ function ZoomDialog({
           width={1200}
           height={1200}
           sizes="(min-width: 1024px) 80vh, 95vw"
-          className="aspect-square min-h-0 w-full max-w-4xl object-contain"
+          className="aspect-square min-h-24 w-full max-w-4xl object-contain"
         />
         {children}
       </div>

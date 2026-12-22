@@ -199,3 +199,15 @@ test("preserva o cenário sem imagem na troca e remove a ampliação", async ({
     page.getByRole("button", { name: /Ampliar imagem/ }),
   ).toHaveCount(0);
 });
+
+test("amplia em altura reduzida sem o cabeçalho cobrir o acionador", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 216 });
+  await page.goto("/produto/storage");
+  const trigger = page.getByRole("button", { name: /Ampliar imagem/ });
+  await trigger.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
