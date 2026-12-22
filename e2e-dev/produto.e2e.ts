@@ -278,3 +278,32 @@ test("mantém a ampliação quando outra miniatura falha depois da abertura", as
     page.getByRole("button", { name: /Ampliar imagem/ }),
   ).toBeFocused();
 });
+
+test("consulta as fontes por teclado e troca o kit sem manter a ficha anterior", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/produto/flux-d32");
+  const sheet = page.getByRole("region", { name: "Ficha técnica" });
+  const toggle = sheet.getByText("Consultar fontes");
+  await expect(sheet.getByText("2 × 16 GB")).toBeVisible();
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(sheet.getByText(/Ficha simulada de flux-d32/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include("section[aria-labelledby=ficha]")
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.getByRole("link", { name: /Flux D16/ }).click();
+  await expect(sheet.getByText("1 × 16 GB")).toBeVisible();
+  await expect(sheet).not.toContainText("flux-d32");
+  await expect(sheet.getByText(/Ficha simulada de flux-d16/)).toBeHidden();
+  await toggle.press("Space");
+  await expect(sheet.getByText(/Ficha simulada de flux-d16/)).toBeVisible();
+});

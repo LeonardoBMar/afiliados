@@ -73,3 +73,10 @@ export function memoryComposition(
         : undefined,
   };
 }
+
+export function formatTechnicalValue(
+  value?: { value: string | number; unit?: string } | { state: string },
+) {
+  if (value && "value" in value)
+    return [value.value, value.unit].filter(Boolean).join(" ");
+}
