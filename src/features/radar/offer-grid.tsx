@@ -56,6 +56,7 @@ function RadarOfferCard({
           category={categoryNames[card.model.category]}
         />
         <OfferTerms
+          key={`${scenario}:${card.selection}`}
           initial={card}
           scenario={scenario}
           category={categoryNames[card.model.category]}

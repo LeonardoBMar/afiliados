@@ -1,14 +1,9 @@
 "use client";
-import {
-  createContext,
-  useContext,
-  useId,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { createContext, useContext, useId, useState } from "react";
+import { offerActivation } from "@/components/catalog/offer-activation";
 import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
+import { useOfferTransition } from "@/components/catalog/use-offer-transition";
 import { Button } from "@/components/ui/button";
 import { focusNotice } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
@@ -69,14 +64,11 @@ export function OfferButton({ item }: OfferButtonProps) {
 }
 export function OfferPanel({ children, stores }: OfferPanelProps) {
   const [state, setState] = useState<State>();
-  const [pending, start] = useTransition();
-  const generation = useRef(0);
-  const { dialog, open, show, requestClose, titleId } = useSearchDialog(() => {
-    generation.current++;
-  });
+  const { pending, run, invalidate } = useOfferTransition();
+  const { dialog, open, show, isActive, requestClose, titleId } =
+    useSearchDialog(invalidate);
   function load(item: ResultItem, row?: Row, retry = false) {
-    const token = ++generation.current;
-    start(async () => {
+    run(async (isCurrent) => {
       try {
         const result = await checkSearchOffer({
           modelId: item.id,
@@ -84,19 +76,16 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
           offerId: row?.offer.id,
           selection: row?.selection,
         });
-        const response = offerResponse.parse(result);
-        if (token !== generation.current) return;
-        if (response.status === "confirmed") {
-          if (!dialog.ref.current?.open) return;
-          recordSearchEvent("exit");
-        }
+        if (!isCurrent() || !isActive()) return;
+        const response = checkedOfferResponse(result, row);
+        if (response.status === "confirmed") recordSearchEvent("exit");
         setState({
           item,
           response,
           recovered: retry && response.status === "available",
         });
       } catch {
-        if (token === generation.current) setState({ item, error: true });
+        if (isCurrent() && isActive()) setState({ item, error: true });
       }
     });
   }
@@ -157,9 +146,7 @@ function RetryOffer({
       </p>
       <Button
         aria-disabled={pending}
-        onClick={() => {
-          if (!pending) retry();
-        }}
+        {...offerActivation(pending ? undefined : retry)}
       >
         Tentar novamente
       </Button>
@@ -216,15 +203,26 @@ function OfferLine({ row, pending, choose }: OfferLineProps) {
       </p>
       <OfferDisclosure offer={offer} id={id} />{" "}
       <Button
-        aria-describedby={`${id} ${id}-link`}
+        aria-describedby={`${id} ${id}-hora ${id}-link`}
         aria-disabled={pending}
         aria-label={`Comprar na ${offer.store}`}
-        onClick={() => {
-          if (!pending) choose(row);
-        }}
+        {...offerActivation(pending ? undefined : () => choose(row))}
       >
         Comprar
       </Button>
     </section>
   );
+}
+
+function checkedOfferResponse(result: unknown, choice?: Row) {
+  const response = offerResponse.parse(result);
+  if (
+    response.status === "confirmed" &&
+    !response.offers.some(
+      (row) =>
+        row.offer.id === choice?.offer.id && row.selection === choice.selection,
+    )
+  )
+    throw new Error("Confirmação sem a oferta escolhida");
+  return response;
 }

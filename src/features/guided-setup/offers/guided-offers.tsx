@@ -1,5 +1,6 @@
 "use client";
 import { useId } from "react";
+import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { selectedOffer } from "./offer-selection";
 import { OfferTotals } from "./offer-totals";
@@ -158,7 +159,7 @@ function ExitFeedback({
       </div>
       {notice.kind === "failed" && (
         <Button
-          onClick={() => leave(notice.target, true)}
+          {...offerActivation(() => leave(notice.target, true))}
           disabled={retryDisabled}
         >
           Conferir novamente

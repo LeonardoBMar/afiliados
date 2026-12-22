@@ -36,6 +36,10 @@ export function useSearchDialog(afterClose?: () => void) {
     setOpen(true);
   }
 
+  function isActive() {
+    return dialog.current?.open && !entry.current?.closing;
+  }
+
   function requestClose() {
     requestDialogClose(dialog.current, entry.current);
   }
@@ -59,6 +63,7 @@ export function useSearchDialog(afterClose?: () => void) {
     titleId,
     show,
     requestClose,
+    isActive,
     dialog: {
       id,
       "aria-labelledby": open ? titleId : undefined,
