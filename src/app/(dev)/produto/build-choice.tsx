@@ -1,0 +1,62 @@
+"use client";
+import { useLayoutEffect, useRef, useState } from "react";
+import { BuildProductAction } from "@/features/build/build-product-action";
+import { useBuildDemoEdits } from "@/features/build/development-build";
+import { focusWithinViewport } from "@/lib/focus";
+import { recordSearchEvent } from "@/lib/search-metrics";
+import type { ComponentProps } from "react";
+
+type BuildChoiceProps = Pick<
+  ComponentProps<typeof BuildProductAction>,
+  "id" | "name" | "kind" | "position"
+> & { options: { id: string; store: string; seller: string; price: string }[] };
+export function BuildChoice({ options, ...item }: BuildChoiceProps) {
+  const [choice, setChoice] = useState(options[0]?.id);
+  const edits = useBuildDemoEdits();
+  const group = useRef<HTMLDivElement>(null);
+  const added = edits?.ids.includes(item.id);
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLButtonElement && group.current?.contains(active))
+      focusWithinViewport(active);
+  }, [added]);
+  if (!edits || !item.position) return null;
+  return (
+    <div ref={group} className="grid min-w-0 gap-2">
+      {!added && options.length > 1 && (
+        <fieldset className="min-w-0">
+          <legend className="text-label-lg">Oferta para a Minha Build</legend>
+          {options.map((option) => (
+            <label
+              key={option.id}
+              className="flex min-h-11 cursor-pointer scroll-mt-28 flex-wrap items-center gap-x-3 gap-y-1 border-b border-outline-variant py-3 text-label-md"
+            >
+              <input
+                type="radio"
+                name="build-offer"
+                value={option.id}
+                checked={choice === option.id}
+                onChange={() => setChoice(option.id)}
+                className="size-5 scroll-mt-28 accent-primary"
+              />
+              <span className="grid flex-1 basis-32">
+                <span>{option.store}</span>
+                <span className="text-on-surface-variant">{option.seller}</span>
+              </span>
+              <span className="ml-auto font-mono tabular-nums">
+                {option.price}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <BuildProductAction
+        {...item}
+        offerId={choice}
+        label="Adicionar à Minha Build"
+        inlineNotice
+        onApplied={() => recordSearchEvent("addition")}
+      />
+    </div>
+  );
+}

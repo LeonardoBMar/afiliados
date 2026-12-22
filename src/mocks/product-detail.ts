@@ -23,13 +23,22 @@ export type DetailScenario =
   | "marketplace"
   | "failure";
 
+function createDetailCatalog() {
+  const catalog = createProductCatalog();
+  addStorageVariant(catalog);
+  return catalog;
+}
+export function createBuildCatalog(modelIds: string[]) {
+  const catalog = createDetailCatalog();
+  for (const modelId of modelIds) addMarketplaceOffer(catalog.offers, modelId);
+  return catalog;
+}
 export function createDetailSlice(
   { modelId }: z.infer<typeof detailRequestSchema>,
   scenario?: DetailScenario,
 ) {
   if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
-  const catalog = createProductCatalog();
-  addStorageVariant(catalog);
+  const catalog = createDetailCatalog();
   const { offers, stores, models } = recordsForModels(
     catalog,
     new Set([modelId]),
@@ -40,17 +49,7 @@ export function createDetailSlice(
     if (scenario === "expired") row.checkedAt = expiredAtBoundary;
     if (scenario === "out-of-stock") row.inStock = false;
   }
-  if (scenario === "marketplace") {
-    const partner = offers.find((row) => row.sellerId === partnerId);
-    if (partner)
-      offers.push({
-        ...partner,
-        id: `${partner.id}-direct`,
-        sellerId: directId,
-        reference: undefined,
-        pixCents: partner.pixCents + 1000,
-      });
-  }
+  if (scenario === "marketplace") addMarketplaceOffer(offers, modelId);
   return {
     modelId,
     configurations: [],
@@ -65,6 +64,19 @@ export function createDetailSlice(
   };
 }
 
+function addMarketplaceOffer(offers: Offer[], modelId: string) {
+  const partner = offers.find(
+    (row) => row.modelId === modelId && row.sellerId === partnerId,
+  );
+  if (partner)
+    offers.push({
+      ...partner,
+      id: `${partner.id}-direct`,
+      sellerId: directId,
+      reference: undefined,
+      pixCents: partner.pixCents + 1000,
+    });
+}
 function modelImages(model: Parameters<typeof categoryImages>[0]) {
   const modelId = model.id;
   if (modelId !== "storage" && modelId !== "storage-2")

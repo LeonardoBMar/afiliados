@@ -8,8 +8,12 @@ import { productCategory } from "./specification-rows";
 import { ProductSpecifications } from "./specifications";
 import { Variants } from "./variants";
 import type { PublishedProduct } from "./dal";
-
-type ProductDetailProps = { product: PublishedProduct; scenario?: string };
+import type { ReactNode } from "react";
+type ProductDetailProps = {
+  children: ReactNode;
+  product: PublishedProduct;
+  scenario?: string;
+};
 type ProductNoticeProps = { title: string; retryHref?: string };
 
 export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
@@ -36,7 +40,11 @@ export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
   );
 }
 
-export function ProductDetail({ product, scenario }: ProductDetailProps) {
+export function ProductDetail({
+  product,
+  scenario,
+  children,
+}: ProductDetailProps) {
   const { model } = product;
   const category = productCategory(model);
   return (
@@ -60,6 +68,7 @@ export function ProductDetail({ product, scenario }: ProductDetailProps) {
           >
             <Variants product={product} scenario={scenario} />
             <Offers product={product} />
+            {children}
           </ExitScope>
           <ProductSpecifications model={model} />
         </div>
