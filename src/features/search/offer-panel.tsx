@@ -7,11 +7,11 @@ import {
   useState,
   useTransition,
 } from "react";
+import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
 import { Button } from "@/components/ui/button";
 import { focusAndScroll } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { formatBrasiliaDateAtTime } from "@/lib/format-date";
 import { useHydrated } from "@/lib/use-hydrated";
 import { checkSearchOffer } from "./actions";
 import { offerResponse } from "./result-schemas";
@@ -209,17 +209,7 @@ function OfferLine({ row, pending, choose }: OfferLineProps) {
       <p className="font-mono text-mono-md">
         {formatBrlFromCents(offer.pixCents)} no PIX
       </p>
-      <p>
-        Conferida{" "}
-        <time dateTime={offer.checkedAt}>
-          {formatBrasiliaDateAtTime(offer.checkedAt)}
-        </time>
-      </p>
-      <p id={`${id}-link`}>
-        {offer.affiliate
-          ? "Link de afiliado · Podemos receber comissão."
-          : "Sem link de afiliado."}
-      </p>
+      <OfferDisclosure offer={offer} id={id} />{" "}
       <Button
         aria-describedby={`${id} ${id}-link`}
         aria-disabled={pending}

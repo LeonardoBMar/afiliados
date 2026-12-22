@@ -323,3 +323,37 @@ test("consulta as fontes por teclado e troca o kit sem manter a ficha anterior",
   await toggle.press("Space");
   await expect(sheet.getByText(/Ficha simulada de flux-d16/)).toBeVisible();
 });
+
+test("explica a oferta principal sem permitir saída e preserva a ficha ao vencer", async ({
+  page,
+}) => {
+  const offers = page.getByRole("region", { name: "Ofertas" });
+  await page.goto("/produto/quartz-g8");
+  await expect(offers).toContainText(
+    "Vendido por Parceiro Orbital. Entregue por Orbital Hardware",
+  );
+  await expect(offers).toContainText("1.699,90");
+  await expect(offers).toContainText(/Preço anterior.*1.999,90/);
+  await expect(offers).toContainText("Podemos receber comissão");
+  await expect(offers.locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-13T11:42:00-03:00",
+  );
+  await expect(offers.locator("a, button")).toHaveCount(0);
+  await page.goto(path + "?cenario=beneficios");
+  await expect(offers).toContainText("Vendido e entregue por Loja A");
+  await expect(offers).toContainText("Sem link de afiliado");
+  await expect(offers).toContainText("Cupom disponível");
+  await expect(offers).toContainText("1.849,00");
+  await expect(offers).toContainText("Menor preço observado em 30 dias");
+  await expect(offers).toContainText("Lojas monitoradas");
+  await expect(offers).not.toContainText("90 dias");
+  await page.getByRole("link", { name: "GeForce RTX 4060 Ti" }).press("Enter");
+  await expect(offers).toContainText("1.875,00");
+  await expect(offers).not.toContainText(/Cupom|30 dias|1\.849,00/);
+  await page.goto(path + "?cenario=vencida");
+  await expect(offers).not.toContainText(/R\$|Cupom|afiliado/);
+  await expect(
+    page.getByRole("region", { name: "Ficha técnica" }),
+  ).toBeVisible();
+});
