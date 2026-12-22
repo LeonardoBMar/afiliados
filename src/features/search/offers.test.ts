@@ -1,8 +1,9 @@
-import { graphicsEvidence } from "../../mocks/offer-evidence";
 import { expect, it, vi } from "vitest";
-import { catalogClock } from "../../mocks/catalog";
-import { createProductCatalog } from "../../mocks/products";
+import { catalogClock } from "@/mocks/catalog";
+import { graphicsEvidence } from "@/mocks/offer-evidence";
+import { createProductCatalog } from "@/mocks/products";
 import { createOfferCheck } from "./offers";
+
 it("reconfere o vendedor escolhido e impede saída com preço antigo ou vencido", async () => {
   const data = createProductCatalog();
   const load = vi.fn(async () => data);

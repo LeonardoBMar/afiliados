@@ -4,11 +4,12 @@ import { OfferParties } from "@/components/catalog/offer-parties";
 import { Card } from "@/components/ui/card";
 import { benefitLabel } from "@/features/catalog/benefit-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { commercialQuantity } from "./specification-rows";
 import type { PublishedProduct } from "./dal";
 type OffersProps = { product: PublishedProduct };
 type PrimaryOfferProps = {
   row: PublishedProduct["offers"][number];
-  kit: boolean;
+  quantity: string;
 };
 
 export function Offers({ product }: OffersProps) {
@@ -34,10 +35,7 @@ export function Offers({ product }: OffersProps) {
         {best ? (
           <PrimaryOffer
             row={best}
-            kit={
-              "unitsPerKit" in product.model &&
-              Boolean(product.model.unitsPerKit)
-            }
+            quantity={commercialQuantity(product.model)}
           />
         ) : (
           <p className="text-on-surface-variant">Sem oferta disponível</p>
@@ -47,24 +45,23 @@ export function Offers({ product }: OffersProps) {
   );
 }
 
-function PrimaryOffer({ row, kit }: PrimaryOfferProps) {
+function PrimaryOffer({ row, quantity }: PrimaryOfferProps) {
   const { offer, referenceCents, benefits, coverage } = row;
   return (
     <div className="grid gap-3 border-t border-outline-variant pt-5 text-body-sm">
-      <div className="grid gap-1">
-        <p className="text-on-surface-variant">
-          Menor preço · {kit ? "1 kit" : "1 unidade"}
-        </p>
+      <div className="grid gap-1 text-right">
+        <p className="text-on-surface-variant">Menor preço · {quantity}</p>
         {referenceCents !== undefined && (
           <p className="text-on-surface-variant">
-            Preço anterior no PIX · <s>{formatBrlFromCents(referenceCents)}</s>
+            Preço anterior no PIX ·{" "}
+            <s className="inline-block font-mono tabular-nums">
+              {formatBrlFromCents(referenceCents)}
+            </s>
           </p>
         )}
         <p className="font-mono text-mono-lg tabular-nums">
           {formatBrlFromCents(offer.pixCents)}{" "}
-          <span className="inline-block font-sans text-label-md">
-            no PIX à vista
-          </span>
+          <span className="block font-sans text-label-md">no PIX à vista</span>
         </p>
         {benefits?.map((value) => (
           <p key={value} className="text-label-md">

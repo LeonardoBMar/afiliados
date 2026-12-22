@@ -1,11 +1,12 @@
-import { graphicsEvidence } from "../../mocks/offer-evidence";
-import { filterPreview, filterPreviewSchema } from "./result-schemas";
-import { discount } from "./facets";
 import { expect, it, vi } from "vitest";
 import { ZodError } from "zod";
-import { createCatalog, catalogClock } from "../../mocks/catalog";
+import { catalogClock, createCatalog } from "@/mocks/catalog";
+import { graphicsEvidence } from "@/mocks/offer-evidence";
+import { createProductCatalog } from "@/mocks/products";
+import { discount } from "./facets";
 import { createSearchQuery, markHighlights } from "./queries";
-import { createProductCatalog } from "../../mocks/products";
+import { filterPreview, filterPreviewSchema } from "./result-schemas";
+
 it.each(["cs2", "valorant"])(
   "exige evidência para resultados de %s e distingue preço da torre",
   async (game) => {

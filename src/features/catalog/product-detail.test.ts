@@ -1,7 +1,7 @@
-import { graphicsEvidence } from "@/mocks/offer-evidence";
-import { createProductCatalog } from "@/mocks/products";
 import { expect, it, vi } from "vitest";
 import { catalogClock } from "@/mocks/catalog-clock";
+import { graphicsEvidence } from "@/mocks/offer-evidence";
+import { createProductCatalog } from "@/mocks/products";
 import { createStorageVariantCatalog } from "@/mocks/storage-variants";
 import { createProductDetailQuery } from "./product-detail";
 
