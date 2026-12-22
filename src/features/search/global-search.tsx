@@ -1,11 +1,22 @@
 "use client";
 import { Search, X } from "lucide-react";
-import { useEffect, useEffectEvent, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
 import { focusWithinViewport } from "@/lib/focus";
 import { useHydrated } from "@/lib/use-hydrated";
 import { SearchField } from "./search-field";
-import { useSearchDialog } from "./use-search-dialog";
+import type { useSearchDialog } from "./use-search-dialog";
+export const GlobalSearchContext = createContext<ReturnType<
+  typeof useSearchDialog
+> | null>(null);
+
 export function HeroSearch() {
+  const { show } = useGlobalSearch();
   const hydrated = useHydrated();
   return (
     <div className="w-full max-w-2xl text-left">
@@ -18,10 +29,7 @@ export function HeroSearch() {
         id="busca-home-mobile"
         disabled={!hydrated}
         className="flex min-h-14 w-full items-center gap-2 rounded-control border border-outline-control bg-surface-container-low px-3 text-left text-body-md text-on-surface-variant disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled md:hidden"
-        onClick={(event) => {
-          event.currentTarget.focus({ preventScroll: true });
-          document.getElementById("abrir-busca")?.click();
-        }}
+        onClick={(event) => show(event.currentTarget)}
       >
         <Search aria-hidden="true" size={20} />
         Buscar produtos ou jogos...
@@ -31,7 +39,7 @@ export function HeroSearch() {
 }
 export function GlobalSearch() {
   const hydrated = useHydrated();
-  const { open, show, dialog, requestClose } = useSearchDialog();
+  const { open, show, dialog, requestClose } = useGlobalSearch();
   const button = useRef<HTMLButtonElement>(null);
   function activate(shortcut?: KeyboardEvent) {
     if (document.querySelector("dialog[open]")) return;
@@ -106,6 +114,11 @@ export function GlobalSearch() {
       </dialog>
     </>
   );
+}
+function useGlobalSearch() {
+  const search = useContext(GlobalSearchContext);
+  if (!search) throw new Error("Busca global indisponível.");
+  return search;
 }
 function isShortcut(event: KeyboardEvent) {
   return (

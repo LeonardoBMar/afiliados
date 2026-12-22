@@ -119,4 +119,35 @@ test("mantém o ciclo dos filtros e a navegação nativa entre grupos", async ({
   await expect(groups.nth(1)).toBeFocused();
   await page.goBack();
   await expect(trigger).toBeFocused();
+  await trigger.click();
+  await apply.click();
+  await expect(dialog).not.toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "2 resultados encontrados" }),
+  ).toBeFocused();
+});
+
+test("após Ir para o conteúdo devolve o foco aos acionadores dos diálogos", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/busca?q=ssd");
+  await page.getByRole("link", { name: "Ir para o conteúdo" }).press("Enter");
+  await expect(page).toHaveURL(/#conteudo$/);
+  const filters = page.getByRole("button", { name: "Abrir filtros" });
+  await filters.click();
+  await expect(page.getByRole("dialog", { name: "Filtros" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(filters).toBeFocused();
+  const choices = page.getByRole("checkbox", { name: /Comparar/ });
+  await choices.first().check();
+  await choices.last().check();
+  const compare = page.getByRole("button", { name: "Comparar", exact: true });
+  await compare.click();
+  await expect(
+    page.getByRole("dialog", { name: "Comparar modelos" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(compare).toBeFocused();
+  await expect(page).toHaveURL(/#conteudo$/);
 });

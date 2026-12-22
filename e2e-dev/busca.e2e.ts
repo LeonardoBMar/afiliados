@@ -378,6 +378,9 @@ test("rascunho móvel não altera a URL antes da confirmação", async ({
     );
   }
   await expect(page).toHaveURL(/marca=ASUS/);
+  await expect(
+    page.getByRole("heading", { name: "1 resultado encontrado" }),
+  ).toBeFocused();
 });
 test("lista retoma o produto e a posição após a prévia", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });

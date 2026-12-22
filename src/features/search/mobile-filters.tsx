@@ -2,6 +2,7 @@
 import { SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { focusAndScroll } from "@/lib/focus";
 import { formSearch } from "./form-search";
 import { listUrl } from "./navigation";
 import { useFilterDraft } from "./use-filter-draft";
@@ -119,9 +120,22 @@ function Confirmation({
           type="button"
           disabled={applying || busy || dirty || error !== ""}
           className="min-h-11 rounded-control bg-primary px-3 text-on-primary disabled:border disabled:border-outline disabled:bg-disabled disabled:text-on-disabled"
-          onClick={() =>
-            start(() => router.replace(listUrl(draft.query, draft.filters)))
-          }
+          onClick={(event) => {
+            const url = listUrl(draft.query, draft.filters);
+            if (url === window.location.pathname + window.location.search) {
+              const results = document.getElementById("resultados");
+              event.currentTarget
+                .closest("dialog")
+                ?.addEventListener(
+                  "close",
+                  () => focusAndScroll(results, "start"),
+                  { once: true },
+                );
+              cancel();
+              return;
+            }
+            start(() => router.replace(`${url}#resultados`));
+          }}
         >
           Ver {draft.total} {draft.total === 1 ? "produto" : "produtos"}
         </button>

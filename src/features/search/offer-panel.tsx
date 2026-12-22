@@ -10,7 +10,7 @@ import {
 import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
 import { Button } from "@/components/ui/button";
-import { focusAndScroll } from "@/lib/focus";
+import { focusNotice } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { recordSearchEvent } from "@/lib/search-metrics";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -150,7 +150,7 @@ function RetryOffer({
 }) {
   return (
     <>
-      <p role="alert" tabIndex={-1} ref={revealMessage}>
+      <p role="alert" tabIndex={-1} ref={focusNotice}>
         Não foi possível conferir as ofertas.
       </p>
       <Button
@@ -192,7 +192,7 @@ function OfferFeedback({
       {pending
         ? "Conferindo ofertas…"
         : message && (
-            <p tabIndex={-1} ref={revealMessage}>
+            <p tabIndex={-1} ref={focusNotice}>
               {message}
             </p>
           )}
@@ -222,8 +222,4 @@ function OfferLine({ row, pending, choose }: OfferLineProps) {
       </Button>
     </section>
   );
-}
-
-function revealMessage(element: HTMLParagraphElement | null) {
-  focusAndScroll(element, "center");
 }
