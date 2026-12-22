@@ -71,6 +71,7 @@ export function BuildPanelSurface({
 function usePanelFocus() {
   const close = useRef<HTMLButtonElement>(null);
 
+  // Qualquer atualização do painel pode remover ou desabilitar o controle em foco.
   useLayoutEffect(() => {
     const button = close.current;
     const panel = button?.closest("dialog");

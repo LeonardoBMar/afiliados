@@ -1,21 +1,21 @@
 import { compareId } from "@/features/catalog/availability";
-import { compareRelevance } from "./text-match";
-import type { matchComponentQuery } from "./search-query";
-type Match = ReturnType<typeof matchComponentQuery>;
 import {
   formatTechnicalValue,
   memoryComposition,
 } from "@/features/catalog/specifications";
 import { facetKeys } from "./result-schemas";
 import { interpretSearchQuery } from "./search-query";
+import { compareRelevance } from "./text-match";
 import type {
   CommercialFilters,
   FacetKey,
   ResultItem,
   SearchResult,
 } from "./result-schemas";
-import type { SearchCriteria } from "./search-query";
+import type { matchComponentQuery, SearchCriteria } from "./search-query";
 import type { ProductCatalog } from "@/features/catalog/products";
+
+type Match = ReturnType<typeof matchComponentQuery>;
 
 export function otherAttributes(
   model: Extract<ProductCatalog["models"][number], { kind: string }>,

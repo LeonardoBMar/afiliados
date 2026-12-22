@@ -6,6 +6,7 @@ import {
   guidedMetricsPeriodSchema,
   guidedMetricsSummarySchema,
 } from "./metrics";
+import type { GuidedMetricsSummary } from "./metrics";
 
 const scope = z.uuidv4();
 const inputSchema = z.union([
@@ -40,9 +41,14 @@ function scheduleCleanup() {
   timer.unref();
 }
 
-export function handleSimulation(raw: unknown) {
+export function handleSimulation(
+  raw: unknown,
+):
+  | { readonly status: "accepted" }
+  | { readonly status: "invalid" }
+  | { readonly status: "summary"; readonly data: GuidedMetricsSummary } {
   const parsed = inputSchema.safeParse(raw);
-  if (!parsed.success) return { status: "invalid" } as const;
+  if (!parsed.success) return { status: "invalid" };
   const input = parsed.data;
   const simulation =
     simulations.get(input.scope) ??
@@ -53,7 +59,7 @@ export function handleSimulation(raw: unknown) {
       data: guidedMetricsSummarySchema.parse(
         simulation.summarize(input.period),
       ),
-    } as const;
+    };
   const accepted = simulation.record(input.event);
   if (accepted && !simulations.has(input.scope)) {
     if (simulations.size >= 256) {
@@ -63,5 +69,5 @@ export function handleSimulation(raw: unknown) {
     simulations.set(input.scope, simulation);
   }
   if (accepted && input.event.type === "started") scheduleCleanup();
-  return { status: "accepted" } as const;
+  return { status: "accepted" };
 }

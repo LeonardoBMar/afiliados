@@ -4,8 +4,7 @@ import { parseSearchText } from "./normalize";
 import { publishedBrands, searchCatalog, searchSliceSchema } from "./queries";
 import { commercialSchema, optionSchema, searchInput } from "./result-schemas";
 import { suggestionMaxItems } from "./suggestion-scheduler";
-import type { CommercialFilters } from "./result-schemas";
-import type { SearchOption } from "./result-schemas";
+import type { CommercialFilters, SearchOption } from "./result-schemas";
 import type { ProductCatalog } from "@/features/catalog/products";
 import type { CatalogSource } from "@/features/catalog/read";
 

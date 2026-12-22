@@ -28,8 +28,11 @@ import { PriceShortcuts } from "./price-shortcuts";
 import { facetKeys, kinds } from "./result-schemas";
 import { removeSearchCriterion } from "./search-query";
 import { clearFilters } from "./selection";
-import type { FacetKey } from "./result-schemas";
-import type { CommercialFilters, FilterPreview } from "./result-schemas";
+import type {
+  CommercialFilters,
+  FacetKey,
+  FilterPreview,
+} from "./result-schemas";
 import type { SearchCriteria } from "./search-query";
 type StoreId = FilterPreview["stores"][number]["id"];
 const icons: Record<string, typeof Cpu> = {
@@ -328,18 +331,12 @@ function applied(result: FilterPreview) {
   const chips = (Object.keys(labels) as (keyof SearchCriteria)[]).flatMap(
     (key) => {
       const label = labels[key];
-      return label
-        ? [
-            {
-              label,
-              href:
-                key === "category" && !filters.origin && recognized.categoria
-                  ? facetLink(query, filters, "categoria", recognized.categoria)
-                      .href
-                  : listUrl(removeSearchCriterion(query, key), filters),
-            },
-          ]
-        : [];
+      if (!label) return [];
+      const href =
+        key === "category" && !filters.origin && recognized.categoria
+          ? facetLink(query, filters, "categoria", recognized.categoria).href
+          : listUrl(removeSearchCriterion(query, key), filters);
+      return [{ label, href }];
     },
   );
   const term = removeSearchCriterion(query, "maxPriceCents");

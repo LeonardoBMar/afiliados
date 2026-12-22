@@ -18,8 +18,12 @@ import {
 } from "./consultation";
 import { toGuidedConsultationResult } from "./consultation-result";
 import { ExpiringMap } from "./expiring-map";
-import type { createGuidedQuoteStore } from "../reconfirmation/reconfirmation.server";
-import type { GuidedDemoScenario, GuidedSubmission } from "../schemas";
+import type { GuidedQuoteStore } from "../reconfirmation/reconfirmation.server";
+import type {
+  GuidedConsultationResult,
+  GuidedDemoScenario,
+  GuidedSubmission,
+} from "../schemas";
 import type { CatalogProvider } from "@/server/catalog/development-source";
 
 const maxSessions = 128;
@@ -36,9 +40,14 @@ const guidedQuoteSchema = z.strictObject({
 
 export function createGuidedConsultationAction(
   source: CatalogProvider,
-  quotes: ReturnType<typeof createGuidedQuoteStore>,
+  quotes: GuidedQuoteStore,
   attemptClock: () => Date,
-) {
+): (
+  scope: string,
+  submission: GuidedSubmission,
+  scenario?: GuidedDemoScenario,
+  options?: { signal?: AbortSignal; restoring?: boolean },
+) => Promise<GuidedConsultationResult> {
   const sessions = new ExpiringMap<Session>(
     maxSessions,
     (item) => item.lastReadAt + guidedRecoveryMs,
@@ -69,13 +78,10 @@ export function createGuidedConsultationAction(
   }
 
   return async function consultGuidedSetup(
-    scope: string,
-    submission: GuidedSubmission,
-    scenario: GuidedDemoScenario = "available",
-    {
-      signal,
-      restoring = false,
-    }: { signal?: AbortSignal; restoring?: boolean } = {},
+    scope,
+    submission,
+    scenario = "available",
+    { signal, restoring = false } = {},
   ) {
     if (!validRequest(scope, scenario, submission))
       return { status: "error", reason: "rejected" } as const;
@@ -101,7 +107,7 @@ export const consultGuidedSetup = createGuidedConsultationAction(
 );
 function createScenarioQuery(
   source: CatalogProvider,
-  quotes: ReturnType<typeof createGuidedQuoteStore>,
+  quotes: GuidedQuoteStore,
   attemptClock: () => Date,
 ) {
   return function scenarioQuery(scope: string, scenario: GuidedDemoScenario) {

@@ -94,6 +94,14 @@ function countFunction(node, add) {
   if (/^[A-Z]/.test(name)) add("components");
   add(ts.isSourceFile(node.parent) ? "topFunctions" : "localFunctions");
 }
+export function effectWithoutDependencies(node) {
+  if (!ts.isCallExpression(node)) return false;
+  const name = node.expression.getText();
+  return (
+    /^(React\.)?use(Layout)?Effect$/.test(name) &&
+    (!node.arguments[1] || node.arguments[1].getText() === "undefined")
+  );
+}
 function countCall(node, add) {
   const name = node.expression.getText();
   if (/^use[A-Z]/.test(name)) add(name);
@@ -137,10 +145,16 @@ export function audit(directory) {
     useCallback: 0,
   };
   const violations = [];
+  const effectsWithoutDependencies = [];
   function add(key) {
     stats[key] = (stats[key] ?? 0) + 1;
   }
   function visit(node) {
+    if (effectWithoutDependencies(node)) {
+      const root = node.getSourceFile();
+      const { line } = root.getLineAndCharacterOfPosition(node.getStart());
+      effectsWithoutDependencies.push({ file: root.fileName, line: line + 1 });
+    }
     countSyntax(node, add);
     ts.forEachChild(node, visit);
   }
@@ -164,7 +178,7 @@ export function audit(directory) {
     modulePolicy(file, root, (message) => violations.push({ file, message }));
     visit(root);
   }
-  return { stats, violations };
+  return { stats, violations, effectsWithoutDependencies };
 }
 if (
   process.argv[1] &&

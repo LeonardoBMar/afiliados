@@ -56,7 +56,11 @@ export function SelectionResults({
         {filtered && !page.items.length ? (
           <p role="status">
             Nenhum produto com compatibilidade confirmada.{" "}
-            <button className="underline" onClick={() => setMode("all")}>
+            <button
+              type="button"
+              className="underline"
+              onClick={() => setMode("all")}
+            >
               Mostrar todas as opções
             </button>
           </p>

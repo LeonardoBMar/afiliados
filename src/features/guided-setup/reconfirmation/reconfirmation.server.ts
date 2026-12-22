@@ -25,6 +25,15 @@ type Snapshot = {
   expiresAt: number;
 };
 
+export type GuidedQuoteStore = {
+  remember(
+    binding: GuidedDemoRead,
+    tower: Snapshot["tower"],
+    expiresAt?: number,
+  ): ReturnType<typeof randomUUID>;
+  recover(binding: GuidedDemoRead, token: string): Snapshot | undefined;
+};
+
 // Os dois Route Handlers de desenvolvimento podem ser carregados em módulos separados.
 const runtime = globalThis as typeof globalThis & {
   guidedDemoSnapshots?: Map<string, Snapshot>;
@@ -46,7 +55,7 @@ function quoteKey({ scope, scenario, submission }: GuidedDemoRead) {
 export function createGuidedQuoteStore(
   clock: () => Date,
   snapshots = new Map<string, Snapshot>(),
-) {
+): GuidedQuoteStore {
   const entries = new ExpiringMap<Snapshot>(
     maxSnapshots,
     (item) => item.expiresAt,
@@ -54,11 +63,7 @@ export function createGuidedQuoteStore(
     snapshots,
   );
   return {
-    remember(
-      binding: GuidedDemoRead,
-      tower: Snapshot["tower"],
-      expiresAt?: number,
-    ) {
+    remember(binding, tower, expiresAt) {
       const now = clock().getTime();
       entries.prune(now);
       const token = randomUUID();
@@ -69,7 +74,7 @@ export function createGuidedQuoteStore(
       });
       return token;
     },
-    recover(binding: GuidedDemoRead, token: string) {
+    recover(binding, token) {
       const snapshot = entries.get(token);
       if (
         snapshot?.key === quoteKey(binding) &&
@@ -88,12 +93,9 @@ export const guidedQuoteStore = createGuidedQuoteStore(
 
 export function createGuidedReconfirmationAction(
   source: CatalogProvider,
-  quoteStore: ReturnType<typeof createGuidedQuoteStore>,
-) {
-  return async function reconfirmGuidedSetup(
-    raw: unknown,
-    signal: AbortSignal,
-  ): Promise<GuidedReconfirmationResult> {
+  quoteStore: GuidedQuoteStore,
+): (raw: unknown, signal: AbortSignal) => Promise<GuidedReconfirmationResult> {
+  return async function reconfirmGuidedSetup(raw, signal) {
     if (!isDevelopment) return { status: "error", reason: "rejected" };
     const parsed = guidedReconfirmationInputSchema.safeParse(raw);
     if (!parsed.success) return { status: "error", reason: "rejected" };
