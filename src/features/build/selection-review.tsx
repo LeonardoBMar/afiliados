@@ -3,6 +3,7 @@ import {
   startTransition,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -81,6 +82,7 @@ function ReviewDialog(
   },
 ) {
   const { review, cancel } = props;
+  const titleId = useId();
   const running = useRef(false);
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -91,7 +93,7 @@ function ReviewDialog(
   return (
     <dialog
       ref={ref}
-      aria-label="Revisar seleção"
+      aria-labelledby={titleId}
       onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
@@ -99,6 +101,9 @@ function ReviewDialog(
       }}
       className="fixed inset-0 m-auto max-h-dvh w-full max-w-md overflow-auto rounded-lg bg-surface-container p-5 text-on-surface"
     >
+      <h2 id={titleId} className="mb-2 text-title-lg">
+        Revisar seleção
+      </h2>
       {review.status === "confirmation" ? (
         <ConfirmSelection
           {...props}

@@ -50,13 +50,7 @@
     scroll-padding-top: 7rem;
   }
 
-  html:has(
-    [data-product-gallery]:modal,
-    [data-navigation-drawer]:modal,
-    [data-showcase-budget]:modal,
-    [data-navigation-preview]:modal,
-    [data-build-panel]:modal
-  ) {
+  html:has(dialog:modal) {
     overflow: hidden;
   }
 
@@ -162,15 +156,6 @@
       padding-top: 0;
     }
   }
-}
-html:has(
-  dialog:is(
-      [data-global-search],
-      [data-search-filters],
-      [data-search-comparison]
-    )[open]
-) {
-  overflow: hidden;
 }
 @media (min-height: 32rem) {
   [data-comparison-bar] {

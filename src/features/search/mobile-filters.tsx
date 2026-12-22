@@ -14,7 +14,7 @@ type MobileFiltersProps = {
   controls: (result: FilterPreview, mobile: boolean) => ReactNode;
 };
 export function MobileFilters({ initial, controls }: MobileFiltersProps) {
-  const { open, show, requestClose, dialog } = useSearchDialog();
+  const { open, show, requestClose, dialog, titleId } = useSearchDialog();
   const state = useFilterDraft(initial);
   const { draft, dirty, reset, update } = state;
   return (
@@ -34,13 +34,14 @@ export function MobileFilters({ initial, controls }: MobileFiltersProps) {
       <dialog
         {...dialog}
         data-search-filters
-        aria-label="Filtros"
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface-container-low text-on-surface"
       >
         {open && (
           <div className="flex h-full flex-col">
             <div className="flex items-center justify-between border-b border-outline-variant px-4">
-              <h2 className="text-title-md">Filtros</h2>
+              <h2 id={titleId} className="text-title-md">
+                Filtros
+              </h2>
               <button
                 type="button"
                 className="grid size-11 place-items-center"
@@ -123,14 +124,9 @@ function Confirmation({
           onClick={(event) => {
             const url = listUrl(draft.query, draft.filters);
             if (url === window.location.pathname + window.location.search) {
-              const results = document.getElementById("resultados");
               event.currentTarget
                 .closest("dialog")
-                ?.addEventListener(
-                  "close",
-                  () => focusAndScroll(results, "start"),
-                  { once: true },
-                );
+                ?.addEventListener("close", focusResults, { once: true });
               cancel();
               return;
             }
@@ -142,4 +138,8 @@ function Confirmation({
       </div>
     </footer>
   );
+}
+
+function focusResults() {
+  focusAndScroll(document.getElementById("resultados"), "start");
 }

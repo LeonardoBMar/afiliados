@@ -2,27 +2,28 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   currentEntry,
-  dialogEntry,
   pushDialogEntry,
+  requestDialogClose,
 } from "@/lib/dialog-history";
 import { focusWithinViewport, restoreDialogTrigger } from "@/lib/focus";
+import type { DialogEntry } from "@/lib/dialog-history";
 import type { RefObject } from "react";
 
 function useDialogReturn(dialogRef: RefObject<HTMLDialogElement | null>) {
-  const previousRef = useRef<string>(null);
+  const entryRef = useRef<DialogEntry>(null);
   useEffect(() => {
     function syncHistory(event: PopStateEvent) {
       if (!dialogRef.current?.open) return;
       // Só a volta à entrada que abriu o painel pertence ao diálogo. Se o
       // roteador a restaurar, o Guiado perde as respostas ainda em edição.
-      if (previousRef.current === currentEntry())
+      if (entryRef.current && entryRef.current.origin === currentEntry())
         event.stopImmediatePropagation();
       dialogRef.current.close();
     }
     window.addEventListener("popstate", syncHistory, true);
     return () => window.removeEventListener("popstate", syncHistory, true);
   }, [dialogRef]);
-  return previousRef;
+  return entryRef;
 }
 
 function useDrawerFocus(dialogId: string, opened: boolean, highlight?: string) {
@@ -53,12 +54,11 @@ function useDrawerFocus(dialogId: string, opened: boolean, highlight?: string) {
 
 export function useBuildDrawer() {
   const dialogId = useId();
-  const entry = useRef<string>(null);
   const [opened, setOpened] = useState(false);
   const [highlight, setHighlight] = useState<string>();
   const { dialogRef, originRef } = useDrawerFocus(dialogId, opened, highlight);
 
-  const previousRef = useDialogReturn(dialogRef);
+  const entryRef = useDialogReturn(dialogRef);
 
   function open(trigger: HTMLButtonElement, modelId?: string) {
     const dialog = dialogRef.current;
@@ -74,35 +74,28 @@ export function useBuildDrawer() {
     originRef.current = trigger;
     dialog.showModal();
     try {
-      const { id, origin } = pushDialogEntry();
-      previousRef.current = origin;
-      entry.current = id;
+      entryRef.current = pushDialogEntry();
     } catch {
       // O navegador pode bloquear a escrita no histórico.
-      previousRef.current = null;
-      entry.current = null;
+      entryRef.current = null;
     }
     setHighlight(modelId);
     setOpened(true);
   }
 
   function requestClose() {
-    if (!entry.current) return dialogRef.current?.close();
-    // Espere o popstate antes de liberar o foco para uma nova ação na página.
-    if (dialogEntry()?.id !== entry.current) return dialogRef.current?.close();
-    entry.current = null;
-    window.history.back();
+    requestDialogClose(dialogRef.current, entryRef.current);
   }
 
   function onClose() {
     if (dialogRef.current?.open) return;
-    entry.current = null;
+    entryRef.current = null;
     setOpened(false);
     setHighlight(undefined);
   }
 
   function navigateAway() {
-    entry.current = null;
+    entryRef.current = null;
     originRef.current = null;
     dialogRef.current?.close();
   }

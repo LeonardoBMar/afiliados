@@ -180,7 +180,9 @@ test.describe("Galeria por toque", () => {
     await page.goto("/produto/storage");
     await page.getByRole("button", { name: "Mostrar imagem 2" }).tap();
     await page.getByRole("button", { name: /Ampliar imagem 2/ }).tap();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog", { name: /^Imagens de .+/ });
+    await expect(dialog.getByRole("heading")).toHaveCount(0);
+    await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Imagem anterior" }).tap();
     await expect(dialog.getByText("1 de 2")).toBeVisible();
     await dialog.getByRole("button", { name: "Fechar" }).tap();
@@ -204,6 +206,22 @@ test("preserva o cenário sem imagem na troca e remove a ampliação", async ({
   ).toHaveCount(0);
 });
 
+test("devolve o foco à galeria quando a última imagem falha durante a ampliação", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  const trigger = page.getByRole("button", { name: /Ampliar imagem/ });
+  const modal = page.getByRole("dialog");
+  for (const remaining of [1, 0]) {
+    await trigger.click();
+    await modal.locator("img").dispatchEvent("error");
+    await expect(modal).toBeHidden();
+    if (remaining > 0) await expect(trigger).toBeFocused();
+  }
+  const gallery = page.getByRole("region", { name: "Galeria" });
+  await expect(gallery).toContainText("Imagem indisponível");
+  await expect(gallery).toBeFocused();
+});
 test("amplia em altura reduzida sem o cabeçalho cobrir o acionador", async ({
   page,
 }) => {

@@ -54,5 +54,24 @@ export function pushDialogEntry() {
     },
     "",
   );
-  return { id, origin };
+  return { id, origin, closing: false };
+}
+
+export type DialogEntry = ReturnType<typeof pushDialogEntry>;
+
+export function requestDialogClose(
+  dialog: HTMLDialogElement | null,
+  entry: DialogEntry | null,
+) {
+  if (!dialog?.open || entry?.closing) return;
+  if (entry && dialogEntry()?.id === entry.id) {
+    entry.closing = true;
+    try {
+      window.history.back();
+      return;
+    } catch {
+      // Sem acesso ao histórico, o fechamento local continua disponível.
+    }
+  }
+  dialog.close();
 }

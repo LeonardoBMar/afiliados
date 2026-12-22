@@ -16,7 +16,7 @@ export const GlobalSearchContext = createContext<ReturnType<
 > | null>(null);
 
 export function HeroSearch() {
-  const { show } = useGlobalSearch();
+  const { show, dialog } = useGlobalSearch();
   const hydrated = useHydrated();
   return (
     <div className="w-full max-w-2xl text-left">
@@ -27,6 +27,7 @@ export function HeroSearch() {
         type="button"
         aria-haspopup="dialog"
         id="busca-home-mobile"
+        aria-controls={dialog.id}
         disabled={!hydrated}
         className="flex min-h-14 w-full items-center gap-2 rounded-control border border-outline-control bg-surface-container-low px-3 text-left text-body-md text-on-surface-variant disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled md:hidden"
         onClick={(event) => show(event.currentTarget)}
@@ -39,7 +40,7 @@ export function HeroSearch() {
 }
 export function GlobalSearch() {
   const hydrated = useHydrated();
-  const { open, show, dialog, requestClose } = useGlobalSearch();
+  const { open, show, dialog, requestClose, titleId } = useGlobalSearch();
   const button = useRef<HTMLButtonElement>(null);
   function activate(shortcut?: KeyboardEvent) {
     if (document.querySelector("dialog[open]")) return;
@@ -78,6 +79,7 @@ export function GlobalSearch() {
     <>
       <button
         id="abrir-busca"
+        aria-controls={dialog.id}
         disabled={!hydrated}
         ref={button}
         type="button"
@@ -92,13 +94,14 @@ export function GlobalSearch() {
       <dialog
         {...dialog}
         data-global-search
-        aria-label="Busca de produtos"
         className="fixed inset-0 m-auto max-h-dvh w-full max-w-2xl overflow-y-auto overscroll-contain bg-surface p-4 text-on-surface max-md:h-dvh max-md:max-w-none md:rounded-lg md:p-6"
       >
         {open && (
           <>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-title-lg">Buscar produtos ou jogos</h2>
+              <h2 id={titleId} className="text-title-lg">
+                Buscar produtos ou jogos
+              </h2>
               <button
                 type="button"
                 className="grid size-11 place-items-center rounded-full"

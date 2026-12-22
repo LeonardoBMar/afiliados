@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { cycleDialogFocus } from "@/lib/focus";
+import { cycleDialogFocus, focusWithinViewport } from "@/lib/focus";
 import { useDialogBackdrop } from "@/lib/use-dialog-backdrop";
 import type { PublishedProduct } from "./dal";
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
@@ -33,22 +33,24 @@ type ControlsProps = {
 };
 
 export function Gallery({ images, name }: GalleryProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { available, index, select, move, navigate, discard } =
-    useGallery(images);
-  const image = available[index];
-  const count = available.length;
-  function handleFailure(src: string) {
-    if (src === image?.src && dialog.current?.open) dialog.current.close();
-    discard(src);
-  }
+  const {
+    available,
+    index,
+    image,
+    count,
+    select,
+    move,
+    navigate,
+    discard,
+    dialog,
+  } = useGallery(images);
   const controls = <Controls count={count} index={index} onMove={move} />;
   const alt =
     image?.kind === "illustration"
       ? "Ilustração da categoria"
       : `${name} · imagem ${index + 1}`;
   return (
-    <section aria-label="Galeria" className="grid min-w-0 gap-3">
+    <section tabIndex={-1} aria-label="Galeria" className="grid min-w-0 gap-3">
       <Card>
         {image ? (
           <button
@@ -64,7 +66,7 @@ export function Gallery({ images, name }: GalleryProps) {
           >
             <Image
               src={image.src}
-              onError={() => handleFailure(image.src)}
+              onError={() => discard(image.src)}
               alt={alt}
               width={600}
               height={600}
@@ -85,7 +87,7 @@ export function Gallery({ images, name }: GalleryProps) {
             index={index}
             onSelect={select}
             onNavigate={navigate}
-            onFailure={handleFailure}
+            onFailure={discard}
           />
         )}
       </Card>
@@ -101,7 +103,7 @@ export function Gallery({ images, name }: GalleryProps) {
             alt={alt}
             name={name}
             onNavigate={navigate}
-            onFailure={handleFailure}
+            onFailure={discard}
           >
             {controls}
           </ZoomDialog>
@@ -225,6 +227,7 @@ function MissingImage() {
 }
 
 function useGallery(images: GalleryProps["images"]) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const [failed, setFailed] = useState<string[]>([]);
   const [selected, setSelected] = useState<string>();
   const available = images.filter((image) => !failed.includes(image.src));
@@ -235,7 +238,14 @@ function useGallery(images: GalleryProps["images"]) {
       available.findIndex((item) => item.src === src),
     );
   }
+  const index = position(selected);
+  const image = available[index];
   function discard(src: string) {
+    const modal = dialog.current;
+    if (src === image?.src && modal?.open) {
+      modal.close();
+      if (count === 1) focusWithinViewport(modal.closest("section"));
+    }
     setFailed((previous) =>
       previous.includes(src) ? previous : [...previous, src],
     );
@@ -266,7 +276,10 @@ function useGallery(images: GalleryProps["images"]) {
   }
   return {
     available,
-    index: position(selected),
+    index,
+    image,
+    count,
+    dialog,
     discard,
     select,
     move,

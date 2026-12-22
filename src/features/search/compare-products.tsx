@@ -94,7 +94,7 @@ function ComparisonBar({
   query,
   filters,
 }: ComparisonBarProps) {
-  const { open, show, requestClose, dialog } = useSearchDialog();
+  const { open, show, requestClose, dialog, titleId } = useSearchDialog();
   const first = useRef<HTMLButtonElement>(null);
   function remove(item?: ResultItem) {
     const origin = items[0];
@@ -144,11 +144,11 @@ function ComparisonBar({
         {...dialog}
         data-build-host
         data-search-comparison
-        aria-label="Comparar modelos"
         className="fixed inset-0 m-auto max-h-dvh w-full max-w-5xl rounded-lg bg-surface-container-low text-on-surface"
       >
         {open && (
           <ComparisonTable
+            titleId={titleId}
             onReturn={requestClose}
             items={items}
             query={query}

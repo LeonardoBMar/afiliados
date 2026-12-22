@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 type OfferButtonProps = { item: ResultItem };
 type Row = OfferResponse["offers"][number];
 type OfferPanelProps = { children: ReactNode; stores?: string[] };
+type OfferHeaderProps = { name: string; close: () => void; titleId: string };
 type OfferLineProps = {
   row: Row;
   pending: boolean;
@@ -67,10 +68,12 @@ export function OfferButton({ item }: OfferButtonProps) {
   );
 }
 export function OfferPanel({ children, stores }: OfferPanelProps) {
-  const { dialog, open, show, requestClose } = useSearchDialog();
   const [state, setState] = useState<State>();
   const [pending, start] = useTransition();
   const generation = useRef(0);
+  const { dialog, open, show, requestClose, titleId } = useSearchDialog(() => {
+    generation.current++;
+  });
   function load(item: ResultItem, row?: Row, retry = false) {
     const token = ++generation.current;
     start(async () => {
@@ -107,16 +110,15 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
       {children}
       <dialog
         {...dialog}
-        onClose={() => {
-          generation.current++;
-          dialog.onClose();
-        }}
-        aria-label={`Ofertas para ${state?.item.name ?? "produto"}`}
         className="fixed inset-0 m-auto max-h-dvh w-full max-w-lg overscroll-contain rounded-lg bg-surface-container-low p-4 text-on-surface"
       >
         {open && state && (
           <>
-            <OfferHeader name={state.item.name} close={requestClose} />
+            <OfferHeader
+              titleId={titleId}
+              name={state.item.name}
+              close={requestClose}
+            />
             {state.error && (
               <RetryOffer
                 pending={pending}
@@ -164,11 +166,14 @@ function RetryOffer({
     </>
   );
 }
-function OfferHeader({ name, close }: { name: string; close: () => void }) {
+function OfferHeader({ name, close, titleId }: OfferHeaderProps) {
   return (
     <>
       <header className="flex items-center justify-between gap-2">
-        <h2 className="text-title-lg wrap-anywhere">{name}</h2>
+        <h2 id={titleId} className="text-title-lg wrap-anywhere">
+          <span className="sr-only">Ofertas para </span>
+          {name}
+        </h2>
         <Button size="sm" tone="neutral" onClick={close}>
           Fechar ofertas
         </Button>

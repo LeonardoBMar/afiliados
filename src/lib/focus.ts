@@ -53,18 +53,19 @@ export function focusWithinViewport(element: HTMLElement | null) {
 export function restoreDialogTrigger(
   trigger: HTMLElement | null,
   dialogId: string,
+  fallback: HTMLElement | null = null,
 ) {
   const scope = trigger?.closest("nav") ?? document;
   const controls = Array.from(
     scope.querySelectorAll<HTMLButtonElement>("button[aria-controls]"),
   );
-  const fallback = controls.find(
+  const replacement = controls.find(
     (button) =>
       button.getAttribute("aria-controls") === dialogId &&
       button.getClientRects().length,
   );
   focusWithinViewport(
-    trigger?.getClientRects().length ? trigger : (fallback ?? null),
+    trigger?.getClientRects().length ? trigger : (replacement ?? fallback),
   );
 }
 
