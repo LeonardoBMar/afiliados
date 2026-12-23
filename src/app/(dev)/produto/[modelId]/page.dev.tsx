@@ -3,6 +3,7 @@ import { buildPosition } from "@/features/build/position";
 import { readProduct } from "@/features/product/dal";
 import { ProductDetail, ProductNotice } from "@/features/product/detail";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { productUrl, returnIdSchema } from "@/lib/product-navigation";
 import { CatalogShell } from "../../catalog-shell";
 import { BuildChoice } from "../build-choice";
 import type { PublishedProduct } from "@/features/product/dal";
@@ -39,13 +40,19 @@ export default function ProductPage(props: Props) {
   );
 }
 async function Content(props: Props) {
-  const { product, title, retryHref, scenario } = await lookup(props);
+  const { product, title, retryHref, scenario, modelId, returnId } =
+    await lookup(props);
   return product ? (
-    <ProductDetail product={product} scenario={scenario}>
+    <ProductDetail returnId={returnId} product={product} scenario={scenario}>
       {buildChoice(product)}
     </ProductDetail>
   ) : (
-    <ProductNotice title={title} retryHref={retryHref} />
+    <ProductNotice
+      modelId={modelId}
+      returnId={returnId}
+      title={title}
+      retryHref={retryHref}
+    />
   );
 }
 
@@ -74,10 +81,16 @@ function buildChoice({ model, offers }: PublishedProduct) {
   );
 }
 async function lookup({ params, searchParams }: Props) {
-  const [{ modelId }, { cenario }] = await Promise.all([params, searchParams]);
+  const [{ modelId }, { cenario, retorno }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const returnId = returnIdSchema.safeParse(retorno).data;
   const result = await readProduct(modelId, cenario);
   if (result.status === "available" || result.status === "no-price")
     return {
+      modelId,
+      returnId,
       title: result.model.name,
       product: result,
       scenario: typeof cenario === "string" ? cenario : undefined,
@@ -85,7 +98,9 @@ async function lookup({ params, searchParams }: Props) {
   if (result.status === "unavailable" || result.status === "invalid-response")
     return {
       title: "Não foi possível carregar o produto",
-      retryHref: `/produto/${encodeURIComponent(modelId)}`,
+      modelId,
+      returnId,
+      retryHref: productUrl(modelId, undefined, returnId),
     };
-  return { title: "Produto não encontrado" };
+  return { modelId, returnId, title: "Produto não encontrado" };
 }

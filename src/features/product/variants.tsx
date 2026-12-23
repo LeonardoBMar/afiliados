@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { formatCapacity } from "@/features/catalog/capacity";
+import { productUrl } from "@/lib/product-navigation";
 import type { PublishedProduct } from "./dal";
 
-type VariantsProps = { product: PublishedProduct; scenario?: string };
+type VariantsProps = {
+  product: PublishedProduct;
+  scenario?: string;
+  returnId?: string;
+};
 type Variant = PublishedProduct["variants"][number];
 
-export function Variants({ product, scenario }: VariantsProps) {
+export function Variants({ product, scenario, returnId }: VariantsProps) {
   const { variants, model } = product;
   if (variants.length < 2) return null;
-  const query = scenario
-    ? `?${new URLSearchParams({ cenario: scenario })}`
-    : "";
   return (
     <nav aria-label="Variantes" className="grid gap-3">
       <h2 className="text-label-lg">Versões do produto</h2>
@@ -22,7 +24,7 @@ export function Variants({ product, scenario }: VariantsProps) {
               key={item.id}
               prefetch={false}
               scroll={false}
-              href={`/produto/${encodeURIComponent(item.id)}${query}`}
+              href={productUrl(item.id, scenario, returnId)}
               aria-current={model.id === item.id ? "page" : undefined}
               className="inline-flex min-h-11 flex-wrap items-center gap-2 rounded-control border border-outline-control px-4 py-2 text-label-lg hover:bg-surface-container-high aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-on-primary"
             >

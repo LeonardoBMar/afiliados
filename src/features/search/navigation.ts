@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { centsSchema, formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
+import { productUrl } from "@/lib/product-navigation";
 import { commercialSchema, facetKeys } from "./result-schemas";
-import type { CommercialFilters, FacetKey } from "./result-schemas";
+import type { CommercialFilters, FacetKey, ResultItem } from "./result-schemas";
 
 const price = z
   .string()
@@ -123,4 +124,14 @@ export function listUrl(query: string, filters?: CommercialFilters) {
     ...filters,
     page: undefined,
   });
+}
+
+export function itemUrl(
+  query: string,
+  item: ResultItem,
+  filters?: CommercialFilters,
+) {
+  return item.kind !== "configuration"
+    ? productUrl(item.id)
+    : searchUrl(query, item.id, item.revision, filters);
 }

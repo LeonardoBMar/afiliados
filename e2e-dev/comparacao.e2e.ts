@@ -72,7 +72,7 @@ test("retorna dos detalhes pela imagem ao card com os modelos selecionados", asy
     .first()
     .locator("img")
     .click();
-  await expect(page).toHaveURL(/item=gpu-4060/);
+  await expect(page).toHaveURL(/\/produto\/gpu-4060\?retorno=/);
   await page.goBack();
   await expect(
     page.getByRole("article").first().getByRole("link"),

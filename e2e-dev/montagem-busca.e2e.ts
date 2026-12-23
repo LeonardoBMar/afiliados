@@ -4,7 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 function card(page: Page, id: string) {
   return page
     .locator("article")
-    .filter({ has: page.locator('a[href*="item=' + id + '"]') })
+    .filter({
+      has: page.locator(
+        `a[href="/produto/${id}"], a[href*="item=${id}&revisao="]`,
+      ),
+    })
     .first();
 }
 function action(page: Page, id: string) {

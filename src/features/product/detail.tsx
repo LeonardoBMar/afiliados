@@ -1,9 +1,9 @@
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { ExitScope } from "./exit-scope";
 import { Gallery } from "./gallery";
 import { Offers } from "./offers";
+import { ProductReturn } from "./product-return";
 import { productCategory } from "./specification-rows";
 import { ProductSpecifications } from "./specifications";
 import { Variants } from "./variants";
@@ -13,13 +13,24 @@ type ProductDetailProps = {
   children?: ReactNode;
   product: PublishedProduct;
   scenario?: string;
+  returnId?: string;
 };
-type ProductNoticeProps = { title: string; retryHref?: string };
+type ProductNoticeProps = {
+  title: string;
+  modelId: string;
+  returnId?: string;
+  retryHref?: string;
+};
 
-export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
+export function ProductNotice({
+  title,
+  retryHref,
+  modelId,
+  returnId,
+}: ProductNoticeProps) {
   return (
     <>
-      <Navigation />
+      <Navigation models={retryHref ? null : [modelId]} returnId={returnId} />
       <Card className="mx-auto my-12 max-w-xl items-start">
         <h1 className="text-headline-md">{title}</h1>
         <p className="text-on-surface-variant">
@@ -43,13 +54,17 @@ export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
 export function ProductDetail({
   product,
   scenario,
+  returnId,
   children,
 }: ProductDetailProps) {
   const { model } = product;
   const category = productCategory(model);
   return (
     <>
-      <Navigation />
+      <Navigation
+        returnId={returnId}
+        models={[model.id, ...product.variants.map((item) => item.id)]}
+      />
       <article className="grid min-w-0 items-start gap-gutter-lg wrap-anywhere md:grid-cols-2 lg:gap-12">
         <Gallery key={model.id} images={product.images} name={model.name} />
         <div className="grid min-w-0 gap-6 lg:pt-4">
@@ -64,9 +79,14 @@ export function ProductDetail({
           <ExitScope
             key={JSON.stringify([model.id, scenario])}
             modelId={model.id}
+            returnId={returnId}
             scenario={scenario}
           >
-            <Variants product={product} scenario={scenario} />
+            <Variants
+              product={product}
+              scenario={scenario}
+              returnId={returnId}
+            />
             <Offers product={product} />
             {children}
           </ExitScope>
@@ -76,16 +96,16 @@ export function ProductDetail({
     </>
   );
 }
-function Navigation() {
+function Navigation({
+  returnId,
+  models,
+}: {
+  returnId?: string;
+  models: string[] | null;
+}) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-label-md text-on-surface-variant">
-      <Link
-        href="/busca"
-        className="inline-flex min-h-11 items-center gap-2 hover:text-on-surface hover:underline"
-      >
-        <ArrowLeft size={17} aria-hidden="true" />
-        Ir para a busca
-      </Link>
+      <ProductReturn returnId={returnId} models={models} />
       <span>Catálogo simulado</span>
     </div>
   );

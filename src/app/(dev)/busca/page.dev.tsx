@@ -130,12 +130,7 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
     );
   if (preview)
     return (
-      <>
-        {result.items[0] && (
-          <SearchVisit key={result.items[0].id} event="detail" />
-        )}
-        <PreviewItem filters={filters} query={query} item={result.items[0]} />
-      </>
+      <PreviewItem filters={filters} query={query} item={result.items[0]} />
     );
   const [tower, radar] = await Promise.all([
     readDemoTower().catch(() => []),

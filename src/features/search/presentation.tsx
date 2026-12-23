@@ -9,16 +9,15 @@ import {
   useTransition,
 } from "react";
 import { z } from "zod";
-import { returnKey, viewKey } from "@/lib/search-storage-keys";
+import {
+  readPosition,
+  rememberProduct,
+  savePosition,
+} from "@/lib/product-navigation";
+import { viewKey } from "@/lib/search-storage-keys";
 import { formSearch } from "./form-search";
 const viewSchema = z.enum(["grid", "list"]);
 type View = z.infer<typeof viewSchema>;
-const position = z.strictObject({
-  id: z.string(),
-  selected: z.array(z.string()).max(4).optional(),
-  top: z.number().finite(),
-  url: z.string(),
-});
 type SearchNavigationProps = {
   selected: string[];
   onRestore: (ids: string[]) => void;
@@ -88,7 +87,11 @@ export function SearchNavigation({
       if (modified(event) || !main?.contains(event.target)) return;
       const card = productCard(main, event.target);
       if (card) {
-        remember(card);
+        const href = remember(card);
+        if (href) {
+          event.preventDefault();
+          window.location.assign(href);
+        }
         return;
       }
       const url = destination(event, event.target);
@@ -150,49 +153,35 @@ function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
   return () => window.removeEventListener("storage", listener);
 }
-function save(link: HTMLAnchorElement, selected: string[]) {
-  try {
-    sessionStorage.setItem(
-      returnKey,
-      JSON.stringify({
-        id: link.id,
-        selected,
-        top: link.getBoundingClientRect().top,
-        url: link.href,
-      }),
-    );
-  } catch {
-    // O fragmento ainda identifica o produto.
-  }
+function searchOrigin(link: HTMLAnchorElement) {
+  return link.closest<HTMLElement>("[data-search-items]")?.dataset.returnUrl;
 }
-function readPosition() {
-  let saved;
-  try {
-    saved = position.safeParse(
-      JSON.parse(sessionStorage.getItem(returnKey) ?? "null"),
-    ).data;
-  } catch {
-    // Sem posição anterior.
-  }
-  return saved;
+function save(link: HTMLAnchorElement, selected: string[]) {
+  const url = searchOrigin(link);
+  if (!url) return;
+  const top = link.getBoundingClientRect().top;
+  const model = link.dataset.modelId;
+  if (model) return rememberProduct(model, url, { selected, top });
+  savePosition({ id: link.id, url, selected, top });
 }
 function restoreId(saved: ReturnType<typeof readPosition>) {
   const hash = window.location.hash.slice(1);
 
-  const id = hash.startsWith("produto-") ? hash : saved?.id;
+  const back = performance
+    .getEntriesByType("navigation")
+    .some(
+      (event) =>
+        event instanceof PerformanceNavigationTiming &&
+        event.type === "back_forward",
+    );
   if (
-    !id ||
-    (hash !== id &&
-      !performance
-        .getEntriesByType("navigation")
-        .some(
-          (event) =>
-            event instanceof PerformanceNavigationTiming &&
-            event.type === "back_forward",
-        ))
+    back &&
+    saved?.url ===
+      document.querySelector<HTMLElement>("[data-search-items]")?.dataset
+        .returnUrl
   )
-    return;
-  return id;
+    return saved?.id;
+  return hash.startsWith("produto-") ? hash : undefined;
 }
 function restore(onRestore: (ids: string[]) => void) {
   const saved = readPosition();
@@ -205,16 +194,17 @@ function restore(onRestore: (ids: string[]) => void) {
     document.activeElement !== link
   )
     return;
-  if (saved?.url === link.href) {
-    if (saved.selected) onRestore(saved.selected);
+  if (saved?.id !== id || saved.url !== searchOrigin(link))
+    return focusCard(link);
+  if (saved.selected) onRestore(saved.selected);
+  focusCard(link, saved.top);
+}
+function focusCard(link: HTMLAnchorElement, top?: number) {
+  if (top !== undefined)
     window.scrollBy({
-      top: link.getBoundingClientRect().top - saved.top,
+      top: link.getBoundingClientRect().top - top,
       behavior: "instant",
     });
-  }
-  focusCard(link);
-}
-function focusCard(link: HTMLAnchorElement) {
   link.focus({ preventScroll: true });
   const bounds = link.getBoundingClientRect();
   if (bounds.top < 88 || bounds.top >= innerHeight)

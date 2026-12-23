@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { groupLabels, optionLabel } from "./facet-labels";
-import { searchUrl } from "./navigation";
+import { itemUrl } from "./navigation";
 import { OfferButton } from "./offer-panel";
 import {
   comparisonLabels,
@@ -100,7 +100,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
                     onFocus={(event) =>
                       reveal(event.currentTarget.lastElementChild)
                     }
-                    href={searchUrl(query, item.id, item.revision, filters)}
+                    href={itemUrl(query, item, filters)}
                   >
                     <div className="mx-auto max-w-36">
                       <Illustration item={item} />
