@@ -42,14 +42,18 @@ export default class JourneyReporter implements Reporter {
   async onEnd({ status }: FullResult) {
     if (!this.output || !this.suite) return;
     const attempts: Attempt[] = [];
-    const tests = this.suite.allTests().map(({ title, results }) => {
+    const tests = this.suite.allTests().map(({ title, results, tags }) => {
       for (const result of results) {
         const files = result.attachments.flatMap(({ path }) =>
           path ? [relative(this.output, path).split(sep).join("/")] : [],
         );
         attempts.push({ title, status: result.status, files });
       }
-      return { title, attempts: results.map((result) => result.status) };
+      return {
+        title,
+        smoke: tags.includes("@smoke"),
+        attempts: results.map((result) => result.status),
+      };
     });
     if (!attempts.length && status === "passed") return;
     const output: ProjectResults = {

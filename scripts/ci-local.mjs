@@ -1,3 +1,4 @@
+import { selectDevelopment } from "./ci-impact.mjs";
 import { stopTree } from "./ci-processes.mjs";
 import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
@@ -31,16 +32,28 @@ const env = {
 
 function git(...args) {
   const result = spawnSync("git", args, { encoding: "utf8" });
-  return result.status === 0 ? result.stdout.trim() : null;
+  return result.status === 0 ? result.stdout.trimEnd() : null;
 }
 
+function changedFiles(base) {
+  if (!base) return null;
+  const diff = git("diff", "--no-renames", "--name-only", "-z", base, "--");
+  const added = git("ls-files", "--others", "--exclude-standard", "-z");
+  if (diff === null || added === null) return null;
+  return (diff + added).split("\0").filter(Boolean);
+}
+
+const fast = process.argv.includes("--fast");
+const output = fast ? "build/ci-fast/" + runId : "build";
+const base = git("merge-base", "HEAD", "origin/staging");
 const status = git("status", "--porcelain");
 const metrics = {
   runId,
   startedAt: new Date().toISOString(),
-  mode: "local-full",
+  mode: fast ? "local-fast" : "local-full",
+  selection: fast ? selectDevelopment(changedFiles(base)) : undefined,
   sha: git("rev-parse", "HEAD"),
-  base: git("merge-base", "HEAD", "origin/staging"),
+  base,
   dirty: status === null ? null : Boolean(status),
   tree: git("rev-parse", "HEAD^{tree}"),
   platform: process.platform,
@@ -116,9 +129,13 @@ async function run(...args) {
 }
 
 async function testProject(script, folder) {
-  const path = "build/" + folder + "/results.json";
+  const dir = output + "/" + folder;
+  const path = dir + "/results.json";
+  const options = fast ? ["--output=" + dir] : [];
+  if (folder === "playwright-dev" && metrics.selection?.grep)
+    options.push("--grep=" + metrics.selection.grep);
   try {
-    await run("run", script, "--", "--workers=" + workers);
+    await run("run", script, "--", "--workers=" + workers, ...options);
   } finally {
     if (existsSync(path)) {
       const { projectSummary } = await import("./ci-results.mts");
@@ -147,6 +164,10 @@ async function verifyProduction() {
 }
 
 try {
+  if (fast)
+    console.log(
+      "CI rápido sem validade para merge. " + metrics.selection.reason,
+    );
   await run("ci", "--prefer-offline");
   await parallel(run("run", "ci:quality"), run("run", "prebuild"));
   metrics.playwright = JSON.parse(
@@ -156,9 +177,10 @@ try {
   await run("exec", "--", "playwright", "install", "--only-shell", "chromium");
   await verifyProduction();
   await testProject("test:e2e:dev", "playwright-dev");
-  await run("run", "ci:journeys");
-  metrics.status =
-    metrics.sha && metrics.tree && metrics.base && metrics.dirty === false
+  await run("run", "ci:journeys", ...(fast ? ["--", "--fast"] : []));
+  metrics.status = fast
+    ? "feedback"
+    : metrics.sha && metrics.tree && metrics.base && metrics.dirty === false
       ? "passed"
       : "unverified";
   if (metrics.status === "unverified")
@@ -172,11 +194,13 @@ try {
   await stopping;
   metrics.durationMs = Math.round(performance.now() - start);
   metrics.coordinatorPeakRssKiB = process.resourceUsage().maxRSS || null;
-  const path = "build/ci/" + runId + ".json";
-  mkdirSync("build/ci", { recursive: true });
+  const path = fast ? output + "/metrics.json" : "build/ci/" + runId + ".json";
+  mkdirSync(fast ? output : "build/ci", { recursive: true });
   writeFileSync(path, JSON.stringify(metrics, null, 2) + "\n");
   console.log("Medições em " + path);
 }
+if (metrics.status === "feedback")
+  console.log("CI rápido concluído sem validade para merge.");
 if (metrics.status === "passed")
   console.log(
     `CI local aprovado em ${Math.round(metrics.durationMs / 1000)}s.`,

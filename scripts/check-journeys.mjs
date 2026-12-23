@@ -28,18 +28,27 @@ export const requiredJourneys = [
   "E2E-12 @concurrent-price",
 ];
 
-function checkExecution(report, run, runId) {
+function checkExecution(report, run, runId, fast) {
   const lines = new Set(report.split(/\r?\n/));
   if (!lines.has("Execução: " + runId))
     throw new Error("Relatório de outra execução ou sem identificação");
   if (run.status !== "passed")
     throw new Error("Execução Playwright: " + run.status);
+  if (fast) checkSmoke(run.tests);
   return lines;
 }
 
-export function checkJourneys(report, input, runId) {
+function checkSmoke(tests) {
+  const essential = tests.filter((test) => test.smoke);
+  if (essential.length !== 38) throw new Error("Esperados 38 casos @smoke");
+  for (const { title, smoke } of tests)
+    if (!smoke && journeyKey(title))
+      throw new Error("Jornada sem @smoke: " + title);
+}
+
+export function checkJourneys(report, input, runId, fast = false) {
   const run = parseResults(input, runId);
-  const lines = checkExecution(report, run, runId);
+  const lines = checkExecution(report, run, runId, fast);
   const pending = new Set(requiredJourneys);
   for (const { title, attempts } of run.tests) {
     const journey = journeyKey(title);
@@ -60,10 +69,13 @@ export function checkJourneys(report, input, runId) {
 }
 
 if (import.meta.main) {
-  const read = (file) => readFileSync("build/playwright-dev/" + file, "utf8");
+  const fast = process.argv.includes("--fast");
+  const root = fast ? "build/ci-fast/" + currentRunId : "build";
+  const read = (file) => readFileSync(root + "/playwright-dev/" + file, "utf8");
   checkJourneys(
     read("jornadas.md"),
     JSON.parse(read("results.json")),
     currentRunId,
+    fast,
   );
 }

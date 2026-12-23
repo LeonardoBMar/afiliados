@@ -16,6 +16,7 @@ const resultsSchema = z.object({
     .array(
       z.object({
         title: z.string(),
+        smoke: z.boolean().optional(),
         attempts: z.array(
           z.enum(["passed", "failed", "timedOut", "skipped", "interrupted"]),
         ),
