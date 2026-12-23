@@ -1,3 +1,19 @@
+-- Check populated upgrades before installing the guards. Adjacent intervals are valid.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM (
+      SELECT published_at, lag(coalesce(withdrawn_at, 'infinity')) OVER (
+        PARTITION BY model_id ORDER BY published_at, withdrawn_at, revision
+      ) AS previous_end
+      FROM kurotech.model_spec_revisions WHERE published_at IS NOT NULL
+    ) AS periods WHERE published_at < previous_end
+  ) THEN
+    RAISE EXCEPTION 'Overlapping specification revisions' USING ERRCODE = '23514';
+  END IF;
+END;
+$$;
+--> statement-breakpoint
 CREATE FUNCTION kurotech.reject_catalog_change() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
@@ -68,16 +84,16 @@ $$;
 CREATE TRIGGER preserve_revision BEFORE UPDATE OR DELETE ON kurotech.model_spec_revisions
 FOR EACH ROW EXECUTE FUNCTION kurotech.protect_revision();
 --> statement-breakpoint
--- Serialize first publication against model edits, including technical publication before listing.
+-- Serialize withdrawal and publication on the same model before reading its history.
 CREATE FUNCTION kurotech.publish_revision() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
-  IF TG_OP = 'UPDATE' AND OLD.published_at IS NOT NULL THEN
-    RETURN NEW;
-  END IF;
   UPDATE kurotech.models SET identity_locked = true WHERE id = NEW.model_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Cannot lock model identity' USING ERRCODE = '23503';
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.published_at IS NOT NULL THEN
+    RETURN NEW;
   END IF;
   IF NEW.withdrawn_at IS NOT NULL OR EXISTS (
     SELECT 1 FROM kurotech.model_spec_revisions
@@ -89,7 +105,7 @@ BEGIN
 END;
 $$;
 --> statement-breakpoint
-CREATE TRIGGER publish_revision BEFORE INSERT OR UPDATE OF published_at ON kurotech.model_spec_revisions
+CREATE TRIGGER publish_revision BEFORE INSERT OR UPDATE OF published_at, withdrawn_at ON kurotech.model_spec_revisions
 FOR EACH ROW WHEN (NEW.published_at IS NOT NULL) EXECUTE FUNCTION kurotech.publish_revision();
 --> statement-breakpoint
 -- Serialize edits with publication by locking the same parent row.

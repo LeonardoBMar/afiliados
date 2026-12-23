@@ -72,6 +72,19 @@ it("atualiza uma base populada em 0001 sem perder o kit ou desproteger a ficha a
     await previous.exec(identity.sql.join("\n"));
     await previous.exec(specs.sql.join("\n"));
     await previous.exec(kitFixture);
+    await expect(
+      previous.transaction(async (tx) => {
+        await tx.exec(`UPDATE model_spec_revisions SET created_at='2020-01-01Z',
+        published_at='2021-01-01Z',published_by=gen_random_uuid(),
+        withdrawn_at='2023-01-01Z',withdrawn_by=gen_random_uuid() WHERE model_id='ram';
+        INSERT INTO model_spec_revisions(model_id,revision,created_by,created_at,published_by,published_at)
+        VALUES ('ram',2,gen_random_uuid(),'2020-01-01Z',gen_random_uuid(),'2022-01-01Z')`);
+        await tx.exec(history.sql.join("\n"));
+      }),
+    ).rejects.toMatchObject({
+      code: "23514",
+      message: "Overlapping specification revisions",
+    });
     await previous.exec(
       "UPDATE model_spec_revisions SET published_by=gen_random_uuid(),published_at=now() WHERE model_id='ram'",
     );
