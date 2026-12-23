@@ -98,8 +98,14 @@ test(
     const two = page.getByRole("link", { name: "2 TB", exact: true });
     await page.getByText("Consultar fontes").press("Enter");
     await two.press("Enter");
-    await expect(page).toHaveURL(/\/produto\/storage-2$/);
+    await expect(page).toHaveURL(/\/produto\/storage-2#variante-storage-2$/);
     await expect(page).toHaveTitle(/2 TB/);
+    await expect(two).toBeFocused();
+    await expect(two).toBeInViewport();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: /Simular compra/ }).first(),
+    ).toBeFocused();
     await expect(
       page.getByRole("region", { name: "Ficha técnica" }).locator("details"),
     ).not.toHaveAttribute("open", "");

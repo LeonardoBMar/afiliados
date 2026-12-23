@@ -75,12 +75,13 @@ test("falha e nova tentativa preservam a origem do detalhe", async ({
   await expect(page).toHaveURL(/\/produto\/storage\?retorno=/);
   await page.getByRole("link", { name: "2 TB", exact: true }).click();
   await expect(page).toHaveURL(/\/produto\/storage-2\?retorno=/);
-  const detail = page.url();
+  const detail = new URL(page.url());
+  detail.hash = "";
   await page.goto(`${detail}&cenario=falha`);
   const back = page.getByRole("link", { name: "Voltar à busca" });
   await expect(back).toHaveAttribute("href", "/busca?q=ssd#produto-0-storage");
   await page.getByRole("link", { name: "Tentar novamente" }).click();
-  await expect(page).toHaveURL(detail);
+  await expect(page).toHaveURL(detail.href);
   await back.click();
   await expect(card).toBeFocused();
 });

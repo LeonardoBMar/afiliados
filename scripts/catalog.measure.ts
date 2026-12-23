@@ -3,7 +3,13 @@ import { performance } from "node:perf_hooks";
 import { it } from "vitest";
 import { createCatalogSample } from "../src/mocks/catalog-sample";
 import { catalogClock, referenceTime } from "../src/mocks/catalog-clock";
-import { sliceCatalog, profileRequest } from "../src/features/catalog/slices";
+import { createDetailSlice } from "../src/mocks/product-detail";
+import { createProductDetailQuery } from "../src/features/catalog/product-detail";
+import {
+  detailRequestSchema,
+  sliceCatalog,
+  profileRequest,
+} from "../src/features/catalog/slices";
 import { createRecommendationQuery } from "../src/features/recommendations/queries";
 import { createSearchQuery } from "../src/features/search/queries";
 import { createSuggestionQuery } from "../src/features/search/suggestions";
@@ -149,3 +155,26 @@ it("mede a busca filtrada com ordenação e paginação na amostra do catálogo"
   if (!last || last.p95 > 600 || last.errors)
     throw Error("Busca filtrada fora da meta");
 }, 60000);
+
+it("mede o detalhe do SSD de 2 TB com a fonte de desenvolvimento", async () => {
+  const modelId = "storage-2";
+  const read = createProductDetailQuery({
+    load: async (request) =>
+      createDetailSlice(detailRequestSchema.parse(request)),
+    clock: catalogClock,
+  });
+  const { p95, errors } = await measure(
+    () => read({ modelId }),
+    (result) => {
+      if (
+        result.status !== "available" ||
+        result.model.id !== modelId ||
+        result.offers[0]?.offer.id !== "nova-2" ||
+        !result.variants.some((variant) => variant.id === "storage")
+      )
+        throw new Error("Detalhe divergente");
+    },
+  );
+  console.log({ modelId, warmup, runs, p95, errors });
+  if (errors) throw new Error("Falha na consulta de detalhe");
+}, 60_000);
