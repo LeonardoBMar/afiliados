@@ -1,5 +1,5 @@
 {
-  "id": "10f75165-f194-4356-8513-bda80504ee10",
+  "id": "678e662a-87a3-47a5-a9a6-a83eb4e53815",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -33,7 +33,7 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "upper(btrim(value))",
+            "as": "upper(btrim(value, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF'))",
             "type": "stored"
           }
         }
@@ -145,6 +145,13 @@
           "notNull": true,
           "default": "'draft'"
         },
+        "identity_locked": {
+          "name": "identity_locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "lock_version": {
           "name": "lock_version",
           "type": "integer",
@@ -222,7 +229,7 @@
       "checkConstraints": {
         "model_text": {
           "name": "model_text",
-          "value": "btrim(\"kurotech\".\"models\".\"id\") <> '' AND btrim(\"kurotech\".\"models\".\"title\") <> '' AND btrim(\"kurotech\".\"models\".\"hardware_revision\") <> '' AND btrim(\"kurotech\".\"models\".\"color\") <> ''"
+          "value": "btrim(\"kurotech\".\"models\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"title\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"hardware_revision\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"color\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         },
         "model_version": {
           "name": "model_version",
@@ -270,7 +277,7 @@
       "checkConstraints": {
         "family_text": {
           "name": "family_text",
-          "value": "btrim(\"kurotech\".\"product_families\".\"id\") <> '' AND btrim(\"kurotech\".\"product_families\".\"name\") <> '' AND btrim(\"kurotech\".\"product_families\".\"brand\") <> ''"
+          "value": "btrim(\"kurotech\".\"product_families\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"product_families\".\"name\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"product_families\".\"brand\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         }
       },
       "isRLSEnabled": true
@@ -325,11 +332,11 @@
       "checkConstraints": {
         "source_required_text": {
           "name": "source_required_text",
-          "value": "btrim(\"kurotech\".\"technical_sources\".\"id\") <> '' AND btrim(\"kurotech\".\"technical_sources\".\"reference\") <> '' AND btrim(\"kurotech\".\"technical_sources\".\"locator\") <> ''"
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"technical_sources\".\"reference\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"technical_sources\".\"locator\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         },
         "source_traceability": {
           "name": "source_traceability",
-          "value": "btrim(\"kurotech\".\"technical_sources\".\"version\") <> '' AND (\"kurotech\".\"technical_sources\".\"version\" IS NOT NULL OR \"kurotech\".\"technical_sources\".\"retrieved_at\" IS NOT NULL)"
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"version\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND (\"kurotech\".\"technical_sources\".\"version\" IS NOT NULL OR \"kurotech\".\"technical_sources\".\"retrieved_at\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": true

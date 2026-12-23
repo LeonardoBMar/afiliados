@@ -1,6 +1,6 @@
 {
-  "id": "1685f4da-6823-441b-a232-7271f38db05f",
-  "prevId": "10f75165-f194-4356-8513-bda80504ee10",
+  "id": "7612dc20-fa6b-44bb-be78-2526530c7ab4",
+  "prevId": "678e662a-87a3-47a5-a9a6-a83eb4e53815",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -33,7 +33,7 @@
           "primaryKey": false,
           "notNull": true,
           "generated": {
-            "as": "upper(btrim(value))",
+            "as": "upper(btrim(value, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF'))",
             "type": "stored"
           }
         }
@@ -145,6 +145,13 @@
           "notNull": true,
           "default": "'draft'"
         },
+        "identity_locked": {
+          "name": "identity_locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "lock_version": {
           "name": "lock_version",
           "type": "integer",
@@ -222,7 +229,7 @@
       "checkConstraints": {
         "model_text": {
           "name": "model_text",
-          "value": "btrim(\"kurotech\".\"models\".\"id\") <> '' AND btrim(\"kurotech\".\"models\".\"title\") <> '' AND btrim(\"kurotech\".\"models\".\"hardware_revision\") <> '' AND btrim(\"kurotech\".\"models\".\"color\") <> ''"
+          "value": "btrim(\"kurotech\".\"models\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"title\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"hardware_revision\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"color\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         },
         "model_version": {
           "name": "model_version",
@@ -270,7 +277,7 @@
       "checkConstraints": {
         "family_text": {
           "name": "family_text",
-          "value": "btrim(\"kurotech\".\"product_families\".\"id\") <> '' AND btrim(\"kurotech\".\"product_families\".\"name\") <> '' AND btrim(\"kurotech\".\"product_families\".\"brand\") <> ''"
+          "value": "btrim(\"kurotech\".\"product_families\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"product_families\".\"name\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"product_families\".\"brand\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         }
       },
       "isRLSEnabled": true
@@ -325,11 +332,11 @@
       "checkConstraints": {
         "source_required_text": {
           "name": "source_required_text",
-          "value": "btrim(\"kurotech\".\"technical_sources\".\"id\") <> '' AND btrim(\"kurotech\".\"technical_sources\".\"reference\") <> '' AND btrim(\"kurotech\".\"technical_sources\".\"locator\") <> ''"
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"technical_sources\".\"reference\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"technical_sources\".\"locator\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         },
         "source_traceability": {
           "name": "source_traceability",
-          "value": "btrim(\"kurotech\".\"technical_sources\".\"version\") <> '' AND (\"kurotech\".\"technical_sources\".\"version\" IS NOT NULL OR \"kurotech\".\"technical_sources\".\"retrieved_at\" IS NOT NULL)"
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"version\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND (\"kurotech\".\"technical_sources\".\"version\" IS NOT NULL OR \"kurotech\".\"technical_sources\".\"retrieved_at\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": true
@@ -430,7 +437,7 @@
         },
         "socket_nonempty": {
           "name": "socket_nonempty",
-          "value": "btrim(\"kurotech\".\"cpu_specs\".\"socket\") <> ''"
+          "value": "btrim(\"kurotech\".\"cpu_specs\".\"socket\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         }
       },
       "isRLSEnabled": true
@@ -599,7 +606,7 @@
         },
         "memory_values": {
           "name": "memory_values",
-          "value": "btrim(\"kurotech\".\"memory_specs\".\"generation\") <> '' AND \"kurotech\".\"memory_specs\".\"module_capacity_gb\" > 0 AND \"kurotech\".\"memory_specs\".\"transfer_rate_mts\" > 0"
+          "value": "btrim(\"kurotech\".\"memory_specs\".\"generation\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND \"kurotech\".\"memory_specs\".\"module_capacity_gb\" > 0 AND \"kurotech\".\"memory_specs\".\"transfer_rate_mts\" > 0"
         }
       },
       "isRLSEnabled": true
@@ -716,9 +723,21 @@
           "primaryKey": false,
           "notNull": false
         },
+        "published_by": {
+          "name": "published_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "withdrawn_at": {
           "name": "withdrawn_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "withdrawn_by": {
+          "name": "withdrawn_by",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         }
@@ -768,7 +787,11 @@
         },
         "revision_dates": {
           "name": "revision_dates",
-          "value": "\"kurotech\".\"model_spec_revisions\".\"published_at\" >= \"kurotech\".\"model_spec_revisions\".\"created_at\" AND (\"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" IS NULL OR (\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NOT NULL AND \"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" >= \"kurotech\".\"model_spec_revisions\".\"published_at\"))"
+          "value": "isfinite(\"kurotech\".\"model_spec_revisions\".\"created_at\") AND \"kurotech\".\"model_spec_revisions\".\"created_at\" <= statement_timestamp()\n        AND (\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NULL OR \"kurotech\".\"model_spec_revisions\".\"published_at\" BETWEEN \"kurotech\".\"model_spec_revisions\".\"created_at\" AND statement_timestamp())\n        AND (\"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" IS NULL OR (\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NOT NULL\n          AND \"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" BETWEEN \"kurotech\".\"model_spec_revisions\".\"published_at\" AND statement_timestamp()))"
+        },
+        "revision_authors": {
+          "name": "revision_authors",
+          "value": "(\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NULL) = (\"kurotech\".\"model_spec_revisions\".\"published_by\" IS NULL)\n          AND (\"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" IS NULL) = (\"kurotech\".\"model_spec_revisions\".\"withdrawn_by\" IS NULL)"
         }
       },
       "isRLSEnabled": true
@@ -899,7 +922,7 @@
         },
         "socket_nonempty": {
           "name": "socket_nonempty",
-          "value": "btrim(\"kurotech\".\"motherboard_specs\".\"socket\") <> ''"
+          "value": "btrim(\"kurotech\".\"motherboard_specs\".\"socket\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
         },
         "memory_slots_evidence": {
           "name": "memory_slots_evidence",

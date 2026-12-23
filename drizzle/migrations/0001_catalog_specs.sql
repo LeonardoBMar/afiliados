@@ -10,7 +10,7 @@ CREATE TABLE "kurotech"."cpu_specs" (
 	CONSTRAINT "cpu_specs_model_id_revision_pk" PRIMARY KEY("model_id","revision"),
 	CONSTRAINT "socket_evidence" CHECK (("kurotech"."cpu_specs"."socket_state" = 'present') = ("kurotech"."cpu_specs"."socket" IS NOT NULL)
  AND ("kurotech"."cpu_specs"."socket_state" = 'unknown' OR "kurotech"."cpu_specs"."socket_source_id" IS NOT NULL)),
-	CONSTRAINT "socket_nonempty" CHECK (btrim("kurotech"."cpu_specs"."socket") <> '')
+	CONSTRAINT "socket_nonempty" CHECK (btrim("kurotech"."cpu_specs"."socket", U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') <> '')
 );
 --> statement-breakpoint
 ALTER TABLE "kurotech"."cpu_specs" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -34,7 +34,7 @@ CREATE TABLE "kurotech"."memory_specs" (
  AND ("kurotech"."memory_specs"."module_capacity_gb_state" = 'unknown' OR "kurotech"."memory_specs"."module_capacity_gb_source_id" IS NOT NULL)),
 	CONSTRAINT "transfer_rate_mts_evidence" CHECK (("kurotech"."memory_specs"."transfer_rate_mts_state" = 'present') = ("kurotech"."memory_specs"."transfer_rate_mts" IS NOT NULL)
  AND ("kurotech"."memory_specs"."transfer_rate_mts_state" = 'unknown' OR "kurotech"."memory_specs"."transfer_rate_mts_source_id" IS NOT NULL)),
-	CONSTRAINT "memory_values" CHECK (btrim("kurotech"."memory_specs"."generation") <> '' AND "kurotech"."memory_specs"."module_capacity_gb" > 0 AND "kurotech"."memory_specs"."transfer_rate_mts" > 0)
+	CONSTRAINT "memory_values" CHECK (btrim("kurotech"."memory_specs"."generation", U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') <> '' AND "kurotech"."memory_specs"."module_capacity_gb" > 0 AND "kurotech"."memory_specs"."transfer_rate_mts" > 0)
 );
 --> statement-breakpoint
 ALTER TABLE "kurotech"."memory_specs" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -55,10 +55,17 @@ CREATE TABLE "kurotech"."model_spec_revisions" (
 	"created_by" uuid NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"published_at" timestamp with time zone,
+	"published_by" uuid,
 	"withdrawn_at" timestamp with time zone,
+	"withdrawn_by" uuid,
 	CONSTRAINT "model_spec_revisions_model_id_revision_pk" PRIMARY KEY("model_id","revision"),
 	CONSTRAINT "revision_positive" CHECK ("kurotech"."model_spec_revisions"."revision">0),
-	CONSTRAINT "revision_dates" CHECK ("kurotech"."model_spec_revisions"."published_at" >= "kurotech"."model_spec_revisions"."created_at" AND ("kurotech"."model_spec_revisions"."withdrawn_at" IS NULL OR ("kurotech"."model_spec_revisions"."published_at" IS NOT NULL AND "kurotech"."model_spec_revisions"."withdrawn_at" >= "kurotech"."model_spec_revisions"."published_at")))
+	CONSTRAINT "revision_dates" CHECK (isfinite("kurotech"."model_spec_revisions"."created_at") AND "kurotech"."model_spec_revisions"."created_at" <= statement_timestamp()
+        AND ("kurotech"."model_spec_revisions"."published_at" IS NULL OR "kurotech"."model_spec_revisions"."published_at" BETWEEN "kurotech"."model_spec_revisions"."created_at" AND statement_timestamp())
+        AND ("kurotech"."model_spec_revisions"."withdrawn_at" IS NULL OR ("kurotech"."model_spec_revisions"."published_at" IS NOT NULL
+          AND "kurotech"."model_spec_revisions"."withdrawn_at" BETWEEN "kurotech"."model_spec_revisions"."published_at" AND statement_timestamp()))),
+	CONSTRAINT "revision_authors" CHECK (("kurotech"."model_spec_revisions"."published_at" IS NULL) = ("kurotech"."model_spec_revisions"."published_by" IS NULL)
+          AND ("kurotech"."model_spec_revisions"."withdrawn_at" IS NULL) = ("kurotech"."model_spec_revisions"."withdrawn_by" IS NULL))
 );
 --> statement-breakpoint
 ALTER TABLE "kurotech"."model_spec_revisions" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
@@ -75,7 +82,7 @@ CREATE TABLE "kurotech"."motherboard_specs" (
 	CONSTRAINT "motherboard_specs_model_id_revision_pk" PRIMARY KEY("model_id","revision"),
 	CONSTRAINT "socket_evidence" CHECK (("kurotech"."motherboard_specs"."socket_state" = 'present') = ("kurotech"."motherboard_specs"."socket" IS NOT NULL)
  AND ("kurotech"."motherboard_specs"."socket_state" = 'unknown' OR "kurotech"."motherboard_specs"."socket_source_id" IS NOT NULL)),
-	CONSTRAINT "socket_nonempty" CHECK (btrim("kurotech"."motherboard_specs"."socket") <> ''),
+	CONSTRAINT "socket_nonempty" CHECK (btrim("kurotech"."motherboard_specs"."socket", U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') <> ''),
 	CONSTRAINT "memory_slots_evidence" CHECK (("kurotech"."motherboard_specs"."memory_slots_state" = 'present') = ("kurotech"."motherboard_specs"."memory_slots" IS NOT NULL)
  AND ("kurotech"."motherboard_specs"."memory_slots_state" = 'unknown' OR "kurotech"."motherboard_specs"."memory_slots_source_id" IS NOT NULL)),
 	CONSTRAINT "positive_slots" CHECK ("kurotech"."motherboard_specs"."memory_slots" > 0)

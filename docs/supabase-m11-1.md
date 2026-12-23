@@ -16,13 +16,21 @@ O índice parcial admite uma única revisão publicada vigente por modelo. O coo
 
 As nove tabelas têm RLS habilitada sem políticas ou concessões à aplicação. Mantenha o schema fora da Data API. O proprietário pode ignorar RLS. Antes de liberar a DAL, defina os privilégios mínimos e valide as políticas com os papéis reais. O teste local usa um leitor sem propriedade.
 
+### Identidade e histórico
+
+A primeira publicação do modelo ou de uma ficha, ou o arquivamento do modelo, fixa sua identidade. O marcador interno `identity_locked` persiste mesmo ao retornar para revisão editorial. A DAL deve omiti-lo das entradas. Título e estado continuam editáveis. Família, categoria, subcategoria, revisão física, cor, quantidade e fonte do kit ficam protegidas. Uma composição diferente exige outro ID. Arquive o modelo antigo para preservar referências locais. Rascunhos sem histórico nem dependências podem ser excluídos.
+
+Registre `created_by`, `published_by` e `withdrawn_by` a partir do usuário autorizado no servidor. A autoria de cada evento acompanha seu instante. Uma correção gera outra revisão. O banco não autentica esses UUIDs. A retirada e a publicação substituta podem compartilhar o instante de transição. Datas futuras e publicações anteriores à última retirada são rejeitadas. Use uma transação para as duas operações e reverta ambas em caso de erro.
+
+Os campos textuais rejeitam valores compostos apenas pelos espaços que `String.trim()` remove, inclusive tabulações, quebras de linha e espaços Unicode. O código normalizado usa o mesmo conjunto para remover espaços externos.
+
 ### Verificações e versões
 
 Execute `npm run db:check` e `npm test -- scripts/catalog-schema.test.mjs scripts/drizzle-lint.test.mjs`. O primeiro verifica o histórico de snapshots. Os testes executam SQL em [PGlite](https://orm.drizzle.team/docs/connect-pglite) descartável, sem URI, e verificam a integração com o domínio. Repita `npm run db:generate` para detectar diferenças pendentes. Revise o SQL gerado, inclusive a qualificação de enums no schema privado. O gerador não interpreta os triggers customizados.
 
 A [documentação PostgreSQL](https://orm.drizzle.team/llms-full/postgresql.txt) inclui APIs de versões diferentes. Na linha 0.45, mantemos `.enableRLS()` e usamos `drizzle-zod` como dependência de testes. A [integração Zod interna](https://orm.drizzle.team/docs/zod) e a nova sintaxe de [RLS](https://orm.drizzle.team/docs/rls) entram na [revisão conjunta do ORM e Kit para v1](https://orm.drizzle.team/docs/upgrade-v1). Adote relações de consulta apenas quando a DAL precisar delas. Elas não substituem FKs. Meça os planos com volume representativo antes de adicionar índices. Preserve `prepare: false` no pooler transacional.
 
-O ensaio em memória não cobre TLS, exposição na Data API, sessões simultâneas ou restauração no ambiente gerenciado. Repetir o migrador em uma base atualizada testa o histórico, sem simular um upgrade de produção.
+Os testes distinguem criação do zero, repetição do migrador e aplicação de 0002 sobre 0001 com uma ficha já publicada. Também verificam a reversão de uma troca de ficha que falha depois da retirada. O ensaio em memória não cobre TLS, exposição na Data API, sessões simultâneas ou restauração no ambiente gerenciado. Estas migrations iniciais foram regeneradas antes da primeira aplicação remota. Recrie bases descartáveis que tenham usado os arquivos preliminares. Preserve o histórico após a primeira implantação.
 
 ## Configuração privada
 

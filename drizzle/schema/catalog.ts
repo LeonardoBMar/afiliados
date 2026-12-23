@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
+import type { SQLWrapper } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -19,6 +21,12 @@ import {
 import { technicalSourceSchema } from "../../src/features/catalog/specifications";
 
 export const catalog = pgSchema("kurotech");
+
+// Match String.trim() in the Zod contracts, independent of database locale.
+export function trimText(value: SQLWrapper) {
+  const whitespace = sql`U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF'`;
+  return sql`btrim(${value}, ${whitespace})`;
+}
 // Drizzle Kit 0.31 drops the schema qualifier for object-based enums.
 export function enumValues<T extends string>([first, ...rest]: T[]): [
   T,
@@ -62,11 +70,11 @@ export const technicalSources = catalog
     (t) => [
       check(
         "source_required_text",
-        sql`btrim(${t.id}) <> '' AND btrim(${t.reference}) <> '' AND btrim(${t.locator}) <> ''`,
+        sql`${trimText(t.id)} <> '' AND ${trimText(t.reference)} <> '' AND ${trimText(t.locator)} <> ''`,
       ),
       check(
         "source_traceability",
-        sql`btrim(${t.version}) <> '' AND (${t.version} IS NOT NULL OR ${t.retrievedAt} IS NOT NULL)`,
+        sql`${trimText(t.version)} <> '' AND (${t.version} IS NOT NULL OR ${t.retrievedAt} IS NOT NULL)`,
       ),
     ],
   )
@@ -83,7 +91,7 @@ export const productFamilies = catalog
     (t) => [
       check(
         "family_text",
-        sql`btrim(${t.id}) <> '' AND btrim(${t.name}) <> '' AND btrim(${t.brand}) <> ''`,
+        sql`${trimText(t.id)} <> '' AND ${trimText(t.name)} <> '' AND ${trimText(t.brand)} <> ''`,
       ),
     ],
   )
@@ -103,6 +111,7 @@ export const models = catalog
       hardwareRevision: text("hardware_revision"),
       color: text(),
       status: status().notNull().default("draft"),
+      identityLocked: boolean("identity_locked").notNull().default(false),
       lockVersion: integer("lock_version").notNull().default(1),
       unitsPerKit: integer("units_per_kit"),
       kitSourceId: text("kit_source_id").references(() => technicalSources.id),
@@ -112,7 +121,7 @@ export const models = catalog
       index("models_family_status").on(t.familyId, t.status),
       check(
         "model_text",
-        sql`btrim(${t.id}) <> '' AND btrim(${t.title}) <> '' AND btrim(${t.hardwareRevision}) <> '' AND btrim(${t.color}) <> ''`,
+        sql`${trimText(t.id)} <> '' AND ${trimText(t.title)} <> '' AND ${trimText(t.hardwareRevision)} <> '' AND ${trimText(t.color)} <> ''`,
       ),
       check("model_version", sql`${t.lockVersion} > 0`),
       check(
@@ -140,7 +149,7 @@ export const modelIdentifiers = catalog
       kind: identifierKind().notNull(),
       value: text().notNull(),
       normalized: text()
-        .generatedAlwaysAs(sql`upper(btrim(value))`)
+        .generatedAlwaysAs(sql`upper(${trimText(sql`value`)})`)
         .notNull(),
     },
     (t) => [

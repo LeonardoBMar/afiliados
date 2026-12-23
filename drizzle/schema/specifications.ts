@@ -17,6 +17,7 @@ import {
   enumValues,
   models,
   technicalSources,
+  trimText,
 } from "./catalog";
 
 export const factState = catalog.enum("fact_state", [
@@ -43,14 +44,24 @@ export const modelSpecRevisions = catalog
         .notNull()
         .defaultNow(),
       publishedAt: timestamp("published_at", { withTimezone: true }),
+      publishedBy: uuid("published_by"),
       withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+      withdrawnBy: uuid("withdrawn_by"),
     },
     (t) => [
       primaryKey({ columns: [t.modelId, t.revision] }),
       check("revision_positive", sql`${t.revision}>0`),
       check(
         "revision_dates",
-        sql`${t.publishedAt} >= ${t.createdAt} AND (${t.withdrawnAt} IS NULL OR (${t.publishedAt} IS NOT NULL AND ${t.withdrawnAt} >= ${t.publishedAt}))`,
+        sql`isfinite(${t.createdAt}) AND ${t.createdAt} <= statement_timestamp()
+        AND (${t.publishedAt} IS NULL OR ${t.publishedAt} BETWEEN ${t.createdAt} AND statement_timestamp())
+        AND (${t.withdrawnAt} IS NULL OR (${t.publishedAt} IS NOT NULL
+          AND ${t.withdrawnAt} BETWEEN ${t.publishedAt} AND statement_timestamp()))`,
+      ),
+      check(
+        "revision_authors",
+        sql`(${t.publishedAt} IS NULL) = (${t.publishedBy} IS NULL)
+          AND (${t.withdrawnAt} IS NULL) = (${t.withdrawnBy} IS NULL)`,
       ),
       uniqueIndex("one_current_revision")
         .on(t.modelId)
@@ -137,7 +148,7 @@ export const cpuSpecs = catalog
     (t) => [
       ...specKeys(t),
       evidence(t.socket, t.socketState, t.socketSourceId),
-      check("socket_nonempty", sql`btrim(${t.socket}) <> ''`),
+      check("socket_nonempty", sql`${trimText(t.socket)} <> ''`),
     ],
   )
   .enableRLS();
@@ -158,7 +169,7 @@ export const motherboardSpecs = catalog
     (t) => [
       ...specKeys(t),
       evidence(t.socket, t.socketState, t.socketSourceId),
-      check("socket_nonempty", sql`btrim(${t.socket}) <> ''`),
+      check("socket_nonempty", sql`${trimText(t.socket)} <> ''`),
       evidence(t.memorySlots, t.memorySlotsState, t.memorySlotsSourceId),
       check("positive_slots", sql`${t.memorySlots} > 0`),
     ],
@@ -198,7 +209,7 @@ export const memorySpecs = catalog
       ),
       check(
         "memory_values",
-        sql`btrim(${t.generation}) <> '' AND ${t.moduleCapacityGb} > 0 AND ${t.transferRateMts} > 0`,
+        sql`${trimText(t.generation)} <> '' AND ${t.moduleCapacityGb} > 0 AND ${t.transferRateMts} > 0`,
       ),
     ],
   )
