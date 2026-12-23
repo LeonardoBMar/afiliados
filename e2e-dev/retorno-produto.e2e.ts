@@ -73,6 +73,8 @@ test("falha e nova tentativa preservam a origem do detalhe", async ({
   });
   await card.click();
   await expect(page).toHaveURL(/\/produto\/storage\?retorno=/);
+  await page.getByRole("link", { name: "2 TB", exact: true }).click();
+  await expect(page).toHaveURL(/\/produto\/storage-2\?retorno=/);
   const detail = page.url();
   await page.goto(`${detail}&cenario=falha`);
   const back = page.getByRole("link", { name: "Voltar à busca" });

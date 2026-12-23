@@ -66,12 +66,17 @@ export function rememberProduct(
   recordSearchEvent("detail");
   return productUrl(modelId, undefined, saved ? returnId : undefined);
 }
-export function productReturn(returnId: string | undefined, models: string[]) {
+export function productReturn(
+  returnId: string | undefined,
+  models: string[] | null,
+) {
   if (!returnId) return;
   const saved = readPosition();
   if (
     saved?.returnId !== returnId ||
-    !models.some((id) => productAnchor(id) === saved.id)
+    // Sem resposta do catálogo, a família não está disponível para conferência.
+    !/^produto-0-[^#\s]+$/.test(saved.id) ||
+    (models !== null && !models.some((id) => productAnchor(id) === saved.id))
   )
     return;
   return `${saved.url}#${saved.id}`;

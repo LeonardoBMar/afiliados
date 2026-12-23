@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { productReturn } from "@/lib/product-navigation";
 import { subscribeLocalData } from "@/lib/search-storage-keys";
 
-type ProductReturnProps = { returnId?: string; models: string[] };
+type ProductReturnProps = { returnId?: string; models: string[] | null };
 export function ProductReturn({ returnId, models }: ProductReturnProps) {
   const origin = useSyncExternalStore(
     subscribeLocalData,

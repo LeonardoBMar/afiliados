@@ -30,7 +30,7 @@ export function ProductNotice({
 }: ProductNoticeProps) {
   return (
     <>
-      <Navigation models={[modelId]} returnId={returnId} />
+      <Navigation models={retryHref ? null : [modelId]} returnId={returnId} />
       <Card className="mx-auto my-12 max-w-xl items-start">
         <h1 className="text-headline-md">{title}</h1>
         <p className="text-on-surface-variant">
@@ -101,7 +101,7 @@ function Navigation({
   models,
 }: {
   returnId?: string;
-  models: string[];
+  models: string[] | null;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-label-md text-on-surface-variant">
