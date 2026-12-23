@@ -41,57 +41,60 @@ async function open(page: Page) {
   await page.addScriptTag({ content: script });
 }
 
-test("E2E-11 @build-reopen reabre a montagem, retém a escolha sem catálogo e recalcula preço e estoque", async ({
-  page,
-  context,
-}) => {
-  let price = 50000;
-  const read = (input: unknown, previous: unknown) =>
-    readBuildPrices(
-      {
-        clock: catalogClock,
-        load: async () =>
-          price < 0 ? null : diskCatalog(price || 56000, price > 0),
-      },
-      input,
-      previous,
-    );
-  await page.exposeFunction("checkPrices", read);
-  await open(page);
-  const first = await page.evaluate(async (value) => {
-    const store = BuildModule.openBuildStore(checkPrices);
-    await store.save(value);
-    return store.getSnapshot();
-  }, saved);
-  expect(first.prices).toMatchObject({ pc: { knownCents: 50000 } });
-  await page.close();
-  price = -1;
-  const next = await context.newPage();
-  await next.exposeFunction("checkPrices", read);
-  await open(next);
-  const resume = () =>
-    next.evaluate(async () => {
+test(
+  "E2E-11 @build-reopen reabre a montagem, retém a escolha sem catálogo e recalcula preço e estoque",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    let price = 50000;
+    const read = (input: unknown, previous: unknown) =>
+      readBuildPrices(
+        {
+          clock: catalogClock,
+          load: async () =>
+            price < 0 ? null : diskCatalog(price || 56000, price > 0),
+        },
+        input,
+        previous,
+      );
+    await page.exposeFunction("checkPrices", read);
+    await open(page);
+    const first = await page.evaluate(async (value) => {
       const store = BuildModule.openBuildStore(checkPrices);
-      await store.ready;
+      await store.save(value);
       return store.getSnapshot();
+    }, saved);
+    expect(first.prices).toMatchObject({ pc: { knownCents: 50000 } });
+    await page.close();
+    price = -1;
+    const next = await context.newPage();
+    await next.exposeFunction("checkPrices", read);
+    await open(next);
+    const resume = () =>
+      next.evaluate(async () => {
+        const store = BuildModule.openBuildStore(checkPrices);
+        await store.ready;
+        return store.getSnapshot();
+      });
+    expect(await resume()).toMatchObject({
+      build: saved,
+      prices: { status: "unavailable" },
     });
-  expect(await resume()).toMatchObject({
-    build: saved,
-    prices: { status: "unavailable" },
-  });
-  price = 0;
-  expect((await resume()).prices).toMatchObject({
-    items: [{ status: "selection-unavailable" }],
-  });
-  price = 56000;
-  expect((await resume()).prices).toMatchObject({ pc: { knownCents: 56000 } });
-  expect(
-    await next.evaluate(
-      (k) => JSON.parse(localStorage.getItem(k) ?? "null"),
-      key,
-    ),
-  ).toEqual(saved);
-});
+    price = 0;
+    expect((await resume()).prices).toMatchObject({
+      items: [{ status: "selection-unavailable" }],
+    });
+    price = 56000;
+    expect((await resume()).prices).toMatchObject({
+      pc: { knownCents: 56000 },
+    });
+    expect(
+      await next.evaluate(
+        (k) => JSON.parse(localStorage.getItem(k) ?? "null"),
+        key,
+      ),
+    ).toEqual(saved);
+  },
+);
 
 test("migra a amostra e protege versões desconhecidas e JSON inválido", async ({
   page,
@@ -191,6 +194,7 @@ for (const locks of [true, false]) {
       (locks ? "@concurrent-locks" : "@concurrent-fallback") +
       " preserva adições, reconcilia quantidades e reabre " +
       (locks ? "com Web Locks" : "sem Web Locks"),
+    { tag: "@smoke" },
     async ({ page, context }) => {
       const other = await context.newPage();
       await Promise.all([openTab(page, locks), openTab(other, locks)]);
@@ -248,50 +252,51 @@ for (const locks of [true, false]) {
   );
 }
 
-test("E2E-12 @write-failure falha de gravação mantém a intenção em memória e o original na outra aba", async ({
-  page,
-  context,
-}) => {
-  const other = await context.newPage();
-  await Promise.all([openTab(page, false), openTab(other, false)]);
-  await page.evaluate(async () => {
-    await editBuild({
-      type: "add",
-      item: { kind: "component", mode: "buy", quantity: 1, modelId: "ssd" },
+test(
+  "E2E-12 @write-failure falha de gravação mantém a intenção em memória e o original na outra aba",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    const other = await context.newPage();
+    await Promise.all([openTab(page, false), openTab(other, false)]);
+    await page.evaluate(async () => {
+      await editBuild({
+        type: "add",
+        item: { kind: "component", mode: "buy", quantity: 1, modelId: "ssd" },
+      });
     });
-  });
-  await expect
-    .poll(() =>
-      other.evaluate(() => localBuild.getSnapshot().build.editRevision),
-    )
-    .toBe(1);
-  const local = await other.evaluate(async () => {
-    const setItem = Storage.prototype.setItem;
-    try {
-      Storage.prototype.setItem = () => {
-        throw new DOMException("bloqueado", "QuotaExceededError");
-      };
-      await editBuild({ type: "quantity", modelId: "ssd", quantity: 3 });
-      return localBuild.getSnapshot();
-    } finally {
-      Storage.prototype.setItem = setItem;
-    }
-  });
-  expect(local.warning).toBeTruthy();
-  expect(local.build.items[0]?.quantity).toBe(3);
-  await page.evaluate(async () => {
-    await editBuild({ type: "quantity", modelId: "ssd", quantity: 2 });
-  });
-  await other.evaluate(() => localBuild.refresh());
-  expect(
-    await other.evaluate(
-      () => localBuild.getSnapshot().build.items[0]?.quantity,
-    ),
-  ).toBe(3);
-  await other.close();
-  const fresh = await context.newPage();
-  await openTab(fresh, false);
-  expect(
-    await fresh.evaluate(() => localBuild.getSnapshot().build),
-  ).toMatchObject({ editRevision: 2, items: [{ quantity: 2 }] });
-});
+    await expect
+      .poll(() =>
+        other.evaluate(() => localBuild.getSnapshot().build.editRevision),
+      )
+      .toBe(1);
+    const local = await other.evaluate(async () => {
+      const setItem = Storage.prototype.setItem;
+      try {
+        Storage.prototype.setItem = () => {
+          throw new DOMException("bloqueado", "QuotaExceededError");
+        };
+        await editBuild({ type: "quantity", modelId: "ssd", quantity: 3 });
+        return localBuild.getSnapshot();
+      } finally {
+        Storage.prototype.setItem = setItem;
+      }
+    });
+    expect(local.warning).toBeTruthy();
+    expect(local.build.items[0]?.quantity).toBe(3);
+    await page.evaluate(async () => {
+      await editBuild({ type: "quantity", modelId: "ssd", quantity: 2 });
+    });
+    await other.evaluate(() => localBuild.refresh());
+    expect(
+      await other.evaluate(
+        () => localBuild.getSnapshot().build.items[0]?.quantity,
+      ),
+    ).toBe(3);
+    await other.close();
+    const fresh = await context.newPage();
+    await openTab(fresh, false);
+    expect(
+      await fresh.evaluate(() => localBuild.getSnapshot().build),
+    ).toMatchObject({ editRevision: 2, items: [{ quantity: 2 }] });
+  },
+);

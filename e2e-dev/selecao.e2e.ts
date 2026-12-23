@@ -74,30 +74,32 @@ test("o Guiado usa a recomendação temporária e não importa a troca", async (
     await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
   ).toBeNull();
 });
-test("a Bancada adiciona sem conflito, retorna à posição e permite desfazer", async ({
-  page,
-}) => {
-  await page.goto(demo);
-  await page.getByRole("button", { name: "Bancada · GPU" }).click();
-  await expect(page.getByText(/Orçamento não informado/)).toBeVisible();
-  await page
-    .getByRole("article")
-    .filter({ hasText: "GeForce RTX 4060 Ti" })
-    .getByRole("button", { name: "Selecionar" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Bancada · GPU" }),
-  ).toBeFocused();
-  expect(
-    await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
-  ).toContain("gpu-4060-ti");
-  await page.getByRole("button", { name: "Desfazer" }).click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
-    )
-    .not.toContain("gpu-4060-ti");
-});
+test(
+  "a Bancada adiciona sem conflito, retorna à posição e permite desfazer",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto(demo);
+    await page.getByRole("button", { name: "Bancada · GPU" }).click();
+    await expect(page.getByText(/Orçamento não informado/)).toBeVisible();
+    await page
+      .getByRole("article")
+      .filter({ hasText: "GeForce RTX 4060 Ti" })
+      .getByRole("button", { name: "Selecionar" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Bancada · GPU" }),
+    ).toBeFocused();
+    expect(
+      await page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+    ).toContain("gpu-4060-ti");
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => localStorage.getItem("kurotech:minha-build")),
+      )
+      .not.toContain("gpu-4060-ti");
+  },
+);
 
 test("confere o total com a placa dedicada e cancela a troca sem gravar", async ({
   page,

@@ -8,37 +8,38 @@ const test = base.extend<{ vitrine: Locator }>({
   },
 });
 
-test("compara torres únicas por peças, medição e total no PIX", async ({
-  page,
-  vitrine,
-}) => {
-  await page.goto("/");
-  const towers = vitrine.getByRole("article");
-  await expect(towers).toHaveCount(3);
-  for (const [index, label] of [
-    "Essencial",
-    "Equilibrada",
-    "Desempenho",
-  ].entries()) {
+test(
+  "compara torres únicas por peças, medição e total no PIX",
+  { tag: "@smoke" },
+  async ({ page, vitrine }) => {
+    await page.goto("/");
+    const towers = vitrine.getByRole("article");
+    await expect(towers).toHaveCount(3);
+    for (const [index, label] of [
+      "Essencial",
+      "Equilibrada",
+      "Desempenho",
+    ].entries()) {
+      await expect(
+        towers.nth(index).getByText(label, { exact: true }),
+      ).toBeVisible();
+    }
+    const balanced = towers.nth(1);
+    for (const label of ["Processador", "Vídeo", "Memória", "Armazenamento"]) {
+      await expect(balanced.getByText(label, { exact: true })).toBeVisible();
+    }
+    await expect(balanced.getByText("Melhor custo-benefício")).toBeVisible();
+    await expect(balanced.getByText(/R\$\s4\.620,00/)).toBeVisible();
     await expect(
-      towers.nth(index).getByText(label, { exact: true }),
+      balanced.getByText(
+        "Total das peças no PIX, sem frete, montagem ou sistema operacional.",
+      ),
     ).toBeVisible();
-  }
-  const balanced = towers.nth(1);
-  for (const label of ["Processador", "Vídeo", "Memória", "Armazenamento"]) {
-    await expect(balanced.getByText(label, { exact: true })).toBeVisible();
-  }
-  await expect(balanced.getByText("Melhor custo-benefício")).toBeVisible();
-  await expect(balanced.getByText(/R\$\s4\.620,00/)).toBeVisible();
-  await expect(
-    balanced.getByText(
-      "Total das peças no PIX, sem frete, montagem ou sistema operacional.",
-    ),
-  ).toBeVisible();
-  await expect(balanced.getByText(/140.*FPS/)).toBeVisible();
-  await expect(balanced.getByText(/Ajuste baixo/)).toBeVisible();
-  await expect(balanced.getByText(/Fonte.*medição simulada/i)).toBeVisible();
-});
+    await expect(balanced.getByText(/140.*FPS/)).toBeVisible();
+    await expect(balanced.getByText(/Ajuste baixo/)).toBeVisible();
+    await expect(balanced.getByText(/Fonte.*medição simulada/i)).toBeVisible();
+  },
+);
 
 test("mantém preços e opções sem comparar FPS de metodologia desconhecida", async ({
   page,

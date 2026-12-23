@@ -51,96 +51,102 @@ test("o catálogo demonstra o rodapé compacto do Modo Guiado e do Modo Bancada"
   await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
 
-test("E2E-11 @privacy-clear Privacidade separa montagem, buscas e limpeza geral confirmada", async ({
-  page,
-}) => {
-  await page.goto("/design-system/minha-build");
-  await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
-  await expect(
-    page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
-  ).toBeVisible();
-  await page.goto("/privacidade");
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true });
-  await button("Alabaster, tema claro").click();
-  await expect(button("Limpar buscas")).toHaveCount(0);
-  const search = "kurotech:recent-searches";
-  await page.evaluate((key) => {
-    localStorage.setItem(key, '["SSD"]');
-    localStorage.setItem("outro-app", "manter");
-    sessionStorage.setItem("kurotech:guided:v1:teste", "teste");
-    sessionStorage.setItem("outra-chave", "manter");
-  }, search);
-  await page.reload();
-  await button("Limpar montagem").press("Enter");
-  await expect(page.getByText(/Remover 1 modelo/)).toBeVisible();
-  await button("Cancelar").press("Enter");
-  await expect(button("Limpar montagem")).toBeFocused();
-  await button("Limpar montagem").click();
-  await button("Confirmar limpeza").click();
-  await expect(button("Limpar montagem")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Minha Build", exact: true }),
-  ).toBeVisible();
-  expect(await page.evaluate((key) => localStorage.getItem(key), search)).toBe(
-    '["SSD"]',
-  );
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  await page.goto("/design-system/minha-build");
-  await button("Adicionar SSD NVMe").click();
-  await expect(button("Adicionado: SSD NVMe")).toBeVisible();
-  await page.goto("/privacidade");
-  await button("Limpar buscas").click();
-  await button("Confirmar limpeza").click();
-  await expect(button("Limpar buscas")).toHaveCount(0);
-  await expect(button("Minha Build 1 modelo")).toBeVisible();
-  await button("Limpar dados locais").click();
-  await expect(page.getByText(/Remover 1 modelo/)).toBeVisible();
-  await button("Cancelar").click();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  await button("Limpar dados locais").click();
-  await button("Confirmar limpeza").click();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-  await expect(button("Minha Build")).toBeVisible();
-  expect(
-    await page.evaluate(() => [
-      localStorage.getItem("kurotech:minha-build"),
-      sessionStorage.getItem("kurotech:guided:v1:teste"),
-      localStorage.getItem("outro-app"),
-      sessionStorage.getItem("outra-chave"),
-    ]),
-  ).toEqual([null, null, "manter", "manter"]);
-});
-test("E2E-11 @privacy-cancel ao cancelar a limpeza em tela baixa, o botão em foco fica abaixo do cabeçalho", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 232 });
-  await page.goto("/design-system/minha-build");
-  await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
-  await expect(
-    page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
-  ).toBeVisible();
-  await page.goto("/privacidade");
-  const trigger = page.getByRole("button", { name: "Limpar dados locais" });
-  await trigger.press("Enter");
-  await expect(page.getByText(/Remover 1 modelo/)).toBeFocused();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Confirmar limpeza" }),
-  ).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(trigger).toBeFocused();
-  const header = page.getByRole("navigation", { name: "Navegação principal" });
-  await expect
-    .poll(async () => {
-      const bottom = await header.evaluate(
-        (node) => node.getBoundingClientRect().bottom,
-      );
-      return trigger.evaluate((node, edge) => {
-        const { top, bottom } = node.getBoundingClientRect();
-        return top > edge && bottom < window.innerHeight;
-      }, bottom);
-    })
-    .toBe(true);
-});
+test(
+  "E2E-11 @privacy-clear Privacidade separa montagem, buscas e limpeza geral confirmada",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/design-system/minha-build");
+    await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
+    await expect(
+      page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
+    ).toBeVisible();
+    await page.goto("/privacidade");
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("Alabaster, tema claro").click();
+    await expect(button("Limpar buscas")).toHaveCount(0);
+    const search = "kurotech:recent-searches";
+    await page.evaluate((key) => {
+      localStorage.setItem(key, '["SSD"]');
+      localStorage.setItem("outro-app", "manter");
+      sessionStorage.setItem("kurotech:guided:v1:teste", "teste");
+      sessionStorage.setItem("outra-chave", "manter");
+    }, search);
+    await page.reload();
+    await button("Limpar montagem").press("Enter");
+    await expect(page.getByText(/Remover 1 modelo/)).toBeVisible();
+    await button("Cancelar").press("Enter");
+    await expect(button("Limpar montagem")).toBeFocused();
+    await button("Limpar montagem").click();
+    await button("Confirmar limpeza").click();
+    await expect(button("Limpar montagem")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Minha Build", exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate((key) => localStorage.getItem(key), search),
+    ).toBe('["SSD"]');
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+    await page.goto("/design-system/minha-build");
+    await button("Adicionar SSD NVMe").click();
+    await expect(button("Adicionado: SSD NVMe")).toBeVisible();
+    await page.goto("/privacidade");
+    await button("Limpar buscas").click();
+    await button("Confirmar limpeza").click();
+    await expect(button("Limpar buscas")).toHaveCount(0);
+    await expect(button("Minha Build 1 modelo")).toBeVisible();
+    await button("Limpar dados locais").click();
+    await expect(page.getByText(/Remover 1 modelo/)).toBeVisible();
+    await button("Cancelar").click();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+    await button("Limpar dados locais").click();
+    await button("Confirmar limpeza").click();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+    await expect(button("Minha Build")).toBeVisible();
+    expect(
+      await page.evaluate(() => [
+        localStorage.getItem("kurotech:minha-build"),
+        sessionStorage.getItem("kurotech:guided:v1:teste"),
+        localStorage.getItem("outro-app"),
+        sessionStorage.getItem("outra-chave"),
+      ]),
+    ).toEqual([null, null, "manter", "manter"]);
+  },
+);
+test(
+  "E2E-11 @privacy-cancel ao cancelar a limpeza em tela baixa, o botão em foco fica abaixo do cabeçalho",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 232 });
+    await page.goto("/design-system/minha-build");
+    await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
+    await expect(
+      page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
+    ).toBeVisible();
+    await page.goto("/privacidade");
+    const trigger = page.getByRole("button", { name: "Limpar dados locais" });
+    await trigger.press("Enter");
+    await expect(page.getByText(/Remover 1 modelo/)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Confirmar limpeza" }),
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    const header = page.getByRole("navigation", {
+      name: "Navegação principal",
+    });
+    await expect
+      .poll(async () => {
+        const bottom = await header.evaluate(
+          (node) => node.getBoundingClientRect().bottom,
+        );
+        return trigger.evaluate((node, edge) => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return top > edge && bottom < window.innerHeight;
+        }, bottom);
+      })
+      .toBe(true);
+  },
+);

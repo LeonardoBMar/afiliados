@@ -1,22 +1,26 @@
 import { searchMetricsKey } from "../src/lib/search-storage-keys";
 import { expect, test } from "@playwright/test";
-test("Ofertas abre a lista válida e permite retornar ao catálogo sem preço", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("combobox").click();
-  await page.getByRole("link", { name: "Ofertas", exact: true }).click();
-  await expect(page).toHaveURL("/busca?ofertas=1");
-  await expect(page.getByText("Preço pendente")).toHaveCount(0);
-  await expect(page.getByRole("article").nth(4)).toBeVisible();
-  await expect(
-    page.getByRole("article").getByText("Destaque do Radar", { exact: true }),
-  ).toHaveCount(4);
-  await expect(page.getByText(/mínima|menor preço em|cupom/i)).toHaveCount(0);
-  await page.getByRole("combobox").click();
-  await page.getByRole("link", { name: "Explorar todos os produtos" }).click();
-  await expect(page.getByText("Preço pendente").first()).toBeVisible();
-});
+test(
+  "Ofertas abre a lista válida e permite retornar ao catálogo sem preço",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("combobox").click();
+    await page.getByRole("link", { name: "Ofertas", exact: true }).click();
+    await expect(page).toHaveURL("/busca?ofertas=1");
+    await expect(page.getByText("Preço pendente")).toHaveCount(0);
+    await expect(page.getByRole("article").nth(4)).toBeVisible();
+    await expect(
+      page.getByRole("article").getByText("Destaque do Radar", { exact: true }),
+    ).toHaveCount(4);
+    await expect(page.getByText(/mínima|menor preço em|cupom/i)).toHaveCount(0);
+    await page.getByRole("combobox").click();
+    await page
+      .getByRole("link", { name: "Explorar todos os produtos" })
+      .click();
+    await expect(page.getByText("Preço pendente").first()).toBeVisible();
+  },
+);
 test("reconfere outra loja sem sair e preserva a comparação", async ({
   page,
 }) => {

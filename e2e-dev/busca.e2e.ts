@@ -22,19 +22,21 @@ test("mantém o foco visível após fechar as sugestões em altura reduzida", as
     .toBeGreaterThanOrEqual(bottom);
 });
 
-test("envio explícito busca o texto mesmo com uma sugestão ativa", async ({
-  page,
-}) => {
-  await page.goto("/busca");
-  const input = page.getByRole("combobox");
-  await input.fill("gpu");
-  await expect(page.getByRole("option").first()).toBeVisible();
-  await input.press("ArrowDown");
-  await input.press("ArrowDown");
-  await page.getByRole("button", { name: "Buscar", exact: true }).click();
-  await expect(page).toHaveURL(/\/busca\?q=gpu$/);
-  await expect(page.getByRole("article")).toHaveCount(5);
-});
+test(
+  "envio explícito busca o texto mesmo com uma sugestão ativa",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/busca");
+    const input = page.getByRole("combobox");
+    await input.fill("gpu");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await input.press("ArrowDown");
+    await input.press("ArrowDown");
+    await page.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(page).toHaveURL(/\/busca\?q=gpu$/);
+    await expect(page.getByRole("article")).toHaveCount(5);
+  },
+);
 
 for (const game of ["CS2", "Valorant"])
   test(`preenche ${game} sem enviar a tentativa`, async ({ page }) => {
@@ -83,25 +85,27 @@ test("recupera consulta e sugestões após falha, sem perder o texto", async ({
   await expect(input).toHaveAttribute("aria-expanded", "false");
 });
 
-test("preserva a pesquisa da sugestão no histórico do navegador", async ({
-  page,
-}) => {
-  await page.goto("/busca?q=anterior");
-  const box = page.getByRole("combobox");
-  await box.fill("RTX4060");
-  await expect(page.getByRole("option").first()).toBeVisible();
-  await box.press("ArrowDown");
-  await box.press("Enter");
-  await expect(page).toHaveURL(/\/busca\?q=RTX4060&item=gpu-4060$/);
-  await expect(
-    page.getByRole("heading", { name: "GeForce RTX 4060", exact: true }),
-  ).toBeVisible();
-  await page.goBack();
-  await expect(box).toHaveValue("RTX4060");
-  await expect(
-    page.getByRole("link", { name: /GeForce RTX 4060 Ti/ }),
-  ).toBeVisible();
-});
+test(
+  "preserva a pesquisa da sugestão no histórico do navegador",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/busca?q=anterior");
+    const box = page.getByRole("combobox");
+    await box.fill("RTX4060");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await box.press("ArrowDown");
+    await box.press("Enter");
+    await expect(page).toHaveURL(/\/busca\?q=RTX4060&item=gpu-4060$/);
+    await expect(
+      page.getByRole("heading", { name: "GeForce RTX 4060", exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(box).toHaveValue("RTX4060");
+    await expect(
+      page.getByRole("link", { name: /GeForce RTX 4060 Ti/ }),
+    ).toBeVisible();
+  },
+);
 
 test("mantém a lateral, a busca e a grade de produtos das referências", async ({
   page,
@@ -207,46 +211,50 @@ test("remove a categoria preservando o teto e valida a revisão do detalhe", asy
   ).toBeVisible();
 });
 
-test("loja e ordem acompanham o cartão, a prévia, as sugestões e o teto", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto("/busca?q=RTX4060");
-  await page
-    .getByRole("region", { name: "Resultados" })
-    .getByText("Mais relevantes", { exact: true })
-    .click();
-  await page.getByRole("link", { name: "Menor preço" }).press("Enter");
-  await expect(
-    page
+test(
+  "loja e ordem acompanham o cartão, a prévia, as sugestões e o teto",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto("/busca?q=RTX4060");
+    await page
       .getByRole("region", { name: "Resultados" })
-      .locator("summary")
-      .filter({ hasText: "Menor preço" }),
-  ).toBeFocused();
-  const cards = page.getByRole("article");
-  await expect(cards.first()).toContainText("1.849");
-  await expect(cards.first()).toContainText("1 outra loja");
-  await page.getByRole("link", { name: /^Loja B \(simulação\) \d+$/ }).click();
-  await expect(cards.first()).toContainText("1.875");
-  await expect(cards.last()).toContainText("1.899");
-  await cards.last().getByRole("link").click();
-  await expect(page.getByRole("main")).toContainText("1.899");
-  await page.getByRole("link", { name: "Voltar à busca" }).click();
-  const field = page.getByRole("combobox");
-  await field.fill("RTX 4060");
-  await expect(page.getByRole("option").last()).toContainText("1.899");
-  await expect(
-    page.getByRole("link", { name: "Ver todos os resultados" }),
-  ).toHaveAttribute("href", /loja=loja-b/);
-  await field.fill("RTX4060 até 1850");
-  await field.press("Enter");
-  await expect(
-    page.getByRole("heading", { name: "Nenhum resultado" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: /Remover Loja B/ }).click();
-  await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toContainText("1.849");
-});
+      .getByText("Mais relevantes", { exact: true })
+      .click();
+    await page.getByRole("link", { name: "Menor preço" }).press("Enter");
+    await expect(
+      page
+        .getByRole("region", { name: "Resultados" })
+        .locator("summary")
+        .filter({ hasText: "Menor preço" }),
+    ).toBeFocused();
+    const cards = page.getByRole("article");
+    await expect(cards.first()).toContainText("1.849");
+    await expect(cards.first()).toContainText("1 outra loja");
+    await page
+      .getByRole("link", { name: /^Loja B \(simulação\) \d+$/ })
+      .click();
+    await expect(cards.first()).toContainText("1.875");
+    await expect(cards.last()).toContainText("1.899");
+    await cards.last().getByRole("link").click();
+    await expect(page.getByRole("main")).toContainText("1.899");
+    await page.getByRole("link", { name: "Voltar à busca" }).click();
+    const field = page.getByRole("combobox");
+    await field.fill("RTX 4060");
+    await expect(page.getByRole("option").last()).toContainText("1.899");
+    await expect(
+      page.getByRole("link", { name: "Ver todos os resultados" }),
+    ).toHaveAttribute("href", /loja=loja-b/);
+    await field.fill("RTX4060 até 1850");
+    await field.press("Enter");
+    await expect(
+      page.getByRole("heading", { name: "Nenhum resultado" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Remover Loja B/ }).click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("1.849");
+  },
+);
 
 test("em tela estreita, mostra a pendência e restringe a ofertas elegíveis", async ({
   page,

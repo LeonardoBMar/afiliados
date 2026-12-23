@@ -14,41 +14,42 @@ async function exits(page: Page) {
         .counts?.exit ?? 0,
   );
 }
-test("abre somente o destino controlado da alternativa, sem alterar a montagem", async ({
-  page,
-}) => {
-  await page.goto(quartz + "?cenario=marketplace");
-  await page.getByText(/Outras ofertas na Orbital/).click();
-  const button = page.getByRole("button", {
-    name: /Simular compra.*Orbital Hardware.*Orbital Hardware/,
-  });
-  await expect(button).toHaveAccessibleDescription(/comissão/);
-  const previous = await page.evaluate(() => JSON.stringify(localStorage));
-  const popup = page.waitForEvent("popup");
-  const request = page.waitForRequest((req) => req.url().endsWith(api));
-  await button.press("Enter");
-  expect((await request).postDataJSON()).toEqual({
-    modelId: "quartz-g8",
-    offerId: "quartz-g8-orbital-direct",
-    scenario: "marketplace",
-  });
-  const tab = await popup;
-  await expect(tab).toHaveURL("/produto/saida-simulada");
-  await expect(
-    tab.getByRole("heading", { name: "Saída simulada" }),
-  ).toBeVisible();
-  expect(await tab.evaluate(() => [document.referrer, window.opener])).toEqual([
-    "",
-    null,
-  ]);
-  await tab.close();
-  await page.bringToFront();
-  expect(await exits(page)).toBe(1);
-  await expect(button).toBeFocused();
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(
-    previous,
-  );
-});
+test(
+  "abre somente o destino controlado da alternativa, sem alterar a montagem",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto(quartz + "?cenario=marketplace");
+    await page.getByText(/Outras ofertas na Orbital/).click();
+    const button = page.getByRole("button", {
+      name: /Simular compra.*Orbital Hardware.*Orbital Hardware/,
+    });
+    await expect(button).toHaveAccessibleDescription(/comissão/);
+    const previous = await page.evaluate(() => JSON.stringify(localStorage));
+    const popup = page.waitForEvent("popup");
+    const request = page.waitForRequest((req) => req.url().endsWith(api));
+    await button.press("Enter");
+    expect((await request).postDataJSON()).toEqual({
+      modelId: "quartz-g8",
+      offerId: "quartz-g8-orbital-direct",
+      scenario: "marketplace",
+    });
+    const tab = await popup;
+    await expect(tab).toHaveURL("/produto/saida-simulada");
+    await expect(
+      tab.getByRole("heading", { name: "Saída simulada" }),
+    ).toBeVisible();
+    expect(
+      await tab.evaluate(() => [document.referrer, window.opener]),
+    ).toEqual(["", null]);
+    await tab.close();
+    await page.bringToFront();
+    expect(await exits(page)).toBe(1);
+    await expect(button).toBeFocused();
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(
+      previous,
+    );
+  },
+);
 
 for (const [scenario, reason] of [
   ["vendedor", "O vendedor mudou"],
@@ -60,6 +61,7 @@ for (const [scenario, reason] of [
 ] as const) {
   test(
     "bloqueia saída por mudança de " + scenario,
+    { tag: scenario === "vendedor" ? "@smoke" : [] },
     async ({ page, context }) => {
       await page.setViewportSize({ width: 320, height: 360 });
       await page.goto(quartz + "?cenario=troca-" + scenario);

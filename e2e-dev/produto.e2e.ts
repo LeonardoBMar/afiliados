@@ -3,47 +3,49 @@ import { expect, test } from "@playwright/test";
 
 const path = "/produto/gpu-4060";
 
-test("abre e recarrega o modelo diretamente sem estado da Busca", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  await page.goto(path);
-  await expect(page).toHaveTitle("GeForce RTX 4060 | KuroTech BR");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    "content",
-    /noindex/,
-  );
-  await expect(
-    page.getByRole("heading", { level: 1, name: "GeForce RTX 4060" }),
-  ).toBeVisible();
-  await expect(page.getByText("Catálogo simulado")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
-    /1\.849,00/,
-  );
-  await expect(
-    page.getByRole("region", { name: "Ficha técnica" }),
-  ).toContainText("ASUS");
-  const image = page
-    .getByRole("button", { name: /Ampliar imagem/ })
-    .locator("img");
-  await expect
-    .poll(() =>
-      image.evaluate((node) =>
-        node instanceof HTMLImageElement ? node.naturalWidth : 0,
-      ),
-    )
-    .toBeGreaterThan(0);
-  await page.reload();
-  await expect(page.getByText("Em estoque", { exact: true })).toBeVisible();
-  expect(
-    (await new AxeBuilder({ page }).include("main").analyze()).violations,
-  ).toEqual([]);
-  await expect(page.getByRole("contentinfo")).toBeVisible();
-  expect(errors).toEqual([]);
-});
+test(
+  "abre e recarrega o modelo diretamente sem estado da Busca",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.goto(path);
+    await expect(page).toHaveTitle("GeForce RTX 4060 | KuroTech BR");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: "GeForce RTX 4060" }),
+    ).toBeVisible();
+    await expect(page.getByText("Catálogo simulado")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
+      /1\.849,00/,
+    );
+    await expect(
+      page.getByRole("region", { name: "Ficha técnica" }),
+    ).toContainText("ASUS");
+    const image = page
+      .getByRole("button", { name: /Ampliar imagem/ })
+      .locator("img");
+    await expect
+      .poll(() =>
+        image.evaluate((node) =>
+          node instanceof HTMLImageElement ? node.naturalWidth : 0,
+        ),
+      )
+      .toBeGreaterThan(0);
+    await page.reload();
+    await expect(page.getByText("Em estoque", { exact: true })).toBeVisible();
+    expect(
+      (await new AxeBuilder({ page }).include("main").analyze()).violations,
+    ).toEqual([]);
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    expect(errors).toEqual([]);
+  },
+);
 
 test("separa ausência de falha e recupera o mesmo modelo", async ({ page }) => {
   await page.goto("/produto/%20gpu-4060");
@@ -89,36 +91,38 @@ test("mantém a ficha sem preço para produto sem estoque e sinaliza imagem ause
   );
 });
 
-test("troca a capacidade pelo catálogo e restaura a variante pelo histórico", async ({
-  page,
-}) => {
-  await page.goto("/produto/storage");
-  const two = page.getByRole("link", { name: "2 TB", exact: true });
-  await page.getByText("Consultar fontes").press("Enter");
-  await two.press("Enter");
-  await expect(page).toHaveURL(/\/produto\/storage-2$/);
-  await expect(page).toHaveTitle(/2 TB/);
-  await expect(
-    page.getByRole("region", { name: "Ficha técnica" }).locator("details"),
-  ).not.toHaveAttribute("open", "");
-  await expect(
-    page.getByRole("button", { name: /Ampliar imagem/ }).locator("img"),
-  ).toHaveAttribute("src", /ssd-2tb-frente/);
-  await expect(
-    page.getByRole("region", { name: "Ficha técnica" }),
-  ).toContainText("2 TB");
-  await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
-    "R$",
-  );
-  await page.reload();
-  await expect(
-    page.getByRole("link", { name: "2 TB", exact: true }),
-  ).toHaveAttribute("aria-current", "page");
-  await page.goBack();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("1 TB");
-  await page.goForward();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("2 TB");
-});
+test(
+  "troca a capacidade pelo catálogo e restaura a variante pelo histórico",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/produto/storage");
+    const two = page.getByRole("link", { name: "2 TB", exact: true });
+    await page.getByText("Consultar fontes").press("Enter");
+    await two.press("Enter");
+    await expect(page).toHaveURL(/\/produto\/storage-2$/);
+    await expect(page).toHaveTitle(/2 TB/);
+    await expect(
+      page.getByRole("region", { name: "Ficha técnica" }).locator("details"),
+    ).not.toHaveAttribute("open", "");
+    await expect(
+      page.getByRole("button", { name: /Ampliar imagem/ }).locator("img"),
+    ).toHaveAttribute("src", /ssd-2tb-frente/);
+    await expect(
+      page.getByRole("region", { name: "Ficha técnica" }),
+    ).toContainText("2 TB");
+    await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
+      "R$",
+    );
+    await page.reload();
+    await expect(
+      page.getByRole("link", { name: "2 TB", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("1 TB");
+    await page.goForward();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("2 TB");
+  },
+);
 
 test("amplia a imagem, percorre as miniaturas e devolve foco ao fechar", async ({
   page,
