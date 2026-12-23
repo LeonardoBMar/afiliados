@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism, release, totalmem } from "node:os";
@@ -57,36 +58,78 @@ const metrics = {
   status: "failed",
 };
 
-function run(...args) {
+const children = new Set();
+const windows = process.platform === "win32";
+let interrupted = false;
+function interrupt(code) {
+  if (interrupted) return;
+  interrupted = true;
+  process.exitCode = code;
+  for (const pid of children) {
+    if (windows) {
+      const stopped = spawnSync(
+        "taskkill.exe",
+        ["/PID", String(pid), "/T", "/F"],
+        { windowsHide: true, stdio: "inherit" },
+      );
+      if (stopped.error) console.error(stopped.error);
+      continue;
+    }
+    try {
+      process.kill(-pid, "SIGTERM");
+    } catch (error) {
+      if (error.code !== "ESRCH") console.error(error);
+    }
+  }
+}
+process.on("SIGINT", () => interrupt(130));
+process.on("SIGTERM", () => interrupt(143));
+
+async function parallel(first, second) {
+  const results = await Promise.allSettled([first, second]);
+  const errors = results
+    .filter((result) => result.status === "rejected")
+    .map((result) => result.reason);
+  if (errors.length)
+    throw new AggregateError(errors, "Falha na validação paralela");
+}
+
+async function run(...args) {
+  if (interrupted) throw new Error("CI interrompido");
   const command = "npm " + args.join(" ");
   console.log("> " + command);
   const began = performance.now();
-  const result = spawnSync(process.execPath, [npm, ...args], {
+  const child = spawn(process.execPath, [npm, ...args], {
     env,
     stdio: "inherit",
+    windowsHide: true,
+    detached: !windows,
   });
+  if (child.pid) children.add(child.pid);
+  child.once("close", () => children.delete(child.pid));
+  const [exitCode, signal] = await once(child, "close");
   const durationMs = Math.round(performance.now() - began);
   metrics.steps.push({
     command,
     durationMs,
-    exitCode: result.status,
-    signal: result.signal,
+    exitCode,
+    signal,
+    startMs: Math.round(began - start),
   });
   console.log(`${command} · ${Math.round(durationMs / 1000)}s`);
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    process.exitCode = result.status ?? 1;
+  if (interrupted || exitCode !== 0) {
+    process.exitCode ??= exitCode ?? 1;
     throw new Error("Falha em " + command);
   }
 }
 
 async function testProject(script, folder) {
-  const { projectSummary } = await import("./ci-results.mts");
   const path = "build/" + folder + "/results.json";
   try {
-    run("run", script, "--", "--workers=" + workers);
+    await run("run", script, "--", "--workers=" + workers);
   } finally {
     if (existsSync(path)) {
+      const { projectSummary } = await import("./ci-results.mts");
       const results = JSON.parse(readFileSync(path, "utf8"));
       metrics.projects[folder] = projectSummary(results, runId);
     }
@@ -96,17 +139,19 @@ async function testProject(script, folder) {
 }
 
 try {
-  run("ci", "--prefer-offline");
-  run("run", "ci:quality");
+  await run("ci", "--prefer-offline");
+  await parallel(run("run", "ci:quality"), run("run", "prebuild"));
   metrics.playwright = JSON.parse(
     readFileSync("node_modules/@playwright/test/package.json", "utf8"),
   ).version;
-  run("run", "build");
-  run("exec", "--", "playwright", "install", "--only-shell", "chromium");
-  await testProject("test:e2e", "playwright");
-  run("run", "security:build-check");
+  await run("run", "build:app");
+  await run("exec", "--", "playwright", "install", "--only-shell", "chromium");
+  await parallel(
+    testProject("test:e2e", "playwright"),
+    run("run", "ci:canary"),
+  );
   await testProject("test:e2e:dev", "playwright-dev");
-  run("run", "ci:journeys");
+  await run("run", "ci:journeys");
   metrics.status =
     metrics.sha && metrics.tree && metrics.base && metrics.dirty === false
       ? "passed"

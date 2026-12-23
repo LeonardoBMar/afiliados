@@ -154,3 +154,5 @@ export function runCanaryBuildCheck() {
     cleanupCanaryParent(createdParent);
   }
 }
+
+if (import.meta.main) runCanaryBuildCheck();
