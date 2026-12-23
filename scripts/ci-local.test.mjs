@@ -48,7 +48,13 @@ function simulate(npmCode, preload = "") {
     expect(files).toHaveLength(1);
     const raw = readFileSync(join(dir, files[0]), "utf8");
     expect(raw).not.toContain("private-token");
-    return { result, metrics: JSON.parse(raw) };
+    return {
+      result,
+      metrics: JSON.parse(raw),
+      leftovers: readdirSync(join(cwd, "build")).filter((name) =>
+        name.startsWith("canary-"),
+      ),
+    };
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -126,35 +132,47 @@ it.each(["ci:canary", "test:e2e"])(
   },
 );
 
-it("interrompe os dois ramos e libera a porta para a próxima execução", async () => {
-  const { result, metrics } = simulate(
+it("interrompe descendentes, libera portas e remove somente o canário desta execução", async () => {
+  const { result, metrics, leftovers } = simulate(
     `
- import {writeFileSync} from "node:fs";
- import {createServer} from "node:net";
- const script=process.argv[3];
- if (script==="ci:quality"||script==="prebuild"){
-   const server=createServer();
-   server.listen(0,"127.0.0.1",()=>{
-     console.log("port="+server.address().port);
-     writeFileSync(script.replace(":","-"),"ready");
-   });
-   setTimeout(()=>server.close(),2000);
- }
- `,
+    import { spawn } from "node:child_process";
+    import { mkdirSync, writeFileSync } from "node:fs";
+    import { createServer } from "node:net";
+    const script = process.argv[3];
+    if (process.argv[2] === "run" && script === "ci:canary") {
+      mkdirSync("build/canary-other", { recursive:true });
+      const workspace = process.env.CI_CANARY_ROOT || "build/canary-abandoned";
+      mkdirSync(workspace, { recursive: true });
+      writeFileSync(workspace+"/copy.test.ts", "");
+    }
+    if (process.argv[2]==="run" && (script==="ci:canary" || script==="test:e2e")) {
+      spawn(process.execPath, [process.argv[1], "listen", script], {stdio:"inherit"});
+    }
+    if (process.argv[2]==="listen") {
+      const server=createServer();
+      server.listen(0,"127.0.0.1",()=>{
+        console.log("port="+server.address().port);
+        writeFileSync(script.replaceAll(":","-"), "ready");
+      });
+      setTimeout(()=>{ console.log("natural exit"); server.close(); },3000);
+    }
+    `,
     `
- import {existsSync} from "node:fs";
- const timer=setInterval(()=>{
-   if(existsSync("ci-quality")&&existsSync("prebuild")){
-     clearInterval(timer);
-     process.emit("SIGINT");
-   }
- },10);
- timer.unref();
- `,
+    import {existsSync} from "node:fs";
+    const timer=setInterval(()=>{
+      if(existsSync("ci-canary") && existsSync("test-e2e")){
+        clearInterval(timer);
+        process.emit("SIGINT");
+      }
+    },10);
+    timer.unref();
+    `,
   );
+  expect(result.stdout).not.toContain("natural exit");
+  expect(leftovers).toEqual(["canary-other"]);
   expect(result.status, result.stderr).toBe(130);
   expect(metrics.status).toBe("failed");
-  expect(metrics.steps).toHaveLength(3);
+  expect(metrics.steps).toHaveLength(7);
   const ports = [...result.stdout.matchAll(/port=(\d+)/g)];
   expect(ports).toHaveLength(2);
   for (const [, port] of ports) {

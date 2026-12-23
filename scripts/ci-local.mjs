@@ -1,7 +1,15 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { availableParallelism, release, totalmem } from "node:os";
 
 const npm = process.env.npm_execpath;
@@ -60,27 +68,38 @@ const metrics = {
 
 const children = new Set();
 const windows = process.platform === "win32";
-let interrupted = false;
-function interrupt(code) {
-  if (interrupted) return;
-  interrupted = true;
-  process.exitCode = code;
-  for (const pid of children) {
-    if (windows) {
-      const stopped = spawnSync(
-        "taskkill.exe",
-        ["/PID", String(pid), "/T", "/F"],
-        { windowsHide: true, stdio: "inherit" },
-      );
-      if (stopped.error) console.error(stopped.error);
-      continue;
-    }
-    try {
-      process.kill(-pid, "SIGTERM");
-    } catch (error) {
-      if (error.code !== "ESRCH") console.error(error);
-    }
+let stopping;
+function signalGroup(pid, signal) {
+  try {
+    process.kill(-pid, signal);
+  } catch (error) {
+    if (error.code !== "ESRCH") console.error(error);
   }
+}
+
+async function stopTree(child) {
+  const { pid } = child;
+  if (!windows) {
+    signalGroup(pid, "SIGTERM");
+    await delay(1000);
+    signalGroup(pid, "SIGKILL");
+    return;
+  }
+  const stopped = spawnSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], {
+    windowsHide: true,
+    stdio: "inherit",
+  });
+  if (stopped.status !== 0) {
+    console.error(
+      stopped.error ?? "Falha ao encerrar a árvore do processo " + pid,
+    );
+    child.kill("SIGKILL");
+  }
+}
+function interrupt(code) {
+  if (stopping) return;
+  process.exitCode = code;
+  stopping = Promise.all([...children].map(stopTree));
 }
 process.on("SIGINT", () => interrupt(130));
 process.on("SIGTERM", () => interrupt(143));
@@ -95,7 +114,7 @@ async function parallel(first, second) {
 }
 
 async function run(...args) {
-  if (interrupted) throw new Error("CI interrompido");
+  if (stopping) throw new Error("CI interrompido");
   const command = "npm " + args.join(" ");
   console.log("> " + command);
   const began = performance.now();
@@ -105,8 +124,8 @@ async function run(...args) {
     windowsHide: true,
     detached: !windows,
   });
-  if (child.pid) children.add(child.pid);
-  child.once("close", () => children.delete(child.pid));
+  if (child.pid) children.add(child);
+  child.once("close", () => children.delete(child));
   const [exitCode, signal] = await once(child, "close");
   const durationMs = Math.round(performance.now() - began);
   metrics.steps.push({
@@ -117,7 +136,7 @@ async function run(...args) {
     startMs: Math.round(began - start),
   });
   console.log(`${command} · ${Math.round(durationMs / 1000)}s`);
-  if (interrupted || exitCode !== 0) {
+  if (stopping || exitCode !== 0) {
     process.exitCode ??= exitCode ?? 1;
     throw new Error("Falha em " + command);
   }
@@ -138,6 +157,22 @@ async function testProject(script, folder) {
     throw new Error("Resultado ausente ou inválido para " + folder);
 }
 
+async function verifyProduction() {
+  mkdirSync("build", { recursive: true });
+  const root = mkdtempSync("build/canary-");
+  env.CI_CANARY_ROOT = root;
+  try {
+    await parallel(
+      testProject("test:e2e", "playwright"),
+      run("run", "ci:canary"),
+    );
+  } finally {
+    delete env.CI_CANARY_ROOT;
+    await stopping;
+    rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
 try {
   await run("ci", "--prefer-offline");
   await parallel(run("run", "ci:quality"), run("run", "prebuild"));
@@ -146,10 +181,7 @@ try {
   ).version;
   await run("run", "build:app");
   await run("exec", "--", "playwright", "install", "--only-shell", "chromium");
-  await parallel(
-    testProject("test:e2e", "playwright"),
-    run("run", "ci:canary"),
-  );
+  await verifyProduction();
   await testProject("test:e2e:dev", "playwright-dev");
   await run("run", "ci:journeys");
   metrics.status =
@@ -164,6 +196,7 @@ try {
   console.error(error);
   process.exitCode ??= 1;
 } finally {
+  await stopping;
   metrics.durationMs = Math.round(performance.now() - start);
   metrics.coordinatorPeakRssKiB = process.resourceUsage().maxRSS || null;
   const path = "build/ci/" + runId + ".json";
