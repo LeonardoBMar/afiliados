@@ -10,7 +10,8 @@ import {
   renameSync,
   rmSync,
 } from "node:fs";
-import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 
 export function cacheKey(command, root = process.cwd()) {
   const inputs = [
@@ -48,7 +49,10 @@ export function cacheKey(command, root = process.cwd()) {
   return hash.digest("hex");
 }
 
-if (import.meta.main) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   const npm = process.env.npm_execpath;
   if (!npm) throw new Error("Execute o comando pelo npm.");
   const command = process.argv[2];

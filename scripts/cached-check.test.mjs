@@ -1,6 +1,14 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  readdirSync,
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { cacheKey } from "./cached-check.mjs";
 
@@ -52,5 +60,43 @@ it("invalida regras locais sem mudar o arquivo verificado e separa as configuraÃ
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("preserva o resultado anterior e comunica falha mesmo apÃ³s escrita", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "check-publish-"));
+  try {
+    const npm = join(cwd, "npm.mjs");
+    writeFileSync(
+      npm,
+      `
+      import { writeFileSync } from "node:fs";
+      writeFileSync(process.argv.at(-1), process.env.VALUE);
+      process.exitCode = Number(process.env.CODE);
+    `,
+    );
+    const run = (VALUE, CODE) =>
+      spawnSync(
+        process.execPath,
+        [resolve("scripts/cached-check.mjs"), "lint"],
+        {
+          cwd,
+          env: {
+            PATH: process.env.PATH,
+            SystemRoot: process.env.SystemRoot,
+            npm_execpath: npm,
+            VALUE,
+            CODE,
+          },
+        },
+      ).status;
+    expect(run("good", "0")).toBe(0);
+    expect(run("broken", "17")).toBe(17);
+    const dir = join(cwd, "node_modules/.cache/kurotech");
+    const files = readdirSync(dir);
+    expect(files).toHaveLength(1);
+    expect(readFileSync(join(dir, files[0]), "utf8")).toBe("good");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
   }
 });
