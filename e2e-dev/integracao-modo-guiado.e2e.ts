@@ -32,155 +32,170 @@ async function expectCleanForm(page: Page) {
   await expect(budgetField(page)).toHaveValue("");
 }
 
-test("E2E-01 / → /modo-guiado [available] · E01 monta pela Home, confirma e reabre uma consulta limpa", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1366, height: 900 });
-  const submissions = observeSubmissions(page);
-  const consultation = "/api/modo-guiado/consulta";
-  const navigation = page.getByRole("navigation", {
-    name: "Navegação principal",
-  });
-  const main = page.getByRole("main");
-  const start = main.getByRole("link", { name: "Montar meu PC", exact: true });
-  const footer = page.getByRole("contentinfo");
+test(
+  "E2E-01 @home-reopen / → /modo-guiado [available] · E01 monta pela Home, confirma e reabre uma consulta limpa",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    const submissions = observeSubmissions(page);
+    const consultation = "/api/modo-guiado/consulta";
+    const navigation = page.getByRole("navigation", {
+      name: "Navegação principal",
+    });
+    const main = page.getByRole("main");
+    const start = main.getByRole("link", {
+      name: "Montar meu PC",
+      exact: true,
+    });
+    const footer = page.getByRole("contentinfo");
 
-  await page.goto("/");
-  await expect(start).toHaveAttribute("href", "/modo-guiado");
-  await expect(
-    main.getByRole("link", { name: "Explorar por jogo" }),
-  ).toHaveAttribute("href", "#vitrine-titulo");
-  await expect(
-    main.getByRole("link", { name: /Modo Guiado.*Começar agora/ }),
-  ).toHaveAttribute("href", "/modo-guiado");
-  await expect(
-    navigation.getByRole("link", { name: "Modo Guiado" }),
-  ).toHaveAttribute("href", "/modo-guiado");
-  await expect(main.getByRole("link", { name: /Bancada/ })).toHaveCount(0);
-  await expect(main.getByRole("searchbox")).toHaveCount(0);
-  await expect(
-    footer.getByRole("heading", { name: "Plataforma" }),
-  ).toBeVisible();
+    await page.goto("/");
+    await expect(start).toHaveAttribute("href", "/modo-guiado");
+    await expect(
+      main.getByRole("link", { name: "Explorar por jogo" }),
+    ).toHaveAttribute("href", "#vitrine-titulo");
+    await expect(
+      main.getByRole("link", { name: /Modo Guiado.*Começar agora/ }),
+    ).toHaveAttribute("href", "/modo-guiado");
+    await expect(
+      navigation.getByRole("link", { name: "Modo Guiado" }),
+    ).toHaveAttribute("href", "/modo-guiado");
+    await expect(main.getByRole("link", { name: /Bancada/ })).toHaveCount(0);
+    await expect(main.getByRole("searchbox")).toHaveCount(0);
+    await expect(
+      footer.getByRole("heading", { name: "Plataforma" }),
+    ).toBeVisible();
 
-  // O prefetch automático de next/link fica desativado em desenvolvimento.
-  // Exercitar o pré-carregamento nativo pelo destino público do próprio link.
-  const prefetch = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === "/modo-guiado" &&
-      response.request().headers()["sec-purpose"]?.includes("prefetch") ===
-        true,
-    { timeout: 7000 },
-  );
-  await start.evaluate((link: HTMLAnchorElement) => {
-    const hint = document.createElement("link");
-    hint.rel = "prefetch";
-    hint.href = link.href;
-    document.head.append(hint);
-  });
-  const response = await prefetch;
-  expect(response.ok()).toBe(true);
-  await response.finished();
-  expect(submissions).toEqual([]);
+    // O prefetch automático de next/link fica desativado em desenvolvimento.
+    // Exercitar o pré-carregamento nativo pelo destino público do próprio link.
+    const prefetch = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/modo-guiado" &&
+        response.request().headers()["sec-purpose"]?.includes("prefetch") ===
+          true,
+      { timeout: 7000 },
+    );
+    await start.evaluate((link: HTMLAnchorElement) => {
+      const hint = document.createElement("link");
+      hint.rel = "prefetch";
+      hint.href = link.href;
+      document.head.append(hint);
+    });
+    const response = await prefetch;
+    expect(response.ok()).toBe(true);
+    await response.finished();
+    expect(submissions).toEqual([]);
 
-  await start.click();
-  await expect(page).toHaveURL("/modo-guiado");
-  await expectCleanForm(page);
-  await expect(
-    navigation.getByRole("link", { name: "Modo Guiado" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(footer).toHaveCount(1);
-  await expect(footer.getByRole("link", { name: "Privacidade" })).toBeVisible();
-  await expect(
-    footer.getByRole("link", { name: "Transparência comercial" }),
-  ).toBeVisible();
-  await expect(footer.getByRole("heading", { name: "Plataforma" })).toHaveCount(
-    0,
-  );
-  expect(submissions).toEqual([]);
+    await start.click();
+    await expect(page).toHaveURL("/modo-guiado");
+    await expectCleanForm(page);
+    await expect(
+      navigation.getByRole("link", { name: "Modo Guiado" }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(footer).toHaveCount(1);
+    await expect(
+      footer.getByRole("link", { name: "Privacidade" }),
+    ).toBeVisible();
+    await expect(
+      footer.getByRole("link", { name: "Transparência comercial" }),
+    ).toBeVisible();
+    await expect(
+      footer.getByRole("heading", { name: "Plataforma" }),
+    ).toHaveCount(0);
+    expect(submissions).toEqual([]);
 
-  await page.getByRole("radio", { name: /CS2/ }).press("Space");
-  await budgetField(page).fill("4500");
-  await page.getByRole("radio", { name: "Fluidez" }).press("Space");
-  expect(submissions).toEqual([]);
-  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
-  ).toBeVisible();
-  expect(submissions.filter((path) => path === consultation)).toEqual([
-    consultation,
-  ]);
+    await page.getByRole("radio", { name: /CS2/ }).press("Space");
+    await budgetField(page).fill("4500");
+    await page.getByRole("radio", { name: "Fluidez" }).press("Space");
+    expect(submissions).toEqual([]);
+    await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeVisible();
+    expect(submissions.filter((path) => path === consultation)).toEqual([
+      consultation,
+    ]);
 
-  await navigation.getByRole("link", { name: "KuroTech BR" }).click();
-  await start.click();
-  await expect(page).toHaveURL("/modo-guiado");
-  await expectCleanForm(page);
-  expect(submissions.filter((path) => path === consultation)).toEqual([
-    consultation,
-  ]);
+    await navigation.getByRole("link", { name: "KuroTech BR" }).click();
+    await start.click();
+    await expect(page).toHaveURL("/modo-guiado");
+    await expectCleanForm(page);
+    expect(submissions.filter((path) => path === consultation)).toEqual([
+      consultation,
+    ]);
 
-  await page.goBack();
-  await expect(page).toHaveURL("/");
-  await page.goBack();
-  await expect(page).toHaveURL(
-    "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500",
-  );
-  await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
-  ).toBeVisible();
-});
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+    await page.goBack();
+    await expect(page).toHaveURL(
+      "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeVisible();
+  },
+);
 
-test("E2E-01 / → /modo-guiado [available] · E02 revisa Valorant em qualidade com centavos e recomenda a torre da vitrine", async ({
-  page,
-}) => {
-  const submissions = observeSubmissions(page);
-  await page.goto("/");
-  const documents: string[] = [];
-  page.on("request", (request) => {
-    if (request.isNavigationRequest()) documents.push(request.url());
-  });
-  const showcase = page.getByRole("region", {
-    name: "Qual jogo você quer rodar?",
-  });
-  await showcase.getByRole("button", { name: "Valorant" }).click();
-  await showcase.getByRole("button", { name: "Qualidade de imagem" }).click();
-  await showcase.getByRole("button", { name: "Personalizar" }).click();
-  await budgetField(page).fill("R$ 4.500,50");
+test(
+  "E2E-01 @home-valorant / → /modo-guiado [available] · E02 revisa Valorant em qualidade com centavos e recomenda a torre da vitrine",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const submissions = observeSubmissions(page);
+    await page.goto("/");
+    const documents: string[] = [];
+    page.on("request", (request) => {
+      if (request.isNavigationRequest()) documents.push(request.url());
+    });
+    const showcase = page.getByRole("region", {
+      name: "Qual jogo você quer rodar?",
+    });
+    await showcase.getByRole("button", { name: "Valorant" }).click();
+    await showcase.getByRole("button", { name: "Qualidade de imagem" }).click();
+    await showcase.getByRole("button", { name: "Personalizar" }).click();
+    await budgetField(page).fill("R$ 4.500,50");
 
-  const review = showcase.getByRole("link", { name: "Revisar no Modo Guiado" });
-  await expect(review).toHaveAttribute(
-    "href",
-    "/modo-guiado?jogo=valorant&prioridade=qualidade",
-  );
+    const review = showcase.getByRole("link", {
+      name: "Revisar no Modo Guiado",
+    });
+    await expect(review).toHaveAttribute(
+      "href",
+      "/modo-guiado?jogo=valorant&prioridade=qualidade",
+    );
 
-  await showcase.getByRole("button", { name: "Aplicar orçamento" }).click();
-  await expect(page).toHaveURL(
-    "/?jogo=valorant&prioridade=qualidade&orcamento=4500.5",
-  );
-  await expect(showcase.getByRole("article")).toHaveCount(1);
-  const tower = showcase.getByRole("article");
-  await expect(tower).toContainText("Configuração disponível");
-  const name = await tower.getByRole("heading", { level: 3 }).innerText();
-  expect(documents).toEqual([]);
+    await showcase.getByRole("button", { name: "Aplicar orçamento" }).click();
+    await expect(page).toHaveURL(
+      "/?jogo=valorant&prioridade=qualidade&orcamento=4500.5",
+    );
+    await expect(showcase.getByRole("article")).toHaveCount(1);
+    const tower = showcase.getByRole("article");
+    await expect(tower).toContainText("Configuração disponível");
+    const name = await tower.getByRole("heading", { level: 3 }).innerText();
+    expect(documents).toEqual([]);
 
-  await review.hover();
-  await review.click();
-  await expect(page).toHaveURL(
-    "/modo-guiado?jogo=valorant&prioridade=qualidade&orcamento=4500.5",
-  );
-  await expectValorantAnswers(page);
-  await expect(
-    page.getByRole("heading", { name: "Sua configuração começa aqui" }),
-  ).toBeVisible();
-  expect(submissions).toEqual([]);
+    await review.hover();
+    await review.click();
+    await expect(page).toHaveURL(
+      "/modo-guiado?jogo=valorant&prioridade=qualidade&orcamento=4500.5",
+    );
+    await expectValorantAnswers(page);
+    await expect(
+      page.getByRole("heading", { name: "Sua configuração começa aqui" }),
+    ).toBeVisible();
+    expect(submissions).toEqual([]);
 
-  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
-  const result = page.getByRole("region", { name: "Configuração recomendada" });
-  await expect(result.getByText(name, { exact: true })).toBeVisible();
-  await expect(result.getByText("Revisão 1", { exact: true })).toBeVisible();
-  await expect(result).toContainText("Valorant · Qualidade de imagem · 1080p");
-  await result.getByRole("button", { name: "Editar respostas" }).click();
-  await expectValorantAnswers(page);
-});
+    await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+    const result = page.getByRole("region", {
+      name: "Configuração recomendada",
+    });
+    await expect(result.getByText(name, { exact: true })).toBeVisible();
+    await expect(result.getByText("Revisão 1", { exact: true })).toBeVisible();
+    await expect(result).toContainText(
+      "Valorant · Qualidade de imagem · 1080p",
+    );
+    await result.getByRole("button", { name: "Editar respostas" }).click();
+    await expectValorantAnswers(page);
+  },
+);
 
 for (const budget of [
   { label: "sem teto", home: "/", guided: "", display: "" },

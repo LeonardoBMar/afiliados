@@ -1,11 +1,12 @@
 import { z } from "zod";
-import {
-  centsSchema,
-  modelSchema,
-  offerSchema,
-} from "@/features/catalog/schemas";
-import type { Offer } from "@/features/catalog/schemas";
+import { brasiliaDay, dayMs } from "@/lib/format-date";
+import { centsSchema, modelSchema, offerSchema } from "./schemas";
+import type { Offer } from "./schemas";
 export const benefitSchema = z.enum(["cupom", "minima-30", "minima-90"]);
+export const presentedBenefits = {
+  benefits: z.array(benefitSchema).optional(),
+  coverage: z.string().optional(),
+};
 const instant = z.iso.datetime({ offset: true });
 export const evidenceSchema = z.strictObject({
   modelId: modelSchema.shape.id,
@@ -30,13 +31,7 @@ export const evidenceSchema = z.strictObject({
     })
     .optional(),
 });
-type Evidence = z.infer<typeof evidenceSchema>;
-const calendar = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "America/Sao_Paulo",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+export type Evidence = z.infer<typeof evidenceSchema>;
 function minimumPeriods(
   history: Evidence["history"],
   price: number,
@@ -47,13 +42,11 @@ function minimumPeriods(
     history.daily.map((row) => [row.date, row.minimumCents]),
   );
   if (daily.size !== history.daily.length) return [];
-  const today = Date.parse(calendar.format(now));
+  const today = brasiliaDay(now);
   let minimum = Infinity;
-  const periods = new Array<"minima-30" | "minima-90">();
+  const periods: ("minima-30" | "minima-90")[] = [];
   for (let offset = 1; offset <= 90; offset++) {
-    const date = new Date(today - offset * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+    const date = new Date((today - offset) * dayMs).toISOString().slice(0, 10);
     const value = daily.get(date);
     if (value === undefined || value < price) break;
     minimum = Math.min(minimum, value);
@@ -77,7 +70,7 @@ export function verifiedBenefits(
   if (!proofs?.length) return {};
   const histories = proofs.flatMap((row) => (row.history ? [row.history] : []));
   const history = histories.length === 1 ? histories[0] : undefined;
-  const benefits = new Array<z.infer<typeof benefitSchema>>();
+  const benefits: z.infer<typeof benefitSchema>[] = [];
   if (proofs.some(({ coupon }) => hasCoupon(coupon, offer.id, now)))
     benefits.push("cupom");
   const periods = minimumPeriods(history, offer.pixCents, now);

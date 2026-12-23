@@ -1,10 +1,12 @@
-import { filterPreview, filterPreviewSchema } from "./result-schemas";
-import { discount } from "./facets";
 import { expect, it, vi } from "vitest";
 import { ZodError } from "zod";
-import { createCatalog, catalogClock } from "../../mocks/catalog";
+import { catalogClock, createCatalog } from "@/mocks/catalog";
+import { graphicsEvidence } from "@/mocks/offer-evidence";
+import { createProductCatalog } from "@/mocks/products";
+import { discount } from "./facets";
 import { createSearchQuery, markHighlights } from "./queries";
-import { createProductCatalog } from "../../mocks/products";
+import { filterPreview, filterPreviewSchema } from "./result-schemas";
+
 it.each(["cs2", "valorant"])(
   "exige evidência para resultados de %s e distingue preço da torre",
   async (game) => {
@@ -219,6 +221,15 @@ it("exige cobertura diária autorizada e cupom vigente da oferta representativa"
     "minima-90",
   ]);
   expect(result.counts.beneficio?.cupom).toBe(1);
+  const midnight = Date.parse("2026-12-14T03:00:00Z");
+  function searchAt(timestamp: number) {
+    return createSearchQuery({
+      load: async () => ({ ...data, evidence: [proof] }),
+      clock: () => new Date(timestamp),
+    })("RTX4060", undefined, filter);
+  }
+  expect((await searchAt(midnight - 1)).total).toBe(1);
+  expect((await searchAt(midnight)).total).toBe(0);
   for (const day of daily.slice(0, 30)) day.minimumCents = best.pixCents! + 1;
   expect((await query("RTX4060")).items[0]?.benefits).toEqual([
     "cupom",
@@ -246,32 +257,7 @@ it.each([false, true])(
   "separa a prova de cada loja da série do modelo, inversão %s",
   async (reverse) => {
     const data = createProductCatalog();
-    const modelId = "gpu-4060";
-    const base = { modelId, quantity: 1, payment: "pix" };
-    const proofs = data.offers
-      .filter((o) => o.modelId === modelId)
-      .map((o) => ({
-        ...base,
-        coupon: {
-          offerId: o.id,
-          verifiedAt: "2026-12-13T14:00:00Z",
-          expiresAt: "2026-12-13T16:00:00Z",
-        },
-      }));
-    const history = {
-      ...base,
-      history: {
-        authorized: true,
-        coverage: "Lojas monitoradas",
-        daily: Array.from({ length: 30 }, (_, i) => ({
-          date: new Date(catalogClock().getTime() - (i + 1) * 86_400_000)
-            .toISOString()
-            .slice(0, 10),
-          minimumCents: 189900,
-        })),
-      },
-    };
-    const evidence = [...proofs, history];
+    const { modelId, proofs, evidence } = graphicsEvidence(data.offers);
     if (reverse) evidence.reverse();
     const query = createSearchQuery({
       load: async () => ({ ...data, evidence }),

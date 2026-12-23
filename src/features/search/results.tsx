@@ -1,14 +1,18 @@
 import { ChevronDown, SearchX } from "lucide-react";
 import Link from "next/link";
+import { FragmentFocus } from "@/components/fragment-focus";
 import { Card, CardBody, CardFooter } from "@/components/ui/card";
+import { categoryLabels } from "@/features/catalog/category-labels";
+import { gameLabels } from "@/features/catalog/profile-labels";
+import { productAnchor } from "@/lib/product-navigation";
 import { CompareProducts, CompareToggle } from "./compare-products";
-import { categoryLabels } from "./facet-labels";
 import { pageSize } from "./facets";
-import { listUrl, searchUrl } from "./navigation";
+import { itemUrl, listUrl, searchUrl } from "./navigation";
 import { OfferButton, OfferPanel } from "./offer-panel";
 import { PartEvaluation } from "./part-evaluation";
 import { ViewSwitch } from "./presentation";
 import { Illustration, ItemPrice } from "./product-summary";
+import { LegacyProduct, SearchVisit } from "./search-visit";
 import { clearFilters } from "./selection";
 import { SortSummary } from "./sort-summary";
 import type {
@@ -36,19 +40,22 @@ type ResultCardProps = {
 };
 type SearchResultsProps = { result: SearchResult };
 export function PreviewItem({ item, query, filters }: PreviewItemProps) {
+  const origin = searchUrl(query, undefined, undefined, filters);
+  if (item && item.kind !== "configuration")
+    return <LegacyProduct modelId={item.id} origin={origin} />;
   return (
     <div className="grid justify-items-start gap-5">
       <a
         className="py-2 text-label-lg underline"
         href={
-          searchUrl(query, undefined, undefined, filters) +
-          (item ? `#${productId(item)}` : "")
+          origin + (item ? `#${productAnchor(item.id, item.revision)}` : "")
         }
       >
         Voltar à busca
       </a>
       {item ? (
         <>
+          <SearchVisit key={item.id} event="detail" />
           <Illustration item={item} preload />
           <p className="text-label-lg text-on-surface-variant">
             {typeLabels[item.kind]} · Detalhe simulado
@@ -64,14 +71,21 @@ export function PreviewItem({ item, query, filters }: PreviewItemProps) {
   );
 }
 export function SearchResults({ result }: SearchResultsProps) {
-  const { query, items, game, correction } = result;
+  const { query, items, game, correction, filters } = result;
+
   return (
     <section
       className="grid min-w-0 content-start gap-5 lg:col-start-2"
       aria-label="Resultados"
     >
+      <FragmentFocus sectionIds={["resultados"]} />
       <div className="flex flex-wrap items-center justify-between gap-2 text-on-surface-variant">
-        <h2 className="font-mono text-mono-sm" aria-live="polite">
+        <h2
+          id="resultados"
+          tabIndex={-1}
+          className="scroll-mt-28 font-mono text-mono-sm"
+          aria-live="polite"
+        >
           {items.length > 0 ? resultCount(result.total) : "Nenhum resultado"}
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-label-md">
@@ -86,7 +100,7 @@ export function SearchResults({ result }: SearchResultsProps) {
           className="w-fit rounded-control bg-primary px-4 py-3 text-label-lg text-on-primary hover:bg-primary-hover"
           href={`/modo-guiado?jogo=${game}`}
         >
-          Encontrar meu PC ideal para {game === "cs2" ? "CS2" : "Valorant"}
+          Encontrar meu PC ideal para {gameLabels[game]}
         </Link>
       )}
       {correction && (
@@ -118,6 +132,7 @@ export function SearchResults({ result }: SearchResultsProps) {
         >
           <ul
             data-search-items
+            data-return-url={searchUrl(query, undefined, undefined, filters)}
             className="grid min-w-0 gap-5 sm:grid-cols-2 md:max-lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4"
           >
             {items.map((item, index) => (
@@ -143,8 +158,9 @@ function ResultCard({ item, query, filters, first }: ResultCardProps) {
     <li className="min-w-0">
       <article className="flex h-full flex-col">
         <a
-          id={productId(item)}
-          href={searchUrl(query, item.id, item.revision, filters)}
+          id={productAnchor(item.id, item.revision)}
+          data-model-id={item.kind !== "configuration" ? item.id : undefined}
+          href={itemUrl(query, item, filters)}
           className="group block grow scroll-mt-24 rounded-lg"
         >
           <Card
@@ -301,9 +317,6 @@ function description(item: ResultItem) {
     key === "chip" ? `Chip ${value}` : value,
   );
   return facts.length > 0 ? facts.slice(0, 3).join(" · ") : item.summary;
-}
-function productId(item: ResultItem) {
-  return `produto-${item.revision ?? 0}-${encodeURIComponent(item.id)}`;
 }
 function resultCount(total: number) {
   return total === 1

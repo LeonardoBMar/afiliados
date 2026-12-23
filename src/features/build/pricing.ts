@@ -181,8 +181,8 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
 }
 
 function subtotal(items: Line[], complete = true) {
-  let knownCents = 0,
-    pending = 0;
+  let knownCents = 0;
+  let pending = 0;
   for (const row of items) {
     if (row.mode === "reuse") continue;
     if (row.status === "priced" && row.offer) knownCents += row.offer.pixCents;

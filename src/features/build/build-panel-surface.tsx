@@ -11,7 +11,7 @@ type BuildPanelSurfaceProps = {
   children: ReactNode;
   footer?: ReactNode;
   onClose: () => void;
-  requestClose: () => void;
+  onRequestClose: () => void;
 };
 export function BuildPanelSurface({
   dialogId,
@@ -19,9 +19,9 @@ export function BuildPanelSurface({
   children,
   footer,
   onClose,
-  requestClose,
+  onRequestClose,
 }: BuildPanelSurfaceProps) {
-  const backdrop = useDialogBackdrop(requestClose);
+  const backdrop = useDialogBackdrop(onRequestClose);
   const titleId = `${dialogId}-title`;
   const close = usePanelFocus();
 
@@ -36,7 +36,7 @@ export function BuildPanelSurface({
       onClose={onClose}
       onCancel={(event) => {
         event.preventDefault();
-        requestClose();
+        onRequestClose();
       }}
       onKeyDown={cycleDialogFocus}
       {...backdrop}
@@ -51,7 +51,7 @@ export function BuildPanelSurface({
             aria-label="Fechar Minha Build"
             tone="neutral"
             size="sm"
-            onClick={requestClose}
+            onClick={onRequestClose}
           >
             <X aria-hidden="true" size={20} />
           </Button>
@@ -71,6 +71,7 @@ export function BuildPanelSurface({
 function usePanelFocus() {
   const close = useRef<HTMLButtonElement>(null);
 
+  // Qualquer atualização do painel pode remover ou desabilitar o controle em foco.
   useLayoutEffect(() => {
     const button = close.current;
     const panel = button?.closest("dialog");

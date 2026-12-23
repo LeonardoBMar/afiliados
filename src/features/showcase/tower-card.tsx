@@ -1,15 +1,12 @@
-import { Cpu, Gauge, HardDrive, MemoryStick, Monitor } from "lucide-react";
+import { Gauge } from "lucide-react";
+import { categoryIcons } from "@/components/catalog/category-icons";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { TowerImage } from "./tower-image";
 import type { Showcase } from "./schemas";
 type Tower = Extract<Showcase, { status: "available" }>["cards"][number];
-const components = [
-  { role: "cpu", label: "Processador", Icon: Cpu },
-  { role: "graphics", label: "Vídeo", Icon: Monitor },
-  { role: "memory", label: "Memória", Icon: MemoryStick },
-  { role: "storage", label: "Armazenamento", Icon: HardDrive },
-] as const;
+const components = ["cpu", "graphics", "memory", "storage"] as const;
 const reasons = {
   Essencial: "Menor total no PIX",
   Equilibrada: "Melhor custo-benefício",
@@ -94,8 +91,13 @@ export function TowerCard({ tower, imageSizes, simulation }: TowerCardProps) {
 function TowerParts({ items }: { items: Tower["items"] }) {
   return (
     <dl className="grid">
-      {components.map(({ role, label, Icon }) => {
+      {components.map((role) => {
+        const label = role === "graphics" ? "Vídeo" : fullCategoryLabels[role];
         const item = items.find(({ model }) => model.role === role);
+        const Icon =
+          role === "graphics" && !item
+            ? categoryIcons.monitor
+            : categoryIcons[role];
         const value = item
           ? `${item.quantity > 1 ? `${item.quantity} × ` : ""}${item.model.name}`
           : "Integrado ao processador";

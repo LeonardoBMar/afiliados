@@ -1,0 +1,121 @@
+import { sourceScenario } from "@/features/catalog/detail-scenario";
+import { categoryImages } from "@/features/catalog/product-detail";
+import { recordsForModels } from "@/features/catalog/slices";
+import { expiredAtBoundary } from "./catalog";
+import { graphicsEvidence } from "./offer-evidence";
+import { createProductCatalog } from "./products";
+import { addStorageVariant } from "./storage-variants";
+import { directId, partnerId } from "./stores";
+import type { BuildDetail } from "@/features/catalog/detail-scenario";
+import type { Offer } from "@/features/catalog/schemas";
+import type { detailRequestSchema } from "@/features/catalog/slices";
+import type { z } from "zod";
+
+export type DetailScenario =
+  | "preco"
+  | "vendedor"
+  | "destino"
+  | "afiliacao"
+  | "variante"
+  | "estoque"
+  | "benefits"
+  | "missing-image"
+  | "expired"
+  | "out-of-stock"
+  | "marketplace"
+  | "failure";
+
+function createDetailCatalog() {
+  const catalog = createProductCatalog();
+  addStorageVariant(catalog);
+  return catalog;
+}
+export function createBuildCatalog(modelIds: string[], detail?: BuildDetail) {
+  const catalog = createDetailCatalog();
+  for (const modelId of modelIds) addMarketplaceOffer(catalog.offers, modelId);
+  if (detail && modelIds.includes(detail.modelId)) {
+    const { offers, models } = recordsForModels(
+      catalog,
+      new Set([detail.modelId]),
+    );
+    applyChange(offers, models[0], sourceScenario(detail.scenario));
+  }
+  return catalog;
+}
+export function createDetailSlice(
+  { modelId }: z.infer<typeof detailRequestSchema>,
+  scenario?: DetailScenario,
+) {
+  if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
+  const catalog = createDetailCatalog();
+  const { offers, stores, models } = recordsForModels(
+    catalog,
+    new Set([modelId]),
+  );
+  const model = models[0];
+  applyChange(offers, model, scenario);
+
+  if (scenario === "marketplace") addMarketplaceOffer(offers, modelId);
+  return {
+    modelId,
+    configurations: [],
+    evidence:
+      scenario === "benefits"
+        ? graphicsEvidence(offers, 184_900).evidence
+        : undefined,
+    models: catalog.models.filter((item) => item.familyId === model?.familyId),
+    stores,
+    offers,
+    images: model && scenario !== "missing-image" ? modelImages(model) : [],
+  };
+}
+
+function addMarketplaceOffer(offers: Offer[], modelId: string) {
+  const partner = offers.find(
+    (row) => row.modelId === modelId && row.sellerId === partnerId,
+  );
+  if (partner)
+    offers.push({
+      ...partner,
+      id: `${partner.id}-direct`,
+      sellerId: directId,
+      reference: undefined,
+      pixCents: partner.pixCents + 1000,
+    });
+}
+function modelImages(model: Parameters<typeof categoryImages>[0]) {
+  const modelId = model.id;
+  if (modelId !== "storage" && modelId !== "storage-2")
+    return categoryImages(model);
+  return ["frente", "detalhe"].map((view) => ({
+    kind: "render",
+    modelId,
+    src: `/imagens/produtos/ssd-${modelId === "storage" ? "1" : "2"}tb-${view}.webp`,
+    rights: "owned",
+    source: "KuroTech BR",
+  }));
+}
+
+function applyChange(
+  offers: Offer[],
+  model: Parameters<typeof categoryImages>[0] | undefined,
+  scenario?: DetailScenario,
+) {
+  applyOfferChange(offers, scenario);
+  if (scenario === "variante" && model && "role" in model)
+    model.hardwareRevision = "B2";
+}
+function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
+  for (const row of offers) {
+    if (scenario === "preco") row.pixCents += 1000;
+    if (scenario === "vendedor" && row.sellerId === partnerId) {
+      row.sellerId = directId;
+      row.reference = undefined;
+    }
+    if (scenario === "destino") row.url += "-novo";
+    if (scenario === "afiliacao") row.affiliate = !row.affiliate;
+    if (scenario === "expired") row.checkedAt = expiredAtBoundary;
+    if (scenario === "estoque" || scenario === "out-of-stock")
+      row.inStock = false;
+  }
+}

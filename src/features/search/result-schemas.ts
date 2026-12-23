@@ -1,15 +1,16 @@
 import { z } from "zod";
+import { presentedBenefits } from "@/features/catalog/benefits";
 import {
   centsSchema,
-  displayOfferSchema,
   gameSchema,
   modelSchema,
   offerSchema,
-  offerSelectionSchema,
+  otherCategorySchema,
+  presentedOfferSchema,
 } from "@/features/catalog/schemas";
 import { storeIdSchema, storeSchema } from "@/features/catalog/sellers";
 import { searchRequestSchema } from "@/features/catalog/slices";
-import { benefitSchema } from "./benefits";
+import { searchableCatalogSubcategorySchema } from "./schemas";
 import { searchCriteriaSchema } from "./search-query";
 import { suggestionOptionSchema } from "./suggestion-scheduler";
 const thumbnail = z
@@ -33,7 +34,7 @@ export type SearchOption = z.infer<typeof optionSchema>;
 
 export const previewSchema = searchRequestSchema.shape.preview.unwrap();
 export type Preview = z.infer<typeof previewSchema>;
-export const searchInput = searchRequestSchema.shape.query;
+export const searchInputSchema = searchRequestSchema.shape.query;
 export const kinds = [
   "component",
   "peripheral",
@@ -76,10 +77,10 @@ const selections = z
     (value) =>
       value.tipo?.every((v) => z.enum(kinds).safeParse(v).success) ?? true,
   );
-export const selectionOrigin = z.enum(["bancada", "guiado"]);
+export const selectionOriginSchema = z.enum(["bancada", "guiado"]);
 export const commercialSchema = z
   .strictObject({
-    origin: selectionOrigin.optional(),
+    origin: selectionOriginSchema.optional(),
     stores: z.array(storeIdSchema).optional(),
     facets: selections.optional(),
     page: z.int().positive().optional(),
@@ -101,8 +102,7 @@ export const storeOptionSchema = storeSchema.pick({ id: true, name: true });
 const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   thumbnail,
   highlight: z.boolean().optional(),
-  benefits: z.array(benefitSchema).optional(),
-  coverage: z.string().optional(),
+  ...presentedBenefits,
   kind: z.enum(kinds),
   fps: z.number().positive().optional(),
   preset: z.string().optional(),
@@ -110,8 +110,8 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   attributes: z.partialRecord(z.enum(facetKeys), z.string()).optional(),
   familyId: modelSchema.shape.id.optional(),
   brand: modelSchema.shape.name.optional(),
-  category: modelSchema.shape.name.optional(),
-  subcategory: modelSchema.shape.name.optional(),
+  category: z.union([modelSchema.shape.role, otherCategorySchema]).optional(),
+  subcategory: searchableCatalogSubcategorySchema.optional(),
   otherStoreCount: z.int().nonnegative().optional(),
   offerId: offerSchema.shape.id.optional(),
   store: modelSchema.shape.name.optional(),
@@ -122,7 +122,7 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
 });
 export type ResultItem = z.infer<typeof resultItem>;
 export const resultSchema = z.strictObject({
-  query: searchInput,
+  query: searchInputSchema,
   filters: commercialSchema,
   stores: z.array(storeOptionSchema),
   criteria: searchCriteriaSchema,
@@ -138,7 +138,7 @@ export const resultSchema = z.strictObject({
   hasDiscount: z.boolean(),
   brands: z.array(modelSchema.shape.name),
   game: gameSchema.optional(),
-  correction: searchInput.optional(),
+  correction: searchInputSchema.optional(),
 });
 export type SearchResult = z.infer<typeof resultSchema>;
 export const filterPreviewSchema = resultSchema.omit({ items: true });
@@ -147,14 +147,8 @@ export function filterPreview(result: SearchResult) {
   return filterPreviewSchema.strip().parse(result);
 }
 
-export const offerResponse = z.strictObject({
+export const offerResponseSchema = z.strictObject({
   status: z.enum(["available", "confirmed", "changed", "unavailable"]),
-  offers: z.array(
-    z.strictObject({
-      offer: displayOfferSchema,
-      selection: offerSelectionSchema,
-      referenceCents: centsSchema.optional(),
-    }),
-  ),
+  offers: z.array(presentedOfferSchema),
 });
-export type OfferResponse = z.infer<typeof offerResponse>;
+export type OfferResponse = z.infer<typeof offerResponseSchema>;

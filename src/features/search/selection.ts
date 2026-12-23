@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { selectionKey } from "@/lib/search-storage-keys";
 import { resultPage } from "./facets";
-import { selectionOrigin } from "./result-schemas";
+import { selectionOriginSchema } from "./result-schemas";
 import type {
   CommercialFilters,
   ResultItem,
@@ -11,8 +11,8 @@ import type {
 const lifetime = 30 * 60_000;
 const selectionMode = z.enum(["priority", "all", "only"]);
 export type SelectionMode = z.infer<typeof selectionMode>;
-export const selectionEntry = z.strictObject({
-  origin: selectionOrigin,
+export const selectionEntrySchema = z.strictObject({
+  origin: selectionOriginSchema,
   mode: selectionMode.optional(),
   draft: z
     .strictObject({
@@ -24,7 +24,7 @@ export const selectionEntry = z.strictObject({
   category: z.enum(["placa-de-video", "cpu", "memory", "storage"]),
   expires: z.int().positive(),
 });
-export type SelectionEntry = z.infer<typeof selectionEntry>;
+export type SelectionEntry = z.infer<typeof selectionEntrySchema>;
 export function restoreSelection(
   filters: CommercialFilters,
   raw: string | null,
@@ -32,7 +32,7 @@ export function restoreSelection(
 ) {
   if (!raw) return;
   try {
-    const entry = selectionEntry.safeParse(JSON.parse(raw)).data;
+    const entry = selectionEntrySchema.safeParse(JSON.parse(raw)).data;
     if (!entry) return;
     const categories = filters.facets?.categoria;
     if (

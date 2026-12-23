@@ -47,7 +47,7 @@ type OfferRecoveryViewProps = {
   restored: "pending" | "failed";
   offersDisabled: boolean;
   missingId: string;
-  retry: () => void;
+  onRetry: () => void;
   reconsult: ReactElement;
 };
 export function GuidedResult(props: GuidedResultProps) {
@@ -67,7 +67,7 @@ export function GuidedResult(props: GuidedResultProps) {
         restored={state.status}
         offersDisabled={offersDisabled}
         missingId={missingId}
-        retry={retry}
+        onRetry={retry}
         reconsult={reconsult}
       />
     );
@@ -166,7 +166,7 @@ function OfferRecoveryView({
   restored,
   offersDisabled,
   missingId,
-  retry,
+  onRetry,
   reconsult,
 }: OfferRecoveryViewProps) {
   return (
@@ -188,7 +188,7 @@ function OfferRecoveryView({
           <p id={missingId}>
             Confira novamente ou inicie outra consulta com suas respostas.
           </p>
-          <Button disabled={offersDisabled} onClick={retry}>
+          <Button disabled={offersDisabled} onClick={onRetry}>
             Conferir novamente
           </Button>
           {reconsult}

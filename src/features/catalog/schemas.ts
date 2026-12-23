@@ -11,15 +11,15 @@ import {
   validateSellers,
 } from "./sellers";
 import {
-  caseSpecs,
-  coolingSpecs,
-  graphicsSpecs,
-  memorySpecs,
-  motherboardSpecs,
-  powerSupplySpecs,
-  processorSpecs,
-  storageSpecs,
-  technicalSource,
+  caseSpecsSchema,
+  coolingSpecsSchema,
+  graphicsSpecsSchema,
+  memorySpecsSchema,
+  motherboardSpecsSchema,
+  powerSupplySpecsSchema,
+  processorSpecsSchema,
+  storageSpecsSchema,
+  technicalSourceSchema,
 } from "./specifications";
 
 export { centsSchema };
@@ -84,6 +84,17 @@ export const guidedRequestSchema = z.discriminatedUnion("purpose", [
 export type GuidedRequest = z.infer<typeof guidedRequestSchema>;
 export type GamingGuidedRequest = z.infer<typeof gamingGuidedRequestSchema>;
 
+export const peripheralCategorySchema = z.enum([
+  "mouse",
+  "keyboard",
+  "monitor",
+  "headset",
+  "mousepad",
+]);
+export const otherCategorySchema = z.union([
+  peripheralCategorySchema,
+  z.enum(["suporte", "computador"]),
+]);
 const role = z.enum([
   "cpu",
   "motherboard",
@@ -134,7 +145,7 @@ export type Model = z.infer<typeof modelSchema>;
 
 const modelIdentity = modelSchema.extend({
   brand: text.optional(),
-  kitSource: technicalSource.optional(),
+  kitSource: technicalSourceSchema.optional(),
   familyId: text,
   status: modelStatusSchema,
   color: text.optional(),
@@ -144,38 +155,38 @@ const catalogModelSchema = z
   .discriminatedUnion("role", [
     modelIdentity.extend({
       role: z.literal("case"),
-      technical: caseSpecs.optional(),
+      technical: caseSpecsSchema.optional(),
     }),
     modelIdentity.extend({
       role: z.literal("motherboard"),
-      technical: motherboardSpecs.optional(),
+      technical: motherboardSpecsSchema.optional(),
     }),
     modelIdentity.extend({
       role: z.literal("powerSupply"),
-      technical: powerSupplySpecs.optional(),
+      technical: powerSupplySpecsSchema.optional(),
     }),
     modelIdentity.extend({
       role: z.literal("graphics"),
-      technical: graphicsSpecs.optional(),
+      technical: graphicsSpecsSchema.optional(),
     }),
     modelIdentity.extend({
       role: z.literal("memory"),
-      technical: memorySpecs.optional(),
+      technical: memorySpecsSchema.optional(),
     }),
     modelIdentity.extend({
       role: z.literal("cpu"),
-      technical: processorSpecs.prefault({}),
+      technical: processorSpecsSchema.prefault({}),
     }),
     modelIdentity.extend({
       role: z.literal("storage"),
-      technical: storageSpecs.optional(),
+      technical: storageSpecsSchema.optional(),
       capacityGb: positive.optional(),
-      capacitySource: technicalSource.optional(),
+      capacitySource: technicalSourceSchema.optional(),
       subcategory: storageTypeSchema,
     }),
     modelIdentity.extend({
       role: z.literal("cooling"),
-      technical: coolingSpecs.optional(),
+      technical: coolingSpecsSchema.optional(),
       subcategory: coolingTypeSchema,
     }),
   ])
@@ -343,6 +354,11 @@ export const displayOfferSchema = offerSchema
   })
   .extend({ store: text, seller: text, directSale: z.boolean() });
 export const offerSelectionSchema = z.string().regex(/^[\w-]{43}$/);
+export const presentedOfferSchema = z.strictObject({
+  offer: displayOfferSchema,
+  selection: offerSelectionSchema,
+  referenceCents: centsSchema.optional(),
+});
 export type Configuration = z.infer<typeof configurationSchema>;
 
 export const catalogSchema = z

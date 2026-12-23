@@ -1,13 +1,12 @@
 import { z } from "zod";
-import { indexOffers, referencePrice } from "@/features/catalog/availability";
-import { presentOffer } from "@/features/catalog/present-offer";
+import { checkUnitOffer } from "@/features/catalog/present-offer";
 import {
   modelSchema,
   offerSchema,
   offerSelectionSchema,
 } from "@/features/catalog/schemas";
 import { inStores, searchSliceSchema } from "./queries";
-import { commercialSchema, offerResponse } from "./result-schemas";
+import { commercialSchema, offerResponseSchema } from "./result-schemas";
 import type { CatalogSource } from "@/features/catalog/read";
 const request = z
   .strictObject({
@@ -22,9 +21,9 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
   return async (input: unknown) => {
     const parsed = request.safeParse(input);
     if (!parsed.success)
-      return offerResponse.parse({ status: "unavailable", offers: [] });
+      return offerResponseSchema.parse({ status: "unavailable", offers: [] });
     const query = parsed.data;
-    const { modelId, offerId, selection } = query;
+    const { modelId } = query;
     const catalog = searchSliceSchema.parse(
       await load({
         kind: "search",
@@ -37,29 +36,12 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
       (item) => item.id === modelId && item.status === "published",
     );
     const now = z.date().parse(clock()).getTime();
-    const ranked = indexOffers(inStores(catalog, query), now)(
-      modelId,
-      1,
-      offerId,
+    const { status, offers } = checkUnitOffer(
+      inStores(catalog, query),
+      model,
+      now,
+      query,
     );
-    const stores = new Map(
-      catalog.stores.map((store) => [store.id, store.name]),
-    );
-    const offers = ranked.offers.flatMap((offer) => {
-      const store = stores.get(offer.storeId);
-      if (!store || !model) return [];
-      return [
-        {
-          ...presentOffer(model, offer, store),
-          referenceCents: referencePrice(offer),
-        },
-      ];
-    });
-    const chosen = offers.find((row) => row.offer.id === offerId);
-    let status = "available";
-    if ((offerId && !chosen) || !offers.length) status = "unavailable";
-    else if (chosen)
-      status = chosen.selection === selection ? "confirmed" : "changed";
-    return offerResponse.parse({ status, offers });
+    return offerResponseSchema.parse({ status, offers });
   };
 }

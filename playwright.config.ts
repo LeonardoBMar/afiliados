@@ -1,9 +1,10 @@
 import { defineConfig } from "@playwright/test";
-import { failureEvidence } from "./playwright.shared";
+import { failureEvidence, validation } from "./playwright.shared";
 
 const baseURL = "http://127.0.0.1:3413";
 
 export default defineConfig({
+  ...validation,
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
   outputDir: "./build/playwright",

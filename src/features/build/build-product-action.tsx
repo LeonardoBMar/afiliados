@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useBuildDemoEdits } from "./development-build";
+import { exclusive, slotFor } from "./operations";
 import type { BuildItem } from "./schemas";
 import type { BuildPosition } from "./use-build-panel-editing";
 type BuildProductActionProps = {
@@ -29,8 +30,12 @@ export function BuildProductAction({
   if (!edits || !position) return null;
   const { text, accessible } = productLabel(name, label);
   const added = edits.ids.includes(id);
+  // Apenas uma posição exclusiva precisa das demais posições antes de decidir uma troca.
   const busy =
-    edits.busy || (!added && edits.snapshot.prices.status === "loading");
+    edits.busy ||
+    (!added &&
+      edits.snapshot.prices.status === "loading" &&
+      exclusive(slotFor(position)));
   return (
     <>
       <Button

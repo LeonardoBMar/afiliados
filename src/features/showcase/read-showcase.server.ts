@@ -7,12 +7,14 @@ import { previewShowcase } from "./preview.server";
 import type { Showcase, ShowcaseFilters } from "./schemas";
 import type { CatalogProvider } from "@/server/catalog/development-source";
 
-export function createReadShowcase(source: CatalogProvider) {
-  return async function readShowcase(
-    filters: ShowcaseFilters,
-    params: URLSearchParams,
-    retry = false,
-  ): Promise<Showcase> {
+export function createReadShowcase(
+  source: CatalogProvider,
+): (
+  filters: ShowcaseFilters,
+  params: URLSearchParams,
+  retry?: boolean,
+) => Promise<Showcase> {
+  return async function readShowcase(filters, params, retry = false) {
     if (!isDevelopment) return { status: "empty" };
     const scene = showcaseScenarioSchema.safeParse(
       params.get("vitrineCenario"),

@@ -5,12 +5,13 @@ import {
   indexOffers,
   referencePrice,
 } from "@/features/catalog/availability";
+import { evidenceSchema, verifiedBenefits } from "@/features/catalog/benefits";
 import {
+  modelThumbnail,
   productCatalogSchema,
   productThumbnail,
 } from "@/features/catalog/products";
 import { gameSchema } from "@/features/catalog/schemas";
-import { evidenceSchema, verifiedBenefits } from "./benefits";
 import { emptyReason } from "./empty-reason";
 import {
   attributes,
@@ -27,7 +28,7 @@ import {
   commercialSchema,
   previewSchema,
   resultSchema,
-  searchInput,
+  searchInputSchema,
   storeOptionSchema,
 } from "./result-schemas";
 import { matchComponentQuery } from "./search-query";
@@ -73,7 +74,7 @@ function otherMatch(
         kind,
         brand,
         category,
-        thumbnail: productThumbnail(kind),
+        thumbnail: modelThumbnail(model),
         summary: evidence.rationale,
       };
     return;
@@ -95,7 +96,7 @@ function otherMatch(
       brand,
       category,
       summary: terms.join(" · ") || undefined,
-      thumbnail: productThumbnail(kind === "desktop" ? kind : category),
+      thumbnail: modelThumbnail(model),
     };
 }
 
@@ -251,7 +252,7 @@ function browseOrder(items: ResultItem[]) {
 }
 
 export function inStores(data: ProductCatalog, { stores }: CommercialFilters) {
-  if (!stores?.length) return data;
+  if (!stores?.length) return { stores: data.stores, offers: data.offers };
   const selected = new Set(stores);
   return {
     stores: data.stores,
@@ -338,7 +339,7 @@ export function searchCatalog(
         brand: model.brand,
         hardwareRevision: model.hardwareRevision,
         familyId: model.familyId,
-        thumbnail: productThumbnail(model.role),
+        thumbnail: modelThumbnail(model),
         summary: model.specifications?.summary,
       });
   }
@@ -373,7 +374,7 @@ export function searchCatalog(
 
 export function createSearchQuery({ load, clock }: CatalogSource) {
   return async (input: unknown, detail?: unknown, options: unknown = {}) => {
-    const query = searchInput.parse(input);
+    const query = searchInputSchema.parse(input);
     const filters = commercialSchema.parse(options);
     const preview = previewSchema.optional().parse(detail);
     const data = searchSliceSchema.parse(

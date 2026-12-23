@@ -1,18 +1,21 @@
 import { compareId } from "@/features/catalog/availability";
-import { compareRelevance } from "./text-match";
-import type { matchComponentQuery } from "./search-query";
-type Match = ReturnType<typeof matchComponentQuery>;
-import { memoryComposition } from "@/features/catalog/specifications";
+import {
+  formatTechnicalValue,
+  memoryComposition,
+} from "@/features/catalog/specifications";
 import { facetKeys } from "./result-schemas";
 import { interpretSearchQuery } from "./search-query";
+import { compareRelevance } from "./text-match";
 import type {
   CommercialFilters,
   FacetKey,
   ResultItem,
   SearchResult,
 } from "./result-schemas";
-import type { SearchCriteria } from "./search-query";
+import type { matchComponentQuery, SearchCriteria } from "./search-query";
 import type { ProductCatalog } from "@/features/catalog/products";
+
+type Match = ReturnType<typeof matchComponentQuery>;
 
 export function otherAttributes(
   model: Extract<ProductCatalog["models"][number], { kind: string }>,
@@ -74,12 +77,6 @@ export function queryPlan(query: string, filters: CommercialFilters = {}) {
 type Component = Extract<ProductCatalog["models"][number], { role: string }>;
 type Attributes = Partial<Record<FacetKey, string>>;
 
-function fact(
-  value?: { value: string | number; unit?: string } | { state: string },
-) {
-  if (value && "value" in value)
-    return [value.value, value.unit].filter(Boolean).join(" ");
-}
 export function attributes(model: Component): Attributes {
   const spec: Attributes = {};
   switch (model.role) {
@@ -87,16 +84,16 @@ export function attributes(model: Component): Attributes {
       addProductSpecs(model, spec);
       break;
     case "motherboard":
-      spec.soquete = fact(model.technical?.socket);
+      spec.soquete = formatTechnicalValue(model.technical?.socket);
       break;
     case "powerSupply":
-      spec.potencia = fact(model.technical?.power);
+      spec.potencia = formatTechnicalValue(model.technical?.power);
       break;
     case "cooling":
-      spec.diametro = fact(model.technical?.fanDiameter);
+      spec.diametro = formatTechnicalValue(model.technical?.fanDiameter);
       break;
     case "case":
-      spec.formato = fact(model.technical?.boardFormat);
+      spec.formato = formatTechnicalValue(model.technical?.boardFormat);
       break;
   }
   return Object.fromEntries(
@@ -186,20 +183,20 @@ function addProductSpecs(model: Component, spec: Attributes) {
   switch (model.role) {
     case "graphics": {
       const { chipManufacturer, videoMemory } = model.technical ?? {};
-      spec.chip = fact(chipManufacturer);
-      spec.video = fact(videoMemory);
+      spec.chip = formatTechnicalValue(chipManufacturer);
+      spec.video = formatTechnicalValue(videoMemory);
       break;
     }
     case "memory": {
       const { generation, transferRate } = model.technical ?? {};
-      spec.geracao = fact(generation);
-      spec.frequencia = fact(transferRate);
+      spec.geracao = formatTechnicalValue(generation);
+      spec.frequencia = formatTechnicalValue(transferRate);
       const { capacityGb } = memoryComposition(model, 1);
       if (capacityGb) spec.capacidade = `${capacityGb} GB`;
       break;
     }
     case "storage":
-      spec.protocolo = fact(model.technical?.protocol);
+      spec.protocolo = formatTechnicalValue(model.technical?.protocol);
       if (model.capacityGb && model.capacitySource)
         spec.capacidade = `${model.capacityGb} GB`;
       break;

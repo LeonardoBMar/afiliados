@@ -58,7 +58,7 @@ export function useBuildDemoEdits() {
   return useContext(DemoEditsContext);
 }
 export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
-  const { snapshot, getStore } = useBuildPanelStore(readDevelopmentBuild);
+  const { snapshot, getStore } = useBuildPanelStore(readPanel);
   const drawer = useBuildDrawer();
   const editing = useDemoEditing(getStore);
   const [outside, setOutside] = useState<HTMLDivElement | null>(null);
@@ -156,20 +156,20 @@ function OutsideFeedback({ hidden, target, message }: OutsideFeedbackProps) {
   );
 }
 function PendingBuildActions({
-  review,
-  discard,
+  onReview,
+  onDiscard,
 }: {
-  review: () => void;
-  discard: () => void;
+  onReview: () => void;
+  onDiscard: () => void;
 }) {
   return (
     <div className="space-y-gutter-xs">
       <p role="status">A montagem mudou em outra aba.</p>
       <div className="flex flex-wrap gap-gutter-xs">
-        <Button tone="neutral" size="sm" onClick={review}>
+        <Button tone="neutral" size="sm" onClick={onReview}>
           Revisar alteração
         </Button>
-        <Button tone="neutral" size="sm" onClick={discard}>
+        <Button tone="neutral" size="sm" onClick={onDiscard}>
           Descartar alteração
         </Button>
       </div>
@@ -191,7 +191,7 @@ function BuildDrawerView({
         editing.dismissConfirmation();
         drawer.onClose();
       }}
-      requestClose={drawer.requestClose}
+      onRequestClose={drawer.requestClose}
       footer={
         !editing.confirmation &&
         snapshot.build.items.length > 0 && (
@@ -211,8 +211,8 @@ function BuildDrawerView({
       {editing.feedback && <p role="status">{editing.feedback}</p>}
       {snapshot.pending && !editing.confirmation && (
         <PendingBuildActions
-          review={editing.resume}
-          discard={editing.dismissPending}
+          onReview={editing.resume}
+          onDiscard={editing.dismissPending}
         />
       )}
       <div ref={noticeTarget} hidden={!editing.notice} />
@@ -230,9 +230,9 @@ function BuildDrawerView({
         <BuildPanelContent
           snapshot={snapshot}
           highlight={drawer.highlight}
-          navigateAway={drawer.navigateAway}
-          edit={editing.edit}
-          refresh={editing.refresh}
+          onNavigateAway={drawer.navigateAway}
+          onEdit={editing.edit}
+          onRefresh={editing.refresh}
           busy={editing.busy}
         />
       )}
@@ -262,13 +262,22 @@ function restoreProduct(
 }
 
 function useDemoEditing(getStore: Parameters<typeof useBuildPanelEditing>[0]) {
-  return useBuildPanelEditing(
-    getStore,
-    readDevelopmentBuildImpact,
-    readDevelopmentBuild,
-  );
+  return useBuildPanelEditing(getStore, readPanelImpact, readPanel);
 }
 
+// O cenário pertence à página de desenvolvimento e nunca à montagem persistida.
+function currentDetail() {
+  const url = new URL(window.location.href);
+  const modelId = /^\/produto\/([^/]+)$/.exec(url.pathname)?.[1];
+  const scenario = url.searchParams.get("cenario");
+  return modelId && scenario ? { modelId, scenario } : undefined;
+}
+function readPanel(input: unknown, previous: unknown) {
+  return readDevelopmentBuild(input, previous, currentDetail());
+}
+function readPanelImpact(current: unknown, proposed: unknown) {
+  return readDevelopmentBuildImpact(current, proposed, currentDetail());
+}
 function clearFeedback(
   warning: BuildDrawerViewProps["snapshot"]["warning"],
   editing: ReturnType<typeof useDemoEditing>,

@@ -94,6 +94,14 @@ function countFunction(node, add) {
   if (/^[A-Z]/.test(name)) add("components");
   add(ts.isSourceFile(node.parent) ? "topFunctions" : "localFunctions");
 }
+export function effectWithoutDependencies(node) {
+  if (!ts.isCallExpression(node)) return false;
+  const name = node.expression.getText();
+  return (
+    /^(React\.)?use(Layout)?Effect$/.test(name) &&
+    (!node.arguments[1] || node.arguments[1].getText() === "undefined")
+  );
+}
 function countCall(node, add) {
   const name = node.expression.getText();
   if (/^use[A-Z]/.test(name)) add(name);
@@ -126,6 +134,56 @@ function countTypes(node, add) {
   if (ts.isNonNullExpression(node)) add("nonNull");
   if (ts.isTypeAliasDeclaration(node)) add("type");
 }
+function isTypeOnlyAlias(checker, symbol) {
+  const visited = new Set();
+  while (
+    symbol &&
+    symbol.flags & ts.SymbolFlags.Alias &&
+    !visited.has(symbol)
+  ) {
+    if (symbol.declarations?.every(ts.isTypeOnlyImportOrExportDeclaration))
+      return true;
+    visited.add(symbol);
+    symbol = checker.getImmediateAliasedSymbol(symbol);
+  }
+  return false;
+}
+
+export function schemaViolations(checker, root) {
+  const moduleSymbol = checker.getSymbolAtLocation(root);
+  if (!moduleSymbol) return [];
+  const names = [];
+  for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
+    if (symbol.name.endsWith("Schema") || isTypeOnlyAlias(checker, symbol))
+      continue;
+    const type = checker.getTypeOfSymbolAtLocation(symbol, root);
+    if (type.getProperty("_zod") && type.getProperty("safeParse"))
+      names.push(symbol.name);
+  }
+  return names;
+}
+
+function checkSchemaExports(violations) {
+  const config = ts.getParsedCommandLineOfConfigFile(
+    "tsconfig.json",
+    {},
+    ts.sys,
+  );
+  const source = path.resolve("src").replaceAll("\\", "/") + "/";
+  const files = config.fileNames.filter(
+    (file) => file.startsWith(source) && !TEST_FILE.test(file),
+  );
+  const program = ts.createProgram(files, config.options);
+  const checker = program.getTypeChecker();
+  for (const file of files) {
+    for (const name of schemaViolations(checker, program.getSourceFile(file)))
+      violations.push({
+        file: path.relative(".", file),
+        message: `Use o sufixo Schema no schema Zod exportado ${name}.`,
+      });
+  }
+}
+
 export function audit(directory) {
   const stats = {
     files: 0,
@@ -137,10 +195,16 @@ export function audit(directory) {
     useCallback: 0,
   };
   const violations = [];
+  const effectsWithoutDependencies = [];
   function add(key) {
     stats[key] = (stats[key] ?? 0) + 1;
   }
   function visit(node) {
+    if (effectWithoutDependencies(node)) {
+      const root = node.getSourceFile();
+      const { line } = root.getLineAndCharacterOfPosition(node.getStart());
+      effectsWithoutDependencies.push({ file: root.fileName, line: line + 1 });
+    }
     countSyntax(node, add);
     ts.forEachChild(node, visit);
   }
@@ -164,13 +228,14 @@ export function audit(directory) {
     modulePolicy(file, root, (message) => violations.push({ file, message }));
     visit(root);
   }
-  return { stats, violations };
+  return { stats, violations, effectsWithoutDependencies };
 }
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const result = audit(process.cwd());
+  checkSchemaExports(result.violations);
   console.log(JSON.stringify(result, null, 2));
   if (result.violations.length) process.exitCode = 1;
 }

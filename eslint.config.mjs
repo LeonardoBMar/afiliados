@@ -1,3 +1,4 @@
+import { projectionComplexity } from "./scripts/projection-complexity.mjs";
 import { conventions } from "./scripts/conventions.mjs";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
@@ -115,7 +116,10 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    plugins: { "unused-imports": unusedImports },
+    plugins: {
+      "unused-imports": unusedImports,
+      kuro: { rules: { conventions, complexity: projectionComplexity } },
+    },
     rules: {
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": "off",
@@ -257,9 +261,10 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.{ts,tsx,mts}"],
     ignores: ["**/*.{test,spec}.{ts,tsx,mts}"],
-    plugins: { kuro: { rules: { conventions } } },
     rules: {
       "kuro/conventions": "error",
+      "one-var": ["error", "never"],
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
       "@typescript-eslint/consistent-type-imports": [
         "error",
         { prefer: "type-imports", fixStyle: "separate-type-imports" },
@@ -281,7 +286,7 @@ const eslintConfig = defineConfig([
     ignores: complexityIgnores,
     linterOptions: { noInlineConfig: true },
     rules: {
-      complexity: ["error", 10],
+      "kuro/complexity": ["error", 10],
       "max-depth": ["error", 3],
       "max-params": ["error", 4],
       "max-lines-per-function": maxLines(60),

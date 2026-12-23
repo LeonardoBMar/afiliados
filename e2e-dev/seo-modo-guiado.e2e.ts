@@ -10,39 +10,41 @@ const paths = [
 ];
 test.describe("HTML do Guiado sem JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("exibe as perguntas no HTML inicial e permite consultar o método", async ({
-    page,
-  }) => {
-    const response = await page.goto("/modo-guiado");
-    const main = page.getByRole("main");
-    await expect(main.getByRole("heading", { level: 1 })).toHaveText(
-      "Como você quer jogar?",
-    );
-    const html = await response?.text();
-    expect(html).toContain("<form");
-    expect(html).toContain("<legend");
-    await expect(main.getByText("Carregando preferências…")).toBeHidden();
-    expect(html).toContain("Teto do orçamento em reais");
-    expect(await main.locator("noscript").textContent()).toContain(
-      "Ative o JavaScript",
-    );
-    for (const text of [
-      "CS2",
-      "Valorant",
-      "1080p",
-      "Fluidez",
-      "Qualidade de imagem",
-      "PIX",
-      "frete",
-    ])
-      await expect(main).toContainText(text);
-    await expect(
-      main.locator('a[href="/como-funciona"]').first(),
-    ).toBeVisible();
-    await expect(
-      main.getByRole("heading", { name: "Configuração recomendada" }),
-    ).toHaveCount(0);
-  });
+  test(
+    "exibe as perguntas no HTML inicial e permite consultar o método",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      const response = await page.goto("/modo-guiado");
+      const main = page.getByRole("main");
+      await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+        "Como você quer jogar?",
+      );
+      const html = await response?.text();
+      expect(html).toContain("<form");
+      expect(html).toContain("<legend");
+      await expect(main.getByText("Carregando preferências…")).toBeHidden();
+      expect(html).toContain("Teto do orçamento em reais");
+      expect(await main.locator("noscript").textContent()).toContain(
+        "Ative o JavaScript",
+      );
+      for (const text of [
+        "CS2",
+        "Valorant",
+        "1080p",
+        "Fluidez",
+        "Qualidade de imagem",
+        "PIX",
+        "frete",
+      ])
+        await expect(main).toContainText(text);
+      await expect(
+        main.locator('a[href="/como-funciona"]').first(),
+      ).toBeVisible();
+      await expect(
+        main.getByRole("heading", { name: "Configuração recomendada" }),
+      ).toHaveCount(0);
+    },
+  );
   test.describe("prévia social", () => {
     test.use({ userAgent: "Twitterbot/1.0" });
     test("mantém identidade, canônica e prévia estáveis sem escolhas individuais", async ({

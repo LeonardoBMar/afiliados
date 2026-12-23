@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { partChoice } from "./part-selection";
+import { partChoiceSchema } from "./part-selection";
 import type { BuildSnapshot } from "./local-store";
 import type { Choice } from "./part-selection";
 import type { Build } from "./schemas";
@@ -52,7 +52,7 @@ export function Quantity({ lines, target, quantity, onChange }: QuantityProps) {
         className="w-32"
         value={quantity}
         error={
-          partChoice.shape.quantity.safeParse(Number(quantity)).success
+          partChoiceSchema.shape.quantity.safeParse(Number(quantity)).success
             ? undefined
             : "Informe uma quantidade inteira maior que zero."
         }

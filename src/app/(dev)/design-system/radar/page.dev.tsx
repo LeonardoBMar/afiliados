@@ -4,6 +4,7 @@ import { radarScenarioSchema } from "@/features/radar/preview-scenarios";
 import { RadarDemoLink } from "@/features/radar/radar-demo-link";
 import { RadarSection } from "@/features/radar/radar-section";
 import { ShowcaseSection } from "@/features/showcase/showcase-section";
+import type { PageSearchParams } from "@/lib/page-search-params";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 type PreviewProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<PageSearchParams>;
 };
 
 export default function RadarPreview({ searchParams }: PreviewProps) {

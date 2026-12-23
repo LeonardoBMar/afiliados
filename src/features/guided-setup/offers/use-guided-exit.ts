@@ -1,12 +1,11 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
+import { openDemo } from "@/lib/open-demo";
 import { recordMetric } from "../metrics/metrics-client";
 import { decideExit } from "./exit-decision";
 import { checkedResponse, recheck, selectedConditions } from "./offer-recheck";
-import type { GuidedReconfirmationResult } from "../reconfirmation/reconfirmation-schemas";
 import type { GuidedConsultationResult, GuidedDemoRead } from "../schemas";
-import type { recheckOutcome } from "./offer-recheck";
-import type { Configuration } from "./offer-recheck";
+import type { Configuration, recheckOutcome } from "./offer-recheck";
 import type { OfferChoices } from "./offer-selection";
 import type { OfferAction } from "./offer-state";
 import type { Dispatch } from "react";
@@ -40,22 +39,6 @@ function applyExit(
       recordMetric(scope, { type: "blocked", attemptId, reason });
   }
   context.apply(attemptId, result, outcome);
-}
-
-function openDemo(
-  approval: Extract<GuidedReconfirmationResult, { status: "approved" }>,
-) {
-  // Só criamos a aba após aprovação. Sem Referer, opener ou parâmetros da tentativa.
-  const tab = window.open("about:blank", "_blank");
-  if (!tab) return false;
-  tab.opener = null;
-  const link = tab.document.createElement("a");
-  link.href = new URL(approval.destination, window.location.origin).href;
-  link.rel = approval.affiliate
-    ? "sponsored noopener noreferrer"
-    : "noopener noreferrer";
-  link.click();
-  return true;
 }
 
 type ExitOptions = {

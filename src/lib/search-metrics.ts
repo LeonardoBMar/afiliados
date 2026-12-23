@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { searchMetricsKey } from "@/lib/search-storage-keys";
+import { searchMetricsKey } from "./search-storage-keys";
 const names = z.enum([
   "search",
   "empty",
@@ -19,12 +19,15 @@ type EventName =
   Exclude<z.infer<typeof names>, "search" | "recovery"> | "results";
 export function readSearchMetrics(): z.infer<typeof metrics> {
   try {
-    return metrics.parse(
-      JSON.parse(sessionStorage.getItem(searchMetricsKey) ?? "null"),
-    );
+    const raw = sessionStorage.getItem(searchMetricsKey);
+    if (raw) {
+      const parsed = metrics.safeParse(JSON.parse(raw));
+      if (parsed.success) return parsed.data;
+    }
   } catch {
-    return { counts: {}, empty: false };
+    // Armazenamento bloqueado ou JSON truncado.
   }
+  return { counts: {}, empty: false };
 }
 export function recordSearchEvent(event: EventName) {
   const state = readSearchMetrics();

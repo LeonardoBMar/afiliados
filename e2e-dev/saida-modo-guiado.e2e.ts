@@ -4,48 +4,51 @@ import { test } from "./local-commerce";
 
 import { compare } from "./guided-comparison";
 
-test("E10 confere a memória ao sair pelo SSD e exige nova escolha", async ({
-  page,
-  context,
-}) => {
-  const { offers, exit } = await compare(page, "price-increases-on-exit");
-  const totals = offers.getByRole("status", { name: "Totais da comparação" });
-  await expect(totals).toHaveAttribute("aria-atomic", "true");
-  await expect(totals).toHaveAttribute("aria-relevant", "additions");
-  await exit.press("Enter");
-  await expect(totals).toContainText(/4\.430,00.*70,00 abaixo/);
-  const warning = page.getByRole("heading", { name: "As condições mudaram" });
-  await expect(warning).toBeFocused();
-  await expect(warning).toHaveAccessibleDescription(
-    /Módulo DDR4.*560,00.*570,00.*Confirme sua escolha/,
-  );
-  await expect(
-    offers.getByRole("region", { name: "As condições mudaram" }),
-  ).toContainText("Módulo DDR4");
-  await expect(
-    offers.getByRole("region", { name: "As condições mudaram" }),
-  ).toContainText(/560,00.*570,00/);
-  const report = await new AxeBuilder({ page })
-    .include(`[id="${await offers.getAttribute("id")}"]`)
-    .analyze();
-  expect(report.violations).toEqual([]);
-  await expect(exit).toBeDisabled();
-  expect(context.pages()).toHaveLength(1);
-  await page.getByRole("button", { name: "Confirmar novas condições" }).click();
-  const popup = page.waitForEvent("popup");
-  await exit.click();
-  const destination = await popup;
-  await expect(destination).toHaveURL("/modo-guiado/saida");
-  await expect(
-    destination.getByRole("heading", { name: "Saída simulada" }),
-  ).toBeVisible();
-  expect(
-    await destination.evaluate(() => [document.referrer, window.opener]),
-  ).toEqual(["", null]);
-  await destination.close();
-  await page.bringToFront();
-  await expect(exit).toBeFocused();
-});
+test(
+  "E10 confere a memória ao sair pelo SSD e exige nova escolha",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    const { offers, exit } = await compare(page, "price-increases-on-exit");
+    const totals = offers.getByRole("status", { name: "Totais da comparação" });
+    await expect(totals).toHaveAttribute("aria-atomic", "true");
+    await expect(totals).toHaveAttribute("aria-relevant", "additions");
+    await exit.press("Enter");
+    await expect(totals).toContainText(/4\.430,00.*70,00 abaixo/);
+    const warning = page.getByRole("heading", { name: "As condições mudaram" });
+    await expect(warning).toBeFocused();
+    await expect(warning).toHaveAccessibleDescription(
+      /Módulo DDR4.*560,00.*570,00.*Confirme sua escolha/,
+    );
+    await expect(
+      offers.getByRole("region", { name: "As condições mudaram" }),
+    ).toContainText("Módulo DDR4");
+    await expect(
+      offers.getByRole("region", { name: "As condições mudaram" }),
+    ).toContainText(/560,00.*570,00/);
+    const report = await new AxeBuilder({ page })
+      .include(`[id="${await offers.getAttribute("id")}"]`)
+      .analyze();
+    expect(report.violations).toEqual([]);
+    await expect(exit).toBeDisabled();
+    expect(context.pages()).toHaveLength(1);
+    await page
+      .getByRole("button", { name: "Confirmar novas condições" })
+      .click();
+    const popup = page.waitForEvent("popup");
+    await exit.click();
+    const destination = await popup;
+    await expect(destination).toHaveURL("/modo-guiado/saida");
+    await expect(
+      destination.getByRole("heading", { name: "Saída simulada" }),
+    ).toBeVisible();
+    expect(
+      await destination.evaluate(() => [document.referrer, window.opener]),
+    ).toEqual(["", null]);
+    await destination.close();
+    await page.bringToFront();
+    await expect(exit).toBeFocused();
+  },
+);
 
 for (const [scenario, reason] of [
   ["price-decreases-on-exit", "preço mudou"],
@@ -86,10 +89,11 @@ for (const [scenario, title] of [
 ] as const) {
   const expiresOnExit = scenario === "offer-expires-on-exit";
   const journey = expiresOnExit
-    ? "E2E-10 /modo-guiado [" + scenario + "] · "
+    ? "E2E-10 @exit-expired /modo-guiado [" + scenario + "] · "
     : "";
   test(
     journey + "E11 interrompe e apresenta " + title,
+    { tag: expiresOnExit ? "@smoke" : [] },
     async ({ page, context }) => {
       const { exit } = await compare(page, scenario);
       await exit.click();

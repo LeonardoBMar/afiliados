@@ -1,7 +1,9 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
+import { buildDetailSchema } from "@/features/catalog/detail-scenario";
 import { productThumbnail } from "@/features/catalog/products";
 import {
+  detailRequestSchema,
   modelsRequestSchema,
   productRequestSchema,
   recordsForModels,
@@ -23,13 +25,16 @@ import type { RadarCatalog } from "@/features/radar/schemas";
 import type { Scenario } from "@/features/recommendations/preview-scenarios";
 import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
 
+import type { DetailScenario } from "@/mocks/product-detail";
+
 type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
   | { stage: "initial"; signal: AbortSignal; readNumber: number }
   | { stage: "exit" }
 );
 type CatalogContext =
+  | { journey: "detail"; scenario?: DetailScenario }
   | { journey: "search" }
-  | { journey: "build" }
+  | { journey: "build"; detail?: unknown }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
   | { journey: "recommendation"; scenario: Scenario }
   | {
@@ -78,7 +83,10 @@ async function loadGuided(context: GuidedContext) {
 }
 
 async function loadTowers(
-  context: Exclude<CatalogContext, { journey: "radar" | "build" | "search" }>,
+  context: Exclude<
+    CatalogContext,
+    { journey: "radar" | "build" | "search" | "detail" }
+  >,
 ) {
   const { journey, scenario } = context;
   if (journey === "guided") return loadGuided(context);
@@ -131,10 +139,14 @@ async function loadProducts() {
   return createProductCatalog();
 }
 
-async function loadBuild(input: unknown) {
+async function loadBuild(input: unknown, detail?: unknown) {
   const { modelIds } = modelsRequestSchema.parse(input);
   const ids = new Set(modelIds);
-  const catalog = await loadProducts();
+  const { createBuildCatalog } = await import("../../mocks/product-detail");
+  const catalog = createBuildCatalog(
+    modelIds,
+    buildDetailSchema.safeParse(detail).data,
+  );
   const slice = recordsForModels(catalog, ids);
   return {
     ...slice,
@@ -170,10 +182,25 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
 
+  if (context.journey === "detail")
+    return {
+      clock: catalogClock,
+      async load(input) {
+        const request = detailRequestSchema.parse(input);
+        const { createDetailSlice } =
+          await import("../../mocks/product-detail");
+        return createDetailSlice(request, context.scenario);
+      },
+    };
   if (context.journey === "search")
     return { clock: catalogClock, load: loadSearch };
   if (context.journey === "build")
-    return { clock: catalogClock, load: loadBuild };
+    return {
+      clock: catalogClock,
+      load(input) {
+        return loadBuild(input, context.detail);
+      },
+    };
   function clock() {
     return context.journey === "guided"
       ? guidedDemoClock(context.scenario, context.stage)

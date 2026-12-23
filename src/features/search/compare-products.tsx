@@ -4,10 +4,10 @@ import { createContext, useContext, useReducer, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { focusWithinViewport } from "@/lib/focus";
+import { recordSearchEvent } from "@/lib/search-metrics";
 import { reduceComparison } from "./comparison";
 import { ComparisonTable } from "./comparison-table";
 import { SearchNavigation } from "./presentation";
-import { recordSearchEvent } from "./search-metrics";
 import { useSearchDialog } from "./use-search-dialog";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
 import type { ReactNode, RefObject } from "react";
@@ -29,7 +29,7 @@ type ComparisonBarProps = Pick<CompareProductsProps, "filters" | "query"> & {
 type SelectedModelsProps = {
   items: ResultItem[];
   first: RefObject<HTMLButtonElement | null>;
-  remove: (item: ResultItem) => void;
+  onRemove: (item: ResultItem) => void;
 };
 export function CompareProducts({
   children,
@@ -94,7 +94,7 @@ function ComparisonBar({
   query,
   filters,
 }: ComparisonBarProps) {
-  const { open, show, requestClose, dialog } = useSearchDialog();
+  const { open, show, requestClose, dialog, titleId } = useSearchDialog();
   const first = useRef<HTMLButtonElement>(null);
   function remove(item?: ResultItem) {
     const origin = items[0];
@@ -110,13 +110,14 @@ function ComparisonBar({
         data-comparison-bar
         className="z-10 grid min-w-0 gap-1 rounded-lg border border-outline-control bg-surface-container-high p-2 text-label-md"
       >
-        <SelectedModels items={items} first={first} remove={remove} />
+        <SelectedModels items={items} first={first} onRemove={remove} />
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="ml-10 sm:ml-0" role="status">
             {items.length} de 4
             <span className="sr-only"> modelos na comparação</span>
           </span>
           <button
+            type="button"
             className="min-h-11 px-2 underline"
             aria-label="Limpar comparação"
             onClick={() => remove()}
@@ -143,11 +144,11 @@ function ComparisonBar({
         {...dialog}
         data-build-host
         data-search-comparison
-        aria-label="Comparar modelos"
         className="fixed inset-0 m-auto max-h-dvh w-full max-w-5xl rounded-lg bg-surface-container-low text-on-surface"
       >
         {open && (
           <ComparisonTable
+            titleId={titleId}
             onReturn={requestClose}
             items={items}
             query={query}
@@ -158,16 +159,17 @@ function ComparisonBar({
     </>
   );
 }
-function SelectedModels({ items, first, remove }: SelectedModelsProps) {
+function SelectedModels({ items, first, onRemove }: SelectedModelsProps) {
   return (
     <div className="flex min-w-0 gap-2 overflow-x-auto p-1">
       {items.map((item, index) => (
         <button
+          type="button"
           key={item.id}
           ref={index === 0 ? first : undefined}
           className="flex min-h-9 max-w-48 shrink-0 items-center gap-1 rounded-control bg-surface px-2"
           aria-label={`Remover ${modelLabel(item)} da comparação`}
-          onClick={() => remove(item)}
+          onClick={() => onRemove(item)}
         >
           <span className="truncate">{item.name}</span>
           {item.hardwareRevision && (

@@ -7,8 +7,13 @@ import {
 import { LocalDataControls } from "@/features/build/local-data-controls";
 import { BuildAccessContext } from "@/features/navigation/build-access";
 import { SearchAccessContext } from "@/features/navigation/header-controls";
-import { GlobalSearch, HeroSearch } from "@/features/search/global-search";
+import {
+  GlobalSearch,
+  GlobalSearchContext,
+  HeroSearch,
+} from "@/features/search/global-search";
 import { ClearHistoryContext } from "@/features/search/search-start";
+import { useSearchDialog } from "@/features/search/use-search-dialog";
 import type { ReactNode } from "react";
 type BuildDevelopmentProviderProps = {
   children: ReactNode;
@@ -25,19 +30,24 @@ export function BuildPrivacyControls() {
 export function BuildDevelopmentProvider({
   children,
 }: BuildDevelopmentProviderProps) {
+  const search = useSearchDialog();
   return (
-    <DevelopmentBuild
-      renderNavigation={(access) => (
-        <BuildAccessContext value={access}>
-          <ClearHistoryContext
-            value={<LocalDataControls themeCookie={themeCookie} searchesOnly />}
-          >
-            <SearchAccessContext value={<GlobalSearch />}>
-              {children}
-            </SearchAccessContext>
-          </ClearHistoryContext>
-        </BuildAccessContext>
-      )}
-    />
+    <GlobalSearchContext value={search}>
+      <DevelopmentBuild
+        renderNavigation={(access) => (
+          <BuildAccessContext value={access}>
+            <ClearHistoryContext
+              value={
+                <LocalDataControls themeCookie={themeCookie} searchesOnly />
+              }
+            >
+              <SearchAccessContext value={<GlobalSearch />}>
+                {children}
+              </SearchAccessContext>
+            </ClearHistoryContext>
+          </BuildAccessContext>
+        )}
+      />
+    </GlobalSearchContext>
   );
 }
