@@ -7,7 +7,9 @@ test("variante e recarga preservam apenas na aba original o retorno ao cartão e
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.goto("/busca?q=ssd&ordem=menor-preco");
-  const card = page.locator('article a[href="/produto/storage"]');
+  const card = page.getByRole("link", {
+    name: /Armazenamento SSD NVMe · 1 TB/,
+  });
   await card.click();
   await expect(page).toHaveURL(/\/produto\/storage\?retorno=/);
   await page.getByRole("link", { name: "2 TB", exact: true }).click();
@@ -48,6 +50,14 @@ test("link antigo abre o produto e mantém os filtros no retorno", async ({
     }),
   ).toBeFocused();
   expect(new URL(page.url()).searchParams.get("loja")).toBe("loja-b");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Voltar à busca" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("link", { name: /ASUS • GPU GeForce RTX 4060/ }),
+  ).toBeFocused();
   await page.goto("/produto/gpu-4060?retorno=https://example.org");
   await expect(
     page.getByRole("link", { name: "Ir para a busca" }),

@@ -6,6 +6,7 @@ type SearchVisitProps = {
   event: "results" | "empty" | "detail";
   filtered?: boolean;
 };
+type LegacyProductProps = { modelId: string; origin: string };
 export function SearchVisit({ event, filtered }: SearchVisitProps) {
   const recorded = useRef(false);
   useEffect(() => {
@@ -17,7 +18,6 @@ export function SearchVisit({ event, filtered }: SearchVisitProps) {
   return null;
 }
 
-type LegacyProductProps = { modelId: string; origin: string };
 export function LegacyProduct({ modelId, origin }: LegacyProductProps) {
   const opening = useRef(false);
   useEffect(() => {
