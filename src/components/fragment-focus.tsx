@@ -8,12 +8,13 @@ type FragmentFocusProps = {
 export function FragmentFocus({ sectionIds }: FragmentFocusProps) {
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (!sectionIds.includes(id) || document.activeElement !== document.body)
-      return;
+    if (!sectionIds.includes(id)) return;
 
-    // O foco nativo ao abrir outro documento pode ocorrer antes da seção chegar.
-    const heading = document.getElementById(id);
-    focusAndScroll(heading, "start");
+    // Durante a transição, o foco pode continuar no link da rota já oculta.
+    const active = document.activeElement;
+    if (active && active !== document.body && active.getClientRects().length)
+      return;
+    focusAndScroll(document.getElementById(id), "start");
   }, [sectionIds]);
 
   return null;
