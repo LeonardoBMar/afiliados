@@ -1,4 +1,4 @@
-import { setTimeout as delay } from "node:timers/promises";
+import { stopTree } from "./ci-processes.mjs";
 import { once } from "node:events";
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -69,33 +69,6 @@ const metrics = {
 const children = new Set();
 const windows = process.platform === "win32";
 let stopping;
-function signalGroup(pid, signal) {
-  try {
-    process.kill(-pid, signal);
-  } catch (error) {
-    if (error.code !== "ESRCH") console.error(error);
-  }
-}
-
-async function stopTree(child) {
-  const { pid } = child;
-  if (!windows) {
-    signalGroup(pid, "SIGTERM");
-    await delay(1000);
-    signalGroup(pid, "SIGKILL");
-    return;
-  }
-  const stopped = spawnSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], {
-    windowsHide: true,
-    stdio: "inherit",
-  });
-  if (stopped.status !== 0) {
-    console.error(
-      stopped.error ?? "Falha ao encerrar a árvore do processo " + pid,
-    );
-    child.kill("SIGKILL");
-  }
-}
 function interrupt(code) {
   if (stopping) return;
   process.exitCode = code;

@@ -146,7 +146,7 @@ it("interrompe descendentes, libera portas e remove somente o canário desta exe
       writeFileSync(workspace+"/copy.test.ts", "");
     }
     if (process.argv[2]==="run" && (script==="ci:canary" || script==="test:e2e")) {
-      spawn(process.execPath, [process.argv[1], "listen", script], {stdio:"inherit"});
+      spawn(process.execPath, [process.argv[1], "listen", script], {stdio:"inherit",detached:process.platform!=="win32"});
     }
     if (process.argv[2]==="listen") {
       const server=createServer();
