@@ -16,7 +16,15 @@ const unavailableFact = z.discriminatedUnion("state", [
   }),
 ]);
 
+const textFact = z
+  .strictObject({
+    value: z.string().trim().min(1),
+    source: technicalSourceSchema,
+  })
+  .or(unavailableFact);
+
 export const processorSpecsSchema = z.strictObject({
+  socket: textFact.optional(),
   cooler: z
     .strictObject({
       state: z.literal("present"),
@@ -26,23 +34,25 @@ export const processorSpecsSchema = z.strictObject({
     .default({ state: "unknown" }),
 });
 
-function measurement<const Unit extends string>(unit: Unit) {
+const positiveInteger = z.int().positive();
+
+function measurement<const Unit extends string>(
+  unit: Unit,
+  value = positiveInteger,
+) {
   return z
     .strictObject({
-      value: z.int().positive(),
+      value,
       unit: z.literal(unit),
       source: technicalSourceSchema,
     })
     .or(unavailableFact);
 }
 
-const textFact = z
-  .strictObject({
-    value: z.string().trim().min(1),
-    source: technicalSourceSchema,
-  })
-  .or(unavailableFact);
-export const motherboardSpecsSchema = z.strictObject({ socket: textFact });
+export const motherboardSpecsSchema = z.strictObject({
+  socket: textFact,
+  memorySlots: measurement("slots", z.int().nonnegative()).optional(),
+});
 export const caseSpecsSchema = z.strictObject({ boardFormat: textFact });
 export const storageSpecsSchema = z.strictObject({
   protocol: textFact.optional(),
@@ -64,7 +74,6 @@ export const memorySpecsSchema = z.strictObject({
   transferRate: measurement("MT/s").optional(),
 });
 
-const positiveInteger = z.int().positive();
 export function memoryComposition(
   model: {
     role: "memory";

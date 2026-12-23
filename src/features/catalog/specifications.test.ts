@@ -215,3 +215,66 @@ it("mantém desconhecida a inclusão omitida no manual, mesmo com cooler no tít
     technical: { cooler: { state: "unknown" } },
   });
 });
+
+it("aceita soquete comprovado na CPU sem deduzir a presença do cooler", () => {
+  const cpu = {
+    id: "p",
+    familyId: "f",
+    role: "cpu",
+    status: "published",
+    name: "CPU",
+  };
+  const socket = { value: "AM5", source };
+  expect(parseModel({ ...cpu, technical: { socket } })).toMatchObject({
+    technical: { socket, cooler: { state: "unknown" } },
+  });
+  expect(() =>
+    parseModel({ ...cpu, technical: { socket: { value: "AM5" } } }),
+  ).toThrow(ZodError);
+});
+
+it("registra a contagem de slots da placa-mãe com evidência", () => {
+  const motherboard = {
+    id: "board",
+    familyId: "board-family",
+    role: "motherboard",
+    status: "published",
+    name: "Placa-mãe",
+  };
+  const socket = { value: "AM4", source };
+  const memorySlots = { value: 2, unit: "slots", source };
+  const zeroSlots = { ...memorySlots, value: 0 };
+  expect(
+    parseModel({
+      ...motherboard,
+      technical: { socket: { state: "unknown" }, memorySlots: zeroSlots },
+    }),
+  ).toMatchObject({ technical: { memorySlots: zeroSlots } });
+  expect(
+    parseModel({ ...motherboard, technical: { socket, memorySlots } }),
+  ).toMatchObject({ technical: { socket, memorySlots } });
+  expect(parseModel({ ...motherboard, technical: { socket } })).toMatchObject({
+    technical: { socket },
+  });
+  expect(
+    parseModel({
+      ...motherboard,
+      technical: { socket, memorySlots: { state: "unknown", source } },
+    }),
+  ).toMatchObject({
+    technical: { memorySlots: { state: "unknown", source } },
+  });
+  for (const invalid of [
+    { value: 2, unit: "slots" },
+    { ...memorySlots, value: -1 },
+    { ...memorySlots, value: 2.5 },
+    { ...memorySlots, unit: "GB" },
+  ]) {
+    expect(() =>
+      parseModel({
+        ...motherboard,
+        technical: { socket, memorySlots: invalid },
+      }),
+    ).toThrow(ZodError);
+  }
+});
