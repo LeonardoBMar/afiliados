@@ -98,6 +98,8 @@ Vitest, Testing Library, Playwright e Axe estão instalados. Use `/implement` co
 
 ### Integração e publicação
 
+A regressão integral é obrigatória na integração em `staging`, no encerramento de um marco e na preparação de um lote. `npm run ci:local:full` chama `npm run ci:local`. Execute apenas um deles na mesma árvore e confira `local-full` com estado `passed`. Preserve os cinco jobs do Actions para a publicação na `main`.
+
 Use [`npm run ci:local:fast`](README.md#feedback-rápido) apenas para feedback. Mesmo com regressão integral, esse modo não autoriza merge. Preserve a marcação por caso e revise o [inventário de riscos](docs/ci-smoke.md) e o [mapa de impacto](scripts/ci-impact.mjs) quando mudarem jornadas ou dependências. Em dúvida, execute a suíte integral.
 
 Durante o desenvolvimento, use `npm run lint:cached` e `npm run format:check:cached` para repetir verificações no mesmo worktree. Siga a [política de cache local](README.md#cache-de-desenvolvimento). Preserve os comandos sem cache em `check`, no build e na integração. Nunca compartilhe `node_modules` entre worktrees.

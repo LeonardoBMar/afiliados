@@ -28,27 +28,31 @@ export const requiredJourneys = [
   "E2E-12 @concurrent-price",
 ];
 
-function checkExecution(report, run, runId, fast) {
+function checkExecution(report, run, runId, requireSmoke) {
   const lines = new Set(report.split(/\r?\n/));
   if (!lines.has("Execução: " + runId))
     throw new Error("Relatório de outra execução ou sem identificação");
   if (run.status !== "passed")
     throw new Error("Execução Playwright: " + run.status);
-  if (fast) checkSmoke(run.tests);
+  if (requireSmoke) checkSmoke(run.tests);
   return lines;
 }
 
 function checkSmoke(tests) {
   const essential = tests.filter((test) => test.smoke);
-  if (essential.length !== 38) throw new Error("Esperados 38 casos @smoke");
+  if (
+    essential.length !== 38 ||
+    new Set(essential.map((test) => test.title)).size !== essential.length
+  )
+    throw new Error("Esperados 38 casos @smoke distintos");
   for (const { title, smoke } of tests)
     if (!smoke && journeyKey(title))
       throw new Error("Jornada sem @smoke: " + title);
 }
 
-export function checkJourneys(report, input, runId, fast = false) {
+export function checkJourneys(report, input, runId, requireSmoke = false) {
   const run = parseResults(input, runId);
-  const lines = checkExecution(report, run, runId, fast);
+  const lines = checkExecution(report, run, runId, requireSmoke);
   const pending = new Set(requiredJourneys);
   for (const { title, attempts } of run.tests) {
     const journey = journeyKey(title);
@@ -76,6 +80,6 @@ if (import.meta.main) {
     read("jornadas.md"),
     JSON.parse(read("results.json")),
     currentRunId,
-    fast,
+    fast || process.argv.includes("--full"),
   );
 }

@@ -77,7 +77,7 @@ it("exige classificação explícita para novos casos da matriz", () => {
   ).toThrow("previsto");
 });
 
-it("exige os essenciais reais no modo rápido mesmo na regressão integral", () => {
+it("exige os essenciais distintos nos dois modos locais, inclusive no fallback integral", () => {
   const smoke = [
     ...tests,
     ...Array.from({ length: 19 }, (_, i) => ({
@@ -88,6 +88,10 @@ it("exige os essenciais reais no modo rápido mesmo na regressão integral", () 
   const check = () =>
     checkJourneys(report, { ...run, tests: smoke }, "current", true);
   expect(check).not.toThrow();
+  const duplicate = [...smoke.slice(0, -1), smoke.at(-2)];
+  expect(() =>
+    checkJourneys(report, { ...run, tests: duplicate }, "current", true),
+  ).toThrow(/smoke/);
   smoke[0].smoke = false;
   expect(check).toThrow(/smoke/);
   smoke.push({ title: "extra", attempts: ["passed"], smoke: true });

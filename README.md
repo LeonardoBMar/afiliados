@@ -82,7 +82,9 @@ O projeto mantém `eslint@^10.17.0` porque a linha 9 encerrou o [suporte oficial
 
 Para integrar uma tarefa, use a versão de Node de `.nvmrc`, feche os servidores deste worktree, libere as portas 3413 e 3414 e execute `npm run ci:local` na raiz. No Linux, prepare as dependências do navegador com `npx playwright install-deps chromium` se necessário. Use apenas código confiável e um ambiente de teste sem credenciais reais.
 
-O fluxo local usa no máximo dois comandos npm simultâneos. Cada linha da tabela começa após o sucesso da anterior. As duas suítes Playwright continuam com quatro workers cada.
+Os comandos `npm run ci:local` e `npm run ci:local:full` executam a mesma regressão integral. O segundo chama o primeiro. Use uma única execução aprovada em checkout limpo para integrar na `staging`, encerrar um marco ou preparar um lote na mesma árvore. O relatório deve indicar `local-full` e `passed`. Antes de publicar na `main`, confira também os cinco jobs remotos. O modo rápido serve apenas para desenvolvimento.
+
+O fluxo local usa no máximo dois comandos npm simultâneos. Cada linha da tabela começa após o sucesso da anterior. As duas suítes Playwright usam quatro workers cada. Quando a seleção de desenvolvimento é integral, o Playwright distribui os casos entre os workers com `--fully-parallel` em um único servidor. A produção e as seleções reduzidas preservam a distribuição por arquivo. Mantenha cada caso independente de estado criado por outro teste.
 
 | Etapa                          | Comandos e responsabilidades                                                                                                                                                                |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,6 +118,8 @@ Para repetir uma verificação após editar arquivos, use `npm run lint:cached` 
 - O CI local reinstala as dependências em cada integração e mantém o canário separado. O npm pode reaproveitar pacotes baixados. O Playwright continua conferindo o Chromium exigido a cada execução. A suíte Vitest usa threads com isolamento entre arquivos, inclusive para os mocks de ambiente. A medição do catálogo mantém sua configuração própria.
 
 #### Medição e conferência das jornadas
+
+Os dois modos locais conferem os 38 títulos distintos marcados como `@smoke` e exigem essa marca nas 19 jornadas obrigatórias. Mantenha a revisão nominal do inventário, pois a contagem não detecta a substituição por outro título único. No Actions, a conferência de jornadas ocorre apenas no grupo que as reúne. Os demais essenciais estão distribuídos entre os grupos de desenvolvimento.
 
 - Execute `git fetch origin --prune` e use um checkout limpo do SHA a medir. O comando acima cria `build/ci/<uuid>.json` por execução, inclusive em falha de etapa. Registre o SHA, o ID da árvore, a base comum com `origin/staging`, as versões, a máquina, o estado inicial dos caches, o tempo total de parede e a duração de cada etapa. Uma execução com Git incompleto ou alterações locais fica como `unverified` e não vale para integração. Use `startMs` e `durationMs` para identificar sobreposições. A presença de arquivos de cache não comprova acerto de cache. Os picos de memória em KiB são individuais do coordenador e dos processos principais Playwright. Não incluem toda a árvore de processos.
 - O [mesmo reporter](scripts/journey-report.ts) escreve `results.json` em `build/playwright` e `build/playwright-dev`, com um registro por teste e tentativas em ordem. Copie esses arquivos, o Markdown e os rastros necessários antes de repetir a suíte. Uma listagem com `--list` não comprova execução.

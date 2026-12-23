@@ -13,6 +13,7 @@
     "lint": "eslint . --max-warnings=0",
     "ci:local:fast": "node scripts/ci-local.mjs --fast",
     "ci:local": "node scripts/ci-local.mjs",
+    "ci:local:full": "npm run ci:local",
     "ci:quality": "npm run format:check && npm run conventions:check && npm run typecheck && npm test",
     "ci:canary": "node scripts/security/check-build-canary.mjs",
     "ci:journeys": "node scripts/check-journeys.mjs",
