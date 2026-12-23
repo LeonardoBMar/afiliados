@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { focusWithinViewport } from "@/lib/focus";
 import { readJson } from "@/lib/http";
+import { rememberProduct } from "@/lib/product-navigation";
 import { filterParams, listUrl, searchUrl } from "./navigation";
 import { rememberSearch } from "./recent-searches";
 import { optionSchema } from "./result-schemas";
@@ -54,6 +55,10 @@ export function choose(
   rememberSearch(detail ? query : option.label);
   if (detail && window.location.pathname === "/busca") {
     window.history.replaceState(null, "", listUrl(query, filters));
+  }
+  if (option.kind === "product") {
+    window.location.assign(rememberProduct(option.id, listUrl(query, filters)));
+    return;
   }
   window.location.assign(
     detail

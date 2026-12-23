@@ -103,7 +103,7 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
   ).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "PC 16 GB" }).getAttribute("href"),
-  ).toBe("/busca?q=torre&item=maior");
+  ).toBe("/produto/maior");
 });
 
 it("identifica revisões do mesmo modelo ao remover", async () => {

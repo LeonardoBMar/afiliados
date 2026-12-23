@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { centsSchema, formatBrlBudget, readBrlBudget } from "@/lib/brl-budget";
+import { productUrl } from "@/lib/product-navigation";
 import { commercialSchema, facetKeys } from "./result-schemas";
 import type { CommercialFilters, FacetKey } from "./result-schemas";
 
@@ -123,4 +124,14 @@ export function listUrl(query: string, filters?: CommercialFilters) {
     ...filters,
     page: undefined,
   });
+}
+
+export function itemUrl(
+  query: string,
+  item: { id: string; revision?: number },
+  filters?: CommercialFilters,
+) {
+  return item.revision === undefined
+    ? productUrl(item.id)
+    : searchUrl(query, item.id, item.revision, filters);
 }

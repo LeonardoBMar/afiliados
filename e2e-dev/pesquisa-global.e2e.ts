@@ -200,3 +200,25 @@ test("categoria substitui a entrada do diálogo e Voltar retorna à origem", asy
   await expect(page).toHaveURL(/privacidade$/);
   await expect(dialog).toBeHidden();
 });
+
+for (const path of ["/", "/modo-guiado"]) {
+  test(`sugestão em ${path} abre o detalhe com retorno à pesquisa`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    if (path !== "/")
+      await page
+        .getByRole("button", { name: "Buscar peça...", exact: true })
+        .click();
+    await page.getByRole("combobox").fill("RTX4060");
+    await page.getByRole("option").first().click();
+    await expect(page).toHaveURL(/\/produto\/gpu-4060\?retorno=/);
+    await page.getByRole("link", { name: "Voltar à busca" }).click();
+    await expect(page.getByRole("combobox")).toHaveValue("RTX4060");
+    await expect(
+      page.getByRole("link", {
+        name: /ASUS • GPU GeForce RTX 4060/,
+      }),
+    ).toBeFocused();
+  });
+}

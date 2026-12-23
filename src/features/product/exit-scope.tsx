@@ -3,6 +3,7 @@ import { createContext, useContext, useRef } from "react";
 import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { focusNotice } from "@/lib/focus";
+import { productUrl } from "@/lib/product-navigation";
 import { useHydrated } from "@/lib/use-hydrated";
 import { reviewedScenario } from "./exit-schema";
 import { useProductExit } from "./use-product-exit";
@@ -12,6 +13,7 @@ type ExitScopeProps = {
   children: ReactNode;
   modelId: string;
   scenario?: string;
+  returnId?: string;
 };
 type ExitButtonProps = {
   id: string;
@@ -44,10 +46,15 @@ const feedback = {
   pending: "Conferindo a oferta…",
 };
 
-export function ExitScope({ children, modelId, scenario }: ExitScopeProps) {
+export function ExitScope({
+  children,
+  modelId,
+  scenario,
+  returnId,
+}: ExitScopeProps) {
   const controls = useProductExit(modelId, scenario);
   const next = reviewedScenario(scenario);
-  const reviewHref = `/produto/${encodeURIComponent(modelId)}${next ? `?${new URLSearchParams({ cenario: next })}` : ""}#ofertas`;
+  const reviewHref = `${productUrl(modelId, next, returnId)}#ofertas`;
   return (
     <ExitContext value={{ ...controls, reviewHref }}>
       <div

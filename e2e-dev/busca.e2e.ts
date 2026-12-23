@@ -95,7 +95,7 @@ test(
     await expect(page.getByRole("option").first()).toBeVisible();
     await box.press("ArrowDown");
     await box.press("Enter");
-    await expect(page).toHaveURL(/\/busca\?q=RTX4060&item=gpu-4060$/);
+    await expect(page).toHaveURL(/\/produto\/gpu-4060\?retorno=/);
     await expect(
       page.getByRole("heading", { name: "GeForce RTX 4060", exact: true }),
     ).toBeVisible();
@@ -104,6 +104,10 @@ test(
     await expect(
       page.getByRole("link", { name: /GeForce RTX 4060 Ti/ }),
     ).toBeVisible();
+    await page.goForward();
+    await expect(
+      page.getByRole("link", { name: "Voltar à busca" }),
+    ).toHaveAttribute("href", "/busca?q=RTX4060#produto-0-gpu-4060");
   },
 );
 
@@ -326,6 +330,7 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await cards.first().getByRole("link").click();
   await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(page).toHaveURL(/pagina=2/);
+  await expect(cards.first().getByRole("link")).toBeFocused();
   await page
     .getByRole("region", { name: "Resultados" })
     .getByText("Mais relevantes", { exact: true })
@@ -390,7 +395,7 @@ test("rascunho móvel não altera a URL antes da confirmação", async ({
     page.getByRole("heading", { name: "1 resultado encontrado" }),
   ).toBeFocused();
 });
-test("lista retoma o produto e a posição após a prévia", async ({ page }) => {
+test("lista retoma o produto e a posição após o detalhe", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/busca");
   const list = page.getByRole("button", { name: "Mostrar lista" });

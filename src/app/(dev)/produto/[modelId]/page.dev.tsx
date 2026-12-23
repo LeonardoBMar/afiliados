@@ -3,6 +3,7 @@ import { buildPosition } from "@/features/build/position";
 import { readProduct } from "@/features/product/dal";
 import { ProductDetail, ProductNotice } from "@/features/product/detail";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { productUrl, returnIdSchema } from "@/lib/product-navigation";
 import { CatalogShell } from "../../catalog-shell";
 import { BuildChoice } from "../build-choice";
 import type { PublishedProduct } from "@/features/product/dal";
@@ -40,8 +41,11 @@ export default function ProductPage(props: Props) {
 }
 async function Content(props: Props) {
   const { product, title, retryHref, scenario } = await lookup(props);
+  const returnId = returnIdSchema.safeParse(
+    (await props.searchParams).retorno,
+  ).data;
   return product ? (
-    <ProductDetail product={product} scenario={scenario}>
+    <ProductDetail returnId={returnId} product={product} scenario={scenario}>
       {buildChoice(product)}
     </ProductDetail>
   ) : (
@@ -85,7 +89,7 @@ async function lookup({ params, searchParams }: Props) {
   if (result.status === "unavailable" || result.status === "invalid-response")
     return {
       title: "Não foi possível carregar o produto",
-      retryHref: `/produto/${encodeURIComponent(modelId)}`,
+      retryHref: productUrl(modelId),
     };
   return { title: "Produto não encontrado" };
 }
