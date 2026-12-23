@@ -46,7 +46,9 @@ it("recupera falha, avisa mudança e bloqueia saída após perder a oferta", asy
   const buy = await screen.findByRole("button", {
     name: "Comprar na Loja A (simulação)",
   });
-  expect(screen.getByText("Ofertas atualizadas.")).toBe(document.activeElement);
+  expect(await screen.findByText("Ofertas atualizadas.")).toBe(
+    document.activeElement,
+  );
   for (const offer of data.offers) offer.pixCents++;
   await user.click(buy);
   expect(await screen.findByText(/condições mudaram/)).toBe(
