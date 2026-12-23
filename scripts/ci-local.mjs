@@ -132,8 +132,10 @@ async function testProject(script, folder) {
   const dir = output + "/" + folder;
   const path = dir + "/results.json";
   const options = fast ? ["--output=" + dir] : [];
-  if (folder === "playwright-dev" && metrics.selection?.grep)
-    options.push("--grep=" + metrics.selection.grep);
+  if (folder === "playwright-dev") {
+    const grep = metrics.selection?.grep;
+    options.push(grep ? "--grep=" + grep : "--fully-parallel");
+  }
   try {
     await run("run", script, "--", "--workers=" + workers, ...options);
   } finally {
@@ -177,7 +179,7 @@ try {
   await run("exec", "--", "playwright", "install", "--only-shell", "chromium");
   await verifyProduction();
   await testProject("test:e2e:dev", "playwright-dev");
-  await run("run", "ci:journeys", ...(fast ? ["--", "--fast"] : []));
+  await run("run", "ci:journeys", "--", fast ? "--fast" : "--full");
   metrics.status = fast
     ? "feedback"
     : metrics.sha && metrics.tree && metrics.base && metrics.dirty === false

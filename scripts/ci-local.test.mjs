@@ -97,8 +97,8 @@ it.each(["ci:quality", "prebuild"])(
   },
 );
 
-it.each(["ci:canary", "test:e2e"])(
-  "aguarda os dois ramos e bloqueia desenvolvimento se %s falhar",
+it.each(["ci:canary", "test:e2e", "test:e2e:dev"])(
+  "aguarda os dois ramos e bloqueia as etapas seguintes se %s falhar",
   (failed) => {
     const { result, metrics } = simulate(`
     import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -136,7 +136,11 @@ it.each(["ci:canary", "test:e2e"])(
     expect(canary.startMs).toBeLessThan(prod.startMs + prod.durationMs);
     expect(prod.startMs).toBeLessThan(canary.startMs + canary.durationMs);
     expect(steps["npm run security:build-check"]).toBeUndefined();
-    expect(metrics.steps).toHaveLength(7);
+    const development =
+      steps["npm run test:e2e:dev -- --workers=4 --fully-parallel"];
+    if (failed === "test:e2e:dev") expect(development?.exitCode).toBe(8);
+    else expect(development).toBeUndefined();
+    expect(metrics.steps).toHaveLength(failed === "test:e2e:dev" ? 8 : 7);
   },
 );
 
