@@ -17,6 +17,7 @@ const STRIPPED_ENV_KEYS = new Set([
   "VERCEL",
   "NODE_ENV",
   "SITE_URL",
+  "DATABASE_CA_PEM",
   ...Object.keys(CANARY_SECRETS),
 ]);
 

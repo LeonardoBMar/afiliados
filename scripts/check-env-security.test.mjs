@@ -37,7 +37,11 @@ function withTempProject(files, run) {
 
 describe("verificação de segurança de ambiente (caracterização)", () => {
   it("permite a simulação sem banco e rejeita URLs inválidas sem expor valores", () => {
-    const base = { SITE_URL: "https://kurotech.example" };
+    const base = {
+      SITE_URL: "https://kurotech.example",
+      DATABASE_APP_ROLE: "user",
+      DATABASE_MIGRATION_ROLE: "migrator",
+    };
     expect(validateEnv(base).DATABASE_URL).toBeUndefined();
     for (const value of [
       "https://user:marker@localhost/db",
@@ -95,6 +99,9 @@ describe("verificação de segurança de ambiente (caracterização)", () => {
         vercel: "1",
         database_url: "secret",
         migration_database_url: "secret",
+        database_app_role: "app",
+        database_migration_role: "owner",
+        database_ca_pem: "pem",
         SITE_URL: "https://original.example",
         NODE_ENV: "development",
       },

@@ -29,9 +29,11 @@ O catálogo continua simulado. Para desenvolver, testar ou fazer o build, basta 
 
 ### Conexões separadas
 
-- **Aplicação** — Reserve `DATABASE_URL` em `.env.local` para o papel de execução, sem permissões de alteração de estrutura. O Next.js valida o valor quando presente. Nunca use o prefixo `NEXT_PUBLIC_`.
-- **Migrações** — Injete `MIGRATION_DATABASE_URL` somente no processo de migração, com papel próprio e conexão direta ao PostgreSQL local. Mantenha essa variável fora do ambiente do Next.js. A CLI não usa `.env.local` para comparar papéis. Se receber as duas URLs, recusa usuários iguais. Confirme sempre as permissões no banco isolado.
-- Use `postgres://` ou `postgresql://` com usuário, senha codificada para URL e nome do banco. Use letras ASCII, dígitos, ponto, hífen e sublinhado no usuário. O único parâmetro aceito é `sslmode` com valor `disable`, `require` ou `verify-full`. Os exemplos comentados em [.env.example](.env.example) são fictícios.
+Siga o [guia de configuração do Supabase](docs/supabase-m11-1.md) para os formatos de URI, a CA e o SQL de revisão. O [ADR 0019](docs/adr/0019-evolucao-versionada-do-banco-de-dados.md) exige conexões e permissões distintas.
+
+- Com banco, declare os nomes `DATABASE_APP_ROLE` e `DATABASE_MIGRATION_ROLE` nos dois processos, inclusive em PostgreSQL local. Os nomes precisam ser diferentes. A validação compara cada usuário ao papel esperado, sem exigir a senha do outro processo.
+- Reserve `DATABASE_URL` ao servidor da aplicação e `MIGRATION_DATABASE_URL` ao processo de migração. Mantenha as variáveis privadas. Os exemplos de [.env.example](.env.example) são fictícios.
+- Conexões ao Supabase exigem `sslmode=verify-full`. Informe `DATABASE_CA_PEM` quando a cadeia exigir a CA do projeto. Somente um PostgreSQL de loopback pode operar sem TLS.
 
 ### Fluxo de migração
 
@@ -42,7 +44,7 @@ O M11.1 ainda não define tabelas. Aguarde o primeiro schema aprovado antes de g
 3. **Somente com banco local descartável e migrações revisadas**, confira o destino e injete a variável de migração. `npm run db:migrate:local` aplica as migrações e altera o banco. A [configuração local](drizzle.local.config.ts) aceita apenas `127.0.0.1`, `localhost` ou `[::1]`. Não use túneis para outros ambientes.
 4. Teste separadamente a criação do zero e a atualização da versão anterior com dados de teste. Confira preservação dos dados e negação de DDL ao papel da aplicação. Esses ensaios com PostgreSQL real continuam pendentes no [M11.1](docs/roadmap.md#M11--backend-administração-e-homologação).
 
-Para verificar a configuração sem banco, execute `npm test -- scripts/drizzle.test.mjs scripts/check-env-security.test.mjs src/server/database.test.ts`. O CI executa esses testes na suíte Vitest. Nenhuma migração é aplicada no build ou no início da aplicação.
+Para verificar a configuração sem banco, execute `npm test -- scripts/database-env.test.mjs scripts/drizzle.test.mjs scripts/check-env-security.test.mjs src/server/database.test.ts`. O CI executa esses testes na suíte Vitest. Nenhuma migração é aplicada no build ou no início da aplicação.
 
 ## Design system
 
