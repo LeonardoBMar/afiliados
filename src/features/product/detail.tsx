@@ -15,12 +15,22 @@ type ProductDetailProps = {
   scenario?: string;
   returnId?: string;
 };
-type ProductNoticeProps = { title: string; retryHref?: string };
+type ProductNoticeProps = {
+  title: string;
+  modelId: string;
+  returnId?: string;
+  retryHref?: string;
+};
 
-export function ProductNotice({ title, retryHref }: ProductNoticeProps) {
+export function ProductNotice({
+  title,
+  retryHref,
+  modelId,
+  returnId,
+}: ProductNoticeProps) {
   return (
     <>
-      <Navigation />
+      <Navigation models={[modelId]} returnId={returnId} />
       <Card className="mx-auto my-12 max-w-xl items-start">
         <h1 className="text-headline-md">{title}</h1>
         <p className="text-on-surface-variant">
@@ -88,10 +98,10 @@ export function ProductDetail({
 }
 function Navigation({
   returnId,
-  models = [],
+  models,
 }: {
   returnId?: string;
-  models?: string[];
+  models: string[];
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3 text-label-md text-on-surface-variant">

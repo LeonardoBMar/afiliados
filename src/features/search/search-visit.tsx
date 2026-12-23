@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { productUrl, rememberProduct } from "@/lib/product-navigation";
 import { recordSearchEvent } from "@/lib/search-metrics";
@@ -26,8 +27,8 @@ export function LegacyProduct({ modelId, origin }: LegacyProductProps) {
     window.location.replace(rememberProduct(modelId, origin));
   }, [modelId, origin]);
   return (
-    <a className="underline" href={productUrl(modelId)}>
+    <Link className="underline" href={productUrl(modelId)}>
       Abrir detalhes do produto
-    </a>
+    </Link>
   );
 }

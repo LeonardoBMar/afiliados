@@ -63,3 +63,22 @@ test("link antigo abre o produto e mantém os filtros no retorno", async ({
     page.getByRole("link", { name: "Ir para a busca" }),
   ).toHaveAttribute("href", "/busca");
 });
+
+test("falha e nova tentativa preservam a origem do detalhe", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=ssd");
+  const card = page.getByRole("link", {
+    name: /Armazenamento SSD NVMe · 1 TB/,
+  });
+  await card.click();
+  await expect(page).toHaveURL(/\/produto\/storage\?retorno=/);
+  const detail = page.url();
+  await page.goto(`${detail}&cenario=falha`);
+  const back = page.getByRole("link", { name: "Voltar à busca" });
+  await expect(back).toHaveAttribute("href", "/busca?q=ssd#produto-0-storage");
+  await page.getByRole("link", { name: "Tentar novamente" }).click();
+  await expect(page).toHaveURL(detail);
+  await back.click();
+  await expect(card).toBeFocused();
+});

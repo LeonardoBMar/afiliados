@@ -159,7 +159,7 @@ function ResultCard({ item, query, filters, first }: ResultCardProps) {
       <article className="flex h-full flex-col">
         <a
           id={productAnchor(item.id, item.revision)}
-          data-model-id={item.revision === undefined ? item.id : undefined}
+          data-model-id={item.kind !== "configuration" ? item.id : undefined}
           href={itemUrl(query, item, filters)}
           className="group block grow scroll-mt-24 rounded-lg"
         >

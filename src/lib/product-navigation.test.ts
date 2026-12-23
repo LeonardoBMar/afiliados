@@ -4,15 +4,18 @@ import {
   productReturn,
   productUrl,
   rememberProduct,
+  returnIdSchema,
 } from "./product-navigation";
 import { returnKey } from "./search-storage-keys";
 afterEach(() => sessionStorage.clear());
 it("mantém a origem por aba entre variantes, sem enviar a consulta no link", () => {
   const href = rememberProduct("ssd", "/busca?pagina=2&q=ssd");
-  const id = new URL(href, location.origin).searchParams.get("retorno")!;
+  const id = returnIdSchema.parse(
+    new URL(href, location.origin).searchParams.get("retorno"),
+  );
   expect(href).not.toContain("pagina");
   expect(productUrl("ssd-2", undefined, id)).toBe(
-    "/produto/ssd-2?retorno=" + id,
+    `/produto/ssd-2?retorno=${id}`,
   );
   expect(productReturn(id, ["ssd-2", "ssd"])).toBe(
     "/busca?pagina=2&q=ssd#produto-0-ssd",
@@ -24,8 +27,10 @@ it("mantém a origem por aba entre variantes, sem enviar a consulta no link", ()
 });
 it("descarta retorno adulterado ou incompleto", () => {
   const href = rememberProduct("ssd", "/busca");
-  const id = new URL(href, location.origin).searchParams.get("retorno")!;
-  const state = JSON.parse(sessionStorage.getItem(returnKey)!);
+  const id = returnIdSchema.parse(
+    new URL(href, location.origin).searchParams.get("retorno"),
+  );
+  const state = JSON.parse(sessionStorage.getItem(returnKey) ?? "null");
   for (const url of [
     "https://example.org",
     "//example.org",
