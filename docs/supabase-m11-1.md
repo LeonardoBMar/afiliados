@@ -2,6 +2,28 @@
 
 O [M11.1](roadmap.md#m11--backend-administração-e-homologação) prepara as conexões. O catálogo continua simulado. Sem banco, mantenha apenas `SITE_URL`. A leitura real pela DAL está prevista no M11.3.
 
+## Núcleo do catálogo v0.2
+
+O [schema Drizzle](../drizzle/schema/catalog.ts) e as [fichas técnicas](../drizzle/schema/specifications.ts) ficam no namespace privado `kurotech`. O histórico das [migrations](../drizzle/migrations/) fica em `drizzle`. A geração local não altera o Supabase.
+
+| Etapa | Responsabilidade                                                                                                                                                                                                                                                            |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0000  | Famílias, modelos exatos, códigos e fontes. A família concentra a marca. Um kit exige quantidade e fonte juntas. A normalização remove espaços externos e converte letras em maiúsculas. Colisões entre modelos ficam disponíveis para revisão.                             |
+| 0001  | Revisões, inclusões, CPU, placa-mãe e memória. FK composta garante categoria e revisão. Cada fato presente exige valor e fonte. Ausência e inaplicabilidade exigem apenas fonte. Um fato desconhecido admite fonte opcional e nenhum valor.                                 |
+| 0002  | SQL customizado protege IDs, fontes e histórico. Registre a revisão como rascunho, preencha os fatos e publique na mesma transação. Para corrigir, retire a anterior e publique a nova atomicamente. A edição bloqueia a linha da revisão para serializar com a publicação. |
+
+O índice parcial admite uma única revisão publicada vigente por modelo. O cooler fornecido vem de `model_inclusions`. A composição de kits e as decisões de compatibilidade continuam no domínio. Preços, vendedores, ofertas, BIOS e demais regras da Bancada seguem seus contratos próprios. Nenhuma tabela comercial ou matriz de compatibilidade foi antecipada.
+
+As nove tabelas têm RLS habilitada sem políticas ou concessões à aplicação. Mantenha o schema fora da Data API. O proprietário pode ignorar RLS. Antes de liberar a DAL, defina os privilégios mínimos e valide as políticas com os papéis reais. O teste local usa um leitor sem propriedade.
+
+### Verificações e versões
+
+Execute `npm run db:check` e `npm test -- scripts/catalog-schema.test.mjs scripts/drizzle-lint.test.mjs`. O primeiro verifica o histórico de snapshots. Os testes executam SQL em [PGlite](https://orm.drizzle.team/docs/connect-pglite) descartável, sem URI, e verificam a integração com o domínio. Repita `npm run db:generate` para detectar diferenças pendentes. Revise o SQL gerado, inclusive a qualificação de enums no schema privado. O gerador não interpreta os triggers customizados.
+
+A [documentação PostgreSQL](https://orm.drizzle.team/llms-full/postgresql.txt) inclui APIs de versões diferentes. Na linha 0.45, mantemos `.enableRLS()` e usamos `drizzle-zod` como dependência de testes. A [integração Zod interna](https://orm.drizzle.team/docs/zod) e a nova sintaxe de [RLS](https://orm.drizzle.team/docs/rls) entram na [revisão conjunta do ORM e Kit para v1](https://orm.drizzle.team/docs/upgrade-v1). Adote relações de consulta apenas quando a DAL precisar delas. Elas não substituem FKs. Meça os planos com volume representativo antes de adicionar índices. Preserve `prepare: false` no pooler transacional.
+
+O ensaio em memória não cobre TLS, exposição na Data API, sessões simultâneas ou restauração no ambiente gerenciado. Repetir o migrador em uma base atualizada testa o histórico, sem simular um upgrade de produção.
+
 ## Configuração privada
 
 Use um projeto de teste isolado. Antes de informar qualquer segredo, confira o projeto, o host e a modalidade em **Connect** no painel. A validação reconhece os formatos de endereço, mas não distingue homologação de produção. Substitua os marcadores apenas no ambiente local ou no gestor de segredos. Nunca envie as URIs ao chat, aos logs, ao Git ou ao cliente.

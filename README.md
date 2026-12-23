@@ -37,7 +37,7 @@ Siga o [guia de configuração do Supabase](docs/supabase-m11-1.md) para os form
 
 ### Fluxo de migração
 
-O M11.1 ainda não define tabelas. Aguarde o primeiro schema aprovado antes de gerar arquivos. Siga o [ADR 0019](docs/adr/0019-evolucao-versionada-do-banco-de-dados.md) e mantenha cada ambiente isolado.
+O [núcleo do catálogo v0.2](docs/supabase-m11-1.md#núcleo-do-catálogo-v02) tem migrations locais e testes em memória. Siga o [ADR 0019](docs/adr/0019-evolucao-versionada-do-banco-de-dados.md) e mantenha cada ambiente isolado.
 
 1. Defina as tabelas em `drizzle/schema/**/*.ts`, sem importar o cliente do Next.js. Execute `npm run db:generate` para gerar SQL em `drizzle/migrations/`. O [gerador](drizzle.config.ts) dispensa conexão.
 2. Revise o SQL, as restrições, permissões e os metadados. Rode `npm run db:check` para verificar os snapshots localmente. Versione o schema, o SQL e os metadados juntos.

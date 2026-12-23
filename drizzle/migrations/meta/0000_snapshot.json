@@ -1,0 +1,393 @@
+{
+  "id": "10f75165-f194-4356-8513-bda80504ee10",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "kurotech.model_identifiers": {
+      "name": "model_identifiers",
+      "schema": "kurotech",
+      "columns": {
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "identifier_kind",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "normalized": {
+          "name": "normalized",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "upper(btrim(value))",
+            "type": "stored"
+          }
+        }
+      },
+      "indexes": {
+        "identifier_lookup": {
+          "name": "identifier_lookup",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "normalized",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "model_identifiers_model_id_models_id_fk": {
+          "name": "model_identifiers_model_id_models_id_fk",
+          "tableFrom": "model_identifiers",
+          "tableTo": "models",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "model_identifiers_model_id_kind_normalized_pk": {
+          "name": "model_identifiers_model_id_kind_normalized_pk",
+          "columns": ["model_id", "kind", "normalized"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "identifier_nonempty": {
+          "name": "identifier_nonempty",
+          "value": "\"kurotech\".\"model_identifiers\".\"normalized\" <> ''"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.models": {
+      "name": "models",
+      "schema": "kurotech",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "category",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subcategory": {
+          "name": "subcategory",
+          "type": "subcategory",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hardware_revision": {
+          "name": "hardware_revision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "model_status",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "lock_version": {
+          "name": "lock_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "units_per_kit": {
+          "name": "units_per_kit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kit_source_id": {
+          "name": "kit_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "models_family_status": {
+          "name": "models_family_status",
+          "columns": [
+            {
+              "expression": "family_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "models_family_id_product_families_id_fk": {
+          "name": "models_family_id_product_families_id_fk",
+          "tableFrom": "models",
+          "tableTo": "product_families",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "models_kit_source_id_technical_sources_id_fk": {
+          "name": "models_kit_source_id_technical_sources_id_fk",
+          "tableFrom": "models",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["kit_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "model_identity_category": {
+          "name": "model_identity_category",
+          "nullsNotDistinct": false,
+          "columns": ["id", "category"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "model_text": {
+          "name": "model_text",
+          "value": "btrim(\"kurotech\".\"models\".\"id\") <> '' AND btrim(\"kurotech\".\"models\".\"title\") <> '' AND btrim(\"kurotech\".\"models\".\"hardware_revision\") <> '' AND btrim(\"kurotech\".\"models\".\"color\") <> ''"
+        },
+        "model_version": {
+          "name": "model_version",
+          "value": "\"kurotech\".\"models\".\"lock_version\" > 0"
+        },
+        "model_kit": {
+          "name": "model_kit",
+          "value": "(\"kurotech\".\"models\".\"units_per_kit\" IS NULL) = (\"kurotech\".\"models\".\"kit_source_id\" IS NULL) AND \"kurotech\".\"models\".\"units_per_kit\" >= 2"
+        },
+        "model_subcategory": {
+          "name": "model_subcategory",
+          "value": "CASE \"kurotech\".\"models\".\"category\"\n WHEN 'storage' THEN \"kurotech\".\"models\".\"subcategory\" IS NOT NULL AND \"kurotech\".\"models\".\"subcategory\" IN ('ssd','hdd')\n WHEN 'cooling' THEN \"kurotech\".\"models\".\"subcategory\" IS NOT NULL AND \"kurotech\".\"models\".\"subcategory\" IN ('air-cooler','liquid-cooler','fan')\n ELSE \"kurotech\".\"models\".\"subcategory\" IS NULL END"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.product_families": {
+      "name": "product_families",
+      "schema": "kurotech",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "brand": {
+          "name": "brand",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "family_text": {
+          "name": "family_text",
+          "value": "btrim(\"kurotech\".\"product_families\".\"id\") <> '' AND btrim(\"kurotech\".\"product_families\".\"name\") <> '' AND btrim(\"kurotech\".\"product_families\".\"brand\") <> ''"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.technical_sources": {
+      "name": "technical_sources",
+      "schema": "kurotech",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "source_kind",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locator": {
+          "name": "locator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retrieved_at": {
+          "name": "retrieved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "source_required_text": {
+          "name": "source_required_text",
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"id\") <> '' AND btrim(\"kurotech\".\"technical_sources\".\"reference\") <> '' AND btrim(\"kurotech\".\"technical_sources\".\"locator\") <> ''"
+        },
+        "source_traceability": {
+          "name": "source_traceability",
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"version\") <> '' AND (\"kurotech\".\"technical_sources\".\"version\" IS NOT NULL OR \"kurotech\".\"technical_sources\".\"retrieved_at\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {
+    "kurotech.category": {
+      "name": "category",
+      "schema": "kurotech",
+      "values": [
+        "cpu",
+        "motherboard",
+        "memory",
+        "storage",
+        "powerSupply",
+        "case",
+        "graphics",
+        "cooling",
+        "mouse",
+        "keyboard",
+        "monitor",
+        "headset",
+        "mousepad",
+        "suporte",
+        "computador"
+      ]
+    },
+    "kurotech.identifier_kind": {
+      "name": "identifier_kind",
+      "schema": "kurotech",
+      "values": ["mpn", "gtin"]
+    },
+    "kurotech.source_kind": {
+      "name": "source_kind",
+      "schema": "kurotech",
+      "values": ["manufacturer", "manual"]
+    },
+    "kurotech.model_status": {
+      "name": "model_status",
+      "schema": "kurotech",
+      "values": ["draft", "in-review", "published", "archived"]
+    },
+    "kurotech.subcategory": {
+      "name": "subcategory",
+      "schema": "kurotech",
+      "values": ["ssd", "hdd", "air-cooler", "liquid-cooler", "fan"]
+    }
+  },
+  "schemas": {
+    "kurotech": "kurotech"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -185,6 +185,26 @@ const data = await requestJson(url, resultSchema, { signal });
 - **PAD07.4 · Limites.** A rota `/api/vitrine` preserva o retorno explícito 404 com no-store fora do desenvolvimento e o GET cancelável da simulação. O teste público cobre URL simples e nova tentativa. O controlador privado de sugestões coordena relógio, versões, cancelamento e assinantes. Mantenha a fábrica e a API existente enquanto a troca de classe não trouxer ganho demonstrável.
 - **Fiscalização.** O ESLint reconhece a assinatura repetida de parâmetros de página e o nome ambíguo na desestruturação direta de uma transição React. A execução de `conventions:check` usa o tipo TypeScript dos valores exportados em src e a estrutura de Zod 4 (`_zod` e `safeParse`). Reavalie essa detecção ao atualizar Zod. Tipos apagados para unknown, outras grafias equivalentes e a intenção dos callbacks dependem de revisão. Teste as regras em `scripts/conventions.test.mjs`, o relatório em `use-report.test.ts`, o agendamento com relógio controlado e as jornadas de seleção, hidratação e publicação no Playwright.
 
+### Drizzle e Zod
+
+Use `db` para a conexão e `tx` em transações. O [plugin do Drizzle](https://orm.drizzle.team/docs/eslint-plugin) exige `.where(...)` em alterações e exclusões nesses nomes, em `database` e em `getDatabase()`. Confira o escopo real na revisão. A regra sintática não reconhece todo alias, SQL livre ou filtro vazio. Nunca use `.where(undefined)` ou condições opcionais em mutações que precisam de filtro.
+
+```ts
+// Correto após validar o acesso e os parâmetros na DAL.
+await tx
+  .update(models)
+  .set({ status: "archived", lockVersion: version + 1 })
+  .where(and(eq(models.id, id), eq(models.lockVersion, version)))
+  .returning({ id: models.id });
+
+// Incorreto. Altera todos os modelos.
+await db.update(models).set({ status: "archived" });
+```
+
+Confira o retorno antes de confirmar a edição. Nenhuma linha pode indicar versão desatualizada ou recurso indisponível. Use parâmetros do ORM e projeções explícitas. Reserve SQL estrutural para valores fixos e migrations revisadas. Não registre parâmetros nem objetos de erro com a consulta.
+
+Derive a forma física com `createSelectSchema` ou `createInsertSchema` quando houver validação de linha. Use `.pick(...)` e `.strict()` para restringir entradas. Preserve os contratos de domínio para unidades, evidências e DTOs. Um schema derivado não reproduz automaticamente CHECK, FK, RLS ou autorização. Veja os [testes de contrato](../scripts/catalog-schema.test.mjs).
+
 ## Revisão
 
 Execute `npm run check`, `npm run security:check` e os testes de jornada aplicáveis. Execute `npm run security:build-check` em sequência com o Vitest. Durante o build canário, uma cópia temporária de `src/` em `build/` pode duplicar a coleta de testes. O CI executa também build, design e Playwright. Aplique [a revisão em dois eixos](../.agents/skills/code-review/SKILL.md) contra a base. Em Standards, registre a implementação equivalente consultada, qualquer diferença e a razão técnica. Avalie necessidade, proporcionalidade, indireção, fragmentação, reutilização e a alternativa mais simples. Em Spec, confira o comportamento exigido, a preservação das jornadas afetadas e o escopo.
