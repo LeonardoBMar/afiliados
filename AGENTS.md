@@ -98,6 +98,8 @@ Vitest, Testing Library, Playwright e Axe estão instalados. Use `/implement` co
 
 ### Integração e publicação
 
+Use [`npm run ci:local:fast`](README.md#feedback-rápido) apenas para feedback. Mesmo com regressão integral, esse modo não autoriza merge. Preserve a marcação por caso e revise o [inventário de riscos](docs/ci-smoke.md) e o [mapa de impacto](scripts/ci-impact.mjs) quando mudarem jornadas ou dependências. Em dúvida, execute a suíte integral.
+
 Durante o desenvolvimento, use `npm run lint:cached` e `npm run format:check:cached` para repetir verificações no mesmo worktree. Siga a [política de cache local](README.md#cache-de-desenvolvimento). Preserve os comandos sem cache em `check`, no build e na integração. Nunca compartilhe `node_modules` entre worktrees.
 
 1. Abra o PR da tarefa com `--base staging` e referência simples ao ticket, como #162. Confira o escopo, execute `/code-review` contra a base e resolva os bloqueadores antes de cada merge. Aplique o QA independente às mudanças visuais ou de jornada.
