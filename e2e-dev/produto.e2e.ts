@@ -21,9 +21,8 @@ test(
       page.getByRole("heading", { level: 1, name: "GeForce RTX 4060" }),
     ).toBeVisible();
     await expect(page.getByText("Catálogo simulado")).toBeVisible();
-    await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
-      /1\.849,00/,
-    );
+    const offers = page.getByRole("region", { name: "Ofertas" });
+    await expect(offers).toContainText(/1\.849,00/);
     await expect(
       page.getByRole("region", { name: "Ficha técnica" }),
     ).toContainText("ASUS");
@@ -38,7 +37,7 @@ test(
       )
       .toBeGreaterThan(0);
     await page.reload();
-    await expect(page.getByText("Em estoque", { exact: true })).toBeVisible();
+    await expect(offers.getByText("Em estoque", { exact: true })).toBeVisible();
     expect(
       (await new AxeBuilder({ page }).include("main").analyze()).violations,
     ).toEqual([]);
