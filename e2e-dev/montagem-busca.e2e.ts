@@ -14,56 +14,58 @@ function drawer(page: Page) {
   return page.getByRole("dialog", { name: "Minha Build" });
 }
 
-test("E2E-03 @search-undo adiciona uma vez, mantém a busca e desfaz pelo painel", async ({
-  page,
-}) => {
-  const url = "/busca?q=ssd&estoque=1&ordem=nome";
-  await page.goto(url);
-  const button = action(page, "storage");
-  await expect(button).toHaveText("+ Minha Build");
-  await expect(button).toBeEnabled();
-  await button.evaluate((element) =>
-    element.scrollIntoView({ block: "center", behavior: "instant" }),
-  );
-  await button.focus();
-  const scroll = await page.evaluate(() => window.scrollY);
-  await button.evaluate((element) => {
-    if (!(element instanceof HTMLButtonElement))
-      throw new Error("Botão de montagem ausente");
-    element.click();
-    element.click();
-  });
-  await expect(button).toHaveText("Adicionado");
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (key) => JSON.parse(sessionStorage.getItem(key) ?? "{}").counts,
-        searchMetricsKey,
-      ),
-    )
-    .toMatchObject({ addition: 1, filter: 1 });
-  await expect(button).toBeFocused();
-  await expect(page).toHaveURL(url);
-  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
-  await expect(drawer(page)).toBeHidden();
-  await expect(
-    page.getByRole("button", { name: "Minha Build 1 modelo" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Ver montagem" }),
-  ).toBeVisible();
-  await button.press("Enter");
-  const panel = drawer(page);
-  const item = panel.getByRole("article", { name: /SSD NVMe/ });
-  await expect(item).toBeFocused();
-  await expect(item.getByRole("spinbutton")).toHaveValue("1");
-  await expect(panel).toContainText(/R\$\s*650,00/);
-  await panel.getByRole("button", { name: "Desfazer" }).click();
-  await expect(panel).toContainText("Sua montagem está vazia.");
-  await page.keyboard.press("Escape");
-  await expect(button).toBeFocused();
-  await expect(button).toHaveText("+ Minha Build");
-});
+test(
+  "E2E-03 @search-undo adiciona uma vez, mantém a busca e desfaz pelo painel",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const url = "/busca?q=ssd&estoque=1&ordem=nome";
+    await page.goto(url);
+    const button = action(page, "storage");
+    await expect(button).toHaveText("+ Minha Build");
+    await expect(button).toBeEnabled();
+    await button.evaluate((element) =>
+      element.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await button.focus();
+    const scroll = await page.evaluate(() => window.scrollY);
+    await button.evaluate((element) => {
+      if (!(element instanceof HTMLButtonElement))
+        throw new Error("Botão de montagem ausente");
+      element.click();
+      element.click();
+    });
+    await expect(button).toHaveText("Adicionado");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (key) => JSON.parse(sessionStorage.getItem(key) ?? "{}").counts,
+          searchMetricsKey,
+        ),
+      )
+      .toMatchObject({ addition: 1, filter: 1 });
+    await expect(button).toBeFocused();
+    await expect(page).toHaveURL(url);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+    await expect(drawer(page)).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Minha Build 1 modelo" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Ver montagem" }),
+    ).toBeVisible();
+    await button.press("Enter");
+    const panel = drawer(page);
+    const item = panel.getByRole("article", { name: /SSD NVMe/ });
+    await expect(item).toBeFocused();
+    await expect(item.getByRole("spinbutton")).toHaveValue("1");
+    await expect(panel).toContainText(/R\$\s*650,00/);
+    await panel.getByRole("button", { name: "Desfazer" }).click();
+    await expect(panel).toContainText("Sua montagem está vazia.");
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+    await expect(button).toHaveText("+ Minha Build");
+  },
+);
 
 test("compara sem gravar, adiciona na tabela e volta ao mesmo modelo", async ({
   page,

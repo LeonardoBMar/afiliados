@@ -1,93 +1,96 @@
 import { expect } from "@playwright/test";
 import { test } from "./local-commerce";
 
-test("E2E-09 @radar-price /design-system/radar [price-change] · exige nova escolha e substitui as condições exibidas quando a melhor oferta muda", async ({
-  page,
-  context,
-}) => {
-  await page.setViewportSize({ width: 320, height: 232 });
-  await page.goto("/design-system/radar?cenario=price-change");
-  const card = page.getByRole("article").filter({
-    has: page.getByRole("heading", { name: "Quartz G8 Dual 8 GB" }),
-  });
-  await expect(card.getByText("R$ 1.699,90")).toBeVisible();
-  await expect(card.getByText("Queda de preço")).toBeVisible();
-  await expect(
-    card.getByText("Link de afiliado · Podemos receber comissão.", {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    card.getByText(
-      "Vendido por Parceiro Orbital. Entregue por Orbital Hardware",
-    ),
-  ).toBeVisible();
-  await expect(card.getByRole("button")).toHaveAccessibleDescription(
-    /Parceiro Orbital.*Orbital Hardware.*Brasília.*Link de afiliado.*comissão/,
-  );
-  await expect(
-    card.getByText("Na versão comercial, abre em nova aba."),
-  ).toBeVisible();
+test(
+  "E2E-09 @radar-price /design-system/radar [price-change] · exige nova escolha e substitui as condições exibidas quando a melhor oferta muda",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 232 });
+    await page.goto("/design-system/radar?cenario=price-change");
+    const card = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: "Quartz G8 Dual 8 GB" }),
+    });
+    await expect(card.getByText("R$ 1.699,90")).toBeVisible();
+    await expect(card.getByText("Queda de preço")).toBeVisible();
+    await expect(
+      card.getByText("Link de afiliado · Podemos receber comissão.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      card.getByText(
+        "Vendido por Parceiro Orbital. Entregue por Orbital Hardware",
+      ),
+    ).toBeVisible();
+    await expect(card.getByRole("button")).toHaveAccessibleDescription(
+      /Parceiro Orbital.*Orbital Hardware.*Brasília.*Link de afiliado.*comissão/,
+    );
+    await expect(
+      card.getByText("Na versão comercial, abre em nova aba."),
+    ).toBeVisible();
 
-  const navigation = page.getByRole("navigation", {
-    name: "Navegação principal",
-  });
-  const headerBottom = () =>
-    navigation.evaluate((bar) => bar.getBoundingClientRect().bottom);
-  const trigger = card.getByRole("button", { name: /Ver oferta/ });
-  await trigger.focus();
-  // A oferta começa visível, mas perto do cabeçalho. A troca reduz o cartão.
-  await trigger.evaluate(
-    (button, top) => {
-      window.scrollBy({
-        top: button.getBoundingClientRect().top - top,
-        behavior: "instant",
-      });
-    },
-    (await headerBottom()) + 12,
-  );
-  await page.keyboard.press("Enter");
-  await expect(card.getByRole("status")).toHaveText(
-    /As condições da oferta mudaram/,
-  );
-  await expect(card.getByText("R$ 1.799,90")).toBeVisible();
-  await expect(card.getByText("Pulso Digital", { exact: true })).toBeVisible();
-  await expect(card.getByRole("button")).toHaveAccessibleDescription(
-    /Vendido e entregue por Pulso Digital/,
-  );
-  await expect(card.getByText(/Parceiro Orbital/)).toHaveCount(0);
-  await expect(card.getByText("Queda de preço")).toHaveCount(0);
-  await expect(
-    card.getByText("Sem link de afiliado.", { exact: true }),
-  ).toBeVisible();
-  expect(context.pages()).toHaveLength(1);
+    const navigation = page.getByRole("navigation", {
+      name: "Navegação principal",
+    });
+    const headerBottom = () =>
+      navigation.evaluate((bar) => bar.getBoundingClientRect().bottom);
+    const trigger = card.getByRole("button", { name: /Ver oferta/ });
+    await trigger.focus();
+    // A oferta começa visível, mas perto do cabeçalho. A troca reduz o cartão.
+    await trigger.evaluate(
+      (button, top) => {
+        window.scrollBy({
+          top: button.getBoundingClientRect().top - top,
+          behavior: "instant",
+        });
+      },
+      (await headerBottom()) + 12,
+    );
+    await page.keyboard.press("Enter");
+    await expect(card.getByRole("status")).toHaveText(
+      /As condições da oferta mudaram/,
+    );
+    await expect(card.getByText("R$ 1.799,90")).toBeVisible();
+    await expect(
+      card.getByText("Pulso Digital", { exact: true }),
+    ).toBeVisible();
+    await expect(card.getByRole("button")).toHaveAccessibleDescription(
+      /Vendido e entregue por Pulso Digital/,
+    );
+    await expect(card.getByText(/Parceiro Orbital/)).toHaveCount(0);
+    await expect(card.getByText("Queda de preço")).toHaveCount(0);
+    await expect(
+      card.getByText("Sem link de afiliado.", { exact: true }),
+    ).toBeVisible();
+    expect(context.pages()).toHaveLength(1);
 
-  const updated = card.getByRole("button", {
-    name: /Escolher oferta atualizada/,
-  });
-  await expect(updated).toBeFocused();
-  await expect
-    .poll(async () => {
-      const focusTop = await updated.evaluate((button) => {
-        const style = getComputedStyle(button);
-        return (
-          button.getBoundingClientRect().top -
-          parseFloat(style.outlineOffset) -
-          parseFloat(style.outlineWidth)
-        );
-      });
-      return focusTop - (await headerBottom());
-    })
-    .toBeGreaterThanOrEqual(0);
-  await expect(updated).toBeInViewport({ ratio: 1 });
-  await page.keyboard.press("Enter");
-  await expect(card.getByRole("status")).toHaveText(/Demonstração concluída/);
-  const confirmed = card.getByRole("button");
-  await expect(confirmed).toBeDisabled();
-  await expect(confirmed).toBeFocused();
-  await expect(confirmed).toHaveCSS("cursor", "not-allowed");
-  expect(context.pages()).toHaveLength(1);
-});
+    const updated = card.getByRole("button", {
+      name: /Escolher oferta atualizada/,
+    });
+    await expect(updated).toBeFocused();
+    await expect
+      .poll(async () => {
+        const focusTop = await updated.evaluate((button) => {
+          const style = getComputedStyle(button);
+          return (
+            button.getBoundingClientRect().top -
+            parseFloat(style.outlineOffset) -
+            parseFloat(style.outlineWidth)
+          );
+        });
+        return focusTop - (await headerBottom());
+      })
+      .toBeGreaterThanOrEqual(0);
+    await expect(updated).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Enter");
+    await expect(card.getByRole("status")).toHaveText(/Demonstração concluída/);
+    const confirmed = card.getByRole("button");
+    await expect(confirmed).toBeDisabled();
+    await expect(confirmed).toBeFocused();
+    await expect(confirmed).toHaveCSS("cursor", "not-allowed");
+    expect(context.pages()).toHaveLength(1);
+  },
+);
 
 test("recupera só o Radar e conserva a seleção e o histórico da vitrine", async ({
   page,

@@ -76,3 +76,20 @@ it("exige classificação explícita para novos casos da matriz", () => {
     ),
   ).toThrow("previsto");
 });
+
+it("exige os essenciais reais no modo rápido mesmo na regressão integral", () => {
+  const smoke = [
+    ...tests,
+    ...Array.from({ length: 19 }, (_, i) => ({
+      title: "boundary " + i,
+      attempts: ["passed"],
+    })),
+  ].map((test) => ({ ...test, smoke: true }));
+  const check = () =>
+    checkJourneys(report, { ...run, tests: smoke }, "current", true);
+  expect(check).not.toThrow();
+  smoke[0].smoke = false;
+  expect(check).toThrow(/smoke/);
+  smoke.push({ title: "extra", attempts: ["passed"], smoke: true });
+  expect(check).toThrow(/smoke/);
+});

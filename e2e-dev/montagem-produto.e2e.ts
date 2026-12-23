@@ -35,41 +35,45 @@ test("adiciona apenas o SSD de 2 TB e recupera a variante no painel", async ({
   await expect(added(page)).toBeFocused();
 });
 
-test("guarda a alternativa do marketplace e a saída avulsa mantém a montagem", async ({
-  page,
-}) => {
-  await page.goto("/produto/quartz-g8?cenario=marketplace");
-  await page.setViewportSize({ width: 320, height: 360 });
-  const choice = page.getByRole("radio", {
-    name: /Orbital Hardware.*Venda direta.*1.709,90/,
-  });
-  await choice.check();
-  await addProduct(page).evaluate((el) =>
-    el.scrollIntoView({ block: "center" }),
-  );
-  await addProduct(page).press("Enter");
-  await expect(added(page)).toBeInViewport({ ratio: 1 });
-  await expect(added(page)).toBeVisible();
-  await expect(added(page)).toBeFocused();
-  const bottom = await page
-    .getByRole("banner")
-    .evaluate((el) => el.getBoundingClientRect().bottom);
-  await expect
-    .poll(() => added(page).evaluate((el) => el.getBoundingClientRect().top))
-    .toBeGreaterThanOrEqual(bottom);
-  await page.reload();
-  await added(page).click();
-  await expect(drawer(page).getByRole("article")).toContainText(/1.709,90/);
-  await page.keyboard.press("Escape");
-  const before = await page.evaluate(() => JSON.stringify(localStorage));
-  const popup = page.waitForEvent("popup");
-  await page
-    .getByRole("button", { name: /Simular compra/ })
-    .first()
-    .press("Enter");
-  await (await popup).close();
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);
-});
+test(
+  "guarda a alternativa do marketplace e a saída avulsa mantém a montagem",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/produto/quartz-g8?cenario=marketplace");
+    await page.setViewportSize({ width: 320, height: 360 });
+    const choice = page.getByRole("radio", {
+      name: /Orbital Hardware.*Venda direta.*1.709,90/,
+    });
+    await choice.check();
+    await addProduct(page).evaluate((el) =>
+      el.scrollIntoView({ block: "center" }),
+    );
+    await addProduct(page).press("Enter");
+    await expect(added(page)).toBeInViewport({ ratio: 1 });
+    await expect(added(page)).toBeVisible();
+    await expect(added(page)).toBeFocused();
+    const bottom = await page
+      .getByRole("banner")
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    await expect
+      .poll(() => added(page).evaluate((el) => el.getBoundingClientRect().top))
+      .toBeGreaterThanOrEqual(bottom);
+    await page.reload();
+    await added(page).click();
+    await expect(drawer(page).getByRole("article")).toContainText(/1.709,90/);
+    await page.keyboard.press("Escape");
+    const before = await page.evaluate(() => JSON.stringify(localStorage));
+    const popup = page.waitForEvent("popup");
+    await page
+      .getByRole("button", { name: /Simular compra/ })
+      .first()
+      .press("Enter");
+    await (await popup).close();
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(
+      before,
+    );
+  },
+);
 
 test("adiciona um kit sem preço como uma unidade mesmo sem armazenamento", async ({
   page,

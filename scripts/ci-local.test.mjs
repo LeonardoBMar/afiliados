@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { it, expect } from "vitest";
 
-function simulate(npmCode, preload = "") {
+function simulate(npmCode, preload = "", fast = false) {
   const cwd = mkdtempSync(join(tmpdir(), "ci-local-"));
   try {
     writeFileSync(join(cwd, ".nvmrc"), process.versions.node);
@@ -29,7 +29,12 @@ function simulate(npmCode, preload = "") {
     writeFileSync(entry, preload);
     const result = spawnSync(
       process.execPath,
-      ["--import", pathToFileURL(entry).href, resolve("scripts/ci-local.mjs")],
+      [
+        "--import",
+        pathToFileURL(entry).href,
+        resolve("scripts/ci-local.mjs"),
+        ...(fast ? ["--fast"] : []),
+      ],
       {
         cwd,
         env: {
@@ -43,10 +48,13 @@ function simulate(npmCode, preload = "") {
       },
     );
     if (result.error) throw result.error;
-    const dir = join(cwd, "build", "ci");
+    const dir = join(cwd, "build", fast ? "ci-fast" : "ci");
     const files = readdirSync(dir);
     expect(files).toHaveLength(1);
-    const raw = readFileSync(join(dir, files[0]), "utf8");
+    const raw = readFileSync(
+      fast ? join(dir, files[0], "metrics.json") : join(dir, files[0]),
+      "utf8",
+    );
     expect(raw).not.toContain("private-token");
     return {
       result,
@@ -180,4 +188,13 @@ it("interrompe descendentes, libera portas e remove somente o canário desta exe
     await once(server, "listening");
     server.close();
   }
+});
+
+it("isola o diagnóstico rápido mesmo com fallback integral e falha na instalação", () => {
+  const { metrics, result } = simulate("process.exit(7)", "", true);
+  expect(result.status).toBe(7);
+  expect(metrics.status).toBe("failed");
+  expect(metrics.mode).toBe("local-fast");
+  expect(metrics.selection.reason).toContain("integral");
+  expect(metrics.selection.grep).toBeUndefined();
 });

@@ -1,43 +1,49 @@
 import { expect, test } from "@playwright/test";
-test("Home e Busca compartilham o campo e guardam apenas consultas enviadas", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const field = page.getByRole("combobox", {
-    name: "Buscar produtos ou jogos",
-  });
-  await expect(field).toBeEditable();
-  await page.keyboard.press("Control+k");
-  await expect(field).toBeFocused();
-  await expect(
-    page.getByRole("link", { name: "Explorar todos os produtos" }),
-  ).toBeVisible();
-  await field.fill("RTX4060");
-  await expect(page.getByRole("option").first()).toBeVisible();
-  expect(
-    await page.evaluate(() => localStorage.getItem("kurotech:recent-searches")),
-  ).toBeNull();
-  await page.keyboard.press("Control+k");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await field.press("Enter");
-  await expect(page).toHaveURL(/busca\?q=RTX4060$/);
-  await page
-    .getByRole("button", { name: "Buscar peça...", exact: true })
-    .click();
-  await expect(field).toBeFocused();
-  await page.getByRole("button", { name: "Limpar pesquisa" }).click();
-  await expect(
-    page.getByRole("link", { name: "RTX4060", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Limpar buscas" }).click();
-  await page.getByRole("button", { name: "Confirmar limpeza" }).click();
-  await expect(
-    page.getByRole("link", { name: "RTX4060", exact: true }),
-  ).toHaveCount(0);
-  expect(
-    await page.evaluate(() => localStorage.getItem("kurotech:recent-searches")),
-  ).toBeNull();
-});
+test(
+  "Home e Busca compartilham o campo e guardam apenas consultas enviadas",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/");
+    const field = page.getByRole("combobox", {
+      name: "Buscar produtos ou jogos",
+    });
+    await expect(field).toBeEditable();
+    await page.keyboard.press("Control+k");
+    await expect(field).toBeFocused();
+    await expect(
+      page.getByRole("link", { name: "Explorar todos os produtos" }),
+    ).toBeVisible();
+    await field.fill("RTX4060");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    expect(
+      await page.evaluate(() =>
+        localStorage.getItem("kurotech:recent-searches"),
+      ),
+    ).toBeNull();
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await field.press("Enter");
+    await expect(page).toHaveURL(/busca\?q=RTX4060$/);
+    await page
+      .getByRole("button", { name: "Buscar peça...", exact: true })
+      .click();
+    await expect(field).toBeFocused();
+    await page.getByRole("button", { name: "Limpar pesquisa" }).click();
+    await expect(
+      page.getByRole("link", { name: "RTX4060", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Limpar buscas" }).click();
+    await page.getByRole("button", { name: "Confirmar limpeza" }).click();
+    await expect(
+      page.getByRole("link", { name: "RTX4060", exact: true }),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(() =>
+        localStorage.getItem("kurotech:recent-searches"),
+      ),
+    ).toBeNull();
+  },
+);
 
 test("o diálogo respeita outra camada, foco, Escape, Voltar e armazenamento bloqueado", async ({
   page,

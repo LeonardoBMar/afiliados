@@ -98,6 +98,15 @@ Use `npm run security:build-check` para rodar a verificação de segurança comp
 
 Em falha, o outro ramo pode concluir e registrar seus diagnósticos. O CI aguarda os dois e bloqueia a etapa seguinte. Ao receber SIGINT ou SIGTERM, o coordenador encerra as árvores de processos iniciadas por ele. Confira `build/playwright-dev/jornadas.md` e os artefatos locais em caso de falha. O ambiente local pode diferir do Linux do Actions.
 
+#### Feedback rápido
+
+Execute `git fetch origin --prune` e `npm run ci:local:fast` para conferir alterações em andamento. Use as mesmas portas e pré-requisitos do CI local. A instalação, verificações, build, canário e E2E públicos continuam integrais. Somente os testes de desenvolvimento admitem seleção.
+
+- O [seletor](scripts/ci-impact.mjs) compara a árvore de trabalho com o ancestral comum de HEAD e `origin/staging`. Inclui arquivos rastreados e novos não ignorados. Trata renomes como exclusão e adição. Evite editar durante a execução.
+- Sem alterações, roda os [38 casos essenciais](docs/ci-smoke.md). Em mudanças mapeadas de Produto, Guiado e telas locais de Busca, soma as especificações relacionadas em um único filtro do Playwright. A saída e as métricas registram a razão e o filtro aplicado.
+- Qualquer caminho sem mapeamento, inclusive componente compartilhado, navegação global, infraestrutura ou teste E2E, aciona a suíte completa. O mesmo vale se faltar base ou falhar a consulta ao Git. Revise consumidores ao ampliar o mapa.
+- Cada tentativa rápida grava métricas, relatórios, capturas e traces disponíveis em `build/ci-fast/<id>/`. O modo é `local-fast` e o sucesso recebe `feedback`, inclusive quando a seleção é integral. Para integrar, rode `npm run ci:local` em checkout limpo. Uma repetição diagnóstica conserva o relatório rápido anterior.
+
 #### Cache de desenvolvimento
 
 Para repetir uma verificação após editar arquivos, use `npm run lint:cached` ou `npm run format:check:cached`. A primeira execução cria o cache e pode custar mais que o comando normal. Para conferir o resultado sem cache, use `npm run lint` ou `npm run format:check`.
