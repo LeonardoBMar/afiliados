@@ -4,6 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
+import drizzle from "eslint-plugin-drizzle";
 import tailwind from "eslint-plugin-better-tailwindcss";
 import unusedImports from "eslint-plugin-unused-imports";
 
@@ -112,7 +113,18 @@ const maxLines = (max) => [
   { max, skipBlankLines: true, skipComments: true },
 ];
 
+const drizzleOptions = {
+  drizzleObjectName: ["db", "tx", "database", "getDatabase"],
+};
 const eslintConfig = defineConfig([
+  {
+    files: ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs}", "drizzle/**/*.ts"],
+    plugins: { drizzle },
+    rules: {
+      "drizzle/enforce-delete-with-where": ["error", drizzleOptions],
+      "drizzle/enforce-update-with-where": ["error", drizzleOptions],
+    },
+  },
   ...nextVitals,
   ...nextTs,
   {

@@ -23,6 +23,29 @@ O [schema do ambiente](src/lib/env/schema.ts) é validado ao carregar `next.conf
 
 **Limites da proteção automatizada:** o lint e o build canário impedem acessos não autorizados ao ambiente e detectam vazamentos de valores fictícios em bundles públicos e HTML pré-renderizado, mas não impedem um Server Component de interpolar um segredo explicitamente no JSX, repassar campos extras para um Client Component ou usar chaves ofuscadas em tempo de execução. Mantenha credenciais restritas a módulos `server-only`, retorne DTOs com tipos explícitos na DAL e valide fluxos sensíveis com revisão e testes.
 
+## PostgreSQL e Drizzle no M11.1
+
+O catálogo continua simulado. Para desenvolver, testar ou fazer o build, basta manter `SITE_URL`. A [DAL](docs/adr/0001-supabase-drizzle-e-autorizacao-na-dal.md) poderá pedir o [cliente de servidor](src/server/database.ts) com `getDatabase()`. A primeira chamada exige `DATABASE_URL` e inicializa o cliente uma vez por instância do módulo. O driver [Postgres.js com Drizzle](https://supabase.com/docs/guides/database/drizzle) usa `prepare: false` para compatibilidade com o pooler transacional do Supabase. O driver já inclui tipos. O `drizzle-kit` fica nas dependências de desenvolvimento.
+
+### Conexões separadas
+
+Siga o [guia de configuração do Supabase](docs/supabase-m11-1.md) para os formatos de URI, a CA e o SQL de revisão. O [ADR 0019](docs/adr/0019-evolucao-versionada-do-banco-de-dados.md) exige conexões e permissões distintas.
+
+- Com banco, declare os nomes `DATABASE_APP_ROLE` e `DATABASE_MIGRATION_ROLE` nos dois processos, inclusive em PostgreSQL local. Os nomes precisam ser diferentes. A validação compara cada usuário ao papel esperado, sem exigir a senha do outro processo.
+- Reserve `DATABASE_URL` ao servidor da aplicação e `MIGRATION_DATABASE_URL` ao processo de migração. Mantenha as variáveis privadas. Os exemplos de [.env.example](.env.example) são fictícios.
+- Conexões ao Supabase exigem `sslmode=verify-full`. Informe `DATABASE_CA_PEM` quando a cadeia exigir a CA do projeto. Somente um PostgreSQL de loopback pode operar sem TLS.
+
+### Fluxo de migração
+
+O [núcleo do catálogo v0.2](docs/supabase-m11-1.md#núcleo-do-catálogo-v02) tem migrations locais e testes em memória. Siga o [ADR 0019](docs/adr/0019-evolucao-versionada-do-banco-de-dados.md) e mantenha cada ambiente isolado.
+
+1. Defina as tabelas em `drizzle/schema/**/*.ts`, sem importar o cliente do Next.js. Execute `npm run db:generate` para gerar SQL em `drizzle/migrations/`. O [gerador](drizzle.config.ts) dispensa conexão.
+2. Revise o SQL, as restrições, permissões e os metadados. Rode `npm run db:check` para verificar os snapshots localmente. Versione o schema, o SQL e os metadados juntos.
+3. **Somente com banco local descartável e migrações revisadas**, confira o destino e injete a variável de migração. `npm run db:migrate:local` aplica as migrações e altera o banco. A [configuração local](drizzle.local.config.ts) aceita apenas `127.0.0.1`, `localhost` ou `[::1]`. Não use túneis para outros ambientes.
+4. Teste separadamente a criação do zero e a atualização da versão anterior com dados de teste. Confira preservação dos dados e negação de DDL ao papel da aplicação. Para uma aplicação remota autorizada, siga a [janela de migração no Supabase](docs/supabase-m11-1.md#janela-de-migração-no-supabase) e confira a revogação mesmo em caso de falha.
+
+Para verificar a configuração sem banco, execute `npm test -- scripts/database-env.test.mjs scripts/drizzle.test.mjs scripts/check-env-security.test.mjs src/server/database.test.ts`. O CI executa esses testes na suíte Vitest. Nenhuma migração é aplicada no build ou no início da aplicação.
+
 ## Design system
 
 Com `npm run dev`, abra [o catálogo de componentes](http://localhost:3000/design-system). Alterne entre Obsidian e Alabaster, adicione e remova peças e mude a quantidade para conferir a mensagem de validação. Os exemplos usam dados de demonstração e estado local. A rota e seu JavaScript são exclusivos de `next dev`. Em produção, o endereço usa o 404 padrão.
