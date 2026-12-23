@@ -21,6 +21,14 @@ it("une smoke, produto e guiado em um único filtro", () => {
   expect(selectDevelopment([]).grep).toBe("@smoke");
 });
 
+it("inclui o retorno pela pesquisa global quando só o produto mudou", () => {
+  const { grep } = selectDevelopment([
+    "src/features/product/product-return.tsx",
+  ]);
+  expect(grep).toBeDefined();
+  expect("pesquisa-global.e2e.ts").toMatch(new RegExp(grep));
+});
+
 it("inclui a Busca local e suas integrações", () => {
   const { grep } = selectDevelopment(["src/features/search/offer-panel.tsx"]);
   expect(grep).toBeDefined();
