@@ -42,7 +42,7 @@ O [núcleo do catálogo v0.2](docs/supabase-m11-1.md#núcleo-do-catálogo-v02) t
 1. Defina as tabelas em `drizzle/schema/**/*.ts`, sem importar o cliente do Next.js. Execute `npm run db:generate` para gerar SQL em `drizzle/migrations/`. O [gerador](drizzle.config.ts) dispensa conexão.
 2. Revise o SQL, as restrições, permissões e os metadados. Rode `npm run db:check` para verificar os snapshots localmente. Versione o schema, o SQL e os metadados juntos.
 3. **Somente com banco local descartável e migrações revisadas**, confira o destino e injete a variável de migração. `npm run db:migrate:local` aplica as migrações e altera o banco. A [configuração local](drizzle.local.config.ts) aceita apenas `127.0.0.1`, `localhost` ou `[::1]`. Não use túneis para outros ambientes.
-4. Teste separadamente a criação do zero e a atualização da versão anterior com dados de teste. Confira preservação dos dados e negação de DDL ao papel da aplicação. Esses ensaios com PostgreSQL real continuam pendentes no [M11.1](docs/roadmap.md#M11--backend-administração-e-homologação).
+4. Teste separadamente a criação do zero e a atualização da versão anterior com dados de teste. Confira preservação dos dados e negação de DDL ao papel da aplicação. Para uma aplicação remota autorizada, siga a [janela de migração no Supabase](docs/supabase-m11-1.md#janela-de-migração-no-supabase) e confira a revogação mesmo em caso de falha.
 
 Para verificar a configuração sem banco, execute `npm test -- scripts/database-env.test.mjs scripts/drizzle.test.mjs scripts/check-env-security.test.mjs src/server/database.test.ts`. O CI executa esses testes na suíte Vitest. Nenhuma migração é aplicada no build ou no início da aplicação.
 

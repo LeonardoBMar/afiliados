@@ -63,7 +63,42 @@ MIGRATION_DATABASE_URL=postgresql://<papel_de_migracao>:<senha_codificada>@db.<r
 # MIGRATION_DATABASE_URL=postgresql://<papel_de_migracao>.<ref>:<senha_codificada>@<host_do_pooler>:5432/postgres?sslmode=verify-full
 ```
 
-O comando `db:migrate:local` continua usando exclusivamente [loopback](../drizzle.local.config.ts). A configuração do Supabase exige seleção explícita e não faz parte do build, do CI ou da inicialização. Aguarde a aprovação do schema e uma revisão da primeira migração antes de autorizar qualquer aplicação remota.
+O comando `db:migrate:local` continua usando exclusivamente [loopback](../drizzle.local.config.ts). A configuração do Supabase exige seleção explícita e não faz parte do build, do CI ou da inicialização. As migrations 0000–0002 já foram aplicadas no projeto de desenvolvimento. Use novas migrations para alterações posteriores.
+
+### Janela de migração no Supabase
+
+No banco `postgres`, o papel `kurotech_migrator` conserva a propriedade dos schemas `kurotech` e `drizzle` e pode alterar os objetos que possui. Fora da janela, mantenha revogado o [CREATE no banco](https://www.postgresql.org/docs/17/ddl-priv.html), que também permite criar outros schemas. O Drizzle 0.45 executa `CREATE SCHEMA IF NOT EXISTS "drizzle"` antes de consultar o histórico. Sem esse privilégio, até uma execução sem alterações falha com `42501`. Gerar SQL e verificar snapshots dispensam a concessão.
+
+1. Confirme o destino, a autorização, o commit e o histórico remoto. Revise o SQL e teste a atualização em banco isolado. Execute `npm run db:check`. Serialize as implantações. Deixe a sessão administrativa disponível até conferir o fechamento.
+2. Como administrador do projeto correto, execute a consulta abaixo. Espere dois resultados com `false`. Investigue permissões herdadas ou outra janela em andamento antes de prosseguir.
+
+```sql
+SELECT current_database(), rolname,
+       has_database_privilege(rolname, current_database(), 'CREATE') AS pode_criar
+FROM pg_roles
+WHERE rolname IN ('kurotech_migrator', 'kurotech_app');
+```
+
+3. Imediatamente antes da execução, confirme a concessão em uma transação administrativa separada. Repita a consulta e confira que apenas o migrador passou para `true`.
+
+```sql
+GRANT CREATE ON DATABASE postgres TO kurotech_migrator;
+```
+
+4. Em processo isolado na raiz, com ambiente limpo e variáveis privadas de migração já injetadas, execute `npx --no-install drizzle-kit migrate --config=drizzle.supabase.config.ts`. Nunca forneça a URI na linha de comando. Mantenha credenciais administrativas fora desse processo.
+5. **Ao terminar, inclusive com falha, cancelamento ou perda de conexão**, encerre a janela como administrador. A concessão persiste se a sessão cair. Reconecte para revogar se necessário. Não dependa da última instrução de uma migration para fechar a janela.
+
+```sql
+REVOKE CREATE ON DATABASE postgres FROM kurotech_migrator RESTRICT;
+```
+
+6. Repita a consulta e confirme dois resultados com `false`. Compare os hashes e instantes de `drizzle.__drizzle_migrations` com os arquivos versionados e confira a integridade dos objetos. Em caso de falha, verifique o estado antes de abrir outra janela.
+
+### Permissões do gatilho de RLS
+
+O [gatilho de evento](https://supabase.com/docs/guides/database/postgres/event-triggers) `ensure_rls` chama `public.rls_auto_enable()` para tabelas novas em `public`. O administrador retirou `EXECUTE` de `PUBLIC`, `anon` e `authenticated` e confirmou, em transação revertida, que uma tabela nova recebeu RLS. Preserve a função e o gatilho. Confira novamente os privilégios se a função for recriada. Essa configuração administrativa fica fora do histórico do catálogo.
+
+As nove tabelas de `kurotech` ativam RLS nas próprias migrations. O aviso informativo de ausência de políticas é esperado enquanto não houver leitura pela DAL. Reavalie políticas e privilégios em conjunto antes de liberar acesso.
 
 ### Verificação TLS
 
@@ -92,7 +127,6 @@ O administrador deve configurar os logins e suas senhas individualmente em uma e
 
 ## Decisões pendentes
 
-- **Schema físico e propriedade.** Aprovar namespace, proprietário, tabelas, colunas, chaves, restrições e índices. O [ADR 0019](adr/0019-evolucao-versionada-do-banco-de-dados.md) exige separar o acesso à estrutura. Após aprovação, limitar o migrador aos objetos da aplicação e ao histórico do Drizzle. Conferir em banco descartável a permissão exigida por `CREATE SCHEMA IF NOT EXISTS` no histórico, sem conceder criação irrestrita por padrão.
 - **Permissões da DAL.** Mapear cada operação a tabelas, colunas e sequências. Só então conceder uso dos schemas e os privilégios necessários. O runtime não deve ser proprietário das tabelas, alterar estruturas ou administrar o histórico. Não há autorização para conceder acesso geral a tabelas atuais ou futuras.
 - **RLS e identidade.** Decidir quais objetos estarão expostos à Data API e definir políticas por recurso. A conexão Drizzle não herda automaticamente a sessão do usuário. Validar sessão, papel e propriedade na DAL conforme o [ADR 0001](adr/0001-supabase-drizzle-e-autorizacao-na-dal.md).
 - **Aceite com banco.** Em ambiente isolado, confirmar TLS e identidade, negar DDL ao runtime, verificar acessos cruzados e exercitar a criação do zero e a atualização da versão anterior. Os testes locais de configuração não cobrem essas operações.
