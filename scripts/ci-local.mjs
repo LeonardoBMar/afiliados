@@ -1,6 +1,15 @@
-import { spawnSync } from "node:child_process";
+import { stopTree } from "./ci-processes.mjs";
+import { once } from "node:events";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { availableParallelism, release, totalmem } from "node:os";
 
 const npm = process.env.npm_execpath;
@@ -57,36 +66,62 @@ const metrics = {
   status: "failed",
 };
 
-function run(...args) {
+const children = new Set();
+const windows = process.platform === "win32";
+let stopping;
+function interrupt(code) {
+  if (stopping) return;
+  process.exitCode = code;
+  stopping = Promise.all([...children].map(stopTree));
+}
+process.on("SIGINT", () => interrupt(130));
+process.on("SIGTERM", () => interrupt(143));
+
+async function parallel(first, second) {
+  const results = await Promise.allSettled([first, second]);
+  const errors = results
+    .filter((result) => result.status === "rejected")
+    .map((result) => result.reason);
+  if (errors.length)
+    throw new AggregateError(errors, "Falha na validação paralela");
+}
+
+async function run(...args) {
+  if (stopping) throw new Error("CI interrompido");
   const command = "npm " + args.join(" ");
   console.log("> " + command);
   const began = performance.now();
-  const result = spawnSync(process.execPath, [npm, ...args], {
+  const child = spawn(process.execPath, [npm, ...args], {
     env,
     stdio: "inherit",
+    windowsHide: true,
+    detached: !windows,
   });
+  if (child.pid) children.add(child);
+  child.once("close", () => children.delete(child));
+  const [exitCode, signal] = await once(child, "close");
   const durationMs = Math.round(performance.now() - began);
   metrics.steps.push({
     command,
     durationMs,
-    exitCode: result.status,
-    signal: result.signal,
+    exitCode,
+    signal,
+    startMs: Math.round(began - start),
   });
   console.log(`${command} · ${Math.round(durationMs / 1000)}s`);
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    process.exitCode = result.status ?? 1;
+  if (stopping || exitCode !== 0) {
+    process.exitCode ??= exitCode ?? 1;
     throw new Error("Falha em " + command);
   }
 }
 
 async function testProject(script, folder) {
-  const { projectSummary } = await import("./ci-results.mts");
   const path = "build/" + folder + "/results.json";
   try {
-    run("run", script, "--", "--workers=" + workers);
+    await run("run", script, "--", "--workers=" + workers);
   } finally {
     if (existsSync(path)) {
+      const { projectSummary } = await import("./ci-results.mts");
       const results = JSON.parse(readFileSync(path, "utf8"));
       metrics.projects[folder] = projectSummary(results, runId);
     }
@@ -95,18 +130,33 @@ async function testProject(script, folder) {
     throw new Error("Resultado ausente ou inválido para " + folder);
 }
 
+async function verifyProduction() {
+  mkdirSync("build", { recursive: true });
+  const root = mkdtempSync("build/canary-");
+  env.CI_CANARY_ROOT = root;
+  try {
+    await parallel(
+      testProject("test:e2e", "playwright"),
+      run("run", "ci:canary"),
+    );
+  } finally {
+    delete env.CI_CANARY_ROOT;
+    await stopping;
+    rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
 try {
-  run("ci", "--prefer-offline");
-  run("run", "ci:quality");
+  await run("ci", "--prefer-offline");
+  await parallel(run("run", "ci:quality"), run("run", "prebuild"));
   metrics.playwright = JSON.parse(
     readFileSync("node_modules/@playwright/test/package.json", "utf8"),
   ).version;
-  run("run", "build");
-  run("exec", "--", "playwright", "install", "--only-shell", "chromium");
-  await testProject("test:e2e", "playwright");
-  run("run", "security:build-check");
+  await run("run", "build:app");
+  await run("exec", "--", "playwright", "install", "--only-shell", "chromium");
+  await verifyProduction();
   await testProject("test:e2e:dev", "playwright-dev");
-  run("run", "ci:journeys");
+  await run("run", "ci:journeys");
   metrics.status =
     metrics.sha && metrics.tree && metrics.base && metrics.dirty === false
       ? "passed"
@@ -119,6 +169,7 @@ try {
   console.error(error);
   process.exitCode ??= 1;
 } finally {
+  await stopping;
   metrics.durationMs = Math.round(performance.now() - start);
   metrics.coordinatorPeakRssKiB = process.resourceUsage().maxRSS || null;
   const path = "build/ci/" + runId + ".json";
