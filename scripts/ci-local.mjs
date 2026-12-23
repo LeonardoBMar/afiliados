@@ -35,6 +35,19 @@ function git(...args) {
   return result.status === 0 ? result.stdout.trimEnd() : null;
 }
 
+function verifiedCheckout({ sha, tree, base, dirty }) {
+  return (
+    sha &&
+    tree &&
+    base &&
+    dirty === false &&
+    git("status", "--porcelain") === "" &&
+    git("rev-parse", "HEAD") === sha &&
+    git("rev-parse", "HEAD^{tree}") === tree &&
+    git("merge-base", "HEAD", "origin/staging") === base
+  );
+}
+
 function changedFiles(base) {
   if (!base) return null;
   const diff = git("diff", "--no-renames", "--name-only", "-z", base, "--");
@@ -182,7 +195,7 @@ try {
   await run("run", "ci:journeys", "--", fast ? "--fast" : "--full");
   metrics.status = fast
     ? "feedback"
-    : metrics.sha && metrics.tree && metrics.base && metrics.dirty === false
+    : verifiedCheckout(metrics)
       ? "passed"
       : "unverified";
   if (metrics.status === "unverified")

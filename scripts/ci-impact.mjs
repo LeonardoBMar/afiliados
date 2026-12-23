@@ -16,7 +16,15 @@ const areas = [
   {
     name: "Produto",
     path: /^src\/(features\/product|app\/\(dev\)\/(api\/)?produto)\//,
-    specs: ["produto", "minha-build", "busca", "comparacao", "card", "selecao"],
+    specs: [
+      "produto",
+      "minha-build",
+      "busca",
+      "pesquisa-global",
+      "comparacao",
+      "card",
+      "selecao",
+    ],
   },
   {
     name: "Guiado",
