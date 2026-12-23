@@ -68,6 +68,39 @@ function simulate(npmCode, preload = "", fast = false) {
   }
 }
 
+it("recusa a evidência se o checkout mudar durante a execução", () => {
+  const { result, metrics } = simulate(
+    `
+      import { mkdirSync, writeFileSync } from "node:fs";
+      const script = process.argv[3];
+      if (script === "ci:journeys") writeFileSync("tracked", "changed");
+      if (script === "test:e2e" || script === "test:e2e:dev") {
+        const dir = script === "test:e2e" ? "build/playwright" : "build/playwright-dev";
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(dir + "/results.json", JSON.stringify({
+          runId: process.env.CI_RUN_ID, status: "passed", workers: 4,
+          tests: [{ title: "case", attempts: ["passed"] }],
+        }));
+      }
+    `,
+    `
+      import { execFileSync } from "node:child_process";
+      import { writeFileSync } from "node:fs";
+      function git(...args) { execFileSync("git", args); }
+      git("init", "-q");
+      writeFileSync(".gitignore", "build/\\nnode_modules/\\n");
+      writeFileSync("tracked", "initial");
+      git("add", ".");
+      git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "base");
+      git("update-ref", "refs/remotes/origin/staging", "HEAD");
+    `,
+  );
+  expect(result.status, result.stderr).toBe(0);
+  expect(metrics.dirty).toBe(false);
+  expect(metrics.base).toBe(metrics.sha);
+  expect(metrics.status).toBe("unverified");
+}, 15000);
+
 it("interrompe o CI após erro e registra a etapa sem copiar segredos", () => {
   const { result, metrics } = simulate(
     'process.exit(process.argv[2]==="ci" ? 7 : 0)',
