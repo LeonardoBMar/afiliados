@@ -98,6 +98,14 @@ Use `npm run security:build-check` para rodar a verificação de segurança comp
 
 Em falha, o outro ramo pode concluir e registrar seus diagnósticos. O CI aguarda os dois e bloqueia a etapa seguinte. Ao receber SIGINT ou SIGTERM, o coordenador encerra as árvores de processos iniciadas por ele. Confira `build/playwright-dev/jornadas.md` e os artefatos locais em caso de falha. O ambiente local pode diferir do Linux do Actions.
 
+#### Cache de desenvolvimento
+
+Para repetir uma verificação após editar arquivos, use `npm run lint:cached` ou `npm run format:check:cached`. A primeira execução cria o cache e pode custar mais que o comando normal. Para conferir o resultado sem cache, use `npm run lint` ou `npm run format:check`.
+
+- ESLint e Prettier comparam o conteúdo de cada arquivo. A [chave por ferramenta](scripts/cached-check.mjs) considera Node, plataforma, arquitetura, manifesto, lockfiles, versões instaladas das ferramentas e plugins, estilos do Tailwind e configurações do projeto. Mudanças nos scripts de regras locais invalidam o lint. Ao adicionar configurações ou plugins, atualize a chave e seu teste.
+- Cada execução trabalha em uma cópia privada e só substitui o cache em caso de sucesso. Mantenha `node_modules/.cache/kurotech` no próprio worktree. Após uma interrupção pode sobrar uma cópia temporária. Para descartar os caches ou recuperar uma instalação incompleta, encerre os processos desse worktree e rode `npm ci --prefer-offline`. Faça o mesmo ao trocar de runtime ou alterar as dependências.
+- O CI local reinstala as dependências em cada integração e mantém o canário separado. O npm pode reaproveitar pacotes baixados. O Playwright continua conferindo o Chromium exigido a cada execução. A suíte Vitest usa threads com isolamento entre arquivos, inclusive para os mocks de ambiente. A medição do catálogo mantém sua configuração própria.
+
 #### Medição e conferência das jornadas
 
 - Execute `git fetch origin --prune` e use um checkout limpo do SHA a medir. O comando acima cria `build/ci/<uuid>.json` por execução, inclusive em falha de etapa. Registre o SHA, o ID da árvore, a base comum com `origin/staging`, as versões, a máquina, o estado inicial dos caches, o tempo total de parede e a duração de cada etapa. Uma execução com Git incompleto ou alterações locais fica como `unverified` e não vale para integração. Use `startMs` e `durationMs` para identificar sobreposições. A presença de arquivos de cache não comprova acerto de cache. Os picos de memória em KiB são individuais do coordenador e dos processos principais Playwright. Não incluem toda a árvore de processos.

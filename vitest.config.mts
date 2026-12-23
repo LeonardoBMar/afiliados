@@ -5,5 +5,5 @@ export default defineConfig(({ mode }) => ({
   test:
     mode === "catalog-measure"
       ? { include: ["scripts/catalog.measure.ts"] }
-      : { allowOnly: false },
+      : { allowOnly: false, pool: "threads", isolate: true },
 }));
