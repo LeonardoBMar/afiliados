@@ -1,31 +1,27 @@
 "use client";
-import {
-  createContext,
-  useContext,
-  useId,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { createContext, useContext, useId, useState } from "react";
+import { offerActivation } from "@/components/catalog/offer-activation";
+import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
+import { useOfferTransition } from "@/components/catalog/use-offer-transition";
 import { Button } from "@/components/ui/button";
-import { focusAndScroll } from "@/lib/focus";
+import { focusNotice } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { formatBrasiliaDateAtTime } from "@/lib/format-date";
+import { recordSearchEvent } from "@/lib/search-metrics";
 import { useHydrated } from "@/lib/use-hydrated";
 import { checkSearchOffer } from "./actions";
-import { offerResponse } from "./result-schemas";
-import { recordSearchEvent } from "./search-metrics";
+import { offerResponseSchema } from "./result-schemas";
 import { useSearchDialog } from "./use-search-dialog";
 import type { OfferResponse, ResultItem } from "./result-schemas";
 import type { ReactNode } from "react";
 type OfferButtonProps = { item: ResultItem };
 type Row = OfferResponse["offers"][number];
 type OfferPanelProps = { children: ReactNode; stores?: string[] };
+type OfferHeaderProps = { name: string; onClose: () => void; titleId: string };
 type OfferLineProps = {
   row: Row;
   pending: boolean;
-  choose: (row: Row) => void;
+  onChoose: (row: Row) => void;
 };
 type State = {
   item: ResultItem;
@@ -67,13 +63,12 @@ export function OfferButton({ item }: OfferButtonProps) {
   );
 }
 export function OfferPanel({ children, stores }: OfferPanelProps) {
-  const { dialog, open, show, requestClose } = useSearchDialog();
   const [state, setState] = useState<State>();
-  const [pending, start] = useTransition();
-  const generation = useRef(0);
+  const { pending, run, invalidate } = useOfferTransition();
+  const { dialog, open, show, isActive, requestClose, titleId } =
+    useSearchDialog(invalidate);
   function load(item: ResultItem, row?: Row, retry = false) {
-    const token = ++generation.current;
-    start(async () => {
+    run(async (isCurrent) => {
       try {
         const result = await checkSearchOffer({
           modelId: item.id,
@@ -81,19 +76,16 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
           offerId: row?.offer.id,
           selection: row?.selection,
         });
-        const response = offerResponse.parse(result);
-        if (token !== generation.current) return;
-        if (response.status === "confirmed") {
-          if (!dialog.ref.current?.open) return;
-          recordSearchEvent("exit");
-        }
+        if (!isCurrent() || !isActive()) return;
+        const response = checkedOfferResponse(result, row);
+        if (response.status === "confirmed") recordSearchEvent("exit");
         setState({
           item,
           response,
           recovered: retry && response.status === "available",
         });
       } catch {
-        if (token === generation.current) setState({ item, error: true });
+        if (isCurrent() && isActive()) setState({ item, error: true });
       }
     });
   }
@@ -107,20 +99,19 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
       {children}
       <dialog
         {...dialog}
-        onClose={() => {
-          generation.current++;
-          dialog.onClose();
-        }}
-        aria-label={`Ofertas para ${state?.item.name ?? "produto"}`}
         className="fixed inset-0 m-auto max-h-dvh w-full max-w-lg overscroll-contain rounded-lg bg-surface-container-low p-4 text-on-surface"
       >
         {open && state && (
           <>
-            <OfferHeader name={state.item.name} close={requestClose} />
+            <OfferHeader
+              titleId={titleId}
+              name={state.item.name}
+              onClose={requestClose}
+            />
             {state.error && (
               <RetryOffer
                 pending={pending}
-                retry={() => load(state.item, undefined, true)}
+                onRetry={() => load(state.item, undefined, true)}
               />
             )}
             <OfferFeedback
@@ -132,7 +123,7 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
                 row={row}
                 key={row.offer.id}
                 pending={pending}
-                choose={(choice) => load(state.item, choice)}
+                onChoose={(choice) => load(state.item, choice)}
               />
             ))}
           </>
@@ -143,33 +134,34 @@ export function OfferPanel({ children, stores }: OfferPanelProps) {
 }
 function RetryOffer({
   pending,
-  retry,
+  onRetry,
 }: {
   pending: boolean;
-  retry: () => void;
+  onRetry: () => void;
 }) {
   return (
     <>
-      <p role="alert" tabIndex={-1} ref={revealMessage}>
+      <p role="alert" tabIndex={-1} ref={focusNotice}>
         Não foi possível conferir as ofertas.
       </p>
       <Button
         aria-disabled={pending}
-        onClick={() => {
-          if (!pending) retry();
-        }}
+        {...offerActivation(pending ? undefined : onRetry)}
       >
         Tentar novamente
       </Button>
     </>
   );
 }
-function OfferHeader({ name, close }: { name: string; close: () => void }) {
+function OfferHeader({ name, onClose, titleId }: OfferHeaderProps) {
   return (
     <>
       <header className="flex items-center justify-between gap-2">
-        <h2 className="text-title-lg wrap-anywhere">{name}</h2>
-        <Button size="sm" tone="neutral" onClick={close}>
+        <h2 id={titleId} className="text-title-lg wrap-anywhere">
+          <span className="sr-only">Ofertas para </span>
+          {name}
+        </h2>
+        <Button size="sm" tone="neutral" onClick={onClose}>
           Fechar ofertas
         </Button>
       </header>
@@ -192,14 +184,14 @@ function OfferFeedback({
       {pending
         ? "Conferindo ofertas…"
         : message && (
-            <p tabIndex={-1} ref={revealMessage}>
+            <p tabIndex={-1} ref={focusNotice}>
               {message}
             </p>
           )}
     </div>
   );
 }
-function OfferLine({ row, pending, choose }: OfferLineProps) {
+function OfferLine({ row, pending, onChoose }: OfferLineProps) {
   const { offer } = row;
   const id = useId();
   return (
@@ -209,24 +201,12 @@ function OfferLine({ row, pending, choose }: OfferLineProps) {
       <p className="font-mono text-mono-md">
         {formatBrlFromCents(offer.pixCents)} no PIX
       </p>
-      <p>
-        Conferida{" "}
-        <time dateTime={offer.checkedAt}>
-          {formatBrasiliaDateAtTime(offer.checkedAt)}
-        </time>
-      </p>
-      <p id={`${id}-link`}>
-        {offer.affiliate
-          ? "Link de afiliado · Podemos receber comissão."
-          : "Sem link de afiliado."}
-      </p>
+      <OfferDisclosure offer={offer} id={id} />{" "}
       <Button
-        aria-describedby={`${id} ${id}-link`}
+        aria-describedby={`${id} ${id}-hora ${id}-link`}
         aria-disabled={pending}
         aria-label={`Comprar na ${offer.store}`}
-        onClick={() => {
-          if (!pending) choose(row);
-        }}
+        {...offerActivation(pending ? undefined : () => onChoose(row))}
       >
         Comprar
       </Button>
@@ -234,6 +214,15 @@ function OfferLine({ row, pending, choose }: OfferLineProps) {
   );
 }
 
-function revealMessage(element: HTMLParagraphElement | null) {
-  focusAndScroll(element, "center");
+function checkedOfferResponse(result: unknown, choice?: Row) {
+  const response = offerResponseSchema.parse(result);
+  if (
+    response.status === "confirmed" &&
+    !response.offers.some(
+      (row) =>
+        row.offer.id === choice?.offer.id && row.selection === choice.selection,
+    )
+  )
+    throw new Error("Confirmação sem a oferta escolhida");
+  return response;
 }

@@ -87,32 +87,34 @@ test("E15 restaura a loja, deduplica saídas e isola outra aba", async ({
   await other.close();
 });
 
-test("E2E-10 /modo-guiado [offer-expires-on-exit] · E15 preserva a recomendação inicial quando o novo total excede o teto em R$ 30", async ({
-  page,
-}) => {
-  await submit(page, "offer-expires-on-exit");
-  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
-  await page
-    .getByRole("article", { name: /SSD NVMe/ })
-    .getByRole("button", { name: /Ir para Loja A/ })
-    .click();
-  await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
-  const metrics = await openMetrics(page);
-  await expectCount(metrics, "Recomendações", "1");
-  await expectCount(metrics, "Orçamento insuficiente", "0");
-  await expectCount(metrics, "Acima do teto", "1");
-  await expectCount(metrics, "Oferta vencida", "1");
-  await expectCount(metrics, "Saídas únicas", "0");
-  await page
-    .getByRole("combobox", { name: "Perfil" })
-    .selectOption("valorant:fluidez");
-  await expectCount(metrics, "Tentativas", "0");
-  await page
-    .getByRole("combobox", { name: "Perfil" })
-    .selectOption("cs2:fluidez");
-  await page.getByRole("combobox", { name: "Período" }).selectOption("week");
-  await expectCount(metrics, "Tentativas", "1");
-});
+test(
+  "E2E-10 @metrics-expired /modo-guiado [offer-expires-on-exit] · E15 preserva a recomendação inicial quando o novo total excede o teto em R$ 30",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await submit(page, "offer-expires-on-exit");
+    await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+    await page
+      .getByRole("article", { name: /SSD NVMe/ })
+      .getByRole("button", { name: /Ir para Loja A/ })
+      .click();
+    await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
+    const metrics = await openMetrics(page);
+    await expectCount(metrics, "Recomendações", "1");
+    await expectCount(metrics, "Orçamento insuficiente", "0");
+    await expectCount(metrics, "Acima do teto", "1");
+    await expectCount(metrics, "Oferta vencida", "1");
+    await expectCount(metrics, "Saídas únicas", "0");
+    await page
+      .getByRole("combobox", { name: "Perfil" })
+      .selectOption("valorant:fluidez");
+    await expectCount(metrics, "Tentativas", "0");
+    await page
+      .getByRole("combobox", { name: "Perfil" })
+      .selectOption("cs2:fluidez");
+    await page.getByRole("combobox", { name: "Período" }).selectOption("week");
+    await expectCount(metrics, "Tentativas", "1");
+  },
+);
 test("a substituição antes da resposta conta uma interrupção sem derrubar a cobertura", async ({
   page,
 }) => {

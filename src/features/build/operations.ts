@@ -50,13 +50,17 @@ type Context = {
 function position(item: BuildItem, modelFor: PositionSource) {
   const model = modelFor(modelIdSchema.parse(item.modelId));
   if (!model) return;
-  if ("kind" in model) return model.kind === item.kind ? model.kind : undefined;
-  if (item.kind !== "component") return;
+  if (("kind" in model ? model.kind : "component") !== item.kind) return;
+  return slotFor(model);
+}
+
+export function slotFor(model: NonNullable<ReturnType<PositionSource>>) {
+  if ("kind" in model) return model.kind;
   if (model.role === "cooling" && model.subcategory === "fan") return "fan";
   return model.role;
 }
 
-function exclusive(slot: ReturnType<typeof position>) {
+export function exclusive(slot: ReturnType<typeof position>) {
   return (
     slot !== "memory" &&
     slot !== "storage" &&

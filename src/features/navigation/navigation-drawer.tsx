@@ -11,7 +11,7 @@ import type { NavigationLink } from "./navigation-link";
 type DrawerContentProps = {
   titleId: string;
   links: readonly NavigationLink[];
-  close: () => void;
+  onClose: () => void;
   closeMenuAndReturnTrigger: () => HTMLButtonElement | null;
 };
 type NavigationDrawerProps = {
@@ -66,7 +66,7 @@ export function NavigationDrawer({ links }: NavigationDrawerProps) {
         <DrawerContent
           titleId={titleId}
           links={links}
-          close={() => dialog.current?.close()}
+          onClose={() => dialog.current?.close()}
           closeMenuAndReturnTrigger={() => {
             dialog.current?.close();
             return trigger.current;
@@ -79,7 +79,7 @@ export function NavigationDrawer({ links }: NavigationDrawerProps) {
 function DrawerContent({
   titleId,
   links,
-  close,
+  onClose,
   closeMenuAndReturnTrigger,
 }: DrawerContentProps) {
   return (
@@ -109,7 +109,7 @@ function DrawerContent({
                   href={href}
                   aria-current={current}
                   className="flex min-h-11 items-center rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
-                  onClick={close}
+                  onClick={onClose}
                 >
                   {name}
                 </MenuLink>

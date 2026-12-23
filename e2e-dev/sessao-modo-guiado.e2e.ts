@@ -17,42 +17,43 @@ async function selectStore(page: Page) {
   return { choice, exit: cpu.getByRole("button", { name: /Ir para Loja B/ }) };
 }
 
-test("E13 restaura a loja confirmada da aba só após conferir a torre, sem simular saída", async ({
-  page,
-  context,
-}) => {
-  await submit(page);
-  const { choice, exit } = await selectStore(page);
-  await page.getByRole("button", { name: "Confirmar escolha" }).click();
-  await expect(exit).toBeEnabled();
-  const pending = Promise.withResolvers<void>();
-  await page.route(
-    "**/api/modo-guiado/reconferencia",
-    async (route) => {
-      await pending.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
-  const check = page.waitForRequest("**/api/modo-guiado/reconferencia", {
-    timeout: 6000,
-  });
-  try {
-    await page.reload();
-    await check;
+test(
+  "E13 restaura a loja confirmada da aba só após conferir a torre, sem simular saída",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    await submit(page);
+    const { choice, exit } = await selectStore(page);
+    await page.getByRole("button", { name: "Confirmar escolha" }).click();
+    await expect(exit).toBeEnabled();
+    const pending = Promise.withResolvers<void>();
+    await page.route(
+      "**/api/modo-guiado/reconferencia",
+      async (route) => {
+        await pending.promise;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    const check = page.waitForRequest("**/api/modo-guiado/reconferencia", {
+      timeout: 6000,
+    });
+    try {
+      await page.reload();
+      await check;
+      await expect(
+        page.getByRole("button", { name: /Ir para Loja/, disabled: false }),
+      ).toHaveCount(0);
+    } finally {
+      pending.resolve();
+    }
+    await expect(choice).toBeChecked();
+    await expect(exit).toBeEnabled();
     await expect(
-      page.getByRole("button", { name: /Ir para Loja/, disabled: false }),
-    ).toHaveCount(0);
-  } finally {
-    pending.resolve();
-  }
-  await expect(choice).toBeChecked();
-  await expect(exit).toBeEnabled();
-  await expect(
-    page.getByRole("status", { name: "Totais da comparação" }),
-  ).toContainText("4.530,00");
-  expect(context.pages()).toHaveLength(1);
-});
+      page.getByRole("status", { name: "Totais da comparação" }),
+    ).toContainText("4.530,00");
+    expect(context.pages()).toHaveLength(1);
+  },
+);
 
 test("E13 preserva os três envios no histórico, inclusive após recarregar o documento", async ({
   page,
@@ -189,66 +190,70 @@ test("a recarga não confirma o excesso pendente nem mudanças posteriores da lo
   await expect(changed).toHaveCount(0);
 });
 
-test("E2E-10 /modo-guiado [offer-expires-on-exit] · oferta vencida na recuperação pode tornar o orçamento insuficiente antes das 24 h da tentativa", async ({
-  page,
-}) => {
-  await submit(page, "&guiadoCenario=offer-expires-on-exit");
-  await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Orçamento insuficiente" }),
-  ).toBeFocused();
-  await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
-  await page.getByRole("radio", { name: "Valorant" }).press("Space");
-  await expect(
-    page.getByRole("button", { name: "Consultar novamente" }),
-  ).toBeDisabled();
-  await expect(page.getByText(/Esta consulta é para CS2/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Ir para Loja/ })).toHaveCount(
-    0,
-  );
-});
+test(
+  "E2E-10 @recovery-expired /modo-guiado [offer-expires-on-exit] · oferta vencida na recuperação pode tornar o orçamento insuficiente antes das 24 h da tentativa",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await submit(page, "&guiadoCenario=offer-expires-on-exit");
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Orçamento insuficiente" }),
+    ).toBeFocused();
+    await expect(page.getByText(/Falta R\$\s*30,00/)).toBeVisible();
+    await page.getByRole("radio", { name: "Valorant" }).press("Space");
+    await expect(
+      page.getByRole("button", { name: "Consultar novamente" }),
+    ).toBeDisabled();
+    await expect(page.getByText(/Esta consulta é para CS2/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Ir para Loja/ }),
+    ).toHaveCount(0);
+  },
+);
 
-test("E2E-11 a montagem sobrevive à mudança de tema, edição e expiração da tentativa em 24 h", async ({
-  page,
-}) => {
-  await page.goto("/design-system/minha-build");
-  await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
-  await expect(
-    page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
-  ).toBeVisible();
-  await page.goto("/");
-  await page.getByRole("button", { name: "Alabaster, tema claro" }).click();
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  const now = Date.now();
-  await page.clock.setFixedTime(now);
-  await submit(page);
-  await page.getByRole("radio", { name: "Valorant" }).press("Space");
-  await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
-  await expect(
-    page.getByRole("button", { name: "Minha Build 1 modelo" }),
-  ).toBeVisible();
-  await page.clock.setFixedTime(now + 86400000 - 1);
-  await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
-  ).toBeVisible();
-  await page.clock.setFixedTime(now + 86400000);
-  await page.reload();
-  await expect(page.getByText(/Sua consulta anterior expirou/)).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Encontrar meu PC" }),
-  ).toBeEnabled();
-  await expect(page.getByRole("textbox")).toHaveValue("4.500,00");
-  await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Minha Build 1 modelo" }).click();
-  await expect(
-    page
-      .getByRole("dialog", { name: "Minha Build" })
-      .getByRole("article", { name: /SSD NVMe/ }),
-  ).toBeVisible();
-});
+test(
+  "E2E-11 @session-theme a montagem sobrevive à mudança de tema, edição e expiração da tentativa em 24 h",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/design-system/minha-build");
+    await page.getByRole("button", { name: "Adicionar SSD NVMe" }).click();
+    await expect(
+      page.getByRole("button", { name: "Adicionado: SSD NVMe" }),
+    ).toBeVisible();
+    await page.goto("/");
+    await page.getByRole("button", { name: "Alabaster, tema claro" }).click();
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+    const now = Date.now();
+    await page.clock.setFixedTime(now);
+    await submit(page);
+    await page.getByRole("radio", { name: "Valorant" }).press("Space");
+    await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
+    await expect(
+      page.getByRole("button", { name: "Minha Build 1 modelo" }),
+    ).toBeVisible();
+    await page.clock.setFixedTime(now + 86400000 - 1);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeVisible();
+    await page.clock.setFixedTime(now + 86400000);
+    await page.reload();
+    await expect(page.getByText(/Sua consulta anterior expirou/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Encontrar meu PC" }),
+    ).toBeEnabled();
+    await expect(page.getByRole("textbox")).toHaveValue("4.500,00");
+    await expect(
+      page.getByRole("heading", { name: "Configuração recomendada" }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "Minha Build 1 modelo" }).click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Minha Build" })
+        .getByRole("article", { name: /SSD NVMe/ }),
+    ).toBeVisible();
+  },
+);
 
 for (const mode of ["ausente", "bloqueado", "inválido"] as const) {
   test(

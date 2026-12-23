@@ -21,7 +21,7 @@ export const BuildActionContext = createContext<{
 export const EvaluationContext = createContext<Selection | null>(null);
 type PartEvaluationProps = { item: ResultItem };
 export function PartEvaluation({ item }: PartEvaluationProps) {
-  const selection = useContext(EvaluationContext);
+  const selection = useEvaluation();
   const build = useBuildAction();
   const evaluation =
     item.kind === "component" ? selection?.assess(item.id) : undefined;

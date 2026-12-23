@@ -6,7 +6,7 @@ import { markHighlights } from "@/features/search/queries";
 import {
   filterPreview,
   previewSchema,
-  searchInput,
+  searchInputSchema,
 } from "@/features/search/result-schemas";
 import { PreviewItem, SearchResults } from "@/features/search/results";
 import { SearchField } from "@/features/search/search-field";
@@ -53,7 +53,7 @@ export default function SearchPage({ searchParams }: Props) {
 async function Content({ searchParams }: Props) {
   const values = await searchParams;
   const { q = "", item, revisao, cenario } = values;
-  const parsed = searchInput.safeParse(q);
+  const parsed = searchInputSchema.safeParse(q);
   if (!parsed.success)
     return (
       <>
@@ -130,12 +130,7 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
     );
   if (preview)
     return (
-      <>
-        {result.items[0] && (
-          <SearchVisit key={result.items[0].id} event="detail" />
-        )}
-        <PreviewItem filters={filters} query={query} item={result.items[0]} />
-      </>
+      <PreviewItem filters={filters} query={query} item={result.items[0]} />
     );
   const [tower, radar] = await Promise.all([
     readDemoTower().catch(() => []),

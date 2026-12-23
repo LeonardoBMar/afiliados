@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { notifyLocalData, searchesKey } from "@/lib/search-storage-keys";
 import { parseSearchText } from "./normalize";
-import { searchInput } from "./result-schemas";
-const term = searchInput.min(1);
+import { searchInputSchema } from "./result-schemas";
+const term = searchInputSchema.min(1);
 const limit = 5;
 const historySchema = z.array(term).max(limit);
 export function recentSnapshot() {

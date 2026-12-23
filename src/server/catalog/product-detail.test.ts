@@ -35,8 +35,13 @@ it("fornece a ficha do SSD escolhido e as duas capacidades sem alterar a Busca",
   expect(result).toMatchObject({
     status: "available",
     variants: [{ capacityGb: 1000 }, { capacityGb: 2000 }],
-    images: [{ source: "KuroTech BR", src: "/radar/storage.webp" }],
+    images: ["frente", "detalhe"].map((view) => ({
+      modelId: "storage-2",
+      source: "KuroTech BR",
+      src: `/imagens/produtos/ssd-2tb-${view}.webp`,
+    })),
     model: { capacityGb: 2000 },
+    offerGroups: [{ best: { offer: { id: "nova-2" } }, others: [] }],
     offers: [{ offer: { id: "nova-2" } }],
   });
   expect(
@@ -79,6 +84,13 @@ it("isola ausência de imagem, estoque, vencimento, vendedores e falha", async (
   });
   const extra = await read("marketplace");
   expect(extra).toMatchObject({
+    offerGroups: [
+      {
+        best: { offer: { seller: "Parceiro Orbital" } },
+        others: [{ offer: { seller: "Orbital Hardware" } }],
+      },
+      { best: { offer: { seller: "Pulso Digital" } }, others: [] },
+    ],
     offers: [
       { offer: { seller: "Parceiro Orbital" } },
       { offer: { seller: "Orbital Hardware" } },

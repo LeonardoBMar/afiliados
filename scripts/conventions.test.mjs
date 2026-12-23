@@ -1,5 +1,9 @@
 import ts from "typescript";
-import { modulePolicy } from "./audit-conventions.mjs";
+import {
+  schemaViolations,
+  modulePolicy,
+  effectWithoutDependencies,
+} from "./audit-conventions.mjs";
 import { Linter } from "eslint";
 import parser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
@@ -92,7 +96,7 @@ it.each([
 it("aceita um componente cliente com props e import de tipo", () => {
   expect(
     lint(
-      '"use client"; import {useState} from "react";import type {ReactNode} from "react";type ExampleProps={name:string};export function Example({name}:ExampleProps){const [value,setValue]=useState(name);return <button onClick={()=>setValue(name)}>{value}</button>}',
+      '"use client"; import {useState} from "react";import type {ReactNode} from "react";type ExampleProps={name:string};export function Example({name}:ExampleProps){const [value,setValue]=useState(name);return <button type="button" onClick={()=>setValue(name)}>{value}</button>}',
     ),
   ).toEqual([]);
 });
@@ -135,4 +139,213 @@ it.each([
     (message) => errors.push(message),
   );
   expect(errors.some((message) => message.includes(expected))).toBe(true);
+});
+
+it.each([
+  ["function View(){return <button type={undefined}/>}", "type"],
+  ['function View(){return <button type=""/>}', "type"],
+  ["function empty(){return new Array<string>()}", "literal de array"],
+  ["export function View(){return <button>Ir</button>}", "type"],
+  [
+    '"use client";function Example(){useRef<string|undefined>(undefined)}',
+    "undefined",
+  ],
+  [
+    "export function read(){}",
+    "retorno",
+    "src/features/product/reader.server.ts",
+  ],
+  ['import {key} from "@/lib/keys"', "relativo", "src/lib/metrics.ts"],
+  [
+    'import image from "@/components/games/covers/game.jpg"',
+    "relativo",
+    "src/components/games/art.tsx",
+  ],
+  ['function read(){window.fetch("/api")}', "http"],
+  ['function read(){globalThis["fetch"]("/api")}', "http"],
+  ['"use client";export function useOffer(){return useState(0)}', "hooks"],
+])("recusa %s", (code, message, file) => {
+  expect(lint(code, file).map((issue) => issue.message)).toEqual(
+    expect.arrayContaining([expect.stringContaining(message)]),
+  );
+});
+it.each([
+  ['export function View(){return <button type="submit">Ir</button>}'],
+  [
+    'export function read(cache:{fetch(id:string):string}){return cache.fetch("id")}',
+  ],
+  [
+    '"use client";export function useOffer(){const offer=useContext(OfferContext);if(!offer)throw new Error("Ausente");return offer}',
+  ],
+  ['"use client";function Example(){useRef<string|undefined>("valor")}'],
+  [
+    'import {token} from "@/components/ui/token"',
+    "src/components/games/art.tsx",
+  ],
+  [
+    'export function read():string{return "ok"}',
+    "src/features/product/reader.server.ts",
+  ],
+])("preserva uso legítimo em %s", (code, file) => {
+  expect(lint(code, file)).toEqual([]);
+});
+
+it.each([
+  ["useEffect(work)", true],
+  ["React.useLayoutEffect(work)", true],
+  ["useEffect(work, [])", false],
+  ["useLayoutEffect(work, [selection])", false],
+  ["useLayoutEffect(work, undefined)", true],
+  ["useCallback(work)", false],
+])("identifica efeitos para revisão em %s", (code, expected) => {
+  const root = ts.createSourceFile(
+    "example.ts",
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  expect(effectWithoutDependencies(root.statements[0].expression)).toBe(
+    expected,
+  );
+});
+
+it("reconhece função exportada por nome na fronteira do servidor", () => {
+  expect(
+    lint(
+      "function read(){return 1} export {read as get}",
+      "src/features/test/read.server.ts",
+    ),
+  ).toContainEqual(
+    expect.objectContaining({ message: expect.stringContaining("retorno") }),
+  );
+});
+it("preserva inferência em auxiliar privado da fronteira", () => {
+  expect(
+    lint(
+      "function read(){return 1} export function get():number{return read()}",
+      "src/features/test/read.server.ts",
+    ),
+  ).toEqual([]);
+});
+it("bloqueia hooks sem relação com o contexto lido", () => {
+  expect(
+    lint(
+      '"use client"; export function useOffer(){const offer=useContext(OfferContext); useEffect(track, []); return offer}',
+    ),
+  ).toContainEqual(
+    expect.objectContaining({ message: expect.stringContaining("hooks") }),
+  );
+});
+
+it.each([
+  [
+    '"use client";export function useOffer(){const offer=useContext(OfferContext);throw offer}',
+    "hooks",
+  ],
+  ["export function empty(){return Array<string>()}", "literal de array"],
+  [
+    "export const read = function read(){ return 1; }",
+    "function",
+    "src/features/product/read.server.ts",
+  ],
+  [
+    "const read = function(){return 1}; export {read}",
+    "function",
+    "src/features/product/read.server.ts",
+  ],
+  ['function get(){return globalThis.window.fetch("/api")}', "http"],
+])("recusa o caso da revisão %s", (code, message, file) => {
+  expect(lint(code, file)).toContainEqual(
+    expect.objectContaining({ message: expect.stringContaining(message) }),
+  );
+});
+it("reconhece self definido no escopo local", () => {
+  expect(
+    lint(
+      'export function read(self:{fetch(id:string):string}){return self.fetch("id")}',
+    ),
+  ).toEqual([]);
+});
+
+it("distingue schemas Zod exportados de tabelas, tipos e dados já validados", () => {
+  const file = "contracts.ts";
+  const code = `
+ import { z } from "zod";
+ const local=z.string();
+ export const nameSchema=local;
+ export const labels={name:local};
+ export const parsed=local.parse("ok");
+ export const title=local.optional();
+ export type Name=z.infer<typeof local>;
+ export {local as alias};
+ export type {local as Contract};
+ `;
+  const options = {
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    skipLibCheck: true,
+    strict: true,
+  };
+  const host = ts.createCompilerHost(options);
+  const read = host.readFile;
+  const exists = host.fileExists;
+  const barrel = "index.ts";
+  const exports = `
+ import type { nameSchema } from "./contracts.js";
+ export { nameSchema as OnlyType };
+ export { nameSchema as runtime } from "./contracts.js";
+ `;
+  host.fileExists = (name) => name.endsWith("/contracts.ts") || exists(name);
+  host.readFile = (name) => {
+    if (name === barrel) return exports;
+    if (name === file || name.endsWith("/contracts.ts")) return code;
+    return read(name);
+  };
+  const program = ts.createProgram([file, barrel], options, host);
+  expect(
+    schemaViolations(program.getTypeChecker(), program.getSourceFile(barrel)),
+  ).toEqual(["runtime"]);
+  expect(
+    schemaViolations(
+      program.getTypeChecker(),
+      program.getSourceFile(file),
+    ).sort(),
+  ).toEqual(["alias", "title"]);
+});
+it("reutiliza PageSearchParams somente em páginas de desenvolvimento", () => {
+  const page = "src/app/(dev)/demo/page.dev.tsx";
+  const raw =
+    "type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }";
+  expect(
+    lint(raw, page).some((m) => m.message.includes("PageSearchParams")),
+  ).toBe(true);
+  expect(lint(raw, "src/features/example/gateway.ts")).toEqual([]);
+  expect(
+    lint("type Props = { searchParams: Promise<PageSearchParams> }", page),
+  ).toEqual([]);
+});
+it("identifica start ambíguo somente na transição do React", () => {
+  function check(binding) {
+    return lint(
+      `"use client"; import { useTransition } from "react"; function Panel(){const [pending, ${binding}]=useTransition();return null;}`,
+    ).filter((m) => m.message.includes("startTransition"));
+  }
+  expect(
+    lint(
+      '"use client"; import * as React from "react";function Panel(){const [pending,start]=React.useTransition();return null;}',
+    ).some((m) => m.message.includes("startTransition")),
+  ).toBe(true);
+  expect(check("start")).toHaveLength(1);
+  expect(check("startTransition")).toHaveLength(0);
+  expect(check("startNavigation")).toHaveLength(0);
+  expect(
+    lint(
+      '"use client"; import {useTransition} from "./timer";function Timer(){const [time,start]=useTransition();return null;}',
+    ).filter((m) => m.message.includes("startTransition")),
+  ).toHaveLength(0);
+  expect(
+    lint(
+      '"use client";function Timer(){ const [time,start]=useTimer(); return null; }',
+    ),
+  ).toEqual([]);
 });

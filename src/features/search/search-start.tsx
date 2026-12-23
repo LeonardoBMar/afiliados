@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { createContext, useContext, useSyncExternalStore } from "react";
+import { fullCategoryLabels } from "@/features/catalog/category-labels";
+import { gameLabels } from "@/features/catalog/profile-labels";
 import { subscribeLocalData } from "@/lib/search-storage-keys";
 import { listUrl } from "./navigation";
 import { readRecent, recentSnapshot, rememberSearch } from "./recent-searches";
@@ -10,9 +12,14 @@ export const ClearHistoryContext = createContext<ReactNode>(null);
 const groups = [
   {
     title: "Categorias",
-    terms: ["Placa de vídeo", "Processador", "Mouse", "SSD"],
+    terms: [
+      fullCategoryLabels.graphics,
+      fullCategoryLabels.cpu,
+      fullCategoryLabels.mouse,
+      fullCategoryLabels.ssd,
+    ],
   },
-  { title: "Jogos", terms: ["CS2", "Valorant"] },
+  { title: "Jogos", terms: Object.values(gameLabels) },
   {
     title: "Sugestões da equipe",
     terms: ["RTX 4060", "SSD 1 TB", "Mouse até 200"],

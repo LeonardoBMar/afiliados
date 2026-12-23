@@ -45,7 +45,7 @@ export function LocalDataControls(props: ControlProps) {
             if (!busy && event.key === "Escape") {
               event.preventDefault();
               event.stopPropagation();
-              removal.setRequest(undefined);
+              removal.cancel();
             }
           }}
         >
@@ -53,11 +53,7 @@ export function LocalDataControls(props: ControlProps) {
             {description(request)}
           </p>
           <div className="flex flex-wrap gap-gutter-xs">
-            <Button
-              tone="neutral"
-              disabled={busy}
-              onClick={() => removal.setRequest(undefined)}
-            >
+            <Button tone="neutral" disabled={busy} onClick={removal.cancel}>
               Cancelar
             </Button>
             <Button
@@ -144,7 +140,7 @@ function useLocalDataRemoval({ themeCookie, onClear }: ControlProps) {
   const [request, setRequest] = useState<Removal>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const origin = useRef<Scope | undefined>(undefined);
+  const origin = useRef<Scope>(undefined);
   const group = useRef<HTMLDivElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
@@ -194,7 +190,9 @@ function useLocalDataRemoval({ themeCookie, onClear }: ControlProps) {
   return {
     data,
     request,
-    setRequest,
+    cancel() {
+      if (!busy) setRequest(undefined);
+    },
     message,
     busy,
     group,

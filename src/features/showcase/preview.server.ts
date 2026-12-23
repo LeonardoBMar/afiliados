@@ -7,6 +7,14 @@ import { pricedShowcaseSchema } from "./schemas";
 import type { ShowcaseScenario } from "./preview-scenarios";
 import type { TowerIllustration } from "./schemas";
 import type { CatalogProvider } from "@/server/catalog/development-source";
+import type { z } from "zod";
+
+type ShowcasePreview = Readonly<
+  z.infer<typeof pricedShowcaseSchema> & {
+    simulation: true;
+    scenario: ShowcaseScenario;
+  }
+>;
 
 const illustrations = new Map<string, TowerIllustration>([
   ["torre-a", "essencial"],
@@ -21,7 +29,7 @@ export async function previewShowcase(
     source = developmentCatalog,
     retry = false,
   }: { source?: CatalogProvider; retry?: boolean } = {},
-) {
+): Promise<ShowcasePreview> {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
   const selected = showcaseScenarioSchema.parse(scenario);
@@ -41,5 +49,5 @@ export async function previewShowcase(
     ...pricedShowcaseSchema.parse(result),
     simulation: true,
     scenario: selected,
-  } as const;
+  };
 }

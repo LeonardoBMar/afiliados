@@ -1,6 +1,7 @@
 import "server-only";
 import { expect, it, vi } from "vitest";
-import { readProduct } from "./dal";
+import { offerReference } from "@/features/catalog/product-detail";
+import { checkProductOffer, readProduct, verifyProductExit } from "./dal";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 
@@ -28,4 +29,63 @@ it("isola as simulações e recupera a leitura normal", async () => {
   expect(await readProduct("gpu-4060", undefined)).toMatchObject({
     status: "available",
   });
+});
+
+it("reconsulta a alternativa do marketplace sem revelar a referência nem o destino", async () => {
+  const modelId = "quartz-g8";
+  const detail = await readProduct(modelId, "marketplace");
+  if (detail.status !== "available") throw new Error("Produto ausente");
+  const row = detail.offerGroups[0]?.others[0];
+  if (!row) throw new Error("Alternativa ausente");
+  const choice = { modelId, offerId: row.offer.id };
+  const reference = offerReference(detail, row);
+  expect(await checkProductOffer(choice, reference, "marketplace")).toEqual({
+    status: "confirmed",
+    offer: row.offer,
+  });
+  expect(await checkProductOffer(choice, reference, "vencida")).toEqual({
+    status: "unavailable",
+  });
+  expect(await checkProductOffer(choice, reference, "falha")).toEqual({
+    status: "failure",
+  });
+  expect(await checkProductOffer(choice, reference, "outro")).toEqual({
+    status: "invalid-input",
+  });
+});
+
+it("reconstrói no servidor a oferta exibida na simulação e autoriza só o destino interno", async () => {
+  const choice = { modelId: "quartz-g8", offerId: "quartz-g8-orbital" };
+  expect(await verifyProductExit(choice)).toEqual({
+    ...choice,
+    status: "confirmed",
+    affiliate: true,
+    destination: "/produto/saida-simulada",
+  });
+  for (const invalid of [
+    { ...choice, url: "https://example.com" },
+    { ...choice, selection: "privada" },
+    { ...choice, scenario: "desconhecido" },
+    {},
+  ])
+    expect(await verifyProductExit(invalid)).toEqual({
+      status: "invalid-input",
+    });
+  expect(
+    await verifyProductExit({ ...choice, offerId: "inexistente" }),
+  ).toEqual({ status: "unavailable" });
+});
+it.each([
+  ["vendedor", "seller"],
+  ["preco", "price-increased"],
+  ["destino", "destination"],
+  ["afiliacao", "affiliate"],
+] as const)("exige nova escolha após mudança de %s", async (change, reason) => {
+  const choice = { modelId: "quartz-g8", offerId: "quartz-g8-orbital" };
+  expect(
+    await verifyProductExit({ ...choice, scenario: "troca-" + change }),
+  ).toEqual({ status: "changed", reason });
+  expect(
+    await verifyProductExit({ ...choice, scenario: "atual-" + change }),
+  ).toMatchObject({ status: "confirmed" });
 });

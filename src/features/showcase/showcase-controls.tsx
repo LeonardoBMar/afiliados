@@ -29,6 +29,11 @@ const quickBudgets = [
   })),
 ];
 type FilterControls = ReturnType<typeof useShowcaseFilters>;
+type GamePickerProps = {
+  filters: ShowcaseFilters;
+  onApply: FilterControls["applyFilters"];
+  otherGame: RefObject<HTMLButtonElement | null>;
+};
 type ShowcaseControlsProps = {
   initialKey: string;
   initialResult: InitialShowcase;
@@ -45,7 +50,7 @@ export function ShowcaseControls({
 }: ShowcaseControlsProps) {
   const params = useSearchParams();
   const controls = useShowcaseFilters(params);
-  const { filters, setEditingBudget, applyFilters } = controls;
+  const { filters, openBudget, applyFilters } = controls;
   const selectionKey = writeShowcaseFilters(filters).toString();
   const scenario = simulation ? params.get("vitrineCenario") : null;
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -63,7 +68,7 @@ export function ShowcaseControls({
     <>
       <GamePicker
         filters={filters}
-        applyFilters={applyFilters}
+        onApply={applyFilters}
         otherGame={otherGame}
       />
       <FilterPanel controls={controls} guidedAvailable={guidedAvailable} />
@@ -87,20 +92,14 @@ export function ShowcaseControls({
           scenario={scenario}
           simulation={simulation}
           onRetry={focusResults}
-          onChangeBudget={() => setEditingBudget(true)}
+          onChangeBudget={openBudget}
           onViewGames={() => otherGame.current?.focus()}
         />
       </div>
     </>
   );
 }
-function GamePicker({
-  filters,
-  applyFilters,
-  otherGame,
-}: Pick<FilterControls, "filters" | "applyFilters"> & {
-  otherGame: RefObject<HTMLButtonElement | null>;
-}) {
+function GamePicker({ filters, onApply, otherGame }: GamePickerProps) {
   return (
     <div
       role="group"
@@ -116,7 +115,7 @@ function GamePicker({
             type="button"
             className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
             aria-pressed={selected}
-            onClick={() => applyFilters({ game })}
+            onClick={() => onApply({ game })}
           >
             <GameScenery
               game={game}
@@ -135,12 +134,9 @@ function GamePicker({
     </div>
   );
 }
-function BudgetFilters({
-  filters,
-  editingBudget,
-  setEditingBudget,
-  applyFilters,
-}: FilterControls) {
+function BudgetFilters({ controls }: { controls: FilterControls }) {
+  const { filters, editingBudget, openBudget, closeBudget, applyFilters } =
+    controls;
   return (
     <div
       role="group"
@@ -164,8 +160,8 @@ function BudgetFilters({
         ))}
         <CustomBudget
           editing={editingBudget}
-          onOpen={() => setEditingBudget(true)}
-          onClose={() => setEditingBudget(false)}
+          onOpen={openBudget}
+          onClose={closeBudget}
           budgetCents={filters.budgetCents}
           selected={
             !quickBudgets.some(({ value }) => value === filters.budgetCents)
@@ -208,7 +204,7 @@ function FilterPanel({
           ))}
         </div>
       </div>
-      <BudgetFilters {...controls} />
+      <BudgetFilters controls={controls} />
       <div className="flex flex-wrap items-center gap-gutter-sm xl:self-end">
         <Button
           size="sm"
@@ -268,5 +264,15 @@ function useShowcaseFilters(params: URLSearchParams) {
       window.history.pushState(null, "", url);
   }
 
-  return { filters, editingBudget, setEditingBudget, applyFilters };
+  return {
+    filters,
+    editingBudget,
+    openBudget() {
+      setEditingBudget(true);
+    },
+    closeBudget() {
+      setEditingBudget(false);
+    },
+    applyFilters,
+  };
 }

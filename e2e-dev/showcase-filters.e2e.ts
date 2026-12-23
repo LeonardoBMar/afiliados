@@ -1,69 +1,75 @@
 import { expect, test } from "@playwright/test";
 
-test("restaura filtros por URL, com histórico, recarga, foco e rolagem", async ({
-  page,
-}) => {
-  await page.goto(
-    "/?jogo=valorant&prioridade=fluidez&orcamento=04420.01&origem=menu",
-  );
-  await expect(page).toHaveURL("/?origem=menu&jogo=valorant&orcamento=4420.01");
-  await expect(
-    page.getByRole("button", { name: "Valorant", pressed: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Fluidez", pressed: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Configurações para Valorant em 1080p" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Torre A (simulação)", { exact: true }),
-  ).toBeVisible();
+test(
+  "restaura filtros por URL, com histórico, recarga, foco e rolagem",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto(
+      "/?jogo=valorant&prioridade=fluidez&orcamento=04420.01&origem=menu",
+    );
+    await expect(page).toHaveURL(
+      "/?origem=menu&jogo=valorant&orcamento=4420.01",
+    );
+    await expect(
+      page.getByRole("button", { name: "Valorant", pressed: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Fluidez", pressed: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        name: "Configurações para Valorant em 1080p",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Torre A (simulação)", { exact: true }),
+    ).toBeVisible();
 
-  const quality = page.getByRole("button", { name: "Qualidade de imagem" });
-  await quality.scrollIntoViewIfNeeded();
-  const top = await page.evaluate(() => scrollY);
-  await quality.focus();
-  await quality.press("Enter");
-  await expect(quality).toBeFocused();
-  await expect(quality).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(
-    "/?origem=menu&jogo=valorant&prioridade=qualidade&orcamento=4420.01",
-  );
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
+    const quality = page.getByRole("button", { name: "Qualidade de imagem" });
+    await quality.scrollIntoViewIfNeeded();
+    const top = await page.evaluate(() => scrollY);
+    await quality.focus();
+    await quality.press("Enter");
+    await expect(quality).toBeFocused();
+    await expect(quality).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(
+      "/?origem=menu&jogo=valorant&prioridade=qualidade&orcamento=4420.01",
+    );
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(top);
 
-  const budget = page.getByRole("button", { name: "Até R$ 4 mil" });
-  await budget.click();
-  await expect(
-    page.getByText("Orçamento insuficiente", { exact: true }),
-  ).toBeVisible();
-  await expect(page).toHaveURL(
-    "/?origem=menu&jogo=valorant&prioridade=qualidade&orcamento=4000",
-  );
+    const budget = page.getByRole("button", { name: "Até R$ 4 mil" });
+    await budget.click();
+    await expect(
+      page.getByText("Orçamento insuficiente", { exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+      "/?origem=menu&jogo=valorant&prioridade=qualidade&orcamento=4000",
+    );
 
-  await page.goBack();
-  await expect(quality).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByText("Torre A (simulação)", { exact: true }),
-  ).toBeVisible();
-  await page.goForward();
-  await expect(budget).toHaveAttribute("aria-pressed", "true");
-  await page.reload();
-  await expect(budget).toHaveAttribute("aria-pressed", "true");
-  await expect(quality).toHaveAttribute("aria-pressed", "true");
+    await page.goBack();
+    await expect(quality).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByText("Torre A (simulação)", { exact: true }),
+    ).toBeVisible();
+    await page.goForward();
+    await expect(budget).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(budget).toHaveAttribute("aria-pressed", "true");
+    await expect(quality).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("button", { name: "Limpar filtros" }).click();
-  await expect(page).toHaveURL("/?origem=menu");
-  await expect(
-    page.getByRole("button", { name: "CS2", pressed: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Fluidez", pressed: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Qualquer orçamento", pressed: true }),
-  ).toBeVisible();
-});
+    await page.getByRole("button", { name: "Limpar filtros" }).click();
+    await expect(page).toHaveURL("/?origem=menu");
+    await expect(
+      page.getByRole("button", { name: "CS2", pressed: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Fluidez", pressed: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Qualquer orçamento", pressed: true }),
+    ).toBeVisible();
+  },
+);
 
 for (const mobile of [false, true]) {
   test(`edita o orçamento por teclado em ${mobile ? "tela estreita" : "desktop"}`, async ({

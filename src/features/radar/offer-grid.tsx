@@ -1,24 +1,9 @@
 import { Card } from "@/components/ui/card";
+import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { OfferTerms } from "./offer-terms";
 import { RadarProductImage } from "./product-image";
 import type { RadarScenario } from "./preview-scenarios";
 import type { RadarCard } from "./schemas";
-
-const categoryNames = {
-  cpu: "Processador",
-  motherboard: "Placa-mãe",
-  memory: "Memória",
-  storage: "Armazenamento",
-  powerSupply: "Fonte",
-  case: "Gabinete",
-  graphics: "Placa de vídeo",
-  cooling: "Refrigeração",
-  mouse: "Mouse",
-  keyboard: "Teclado",
-  monitor: "Monitor",
-  headset: "Headset",
-  mousepad: "Mousepad",
-} satisfies Record<RadarCard["model"]["category"], string>;
 
 export const radarEmptyMessage = "Nenhuma oferta válida disponível no momento.";
 
@@ -53,12 +38,13 @@ function RadarOfferCard({
       <Card className="group">
         <RadarProductImage
           model={card.model}
-          category={categoryNames[card.model.category]}
+          category={fullCategoryLabels[card.model.category]}
         />
         <OfferTerms
+          key={`${scenario}:${card.selection}`}
           initial={card}
           scenario={scenario}
-          category={categoryNames[card.model.category]}
+          category={fullCategoryLabels[card.model.category]}
         />
       </Card>
     </article>

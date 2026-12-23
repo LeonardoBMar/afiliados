@@ -1,5 +1,6 @@
 "use client";
 import { useId } from "react";
+import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { selectedOffer } from "./offer-selection";
 import { OfferTotals } from "./offer-totals";
@@ -16,10 +17,10 @@ export function GuidedOffers(props: Props) {
   const { visible, expanded, choices } = model.state;
   const { dispatch, frozen, pending, items, exitFor } = model;
   const { disabled: editing, budgetCents } = props;
-  const sectionId = useId(),
-    noticeId = useId();
-  const heading = useOfferHeading(),
-    totals = useOfferHeading();
+  const sectionId = useId();
+  const noticeId = useId();
+  const heading = useOfferHeading();
+  const totals = useOfferHeading();
   const reviewTotal = { total: model.selectedTotal, onReview: totals.reveal };
 
   return (
@@ -57,7 +58,7 @@ export function GuidedOffers(props: Props) {
                 a recomendação para escolher lojas para as novas respostas.
               </p>
             )}
-            <ExitFeedback {...model} />
+            <ExitFeedback model={model} />
             <OfferTotals
               model={model}
               totals={totals}
@@ -89,15 +90,8 @@ export function GuidedOffers(props: Props) {
     </>
   );
 }
-function ExitFeedback({
-  notice,
-  checking,
-  leave,
-  retryDisabled,
-}: Pick<
-  ReturnType<typeof useOffers>,
-  "notice" | "checking" | "leave" | "retryDisabled"
->) {
+function ExitFeedback({ model }: { model: ReturnType<typeof useOffers> }) {
+  const { notice, checking, leave, retryDisabled } = model;
   const changeId = useId();
   const detailsId = useId();
   if (checking)
@@ -158,7 +152,7 @@ function ExitFeedback({
       </div>
       {notice.kind === "failed" && (
         <Button
-          onClick={() => leave(notice.target, true)}
+          {...offerActivation(() => leave(notice.target, true))}
           disabled={retryDisabled}
         >
           Conferir novamente

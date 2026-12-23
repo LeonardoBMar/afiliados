@@ -3,45 +3,48 @@ import { expect, test } from "@playwright/test";
 
 const path = "/produto/gpu-4060";
 
-test("abre e recarrega o modelo diretamente sem estado da Busca", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  await page.goto(path);
-  await expect(page).toHaveTitle("GeForce RTX 4060 | KuroTech BR");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    "content",
-    /noindex/,
-  );
-  await expect(
-    page.getByRole("heading", { level: 1, name: "GeForce RTX 4060" }),
-  ).toBeVisible();
-  await expect(page.getByText("Catálogo simulado")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
-    /1\.849,00/,
-  );
-  await expect(
-    page.getByRole("region", { name: "Ficha técnica" }),
-  ).toContainText("ASUS");
-  const image = page.getByRole("region", { name: "Galeria" }).locator("img");
-  await expect
-    .poll(() =>
-      image.evaluate((node) =>
-        node instanceof HTMLImageElement ? node.naturalWidth : 0,
-      ),
-    )
-    .toBeGreaterThan(0);
-  await page.reload();
-  await expect(page.getByText("Em estoque", { exact: true })).toBeVisible();
-  expect(
-    (await new AxeBuilder({ page }).include("main").analyze()).violations,
-  ).toEqual([]);
-  await expect(page.getByRole("contentinfo")).toBeVisible();
-  expect(errors).toEqual([]);
-});
+test(
+  "abre e recarrega o modelo diretamente sem estado da Busca",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.goto(path);
+    await expect(page).toHaveTitle("GeForce RTX 4060 | KuroTech BR");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: "GeForce RTX 4060" }),
+    ).toBeVisible();
+    await expect(page.getByText("Catálogo simulado")).toBeVisible();
+    const offers = page.getByRole("region", { name: "Ofertas" });
+    await expect(offers).toContainText(/1\.849,00/);
+    await expect(
+      page.getByRole("region", { name: "Ficha técnica" }),
+    ).toContainText("ASUS");
+    const image = page
+      .getByRole("button", { name: /Ampliar imagem/ })
+      .locator("img");
+    await expect
+      .poll(() =>
+        image.evaluate((node) =>
+          node instanceof HTMLImageElement ? node.naturalWidth : 0,
+        ),
+      )
+      .toBeGreaterThan(0);
+    await page.reload();
+    await expect(offers.getByText("Em estoque", { exact: true })).toBeVisible();
+    expect(
+      (await new AxeBuilder({ page }).include("main").analyze()).violations,
+    ).toEqual([]);
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    expect(errors).toEqual([]);
+  },
+);
 
 test("separa ausência de falha e recupera o mesmo modelo", async ({ page }) => {
   await page.goto("/produto/%20gpu-4060");
@@ -77,8 +80,390 @@ test("mantém a ficha sem preço para produto sem estoque e sinaliza imagem ause
   );
   await expect(page.getByRole("main")).not.toContainText("R$");
   await page.goto(path + "?cenario=sem-imagem");
-  await expect(page.getByText("Imagem indisponível")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Galeria" })
+      .getByText("Imagem indisponível"),
+  ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+});
+
+test(
+  "troca a capacidade pelo catálogo e restaura a variante pelo histórico",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await page.goto("/produto/storage");
+    const two = page.getByRole("link", { name: "2 TB", exact: true });
+    await page.getByText("Consultar fontes").press("Enter");
+    await two.press("Enter");
+    await expect(page).toHaveURL(/\/produto\/storage-2#variante-storage-2$/);
+    await expect(page).toHaveTitle(/2 TB/);
+    await expect(two).toBeFocused();
+    await expect(two).toBeInViewport();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: /Simular compra/ }).first(),
+    ).toBeFocused();
+    await expect(
+      page.getByRole("region", { name: "Ficha técnica" }).locator("details"),
+    ).not.toHaveAttribute("open", "");
+    await expect(
+      page.getByRole("button", { name: /Ampliar imagem/ }).locator("img"),
+    ).toHaveAttribute("src", /ssd-2tb-frente/);
+    await expect(
+      page.getByRole("region", { name: "Ficha técnica" }),
+    ).toContainText("2 TB");
+    await expect(page.getByRole("region", { name: "Ofertas" })).toContainText(
+      "R$",
+    );
+    await page.reload();
+    await expect(
+      page.getByRole("link", { name: "2 TB", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("1 TB");
+    await page.goForward();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("2 TB");
+  },
+);
+
+test("amplia a imagem, percorre as miniaturas e devolve foco ao fechar", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await open.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByText("2 de 2")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Mostrar imagem 2" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("não mantém o preço do modelo anterior ao selecionar o kit sem oferta", async ({
+  page,
+}) => {
+  await page.goto("/produto/flux-d16");
+  await page.getByRole("link", { name: /Flux D32/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Flux D32",
+  );
+  await expect(page.getByRole("main")).not.toContainText("R$");
+});
+
+test("preserva a última seleção quando a resposta da outra variante atrasa", async ({
+  page,
+}) => {
+  const delayed = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  await page.route("**/produto/storage-2**", async (route) => {
+    const response = await route.fetch();
+    delayed.resolve();
+    await release.promise;
+    await route.fulfill({ response });
+  });
+  await page.goto("/produto/storage");
+  const current = page.getByRole("link", { name: "1 TB", exact: true });
+  await page.getByRole("link", { name: "2 TB", exact: true }).click();
+  await delayed.promise;
+  try {
+    await current.click();
+  } finally {
+    release.resolve();
+  }
+  await page.unrouteAll({ behavior: "wait" });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/\/produto\/storage$/);
+  await expect(page).toHaveTitle(/1 TB/);
+});
+
+test.describe("Galeria por toque", () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 720 } });
+  test("seleciona miniatura e navega na ampliação", async ({ page }) => {
+    await page.goto("/produto/storage");
+    await page.getByRole("button", { name: "Mostrar imagem 2" }).tap();
+    await page.getByRole("button", { name: /Ampliar imagem 2/ }).tap();
+    const dialog = page.getByRole("dialog", { name: /^Imagens de .+/ });
+    await expect(dialog.getByRole("heading")).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Imagem anterior" }).tap();
+    await expect(dialog.getByText("1 de 2")).toBeVisible();
+    await dialog.getByRole("button", { name: "Fechar" }).tap();
+    await expect(dialog).not.toBeVisible();
+  });
+});
+
+test("preserva o cenário sem imagem na troca e remove a ampliação", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage?cenario=sem-imagem");
+  await page.getByRole("link", { name: "2 TB", exact: true }).click();
+  await expect(page).toHaveTitle(/2 TB/);
+  await expect(
+    page
+      .getByRole("region", { name: "Galeria" })
+      .getByText("Imagem indisponível"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Ampliar imagem/ }),
+  ).toHaveCount(0);
+});
+
+test("devolve o foco à galeria quando a última imagem falha durante a ampliação", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  const trigger = page.getByRole("button", { name: /Ampliar imagem/ });
+  const modal = page.getByRole("dialog");
+  for (const remaining of [1, 0]) {
+    await trigger.click();
+    await modal.locator("img").dispatchEvent("error");
+    await expect(modal).toBeHidden();
+    if (remaining > 0) await expect(trigger).toBeFocused();
+  }
+  const gallery = page.getByRole("region", { name: "Galeria" });
+  await expect(gallery).toContainText("Imagem indisponível");
+  await expect(gallery).toBeFocused();
+});
+test("amplia em altura reduzida sem o cabeçalho cobrir o acionador", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 216 });
+  await page.goto("/produto/storage");
+  const trigger = page.getByRole("button", { name: /Ampliar imagem/ });
+  await trigger.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("preserva as setas modificadas para o navegador", async ({ page }) => {
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await open.focus();
+  for (const selector of [
+    open,
+    page.getByRole("button", { name: "Mostrar imagem 1" }),
+  ]) {
+    for (const key of ["ArrowLeft", "ArrowRight"]) {
+      expect(
+        await selector.evaluate(
+          (node, key) =>
+            node.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key,
+                altKey: true,
+                cancelable: true,
+                bubbles: true,
+              }),
+            ),
+          key,
+        ),
+      ).toBe(true);
+    }
+  }
+  await expect(open).toHaveAccessibleName(/Ampliar imagem 1/);
+});
+test("descarta apenas a imagem que falhou e impede ampliar uma galeria indisponível", async ({
+  page,
+}) => {
+  await page.route("**/_next/image**", (route) =>
+    route.request().url().includes("ssd-1tb-frente") ||
+    route.request().url().includes("graphics.webp")
+      ? route.fulfill({ status: 503 })
+      : route.continue(),
+  );
+  await page.goto("/produto/storage");
+  const open = page.getByRole("button", { name: /Ampliar imagem/ });
+  await expect(open.locator("img")).toHaveAttribute("src", /ssd-1tb-detalhe/);
+  await expect(
+    page.getByRole("button", { name: /Mostrar imagem/ }),
+  ).toHaveCount(0);
+  await page.goto("/produto/gpu-4060");
+  await expect(page.getByText("Imagem indisponível")).toBeVisible();
+  await expect(open).toHaveCount(0);
+});
+
+test("mantém a ampliação quando outra miniatura falha depois da abertura", async ({
+  page,
+}) => {
+  await page.goto("/produto/storage");
+  await page.getByRole("button", { name: /Ampliar imagem/ }).click();
+  const dialog = page.getByRole("dialog", { name: /Imagens de/ });
+  await expect(dialog).toBeVisible();
+  await page
+    .locator('button[aria-label="Mostrar imagem 2"] img')
+    .dispatchEvent("error");
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Próxima imagem" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: /Ampliar imagem/ }),
+  ).toBeFocused();
+});
+
+test("consulta as fontes por teclado e troca o kit sem manter a ficha anterior", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/produto/flux-d32");
+  const sheet = page.getByRole("region", { name: "Ficha técnica" });
+  const toggle = sheet.getByText("Consultar fontes");
+  await expect(sheet.getByText("2 × 16 GB")).toBeVisible();
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(sheet.getByText(/Ficha simulada de flux-d32/)).toBeVisible();
+  const gap = await toggle.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const bottom =
+      element.getBoundingClientRect().bottom +
+      parseFloat(style.outlineWidth) +
+      parseFloat(style.outlineOffset);
+    return (
+      (element.parentElement?.querySelector("li")?.getBoundingClientRect()
+        .top ?? 0) - bottom
+    );
+  });
+  expect(gap).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include("section[aria-labelledby=ficha]")
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.getByRole("link", { name: /Flux D16/ }).click();
+  await expect(sheet.getByText("1 × 16 GB")).toBeVisible();
+  await expect(sheet).not.toContainText("flux-d32");
+  await expect(sheet.getByText(/Ficha simulada de flux-d16/)).toBeHidden();
+  await toggle.press("Space");
+  await expect(sheet.getByText(/Ficha simulada de flux-d16/)).toBeVisible();
+});
+
+test("explica a oferta principal sem link externo e preserva a ficha ao vencer", async ({
+  page,
+}) => {
+  const offers = page.getByRole("region", { name: "Ofertas" });
+  await page.goto("/produto/quartz-g8");
+  await expect(offers).toContainText(
+    "Vendido por Parceiro Orbital. Entregue por Orbital Hardware",
+  );
+  await expect(offers).toContainText("1.699,90");
+  await expect(offers).toContainText(/Preço anterior.*1.999,90/);
+
+  const primary = offers.getByRole("group", { name: "Orbital Hardware" });
+  await expect(primary).toContainText("Podemos receber comissão");
+  const other = offers.getByRole("group", { name: "Pulso Digital" });
+  await expect(other).toContainText("Sem link de afiliado");
+  await expect(other.locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-13T11:57:00-03:00",
+  );
+  await expect(primary.locator("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-13T11:42:00-03:00",
+  );
+  await expect(offers.locator("a")).toHaveCount(0);
+  await expect(
+    offers.getByRole("button", { name: /Simular compra/ }),
+  ).toHaveCount(2);
+  await page.goto(path + "?cenario=beneficios");
+  await expect(offers).toContainText("Vendido e entregue por Loja A");
+  await expect(offers).toContainText("Sem link de afiliado");
+  await expect(offers.getByRole("group", { name: /Loja A/ })).toContainText(
+    "Cupom disponível",
+  );
+  await expect(offers).toContainText("1.849,00");
+  await expect(offers).toContainText("Menor preço observado em 30 dias");
+  await expect(offers).toContainText("Lojas monitoradas");
+  await expect(offers).not.toContainText("90 dias");
+  await page.getByRole("link", { name: "GeForce RTX 4060 Ti" }).press("Enter");
+  await expect(offers).toContainText("1.875,00");
+  await expect(offers).not.toContainText(/Cupom|30 dias|1\.849,00/);
+  await page.goto(path + "?cenario=vencida");
+  await expect(offers).not.toContainText(/R\$|Cupom|afiliado/);
+  await expect(
+    page.getByRole("region", { name: "Ficha técnica" }),
+  ).toBeVisible();
+});
+
+test("compara lojas e remove alternativas ao trocar de variante sem alterar a montagem", async ({
+  page,
+}) => {
+  await page.goto(path);
+  const offers = page.getByRole("region", { name: "Ofertas" });
+  await expect(offers).toContainText(/1\.849,00.*1\.899,00/);
+  await expect(offers).toContainText("Vendido e entregue por Loja B");
+  await expect(offers.locator("time")).toHaveCount(2);
+  await expect(offers.locator("summary")).toHaveCount(0);
+  const saved = await page.evaluate(() => JSON.stringify(localStorage));
+  await page.getByRole("link", { name: "GeForce RTX 4060 Ti" }).press("Enter");
+  await expect(offers).toContainText("1.875,00");
+  await expect(offers).not.toContainText(/Loja A|1\.899,00/);
+  await expect(offers.locator("time")).toHaveCount(1);
+  await expect(offers.locator("summary")).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(saved);
+});
+
+test("expande e recolhe alternativas da plataforma por teclado sem deslocar a principal", async ({
+  page,
+}) => {
+  await page.goto("/produto/quartz-g8?cenario=marketplace");
+  const offers = page.getByRole("region", { name: "Ofertas" });
+  const toggle = offers.getByText(/Outras ofertas.*Orbital Hardware/);
+  const main = offers.getByText(/1\.699,90/);
+  const extra = offers.getByText(/1\.709,90/);
+  await expect(extra).toBeHidden();
+  await expect(offers.getByText(/1\.799,90/)).toBeVisible();
+  await toggle.focus();
+  const before = await main.boundingBox();
+  await toggle.press("Enter");
+  await expect(toggle).toBeFocused();
+  await expect(extra).toBeVisible();
+  await expect(offers.getByText(/Vendido por Orbital Hardware/)).toBeVisible();
+  await expect(offers.locator("time:visible")).toHaveCount(3);
+  expect(await main.boundingBox()).toEqual(before);
+  await toggle.press("Space");
+  await expect(toggle).toBeFocused();
+  await expect(extra).toBeHidden();
+  expect(await main.boundingBox()).toEqual(before);
+});
+
+test.describe("Comparação de ofertas", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 320, height: 720 },
+    reducedMotion: "reduce",
+  });
+  test("revela outras ofertas por toque", async ({ page }) => {
+    await page.goto("/produto/quartz-g8?cenario=marketplace");
+    const offers = page.getByRole("region", { name: "Ofertas" });
+    const toggle = offers.getByText(/Outras ofertas.*Orbital Hardware/);
+    const extra = offers.getByText(/1\.709,90/);
+    await toggle.tap();
+    await expect(extra).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .include("section[aria-labelledby=ofertas]")
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await toggle.tap();
+    await expect(extra).toBeHidden();
+  });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { expect, it, vi, afterEach } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { readSearchMetrics, recordSearchEvent } from "@/lib/search-metrics";
 import { searchMetricsKey } from "@/lib/search-storage-keys";
-import { recordSearchEvent, readSearchMetrics } from "./search-metrics";
 afterEach(() => {
   vi.unstubAllGlobals();
   sessionStorage.clear();
@@ -47,3 +47,16 @@ it("tolerar bloqueio não impede a navegação", () => {
   });
   expect(() => recordSearchEvent("empty")).not.toThrow();
 });
+
+it.each(["{", '{"counts":{"search":-1},"empty":true}'])(
+  "recomeça a contagem sem recuperação fictícia ao ler %s",
+  (raw) => {
+    sessionStorage.setItem(searchMetricsKey, raw);
+    expect(readSearchMetrics()).toEqual({ counts: {}, empty: false });
+    recordSearchEvent("results");
+    expect(readSearchMetrics()).toEqual({
+      counts: { search: 1 },
+      empty: false,
+    });
+  },
+);

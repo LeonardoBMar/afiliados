@@ -1,8 +1,8 @@
 import { ZodError } from "zod";
 import {
-  graphicsSpecs,
+  graphicsSpecsSchema,
   memoryComposition,
-  memorySpecs,
+  memorySpecsSchema,
 } from "@/features/catalog/specifications";
 import { parseSearchText, splitCompatibilityClause } from "./normalize";
 import type { ParsedText } from "./normalize";
@@ -141,7 +141,7 @@ export function memoryCapacities(
   model: SearchableCatalogModel,
   fallback: readonly number[] = [],
 ) {
-  const technical = memorySpecs.parse(model.technical ?? {});
+  const technical = memorySpecsSchema.parse(model.technical ?? {});
   try {
     const { capacityGb } = memoryComposition(
       { role: "memory", unitsPerKit: model.unitsPerKit, technical },
@@ -167,7 +167,7 @@ function collectModelCapacities(
   }
 
   if (model.role === "graphics" && model.technical) {
-    const { videoMemory } = graphicsSpecs.parse(model.technical);
+    const { videoMemory } = graphicsSpecsSchema.parse(model.technical);
     if ("value" in videoMemory) capacities.add(videoMemory.value);
   }
   if (model.role === "memory" && model.technical) {

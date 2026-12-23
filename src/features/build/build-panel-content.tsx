@@ -39,11 +39,12 @@ const statuses: Record<PricedItem["status"], string> = {
 type BuildPanelTotalsProps = {
   prices: BuildSnapshot["prices"];
 };
+type EditHandler = (command: Command, options?: BuildEditOptions) => void;
 type BuildLineActionsProps = {
   item: BuildItem;
   name: string;
   build: Build;
-  edit: (command: Command, options?: BuildEditOptions) => void;
+  onEdit: EditHandler;
   busy: boolean;
 };
 type BuildLineProps = {
@@ -52,15 +53,15 @@ type BuildLineProps = {
   build: Build;
   Icon: (typeof groups)[number]["Icon"];
   highlighted: boolean;
-  edit: (command: Command, options?: BuildEditOptions) => void;
+  onEdit: EditHandler;
   busy: boolean;
 };
 type BuildPanelContentProps = {
   snapshot: BuildSnapshot;
   highlight?: string;
-  navigateAway: () => void;
-  edit: (command: Command, options?: BuildEditOptions) => void;
-  refresh: () => void;
+  onNavigateAway: () => void;
+  onEdit: EditHandler;
+  onRefresh: () => void;
   busy: boolean;
 };
 export function BuildPanelTotals({ prices }: BuildPanelTotalsProps) {
@@ -70,9 +71,9 @@ export function BuildPanelTotals({ prices }: BuildPanelTotalsProps) {
 export function BuildPanelContent({
   snapshot,
   highlight,
-  navigateAway,
-  edit,
-  refresh,
+  onNavigateAway,
+  onEdit,
+  onRefresh,
   busy,
 }: BuildPanelContentProps) {
   const { build, prices, warning, recovery } = snapshot;
@@ -89,7 +90,7 @@ export function BuildPanelContent({
             Não foi possível conferir os preços agora. Suas escolhas continuam
             salvas.
           </p>
-          <Button size="sm" tone="neutral" onClick={refresh}>
+          <Button size="sm" tone="neutral" onClick={onRefresh}>
             Conferir novamente
           </Button>
         </div>
@@ -100,7 +101,7 @@ export function BuildPanelContent({
           <Link
             href="/modo-guiado"
             replace
-            onNavigate={navigateAway}
+            onNavigate={onNavigateAway}
             className="inline-flex min-h-11 items-center text-info underline"
           >
             Encontrar meu PC ideal
@@ -121,7 +122,7 @@ export function BuildPanelContent({
                 price={byId.get(item.modelId)}
                 Icon={Icon}
                 highlighted={highlight === item.modelId}
-                edit={edit}
+                onEdit={onEdit}
                 busy={busy || prices.status === "loading"}
               />
             ))}
@@ -153,7 +154,7 @@ function BuildLineActions({
   item,
   name,
   build,
-  edit,
+  onEdit,
   busy,
 }: BuildLineActionsProps) {
   const [draft, setDraft] = useState<{ value: string; base: Build }>();
@@ -164,7 +165,7 @@ function BuildLineActions({
         event.preventDefault();
         const quantity = Number(draft?.value ?? item.quantity);
         if (Number.isSafeInteger(quantity) && quantity > 0) {
-          edit(
+          onEdit(
             { type: "quantity", modelId: item.modelId, quantity },
             { base: draft?.base ?? build },
           );
@@ -204,7 +205,7 @@ function BuildLineActions({
         tone="danger"
         disabled={busy}
         aria-label={`Remover ${name}`}
-        onClick={() => edit({ type: "remove", modelId: item.modelId })}
+        onClick={() => onEdit({ type: "remove", modelId: item.modelId })}
       >
         Remover
       </Button>
@@ -217,7 +218,7 @@ function BuildLine({
   build,
   Icon,
   highlighted,
-  edit,
+  onEdit,
   busy,
 }: BuildLineProps) {
   const name = price?.name ?? item.modelId;
@@ -254,7 +255,7 @@ function BuildLine({
         item={item}
         name={name}
         build={build}
-        edit={edit}
+        onEdit={onEdit}
         busy={busy}
       />
     </article>

@@ -89,7 +89,7 @@ Para reproduzir a falha, execute `npm run test:e2e -- <arquivo>` ou `npm run tes
 
 ### Controle de complexidade
 
-Em todo o código de produção JavaScript e TypeScript de `src/` e nos utilitários de `scripts/`, o ESLint exige complexidade ciclomática de até 10 por função e até 3 níveis de aninhamento. Os limites valem também para JSX, TSX e módulos ESM e CommonJS. Nesse escopo, comentários de configuração do ESLint não têm efeito. Arquivos de teste (`.test`, `.spec`, `.e2e`) e declarações de tipos ficam fora desses controles.
+Em todo o código de produção JavaScript e TypeScript de `src/` e nos utilitários de `scripts/`, o ESLint exige complexidade ciclomática de até 10 por função e até 3 níveis de aninhamento. A [contagem de complexidade](docs/code-conventions.md#contagem-de-complexidade) considera o acesso opcional com valor padrão literal uma única operação em mapeamentos simples. Os limites valem também para JSX, TSX e módulos ESM e CommonJS. Nesse escopo, comentários de configuração do ESLint não têm efeito. Arquivos de teste (`.test`, `.spec`, `.e2e`) e declarações de tipos ficam fora desses controles.
 
 Em todo esse escopo, cada função pode ter até 4 parâmetros e 60 linhas efetivas em TS e JS, incluindo módulos ESM e CommonJS, ou 80 linhas efetivas em TSX e JSX. Linhas em branco e comentários não contam.
 
@@ -105,14 +105,57 @@ O projeto mantém `eslint@^10.17.0` porque a linha 9 encerrou o [suporte oficial
 
 Para integrar uma tarefa, use a versão de Node de `.nvmrc`, feche os servidores deste worktree, libere as portas 3413 e 3414 e execute `npm run ci:local` na raiz. No Linux, prepare as dependências do navegador com `npx playwright install-deps chromium` se necessário. Use apenas código confiável e um ambiente de teste sem credenciais reais.
 
-O comando reinstala as dependências com `npm ci --prefer-offline`, executa `ci:quality`, build com prebuild, instalação do Chromium, E2E de produção, canário de segurança, E2E de desenvolvimento completos e `ci:journeys`. Usa quatro workers locais por suíte, exibe a duração de cada etapa e interrompe no primeiro erro. Confira `build/playwright-dev/jornadas.md` e os artefatos locais em caso de falha. O ambiente local pode diferir do Linux do Actions.
+Os comandos `npm run ci:local` e `npm run ci:local:full` executam a mesma regressão integral. O segundo chama o primeiro. Use uma única execução aprovada em checkout limpo para integrar na `staging`, encerrar um marco ou preparar um lote na mesma árvore. O relatório deve indicar `local-full` e `passed`. Antes de publicar na `main`, confira também os cinco jobs remotos. O modo rápido serve apenas para desenvolvimento.
+
+O fluxo local usa no máximo dois comandos npm simultâneos. Cada linha da tabela começa após o sucesso da anterior. As duas suítes Playwright usam quatro workers cada. Quando a seleção de desenvolvimento é integral, o Playwright distribui os casos entre os workers com `--fully-parallel` em um único servidor. A produção e as seleções reduzidas preservam a distribuição por arquivo. Mantenha cada caso independente de estado criado por outro teste.
+
+| Etapa                          | Comandos e responsabilidades                                                                                                                                                                |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instalação                     | `npm ci --prefer-offline` reinstala as dependências.                                                                                                                                        |
+| Verificações paralelas         | `ci:quality` executa formatação, convenções, `next typegen`, `tsc` e Vitest. Em paralelo, `prebuild` verifica versões, ESLint, design, segurança e arquitetura.                             |
+| Compilação                     | `build:app` executa `next build` após os dois ramos. O comando avulso `npm run build` continua executando o prebuild e a mesma compilação.                                                  |
+| Navegador                      | Playwright prepara o Chromium.                                                                                                                                                              |
+| Produção e canário em paralelo | `test:e2e` usa o build público na porta 3413. `ci:canary` usa um diretório temporário próprio e executa os builds de segurança sem repetir os controles estáticos já aprovados no prebuild. |
+| Desenvolvimento                | `test:e2e:dev` executa a suíte completa na porta 3414.                                                                                                                                      |
+| Jornadas                       | `ci:journeys` confere os casos obrigatórios da mesma execução.                                                                                                                              |
+
+Use `npm run security:build-check` para rodar a verificação de segurança completa isoladamente. Os passos internos `build:app` e `ci:canary` dependem das verificações anteriores. Os cinco jobs remotos mantêm seus comandos originais.
+
+Em falha, o outro ramo pode concluir e registrar seus diagnósticos. O CI aguarda os dois e bloqueia a etapa seguinte. Ao receber SIGINT ou SIGTERM, o coordenador encerra as árvores de processos iniciadas por ele. Confira `build/playwright-dev/jornadas.md` e os artefatos locais em caso de falha. O ambiente local pode diferir do Linux do Actions.
+
+#### Feedback rápido
+
+Execute `git fetch origin --prune` e `npm run ci:local:fast` para conferir alterações em andamento. Use as mesmas portas e pré-requisitos do CI local. A instalação, verificações, build, canário e E2E públicos continuam integrais. Somente os testes de desenvolvimento admitem seleção.
+
+- O [seletor](scripts/ci-impact.mjs) compara a árvore de trabalho com o ancestral comum de HEAD e `origin/staging`. Inclui arquivos rastreados e novos não ignorados. Trata renomes como exclusão e adição. Evite editar durante a execução.
+- Sem alterações, roda os [38 casos essenciais](docs/ci-smoke.md). Em mudanças mapeadas de Produto, Guiado e telas locais de Busca, soma as especificações relacionadas em um único filtro do Playwright. A saída e as métricas registram a razão e o filtro aplicado.
+- Qualquer caminho sem mapeamento, inclusive componente compartilhado, navegação global, infraestrutura ou teste E2E, aciona a suíte completa. O mesmo vale se faltar base ou falhar a consulta ao Git. Revise consumidores ao ampliar o mapa.
+- Cada tentativa rápida grava métricas, relatórios, capturas e traces disponíveis em `build/ci-fast/<id>/`. O modo é `local-fast` e o sucesso recebe `feedback`, inclusive quando a seleção é integral. Para integrar, rode `npm run ci:local` em checkout limpo. Uma repetição diagnóstica conserva o relatório rápido anterior.
+
+#### Cache de desenvolvimento
+
+Para repetir uma verificação após editar arquivos, use `npm run lint:cached` ou `npm run format:check:cached`. A primeira execução cria o cache e pode custar mais que o comando normal. Para conferir o resultado sem cache, use `npm run lint` ou `npm run format:check`.
+
+- ESLint e Prettier comparam o conteúdo de cada arquivo. A [chave por ferramenta](scripts/cached-check.mjs) considera Node, plataforma, arquitetura, manifesto, lockfiles, versões instaladas das ferramentas e plugins, estilos do Tailwind e configurações do projeto. Mudanças nos scripts de regras locais invalidam o lint. Ao adicionar configurações ou plugins, atualize a chave e seu teste.
+- Cada execução trabalha em uma cópia privada e só substitui o cache em caso de sucesso. Mantenha `node_modules/.cache/kurotech` no próprio worktree. Após uma interrupção pode sobrar uma cópia temporária. Para descartar os caches ou recuperar uma instalação incompleta, encerre os processos desse worktree e rode `npm ci --prefer-offline`. Faça o mesmo ao trocar de runtime ou alterar as dependências.
+- O CI local reinstala as dependências em cada integração e mantém o canário separado. O npm pode reaproveitar pacotes baixados. O Playwright continua conferindo o Chromium exigido a cada execução. A suíte Vitest usa threads com isolamento entre arquivos, inclusive para os mocks de ambiente. A medição do catálogo mantém sua configuração própria.
+
+#### Medição e conferência das jornadas
+
+Os dois modos locais conferem os 38 títulos distintos marcados como `@smoke` e exigem essa marca nas 19 jornadas obrigatórias. Mantenha a revisão nominal do inventário, pois a contagem não detecta a substituição por outro título único. No Actions, a conferência de jornadas ocorre apenas no grupo que as reúne. Os demais essenciais estão distribuídos entre os grupos de desenvolvimento.
+
+- Execute `git fetch origin --prune` e use um checkout limpo do SHA a medir. O comando acima cria `build/ci/<uuid>.json` por execução, inclusive em falha de etapa. Registre o SHA, o ID da árvore, a base comum com `origin/staging`, as versões, a máquina, o estado inicial dos caches, o tempo total de parede e a duração de cada etapa. Mantenha o checkout exclusivo durante a execução. O CI integral reconfere SHA, árvore, base comum e limpeza antes de aprovar. A verificação nos dois extremos não detecta edições revertidas entre eles. Uma execução com Git incompleto, estado divergente ou alterações locais fica como `unverified` e não vale para integração. Use `startMs` e `durationMs` para identificar sobreposições. A presença de arquivos de cache não comprova acerto de cache. Os picos de memória em KiB são individuais do coordenador e dos processos principais Playwright. Não incluem toda a árvore de processos.
+- O [mesmo reporter](scripts/journey-report.ts) escreve `results.json` em `build/playwright` e `build/playwright-dev`, com um registro por teste e tentativas em ordem. Copie esses arquivos, o Markdown e os rastros necessários antes de repetir a suíte. Uma listagem com `--list` não comprova execução.
+- [CI01](https://github.com/LeonardoBMar/afiliados/issues/201) parte de 41 casos públicos e 248 de desenvolvimento. O [inventário obrigatório](scripts/check-journeys.mjs) contém 19 casos, distribuídos entre E2E-01 (3), 03 (1), 09 (1), 10 (3), 11 (5) e 12 (6). Comece o título com o ID e uma chave estável em inglês, como `E2E-01 @budget-limit`. Use chaves diferentes por parametrização e atualize o inventário ao alterar a cobertura. A descrição pode mudar. Casos ausentes, extras da matriz, duplicados, pulados ou sem aprovação em todas as tentativas bloqueiam a integração.
+- O orquestrador fornece `CI_RUN_ID`. Para conferir os relatórios separadamente, defina essa variável com um UUID novo antes de rodar `npm run test:e2e:dev` e `npm run ci:journeys` no mesmo terminal. No Actions, o identificador usa a execução e a tentativa do GitHub. O verificador rejeita resultados sem vínculo com a execução esperada.
+- Para comparar mudanças, siga o [protocolo de CI01](https://github.com/LeonardoBMar/afiliados/issues/201). Alterne referência e candidato nas mesmas condições, separe cache quente de checkout limpo e publique os tempos individuais, mediana, faixa e proporção até 180 s. Não some durações de tarefas concorrentes.
 
 ### Publicação por lote
 
 O [CI](.github/workflows/ci.yml) roda automaticamente apenas em PRs para `main`, inclusive rascunhos e atualizações. Também aceita execução manual. Pushes e PRs para `staging` não disparam o workflow. Siga o [fluxo de integração](AGENTS.md#integração-e-publicação) e envie o lote por uma branch temporária para preservar a `staging`. Os cinco jobs usam a versão de Node da raiz e uma origem fictícia.
 
 - **Produção** verifica formatação, convenções e tipos. Roda o Vitest antes do build e do canário. Executa o build com todas as verificações de prebuild, testa a aplicação compilada e valida o canário.
-- **Jornadas** executa todos os E2E de desenvolvimento com ID, mais métricas, recuperação do Guiado e layout da Home. Publica o relatório e confere os seis IDs obrigatórios.
+- **Jornadas** executa todos os E2E de desenvolvimento com ID, mais métricas, recuperação do Guiado e layout da Home. Publica o Markdown e confere todos os casos obrigatórios nesta única partição. Os outros três grupos excluem esse filtro e não precisam agregar relatórios para essa conferência.
 - **Demais E2E de desenvolvimento** usam três runners. O grupo da Busca inclui também resultados da vitrine e SEO do Guiado para equilibrar a duração. O grupo Guiado reúne sessão, saída, teclado e SEO geral. O último recebe o complemento dos três filtros. Cada runner usa um processo de testes do Playwright. Assim um novo teste entra automaticamente em um dos grupos. Uma falha não cancela os demais grupos. Os artefatos de falha identificam grupo e tentativa.
 
 Confira os cinco resultados antes da publicação. Para medir o tempo até o resultado, inclua a fila da execução. Para estimar consumo, some as durações dos jobs Linux. Consulte [Usage no GitHub](https://docs.github.com/en/actions/how-tos/monitor-workflows/view-job-execution-time) para conferir o consumo registrado. Ao mudar o paralelismo, compare a listagem integral do Playwright com a união dos grupos usando `--list --reporter=list` e confira que cada caso aparece exatamente uma vez.

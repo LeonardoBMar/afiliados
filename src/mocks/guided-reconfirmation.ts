@@ -1,6 +1,6 @@
 import {
   confirmOfferObservation,
-  observedConditions,
+  observedConditionsSchema,
 } from "@/features/catalog/offer-observation";
 import { storeIdSchema } from "@/features/catalog/sellers";
 import { recommendationPreviewScenarioSchema } from "@/features/recommendations/preview-scenarios";
@@ -37,7 +37,7 @@ function applyMemoryScenario(offers: Offer[], scenario: GuidedDemoScenario) {
     offers[index] = confirmOfferObservation(
       memory,
       {
-        ...observedConditions.strip().parse(memory),
+        ...observedConditionsSchema.strip().parse(memory),
         observationId: "conferencia-memoria-1430",
         authorized: true,
         origin: "manual",

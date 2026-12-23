@@ -1,11 +1,16 @@
 import { z } from "zod";
+import { categoryLabels } from "@/features/catalog/category-labels";
+import { gameLabels } from "@/features/catalog/profile-labels";
 import { queryPlan } from "./facets";
 import { parseSearchText } from "./normalize";
 import { publishedBrands, searchCatalog, searchSliceSchema } from "./queries";
-import { commercialSchema, optionSchema, searchInput } from "./result-schemas";
+import {
+  commercialSchema,
+  optionSchema,
+  searchInputSchema,
+} from "./result-schemas";
 import { suggestionMaxItems } from "./suggestion-scheduler";
-import type { CommercialFilters } from "./result-schemas";
-import type { SearchOption } from "./result-schemas";
+import type { CommercialFilters, SearchOption } from "./result-schemas";
 import type { ProductCatalog } from "@/features/catalog/products";
 import type { CatalogSource } from "@/features/catalog/read";
 
@@ -23,19 +28,19 @@ function matchingGroups(prefix: string, brands: string[]) {
     if (parseSearchText(label).normalized.startsWith(prefix))
       options.push({ id: label, label, kind, group: groups[kind] });
   }
-  for (const label of [
-    "Mouse",
-    "Teclado",
-    "GPU",
-    "SSD",
-    "RAM",
-    "Processador",
-    "Acessórios",
-    "PC montado",
-    "Configurações",
-  ])
-    add("category", label);
-  for (const label of ["CS2", "Valorant"]) add("game", label);
+  for (const category of [
+    "mouse",
+    "keyboard",
+    "graphics",
+    "ssd",
+    "memory",
+    "cpu",
+    "accessory",
+    "computador",
+    "configuration",
+  ] as const)
+    add("category", categoryLabels[category]);
+  for (const label of Object.values(gameLabels)) add("game", label);
   for (const brand of brands) add("brand", brand);
   return options;
 }
@@ -62,7 +67,7 @@ function expandPrefix(
 export function createSuggestionQuery({ load, clock }: CatalogSource) {
   return async (input: unknown, optionsInput: unknown = {}) => {
     const filters = commercialSchema.parse(optionsInput);
-    const query = searchInput.parse(input);
+    const query = searchInputSchema.parse(input);
     const prefix = parseSearchText(query).normalized;
     if (!prefix) return [];
     const catalog = searchSliceSchema.parse(

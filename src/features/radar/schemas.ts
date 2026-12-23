@@ -5,6 +5,7 @@ import {
   displayOfferSchema,
   modelSchema,
   offerSchema,
+  peripheralCategorySchema,
   offerSelectionSchema as selection,
 } from "@/features/catalog/schemas";
 import { storeSchema, validateSellers } from "@/features/catalog/sellers";
@@ -23,7 +24,7 @@ export const radarModelSchema = z.discriminatedUnion("kind", [
   }),
   modelFields.extend({
     kind: z.literal("peripheral"),
-    category: z.enum(["mouse", "keyboard", "monitor", "headset", "mousepad"]),
+    category: peripheralCategorySchema,
   }),
 ]);
 

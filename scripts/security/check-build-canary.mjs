@@ -141,11 +141,11 @@ function cleanupCanaryParent(createdParent) {
   }
 }
 
-export function runCanaryBuildCheck() {
+export function runCanaryBuildCheck(parent = "build") {
   // O Next também gera next-env.d.ts e pode atualizar tsconfig.json.
   // Isole todo o projeto de teste, compartilhando só as dependências do diretório pai.
-  const createdParent = mkdirSync("build", { recursive: true });
-  const workspace = mkdtempSync(path.resolve("build", "canary-"));
+  const createdParent = mkdirSync(parent, { recursive: true });
+  const workspace = mkdtempSync(path.resolve(parent, "canary-"));
   try {
     for (const entry of WORKSPACE_ENTRIES) {
       cpSync(entry, path.join(workspace, entry), { recursive: true });
@@ -159,3 +159,5 @@ export function runCanaryBuildCheck() {
     cleanupCanaryParent(createdParent);
   }
 }
+
+if (import.meta.main) runCanaryBuildCheck(process.env.CI_CANARY_ROOT);

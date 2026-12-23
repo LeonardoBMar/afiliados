@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -8,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { verifyRadarSelection } from "./actions";
+import { RadarOfferGrid } from "./offer-grid";
 import { OfferTerms } from "./offer-terms";
 import type { RadarCard } from "./schemas";
 vi.mock("./actions", () => ({ verifyRadarSelection: vi.fn() }));
@@ -82,8 +84,14 @@ it("exige nova escolha com o identificador atualizado e bloqueia após confirmar
   ).toBe(button);
   await screen.findByText("Escolher oferta atualizada");
   expect(screen.getByText(/420,00/)).toBeTruthy();
+  expect(fireEvent.keyDown(button, { key: "Enter", repeat: true })).toBe(false);
+  fireEvent.click(button, { detail: 2 });
   expect(verify).toHaveBeenCalledTimes(1);
-  fireEvent.click(button);
+  act(() => {
+    button.click();
+    button.click();
+  });
+  expect(verify).toHaveBeenCalledTimes(2);
   await waitFor(() =>
     expect(screen.getByRole("status").textContent).toContain(
       "Demonstração concluída",
@@ -124,4 +132,40 @@ it("retira preço e indicação de queda ao perder a oferta", async () => {
   expect(screen.queryByText(/400,00/)).toBeNull();
   expect(screen.queryByText("Queda de preço")).toBeNull();
   expect(button.getAttribute("aria-disabled")).toBe("true");
+});
+
+it("recusa uma mudança que pertence a outro modelo", async () => {
+  vi.mocked(verifyRadarSelection).mockResolvedValueOnce({
+    status: "changed",
+    card: { ...initial, model: { ...initial.model, id: "outro" } },
+  });
+  start();
+  await waitFor(() =>
+    expect(screen.getByRole("status").textContent).toContain(
+      "Não foi possível conferir",
+    ),
+  );
+});
+
+it("descarta a conferência anterior ao receber outra oferta do mesmo modelo", async () => {
+  const gate =
+    Promise.withResolvers<Awaited<ReturnType<typeof verifyRadarSelection>>>();
+  vi.mocked(verifyRadarSelection).mockReturnValueOnce(gate.promise);
+  const { rerender } = render(
+    <RadarOfferGrid cards={[initial]} scenario="price-change" />,
+  );
+  fireEvent.click(screen.getByRole("button"));
+  const next = {
+    ...initial,
+    selection: "b".repeat(43),
+    offer: { ...initial.offer, affiliate: false, seller: "Outra loja" },
+  };
+  rerender(<RadarOfferGrid cards={[next]} scenario="price-change" />);
+  gate.resolve({ status: "confirmed" });
+  expect(
+    await screen.findByRole("button", {
+      description: /Outra loja.*Brasília.*Sem link de afiliado/,
+    }),
+  ).toHaveProperty("ariaDisabled", "false");
+  expect(screen.queryByText(/Demonstração concluída/)).toBeNull();
 });

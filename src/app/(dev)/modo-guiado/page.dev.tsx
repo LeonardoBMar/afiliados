@@ -4,6 +4,7 @@ import { GuidedSetup } from "@/features/guided-setup/guided-setup";
 import { Header } from "@/features/navigation/header";
 import { env } from "@/lib/env/server";
 import type { NavigationLink } from "@/features/navigation/navigation-link";
+import type { PageSearchParams } from "@/lib/page-search-params";
 import type { Metadata } from "next";
 
 const destinations = [
@@ -51,7 +52,7 @@ const identity = {
 };
 
 type GuidedSetupPageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<PageSearchParams>;
 };
 export default function GuidedSetupPage({
   searchParams,

@@ -1,4 +1,5 @@
-import { categoryLabels } from "@/features/catalog/category-labels";
+import { benefitLabel } from "@/features/catalog/benefit-labels";
+import { categoryLabels, isCategory } from "@/features/catalog/category-labels";
 import type { FacetKey } from "./result-schemas";
 
 export const groupLabels: Record<FacetKey, string> = {
@@ -34,16 +35,8 @@ const types: Record<string, string> = {
   desktop: "PCs montados",
 };
 export function optionLabel(key: FacetKey, value: string) {
-  if (key === "beneficio")
-    return (
-      new Map([
-        ["cupom", "Cupom disponível"],
-        ["minima-30", "Menor preço observado em 30 dias"],
-        ["minima-90", "Menor preço observado em 90 dias"],
-      ]).get(value) ?? value
-    );
+  if (key === "beneficio") return benefitLabel(value);
   if (key === "tipo") return types[value] ?? value;
-  if (key === "categoria" && Object.hasOwn(categoryLabels, value))
-    return categoryLabels[value] ?? value;
+  if (key === "categoria" && isCategory(value)) return categoryLabels[value];
   return value;
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
+import { buildDetailSchema } from "@/features/catalog/detail-scenario";
 import { productThumbnail } from "@/features/catalog/products";
 import {
   detailRequestSchema,
@@ -33,7 +34,7 @@ type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
 type CatalogContext =
   | { journey: "detail"; scenario?: DetailScenario }
   | { journey: "search" }
-  | { journey: "build" }
+  | { journey: "build"; detail?: unknown }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
   | { journey: "recommendation"; scenario: Scenario }
   | {
@@ -138,10 +139,14 @@ async function loadProducts() {
   return createProductCatalog();
 }
 
-async function loadBuild(input: unknown) {
+async function loadBuild(input: unknown, detail?: unknown) {
   const { modelIds } = modelsRequestSchema.parse(input);
   const ids = new Set(modelIds);
-  const catalog = await loadProducts();
+  const { createBuildCatalog } = await import("../../mocks/product-detail");
+  const catalog = createBuildCatalog(
+    modelIds,
+    buildDetailSchema.safeParse(detail).data,
+  );
   const slice = recordsForModels(catalog, ids);
   return {
     ...slice,
@@ -190,7 +195,12 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
   if (context.journey === "search")
     return { clock: catalogClock, load: loadSearch };
   if (context.journey === "build")
-    return { clock: catalogClock, load: loadBuild };
+    return {
+      clock: catalogClock,
+      load(input) {
+        return loadBuild(input, context.detail);
+      },
+    };
   function clock() {
     return context.journey === "guided"
       ? guidedDemoClock(context.scenario, context.stage)

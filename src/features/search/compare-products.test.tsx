@@ -18,7 +18,7 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
     name: "Torre 8 GB",
     attributes: { ram: "8 GB" },
   };
-  const models = [
+  const models: ResultItem[] = [
     desktop,
     {
       ...desktop,
@@ -28,7 +28,7 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
     },
     {
       ...desktop,
-      kind: "component" as const,
+      kind: "component",
       id: "cpu",
       category: "cpu",
       name: "CPU",
@@ -58,10 +58,10 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
 });
 it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
   const common = {
-    kind: "desktop" as const,
+    kind: "desktop",
     category: "computador",
     familyId: "torre",
-  };
+  } as const;
   render(
     <ComparisonTable
       onReturn={vi.fn()}
@@ -103,7 +103,7 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
   ).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "PC 16 GB" }).getAttribute("href"),
-  ).toBe("/busca?q=torre&item=maior");
+  ).toBe("/produto/maior");
 });
 
 it("identifica revisões do mesmo modelo ao remover", async () => {
@@ -132,4 +132,23 @@ it("identifica revisões do mesmo modelo ao remover", async () => {
   expect(
     screen.getByRole("button", { name: "Remover Placa A da comparação" }),
   ).toBe(document.activeElement);
+});
+
+it("mantém a célula vinculada ao modelo quando a ordem das colunas muda", () => {
+  const first: ResultItem = {
+    id: "gpu-1",
+    name: "Placa 1",
+    kind: "component",
+    category: "graphics",
+    brand: "Atlas",
+  };
+  const second = { ...first, id: "gpu-2", name: "Placa 2", brand: "Nova" };
+  const props = { query: "gpu", filters: {}, onReturn: vi.fn() };
+  const { rerender } = render(
+    <ComparisonTable items={[first, second]} {...props} />,
+  );
+  const atlas = screen.getByRole("cell", { name: "Atlas" });
+  rerender(<ComparisonTable items={[second, first]} {...props} />);
+  expect(screen.getByRole("cell", { name: "Atlas" })).toBe(atlas);
+  expect(atlas.previousElementSibling?.textContent).toBe("Nova");
 });

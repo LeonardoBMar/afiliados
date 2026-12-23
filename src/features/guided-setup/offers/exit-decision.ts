@@ -7,8 +7,7 @@ import {
 } from "./offer-recheck";
 import { selectedOffer } from "./offer-selection";
 import type { GuidedReconfirmationResult } from "../reconfirmation/reconfirmation-schemas";
-import type { checkedResponse } from "./offer-recheck";
-import type { Configuration, Notice } from "./offer-recheck";
+import type { checkedResponse, Configuration, Notice } from "./offer-recheck";
 import type { GuidedPart, OfferChoices } from "./offer-selection";
 
 function reviewNotice(

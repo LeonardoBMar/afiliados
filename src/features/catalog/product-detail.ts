@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { compareId } from "./availability";
-import { presentUnitOffers } from "./present-offer";
+import { compareId, indexOffers } from "./availability";
+import { evidenceSchema, presentedBenefits } from "./benefits";
+import { offerIdentity, presentRankedOffers } from "./present-offer";
 import { isPublishedVariant, resolveProductVariant } from "./product-variant";
 import {
   modelThumbnail,
@@ -9,6 +10,7 @@ import {
 } from "./products";
 import { modelSchema, presentedOfferSchema } from "./schemas";
 import { detailInputSchema } from "./slices";
+import type { RankedOffers } from "./present-offer";
 import type { ProductCatalog } from "./products";
 import type { CatalogSource } from "./read";
 
@@ -21,25 +23,66 @@ export function categoryImages(model: Product) {
     : [];
 }
 
+export const detailModelIdSchema = z
+  .string()
+  .regex(/^[^\\/]+$/)
+  .refine((value) => value === value.trim())
+  .pipe(modelSchema.shape.id);
+export const detailOfferSchema = presentedOfferSchema.extend(presentedBenefits);
+type DetailOffer = z.infer<typeof detailOfferSchema>;
+
+export function offerReference(
+  detail: {
+    model: z.infer<typeof productDisplaySchema>;
+    identities: ReturnType<typeof offerIdentity>[];
+  },
+  row: DetailOffer,
+) {
+  return {
+    model: detail.model,
+    row,
+    identity: detail.identities.find((item) => item.id === row.offer.id),
+  };
+}
+
+function groupOffers(ranked: RankedOffers, offers: DetailOffer[]) {
+  const byId = new Map(offers.map((row) => [row.offer.id, row]));
+  const groups = new Map<
+    string,
+    { best: DetailOffer; others: DetailOffer[] }
+  >();
+  for (const [storeId, leader] of ranked.bestByStore) {
+    const best = byId.get(leader.id);
+    if (best) groups.set(storeId, { best, others: [] });
+  }
+  for (const { id, storeId } of ranked.offers) {
+    const group = groups.get(storeId);
+    const row = byId.get(id);
+    if (group && row && group.best !== row) group.others.push(row);
+  }
+  return Array.from(groups.values());
+}
+
 const illustration = z.strictObject({
   src: z.string().startsWith("/"),
   source: z.literal("KuroTech BR"),
   kind: z.literal("illustration"),
   rights: z.literal("owned"),
 });
-const photo = z.strictObject({
-  kind: z.literal("photo"),
+const modelImage = z.strictObject({
+  kind: z.enum(["photo", "render"]),
   modelId: modelSchema.shape.id,
   src: z.string().regex(/^\/imagens\/produtos\/[a-z0-9_-]+\.webp$/i),
   source: z.string().trim().min(1),
   rights: z.enum(["owned", "authorized"]),
 });
-const detailSlice = productCatalogSchema.safeExtend({
+export const detailSliceSchema = productCatalogSchema.safeExtend({
+  evidence: z.array(evidenceSchema).optional(),
   modelId: modelSchema.shape.id,
-  images: z.union([z.array(illustration).max(1), z.array(photo)]),
+  images: z.union([z.array(illustration).max(1), z.array(modelImage)]),
 });
 
-function variant(model: Product) {
+export function productVariant(model: Product) {
   return {
     id: model.id,
     name: model.name,
@@ -55,25 +98,26 @@ function variant(model: Product) {
 }
 
 function presentDetail(
-  data: z.infer<typeof detailSlice>,
+  data: z.infer<typeof detailSliceSchema>,
   model: Product,
   now: number,
 ) {
   const images = data.images;
   if (
     images.some((image) =>
-      image.kind === "photo"
+      image.kind !== "illustration"
         ? image.modelId !== model.id
         : image.src !== modelThumbnail(model),
     )
   )
     return { status: "invalid-response" } as const;
+  const ranked = indexOffers(data, now)(model.id, 1);
   const offers = z
-    .array(presentedOfferSchema)
-    .parse(presentUnitOffers(data, model, now));
+    .array(detailOfferSchema)
+    .parse(presentRankedOffers(data, model, now, ranked));
   const variants = data.models
     .filter((item) => isPublishedVariant(item, model.familyId))
-    .map(variant)
+    .map(productVariant)
     .sort((a, b) => compareId(a.id, b.id));
   return {
     status: offers.length ? ("available" as const) : ("no-price" as const),
@@ -81,6 +125,8 @@ function presentDetail(
     variants,
     images,
     offers,
+    identities: ranked.offers.map(offerIdentity),
+    offerGroups: groupOffers(ranked, offers),
   };
 }
 
@@ -94,7 +140,7 @@ export function createProductDetailQuery({ load, clock }: CatalogSource) {
     } catch {
       return { status: "unavailable" } as const;
     }
-    const parsed = detailSlice.safeParse(response);
+    const parsed = detailSliceSchema.safeParse(response);
     const { modelId, originModelId } = request.data;
     if (!parsed.success || parsed.data.modelId !== modelId)
       return { status: "invalid-response" } as const;

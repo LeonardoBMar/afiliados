@@ -5,7 +5,7 @@ import postcss from "postcss";
 import { cssLengthToReferencePixels } from "@/lib/css-length.mts";
 import { designTokensFile } from "@/lib/env/server";
 
-export function createMeasureLookup() {
+export function createMeasureLookup(): (name: string) => number {
   const values = new Map<string, number>();
   if (!designTokensFile)
     throw new Error("Arquivo de tokens do catálogo não configurado.");
@@ -21,7 +21,7 @@ export function createMeasureLookup() {
       });
     });
 
-  return (name: string) => {
+  return (name) => {
     const value = values.get(name);
     if (value === undefined) {
       throw new Error(`Medida ausente no catálogo: ${name}`);

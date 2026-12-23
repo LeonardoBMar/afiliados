@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { presentUnitOffers } from "@/features/catalog/present-offer";
+import { checkUnitOffer } from "@/features/catalog/present-offer";
 import {
   modelSchema,
   offerSchema,
   offerSelectionSchema,
 } from "@/features/catalog/schemas";
 import { inStores, searchSliceSchema } from "./queries";
-import { commercialSchema, offerResponse } from "./result-schemas";
+import { commercialSchema, offerResponseSchema } from "./result-schemas";
 import type { CatalogSource } from "@/features/catalog/read";
 const request = z
   .strictObject({
@@ -21,9 +21,9 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
   return async (input: unknown) => {
     const parsed = request.safeParse(input);
     if (!parsed.success)
-      return offerResponse.parse({ status: "unavailable", offers: [] });
+      return offerResponseSchema.parse({ status: "unavailable", offers: [] });
     const query = parsed.data;
-    const { modelId, offerId, selection } = query;
+    const { modelId } = query;
     const catalog = searchSliceSchema.parse(
       await load({
         kind: "search",
@@ -36,14 +36,12 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
       (item) => item.id === modelId && item.status === "published",
     );
     const now = z.date().parse(clock()).getTime();
-    const offers = model
-      ? presentUnitOffers(inStores(catalog, query), model, now, offerId)
-      : [];
-    const chosen = offers.find((row) => row.offer.id === offerId);
-    let status = "available";
-    if ((offerId && !chosen) || !offers.length) status = "unavailable";
-    else if (chosen)
-      status = chosen.selection === selection ? "confirmed" : "changed";
-    return offerResponse.parse({ status, offers });
+    const { status, offers } = checkUnitOffer(
+      inStores(catalog, query),
+      model,
+      now,
+      query,
+    );
+    return offerResponseSchema.parse({ status, offers });
   };
 }

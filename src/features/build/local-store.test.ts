@@ -1,10 +1,10 @@
 import { expect, it, vi } from "vitest";
-import { createBuildEditor } from "./operations";
-import { openBuildStore } from "./local-store";
-import type { Build } from "./schemas";
-import { readBuildPrices } from "./pricing";
 import { diskCatalog, savedDiskBuild } from "../../mocks/build";
 import { catalogClock } from "../../mocks/catalog-clock";
+import { openBuildStore } from "./local-store";
+import { createBuildEditor } from "./operations";
+import { readBuildPrices } from "./pricing";
+import type { Build } from "./schemas";
 
 const saved = savedDiskBuild();
 const {
@@ -225,4 +225,40 @@ it("recupera o modelo sem substituir uma escolha corrompida pelo menor preço", 
     },
   });
   expect(disk.getItem()).toBe(original);
+});
+
+it("permite cancelar uma troca enquanto a leitura de preços continua", async () => {
+  const installed = {
+    ...saved,
+    items: [{ ...item, modelId: "gpu-4060", offerId: "oferta-gpu-4060" }],
+  };
+  const disk = storage(JSON.stringify(installed));
+  const read = vi.fn(offline);
+  const store = openBuildStore(read, () => disk);
+  await store.ready;
+  const edit = store.editor({
+    clock: () => new Date(updatedAt),
+    modelFor: () => ({ role: "graphics" }),
+  });
+  const request = await edit({
+    type: "add",
+    item: { ...item, modelId: "gpu-4060-ti", offerId: "gpu-4060-ti-b" },
+  });
+  if (request.status !== "confirmation")
+    throw new Error("A troca deveria exigir confirmação");
+  const gate = Promise.withResolvers<Awaited<ReturnType<typeof offline>>>();
+  read.mockReturnValue(gate.promise);
+  const refreshing = store.refresh();
+  try {
+    expect((await request.decide("cancel")).status).toBe("cancelled");
+    expect(store.getSnapshot()).toMatchObject({
+      build: installed,
+      prices: { status: "loading" },
+    });
+    expect(disk.setItem).not.toHaveBeenCalled();
+  } finally {
+    gate.resolve(await offline());
+    await refreshing;
+    store.close();
+  }
 });

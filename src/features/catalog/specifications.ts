@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const technicalSource = z.strictObject({
+export const technicalSourceSchema = z.strictObject({
   kind: z.enum(["manufacturer", "manual"]),
   reference: z.string().trim().min(1),
 });
@@ -8,17 +8,20 @@ export const technicalSource = z.strictObject({
 const unavailableFact = z.discriminatedUnion("state", [
   z.strictObject({
     state: z.enum(["absent", "not-applicable"]),
-    source: technicalSource,
+    source: technicalSourceSchema,
   }),
   z.strictObject({
     state: z.literal("unknown"),
-    source: technicalSource.optional(),
+    source: technicalSourceSchema.optional(),
   }),
 ]);
 
-export const processorSpecs = z.strictObject({
+export const processorSpecsSchema = z.strictObject({
   cooler: z
-    .strictObject({ state: z.literal("present"), source: technicalSource })
+    .strictObject({
+      state: z.literal("present"),
+      source: technicalSourceSchema,
+    })
     .or(unavailableFact)
     .default({ state: "unknown" }),
 });
@@ -28,25 +31,34 @@ function measurement<const Unit extends string>(unit: Unit) {
     .strictObject({
       value: z.int().positive(),
       unit: z.literal(unit),
-      source: technicalSource,
+      source: technicalSourceSchema,
     })
     .or(unavailableFact);
 }
 
 const textFact = z
-  .strictObject({ value: z.string().trim().min(1), source: technicalSource })
+  .strictObject({
+    value: z.string().trim().min(1),
+    source: technicalSourceSchema,
+  })
   .or(unavailableFact);
-export const motherboardSpecs = z.strictObject({ socket: textFact });
-export const caseSpecs = z.strictObject({ boardFormat: textFact });
-export const storageSpecs = z.strictObject({ protocol: textFact.optional() });
-export const powerSupplySpecs = z.strictObject({ power: measurement("W") });
-export const graphicsSpecs = z.strictObject({
+export const motherboardSpecsSchema = z.strictObject({ socket: textFact });
+export const caseSpecsSchema = z.strictObject({ boardFormat: textFact });
+export const storageSpecsSchema = z.strictObject({
+  protocol: textFact.optional(),
+});
+export const powerSupplySpecsSchema = z.strictObject({
+  power: measurement("W"),
+});
+export const graphicsSpecsSchema = z.strictObject({
   chipManufacturer: textFact.optional(),
   videoMemory: measurement("GB"),
 });
-export const coolingSpecs = z.strictObject({ fanDiameter: measurement("mm") });
+export const coolingSpecsSchema = z.strictObject({
+  fanDiameter: measurement("mm"),
+});
 
-export const memorySpecs = z.strictObject({
+export const memorySpecsSchema = z.strictObject({
   generation: textFact.optional(),
   moduleCapacity: measurement("GB").optional(),
   transferRate: measurement("MT/s").optional(),
@@ -57,7 +69,7 @@ export function memoryComposition(
   model: {
     role: "memory";
     unitsPerKit?: number;
-    technical?: z.infer<typeof memorySpecs>;
+    technical?: z.infer<typeof memorySpecsSchema>;
   },
   quantity: number,
 ) {
@@ -72,4 +84,11 @@ export function memoryComposition(
         ? positiveInteger.parse(slots * capacity.value)
         : undefined,
   };
+}
+
+export function formatTechnicalValue(
+  value?: { value: string | number; unit?: string } | { state: string },
+) {
+  if (value && "value" in value)
+    return [value.value, value.unit].filter(Boolean).join(" ");
 }
