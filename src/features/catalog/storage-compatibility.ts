@@ -7,7 +7,7 @@ import {
   motherboardSpecsSchema,
   storageSpecsSchema,
 } from "./specifications";
-import { allocateStorage } from "./storage-allocation";
+import { allocateStorage, matchExclusive } from "./storage-allocation";
 
 const id = modelSchema.shape.id;
 const selection = z
@@ -99,14 +99,6 @@ type Drive = Facts["drives"][number];
 type Port = NonNullable<
   NonNullable<Facts["motherboard"]>["storagePorts"]
 >["ports"][number];
-function commonBlocks(modes: Port["modes"]) {
-  if (!modes?.length) return [];
-  return (
-    modes[0]?.disables?.filter((id) =>
-      modes.every((mode) => mode.disables?.includes(id)),
-    ) ?? []
-  );
-}
 function portCandidate(drive: Drive, port: Port) {
   const protocol =
     drive.protocol && "value" in drive.protocol
@@ -120,11 +112,13 @@ function portCandidate(drive: Drive, port: Port) {
       (!bus || mode.interface.toUpperCase() === bus.toUpperCase()),
   );
   const verified = matchesPort(drive, port, Boolean(protocol && bus));
-  const disables = [...(port.disables ?? []), ...commonBlocks(possible)];
-  return {
-    resource: { id: port.id, disables },
-    verified: possible?.length === 0 ? false : verified,
-  };
+  return (possible ?? [undefined]).map((mode) => ({
+    resource: {
+      id: port.id,
+      disables: [...(port.disables ?? []), ...(mode?.disables ?? [])],
+    },
+    verified,
+  }));
 }
 function matchesPort(drive: Drive, port: Port, confirmed: boolean) {
   const format = drive.connection?.format;
@@ -135,10 +129,10 @@ function matchesPort(drive: Drive, port: Port, confirmed: boolean) {
   if (!port.formats) return;
   return port.formats.includes(format) && mode;
 }
-function failure(
+function failure<R extends string, A extends string>(
   status: "pending" | "conflict" | "unverified",
-  reason: string,
-  action: string,
+  reason: R,
+  action: A,
   modelId?: string,
 ) {
   return { status, reason, action, modelId, assignments: [] };
@@ -158,11 +152,11 @@ function plan<T extends Resource>(
   ) => {
     verified: boolean | undefined;
     resource: { id: string; disables?: string[] };
-  },
+  }[],
 ) {
   const sorted = [...resources].sort((a, b) => compareId(a.id, b.id));
   const candidates = units.map(({ drive }) =>
-    sorted.map((resource) => candidate(drive, resource)),
+    sorted.flatMap((resource) => candidate(drive, resource)),
   );
   const known = candidates.map((options) =>
     options
@@ -183,7 +177,7 @@ function plan<T extends Resource>(
       modelId: units[impossible]?.drive.modelId,
     } as const;
   if (allocateStorage(possible)) return { status: "unverified" } as const;
-  return { status: "conflict" } as const;
+  return { status: "conflict", possible } as const;
 }
 function expand(drives: Drive[]) {
   return drives.flatMap((drive) =>
@@ -209,12 +203,14 @@ function planBays(box: Facts["case"], drives: Drive[]) {
   if (quantity(disks) > bays.length)
     return failure("conflict", "insufficient-bays", "review-storage-bays");
   const units = expand(disks);
-  const planResult = plan(units, bays, (drive, bay) => ({
-    resource: bay,
-    verified: bay.formats?.some(
-      (format) => format === drive.connection?.format,
-    ),
-  }));
+  const planResult = plan(units, bays, (drive, bay) => [
+    {
+      resource: bay,
+      verified: bay.formats?.some(
+        (format) => format === drive.connection?.format,
+      ),
+    },
+  ]);
   if (planResult.status === "unverified")
     return failure("unverified", "unknown-bay", "check-manual");
   if (planResult.status === "incompatible")
@@ -251,8 +247,20 @@ function planPorts(
       "review-storage-ports",
       portPlan.modelId,
     );
-  if (portPlan.status === "conflict")
-    return failure("conflict", "shared-ports", "review-storage-ports");
+  if (portPlan.status === "conflict") {
+    const reason = matchExclusive(portPlan.possible)
+      ? "shared-ports"
+      : "insufficient-compatible-ports";
+    const candidates = units.map(({ drive, unit }, i) => ({
+      modelId: drive.modelId,
+      unit,
+      portIds: [...new Set(portPlan.possible[i]?.map((option) => option.id))],
+    }));
+    return {
+      ...failure("conflict", reason, "review-storage-ports"),
+      candidates,
+    };
+  }
   if (portPlan.status === "unverified")
     return failure("unverified", "unknown-connection", "check-manual");
   return {
@@ -263,10 +271,12 @@ function planPorts(
 }
 function evaluate(facts: Facts) {
   const { drives, motherboard } = facts;
-  if (!motherboard || !drives.length)
+  if (!drives.length)
     return failure("pending", "missing-component", "select-missing-components");
   const bays = planBays(facts.case, drives);
   if (!(bays instanceof Map) && bays.status === "conflict") return bays;
+  if (!motherboard)
+    return failure("pending", "missing-component", "select-missing-components");
   const portPlan = planPorts(motherboard, drives);
   if (portPlan.status !== "satisfied") return portPlan;
   if (!(bays instanceof Map)) return bays;

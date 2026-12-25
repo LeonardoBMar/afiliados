@@ -1,7 +1,7 @@
 // Cada linha representa uma unidade física e contém apenas os recursos elegíveis.
 type Resource = { id: string; disables?: string[] };
 
-function match(choices: Resource[][]) {
+export function matchExclusive(choices: Resource[][]) {
   const owners = new Map<string, number>();
   const assigned = new Map<number, Resource>();
   function place(unit: number, seen: Set<string>): boolean {
@@ -28,7 +28,7 @@ function match(choices: Resource[][]) {
 export function allocateStorage(
   choices: Resource[][],
 ): Map<number, Resource> | undefined {
-  const result = match(choices);
+  const result = matchExclusive(choices);
   if (!result) return;
   const used = new Set([...result.values()].map((item) => item.id));
   for (const port of result.values()) {

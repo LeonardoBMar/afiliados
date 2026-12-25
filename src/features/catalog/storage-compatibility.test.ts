@@ -333,3 +333,67 @@ it("troca as unidades de slot quando o bloqueio depende do modo usado", () => {
     ],
   });
 });
+it("não combina modos desconhecidos como se ambos liberassem as portas", () => {
+  const dual = {
+    ...m2,
+    modes: [
+      { ...sata, disables: ["SATA1"] },
+      { ...nvme, disables: ["SATA2"] },
+    ],
+  };
+  const unknown = {
+    model: {
+      ...moduleDrive.model,
+      technical: { connection: { format: "M.2 2280", source: sheet } },
+    },
+    quantity: 1,
+  };
+  const motherboard = board([dual, sataPort, second]);
+  expect(
+    checkStorageCompatibility({
+      ...basic,
+      motherboard,
+      storage: [unknown, ssd, hdd],
+    }),
+  ).toMatchObject({ status: "conflict", reason: "shared-ports" });
+  expect(
+    checkStorageCompatibility({
+      ...basic,
+      motherboard,
+      storage: [unknown, ssd],
+    }).status,
+  ).toBe("unverified");
+});
+it("conserva o conflito da baia mesmo sem placa selecionada", () => {
+  const box = {
+    ...enclosure,
+    technical: {
+      storageBays: {
+        source: caseSource,
+        bays: [{ id: "B", formats: ["2.5"] }],
+      },
+    },
+  };
+  expect(
+    checkStorageCompatibility({ case: box, storage: [hdd] }),
+  ).toMatchObject({
+    status: "conflict",
+    reason: "incompatible-bay",
+    modelId: "hdd",
+  });
+});
+it("identifica disputa pela única porta SATA sem culpar o compartilhamento", () => {
+  const result = checkStorageCompatibility({
+    ...basic,
+    motherboard: board([m2, sataPort]),
+    storage: [{ ...ssd, quantity: 2 }],
+  });
+  expect(result).toMatchObject({
+    status: "conflict",
+    reason: "insufficient-compatible-ports",
+    candidates: [
+      { modelId: "ssd", unit: 1, portIds: ["SATA1"] },
+      { modelId: "ssd", unit: 2, portIds: ["SATA1"] },
+    ],
+  });
+});
