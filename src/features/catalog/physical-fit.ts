@@ -154,11 +154,24 @@ function connectionChecks(
   const checks = [reserveHeader(compare, "fan-header", fit.fanHeader, headers)];
   if (cooler.subcategory === "liquid-cooler")
     checks.push(reserveHeader(compare, "pump-header", fit.pumpHeader, headers));
-  if (!fit.lightingHeader) return checks;
-  const lighting = compare("lighting-header", fit.lightingHeader, headers);
-  if (lighting.status !== "conflict") return [...checks, lighting];
+  return checks;
+}
+function lightingChecks(parts: Parts, headers?: string[]) {
+  const cooler = parts.find((item) => item.role === "cooling");
+  if (!cooler) return [];
+  const fit = dimensions(cooler);
+  if (!fit.lightingHeader) return [];
+  const compare = pair(
+    cooler,
+    parts.find((item) => item.role === "motherboard"),
+  );
+  const lighting = compare(
+    "lighting-header",
+    fit.lightingHeader,
+    headers?.slice(),
+  );
+  if (lighting.status !== "conflict") return [lighting];
   return [
-    ...checks,
     {
       ...lighting,
       status: "attention",
@@ -274,7 +287,6 @@ function placement(
     (check) =>
       (check.requirement === "thermal-support" &&
         check.status !== "conflict") ||
-      check.requirement === "lighting-header" ||
       check.status === "satisfied",
   );
   if (!ready || checks.every((check) => check.status === "satisfied"))
@@ -306,6 +318,12 @@ export function checkPhysicalFit(input: unknown) {
     dedicatedGraphicsSelected: parts.some((item) => item.role === "graphics"),
     includedCooler: cpu?.technical?.cooler,
     alternative: space.alternative,
-    checks: [...chassis, ...fanLayout.checks, ...space.checks, ...cooling],
+    checks: [
+      ...chassis,
+      ...fanLayout.checks,
+      ...space.checks,
+      ...cooling,
+      ...lightingChecks(parts, headers),
+    ],
   } as const;
 }

@@ -1,4 +1,10 @@
-import { dimensions, pair, reserveHeader } from "./physical-requirements";
+import {
+  dimensions,
+  outcome,
+  pair,
+  reserveHeader,
+  satisfies,
+} from "./physical-requirements";
 import type { Component, Fans, Parts } from "./physical-fit-input";
 
 function fanMount(fan: Fans[number], box?: Component<"case">) {
@@ -79,20 +85,14 @@ export function fanInterference(
 ) {
   return layout.mounts.map(({ fan, mount }) => {
     const blocked = mount?.blockedRadiators;
-    const allowed = dimensions(layout.box)
-      .positions?.map((item) => item.position)
-      .filter(
-        (item) =>
-          !blocked?.some((name) => name.toUpperCase() === item.toUpperCase()),
-      );
-    const check = pair(fan.model, layout.box)(
-      "fan-radiator",
-      position,
-      blocked ? allowed : undefined,
-    );
+    const conflict = satisfies(position, blocked);
     return {
-      ...check,
-      modelIds: [...check.modelIds, cooler.id],
+      requirement: "fan-radiator",
+      value: position,
+      blocked,
+      sources: [dimensions(layout.box).source],
+      ...outcome(!!layout.box, conflict === undefined ? undefined : !conflict),
+      modelIds: [fan.model.id, layout.box?.id, cooler.id],
       fanPosition: fan.position,
     };
   });

@@ -130,3 +130,49 @@ it("impede duas unidades na mesma posição e identifica interferência com radi
     "conflict",
   );
 });
+it("prioriza ventilação sobre iluminação quando ambas pedem a última porta", () => {
+  const board = {
+    role: "motherboard",
+    id: "board",
+    technical: { fit: { source, headers: ["FAN", "PWM"] } },
+  };
+  const cooler = {
+    id: "air",
+    role: "cooling",
+    subcategory: "air-cooler",
+    technical: { fit: { source, fanHeader: "FAN", lightingHeader: "PWM" } },
+  };
+  const { checks } = checkPhysicalFit({
+    parts: [tower, board, cooler],
+    fans: [{ ...extra, connection: "board" }],
+  });
+  expect(checks.find((c) => c.requirement === "case-fan-header")?.status).toBe(
+    "satisfied",
+  );
+  expect(checks.find((c) => c.requirement === "lighting-header")).toMatchObject(
+    { status: "attention", limit: [] },
+  );
+});
+it("não atribui uma posição inexistente a bloqueios das ventoinhas", () => {
+  const slots = ["A", "B"].map((position) => ({
+    ...fanPosition,
+    position,
+    blockedRadiators: [],
+  }));
+  const enclosure = {
+    ...box,
+    technical: {
+      fit: { ...fit, fanPositions: slots, controllerHeaders: ["PWM", "PWM"] },
+    },
+  };
+  const cooler = { id: "aio", role: "cooling", subcategory: "liquid-cooler" };
+  const fans = slots.map(({ position }) => ({ ...extra, position }));
+  const { checks } = checkPhysicalFit({
+    parts: [enclosure, cooler],
+    fans,
+    position: "top",
+  });
+  expect(
+    checks.filter((c) => c.status === "conflict").map((c) => c.requirement),
+  ).toEqual(["radiator-position"]);
+});
