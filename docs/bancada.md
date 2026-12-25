@@ -84,6 +84,16 @@ A placa e o controlador da CPU têm limites próprios. A contagem física de slo
 | Ventoinhas                    | Distinguir unidades incluídas, adicionais e de radiador. Conferir posições, dimensões, conexões e controladores. Evitar prescrever uma quantidade universal.                                                                                                                                                                                                                                         |
 | Recursos adicionais           | Ampliar gradualmente a cobertura de USB frontal, USB-C, ventoinhas, iluminação RGB/ARGB, Wi-Fi, saídas de vídeo, resolução e frequência de monitor. Distinguir recurso opcional indisponível de impedimento de funcionamento.                                                                                                                                                                        |
 
+### Leitura das medidas físicas
+
+Em `checkPhysicalFit`, passe os modelos selecionados para gabinete, placa-mãe, fonte, GPU, CPU, memórias e cooler e a posição do radiador quando escolhida. Cada bloco `technical.fit` exige fonte para a variante exata. Use milímetros e listas completas de formatos, fixações, posições e conexões. A indicação antiga de um único formato só confirma esse formato. Uma medida omitida não prova encaixe e um excesso demonstrado pelo limite máximo continua sendo conflito.
+
+Registre em `gpuLengthMm` a folga documentada na configuração de referência. Desconte em `fanIntrusionMm` apenas a ocupação adicional de ventoinhas do gabinete ainda não considerada. Para a fonte, informe a redução pelas baias em `bayIntrusionMm`, inclusive zero quando documentado. Para cada posição de radiador, use o espaço útil após as demais interferências. Some a espessura do radiador e das ventoinhas dele uma única vez. Em `gpuFreeDepthMm`, um número indica quanto dessa pilha cabe antes de invadir a área da GPU, `null` confirma caminhos independentes e a omissão deixa essa interferência desconhecida.
+
+Informe em `fans` cada ventoinha do gabinete por posição, origem e destino da conexão. As incluídas já fazem parte da medida de referência, e a redução fixa `fanIntrusionMm` exclui as unidades selecionadas individualmente. Em posições lado a lado, vale a maior invasão adicional do caminho da GPU. A espessura de ventoinhas do radiador pertence apenas ao conjunto dele. Registre posições de radiador bloqueadas por cada ventoinha, inclusive uma lista vazia quando não houver interferência. Cada entrada de `headers` ou `controllerHeaders` representa um conector disponível. Reserve primeiro ventoinha e bomba do cooler e depois as ventoinhas do gabinete. Iluminação é opcional.
+
+O resultado térmico exige evidência para o par cooler e CPU. A presença do cooler incluído não certifica sua capacidade. `dedicatedGraphicsSelected` indica se as medidas da GPU dedicada se aplicam. BAN06 determina se o vídeo integrado cobre a função.
+
 ## Potência e fonte (Q41–Q45)
 
 Separar demanda estimada em cenário definido, potência nominal da fonte e potência recomendada para dimensionamento. Resumir demanda e capacidade em watts quando houver base suficiente, com detalhes acessíveis. Indicar consumo parcial ou indisponível quando faltarem dados.
