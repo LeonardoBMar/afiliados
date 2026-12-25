@@ -71,7 +71,69 @@ const formatted = physical.extend({
   format: z.string().trim().min(1).optional(),
 });
 
+const storageId = z.string().trim().min(1);
+const bayFormat = z.enum(["2.5", "3.5"]);
+const moduleFormat = z.string().regex(/^M\.2 \d{4,5}$/);
+const storageMode = z.strictObject({
+  disables: z.array(storageId).optional(),
+  protocol: storageId,
+  interface: storageId,
+});
+const port = z.strictObject({
+  id: storageId,
+  kind: z.enum(["sata", "m2"]),
+  formats: z.array(moduleFormat).optional(),
+  modes: z
+    .array(storageMode)
+    .refine((modes) =>
+      hasUniqueValues(
+        modes.map((mode) =>
+          JSON.stringify([
+            mode.protocol.toUpperCase(),
+            mode.interface.toUpperCase(),
+          ]),
+        ),
+      ),
+    )
+    .optional(),
+  disabled: z.boolean().optional(),
+  disables: z.array(storageId).optional(),
+});
+const storagePorts = z
+  .strictObject({
+    source: technicalSourceSchema,
+    ports: z.array(port),
+  })
+  .refine(({ ports }) => {
+    const ids = new Set(ports.map((item) => item.id));
+    return (
+      ids.size === ports.length &&
+      ports.every((item) =>
+        [
+          ...(item.disables ?? []),
+          ...(item.modes ?? []).flatMap((mode) => mode.disables ?? []),
+        ].every((id) => id !== item.id && ids.has(id)),
+      )
+    );
+  }, "Porta duplicada ou referência de compartilhamento inválida");
+const storageBays = z
+  .strictObject({
+    source: technicalSourceSchema,
+    bays: z.array(
+      z.strictObject({
+        id: storageId,
+        formats: z.array(bayFormat).optional(),
+        disabled: z.boolean().optional(),
+      }),
+    ),
+  })
+  .refine(
+    ({ bays }) => hasUniqueValues(bays.map((item) => item.id)),
+    "Baia duplicada",
+  );
+
 export const motherboardSpecsSchema = z.strictObject({
+  storagePorts: storagePorts.optional(),
   fit: formatted
     .extend({
       widthMm: mm,
@@ -86,6 +148,7 @@ export const motherboardSpecsSchema = z.strictObject({
   memorySlots: measurement("slots", z.int().nonnegative()).optional(),
 });
 export const caseSpecsSchema = z.strictObject({
+  storageBays: storageBays.optional(),
   boardFormat: textFact,
   fit: physical
     .extend({
@@ -134,6 +197,13 @@ export const caseSpecsSchema = z.strictObject({
     .optional(),
 });
 export const storageSpecsSchema = z.strictObject({
+  connection: z
+    .strictObject({
+      format: bayFormat.or(moduleFormat),
+      interface: storageId.optional(),
+      source: technicalSourceSchema,
+    })
+    .optional(),
   protocol: textFact.optional(),
 });
 export const powerSupplySpecsSchema = z.strictObject({
