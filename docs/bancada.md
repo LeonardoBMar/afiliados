@@ -110,6 +110,16 @@ Considerar limites aplicáveis da CPU, GPU, placa-mãe, RAM, armazenamento, bomb
 
 Conferir separadamente alimentação da placa-mãe, CPU, GPU, SATA, quantidade de cabos e conectores, padrões e adaptadores explicitamente suportados. Avaliar eficiência, potência, proteções, conectividade, plataforma, revisão e testes confiáveis. O selo 80 PLUS isolado não sustenta uma avaliação geral de qualidade.
 
+### Evidências elétricas da seleção
+
+`checkPowerCompatibility` recebe um cenário de carga, a fonte e as linhas de consumo da seleção, inclusive itens já possuídos e acessórios alimentados pelo PC. O identificador do cenário deve mudar quando a carga ou a metodologia mudar. Apenas uma metodologia validada com descrição e fonte permite somar valores do mesmo cenário. Preserve a natureza dos valores em watts, distinguindo medição, limite declarado e estimativa conservadora. Os dados técnicos são entradas da regra. A validação da metodologia e das fontes cabe à curadoria.
+
+Use `unit` para consumo por unidade e `sold-set` para o conjunto vendido. Se a medição conjunta incluir bomba ou ventoinhas identificadas em outras linhas, registre `includedIn` com o modelo e a fonte da evidência. A exclusão vale para a soma. Declare as conexões ainda necessárias em cada linha, sem repetir as já cobertas. Uma lista de conectores vazia documenta ausência de exigências externas. Omitir a ficha deixa a verificação em aberto. Para armazenamento, o formato do BAN04 determina alimentação por slot ou SATA.
+
+A potência recomendada deve ser documentada para o cenário e a lista exata de modelos e quantidades. Sem essa evidência não há margem automática. Um subtotal acima da potência nominal já demonstra insuficiência. Abaixo dela, consumo parcial não confirma dimensionamento. A cobertura é das linhas informadas. BAN06 determina a completude da montagem.
+
+Cada cabo e cada conector físico têm identificador próprio no inventário da fonte. Requisitos por unidade vendida podem exigir cabos distintos. Um adaptador precisa de fonte, entradas, saída e lista explícita de modelos suportados. Cada adaptador disponível e cada entrada física só podem ser reservados uma vez. A verificação desses requisitos não certifica a qualidade da fonte.
+
 ## Orçamento e lojas (Q46–Q52)
 
 Permitir definir teto opcional ou importá-lo do Guiado. Mostrar saldo ou excesso sobre as peças do PC a comprar sem bloquear edições. Com faltas, qualificar o saldo como parcial. Separar no resumo peças a comprar, itens já possuídos, periféricos, acessórios e total combinado no PIX sem frete. Com preços pendentes, mostrar subtotal conhecido e quantidade pendente. Exibir economia comprovada e delimitar os itens cobertos quando a referência for parcial.
