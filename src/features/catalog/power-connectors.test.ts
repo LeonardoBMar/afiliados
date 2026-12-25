@@ -213,6 +213,21 @@ describe("checkPowerConnections", () => {
     ).toMatchObject([{ requirement: "gpu-power", status: "conflict" }]);
   });
 
+  it("reserva cabos distintos também entre padrões diferentes da mesma placa", () => {
+    const gpu = item("gpu", "pcie-8", { distinctCables: true });
+    gpu.requirements.connectors.push({
+      standard: "pcie-6",
+      quantity: 1,
+      distinctCables: true,
+    });
+    expect(
+      checkPowerConnections({
+        ...supply([cable("dual", "pcie-8", "pcie-6")]),
+        items: [gpu],
+      }),
+    ).toMatchObject([{ status: "conflict" }]);
+  });
+
   it("detecta quando duas famílias dependem do mesmo conector físico", () => {
     const sataAdapter: Adapter = {
       id: "documented-sata-adapter",
@@ -223,8 +238,17 @@ describe("checkPowerConnections", () => {
     };
     const results = checkPowerConnections({
       ...supply([cable("gpu", "pcie-8")], [sataAdapter]),
-      items: [item("disk", "sata-power"), item("gpu", "pcie-8")],
+      items: [
+        item("disk", "sata-power"),
+        item("gpu", "pcie-8"),
+        item("cpu", "eps-8"),
+      ],
     });
+    expect(
+      results
+        .filter((result) => result.status === "conflict")
+        .map((result) => result.requirement),
+    ).toEqual(["cpu-power", "shared-power-connections"]);
     expect(
       results.find(
         ({ requirement }) => requirement === "shared-power-connections",
@@ -283,4 +307,20 @@ describe("contratos de alimentação", () => {
       }).success,
     ).toBe(false);
   });
+});
+it("não enumera entradas de adaptador de outro modelo", () => {
+  const adapter: Adapter = {
+    ...graphicsAdapter,
+    inputs: [{ standard: "pcie-8", quantity: 10 }],
+    supportedModelIds: ["other"],
+  };
+  const cables = Array.from({ length: 20 }, (_, i) =>
+    cable(String(i), "pcie-8"),
+  );
+  expect(
+    checkPowerConnections({
+      ...supply(cables, [adapter]),
+      items: [item("gpu", "12v-2x6")],
+    }),
+  ).toMatchObject([{ status: "conflict" }]);
 });

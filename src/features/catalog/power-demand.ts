@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { technicalSourceSchema } from "./specifications";
+import {
+  hasUnitQuantityEvidence,
+  technicalSourceSchema,
+  unitQuantity,
+} from "./specifications";
+import type { kitSourceEvidenceSchema } from "./specifications";
 
 const description = z.string().trim().min(1);
 
@@ -21,7 +26,7 @@ export const powerScenarioSchema = z.strictObject({
 });
 
 export const demandSchema = z.strictObject({
-  watts: z.number().nonnegative().finite(),
+  watts: z.number().nonnegative().multipleOf(0.001),
   basis: z.enum(["measured", "declared-limit", "conservative-estimate"]),
   scope: z.enum(["unit", "sold-set"]),
   scenarioId: description,
@@ -34,12 +39,16 @@ type Demand = z.infer<typeof demandSchema>;
 type DemandItem = {
   modelId: string;
   quantity: number;
+  unitsPerKit?: number;
+  kitSource?: z.infer<typeof kitSourceEvidenceSchema>;
   demand?: Demand;
 };
 
 type DemandEvidence = {
   modelId: string;
   quantity: number;
+  unitsPerKit?: number;
+  kitSource?: z.infer<typeof technicalSourceSchema>;
   demand: Demand;
   watts: number;
 };
@@ -52,7 +61,12 @@ type PowerDemand = {
   | { coverage: "unavailable"; watts?: never }
 );
 
-// A quantidade já está na unidade da evidência, por peça ou conjunto vendido.
+function demandQuantity(item: DemandItem, scope: Demand["scope"]) {
+  if (scope === "sold-set") return item.quantity;
+  if (hasUnitQuantityEvidence(item))
+    return unitQuantity(item.quantity, item.unitsPerKit);
+}
+
 export function estimatePowerDemand(
   scenario: PowerScenario,
   items: DemandItem[],
@@ -67,19 +81,29 @@ export function estimatePowerDemand(
 
   const evidence: DemandEvidence[] = [];
   const missing: string[] = [];
-  let watts = 0;
-  for (const { modelId, quantity, demand } of items) {
+  let milliwatts = 0;
+  for (const item of items) {
+    const { modelId, quantity, unitsPerKit, kitSource, demand } = item;
     if (!demand || demand.scenarioId !== scenario.id) {
       missing.push(modelId);
       continue;
     }
+    const countedQuantity = demandQuantity(item, demand.scope);
+    if (countedQuantity === undefined) {
+      missing.push(modelId);
+      continue;
+    }
 
-    const itemWatts = demand.watts * quantity;
-    evidence.push({ modelId, quantity, demand, watts: itemWatts });
-    watts = z
-      .number()
-      .finite()
-      .parse(watts + itemWatts);
+    const itemMilliwatts = Math.round(demand.watts * 1000) * countedQuantity;
+    milliwatts = z.int().parse(milliwatts + itemMilliwatts);
+    evidence.push({
+      modelId,
+      quantity,
+      unitsPerKit,
+      kitSource: kitSource ?? undefined,
+      demand,
+      watts: itemMilliwatts / 1000,
+    });
   }
 
   if (evidence.length === 0) {
@@ -88,7 +112,7 @@ export function estimatePowerDemand(
 
   return {
     coverage: missing.length === 0 ? "complete" : "partial",
-    watts,
+    watts: milliwatts / 1000,
     missing,
     evidence,
   };

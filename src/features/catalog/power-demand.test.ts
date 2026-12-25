@@ -143,3 +143,11 @@ it("rejeita subtotal fora do intervalo numérico em vez de divulgar consumo infi
     ]),
   ).toThrow();
 });
+it("preserva o limite exato com três ventoinhas de 5,4 W e uma bomba de 13,8 W", () => {
+  expect(
+    estimatePowerDemand(scenario, [
+      { modelId: "fan", quantity: 3, demand: { ...measurement, watts: 5.4 } },
+      { modelId: "pump", quantity: 1, demand: { ...measurement, watts: 13.8 } },
+    ]).watts,
+  ).toBe(30);
+});

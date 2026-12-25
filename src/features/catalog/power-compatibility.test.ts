@@ -43,7 +43,7 @@ const sizing = {
 };
 const selection = { scenario, supply, items: [cpu, gpu], sizing };
 it.each([
-  [499, "conflict"],
+  [499, "attention"],
   [500, "satisfied"],
   [501, "satisfied"],
 ] as const)(
@@ -137,7 +137,7 @@ it("não soma uma segunda vez bomba e ventoinhas cobertas pelo conjunto", () => 
 });
 it("soma kits vendidos e periféricos sem multiplicar o consumo pelos módulos internos", () => {
   const memory = {
-    model: { id: "kit", role: "memory", unitsPerKit: 2 },
+    model: { id: "kit", role: "memory", unitsPerKit: 2, kitSource: source },
     quantity: 2,
     demand: { ...demand, scope: "sold-set", watts: 10 },
   };
@@ -147,7 +147,19 @@ it("soma kits vendidos e periféricos sem multiplicar o consumo pelos módulos i
     demand: { ...demand, watts: 5 },
   };
   const result = checkPowerCompatibility({ scenario, items: [other, memory] });
-  expect(result.demand.watts).toBe(25);
+  expect(result.demand).toMatchObject({
+    watts: 25,
+    evidence: [
+      {
+        modelId: "kit",
+        quantity: 2,
+        unitsPerKit: 2,
+        kitSource: source,
+        watts: 20,
+      },
+      { modelId: "usb", quantity: 1, watts: 5 },
+    ],
+  });
 });
 it("mantém o conflito da GPU mesmo com watts suficientes", () => {
   const requirements = {
@@ -191,16 +203,49 @@ it("reutiliza o formato de BAN04 para exigir SATA só dos discos de baia", () =>
   const other = checkPowerCompatibility({ scenario, supply, items: [slot] });
   expect(other.connections.some((c) => c.status === "conflict")).toBe(false);
 });
-it("usa a quantidade documentada de módulos somente para consumo unitário", () => {
-  const model = { id: "kit", role: "memory", unitsPerKit: 2 };
-  const item = { model, quantity: 2, demand: { ...demand, watts: 5 } };
-  expect(
-    checkPowerCompatibility({ scenario, items: [item] }).demand.coverage,
-  ).toBe("unavailable");
-  const known = { ...item, model: { ...model, kitSource: source } };
-  expect(
-    checkPowerCompatibility({ scenario, items: [known] }).demand.watts,
-  ).toBe(20);
+it.each([
+  { unitsPerKit: 2 },
+  { kitSource: source },
+  { unitsPerKit: 2, kitSource: { ...source, reference: " " } },
+])(
+  "não confirma consumo unitário com evidência incompleta de kit: %o",
+  (kit) => {
+    const item = {
+      model: { id: "kit", role: "memory", ...kit },
+      quantity: 2,
+      demand: { ...demand, watts: 5 },
+    };
+    const result = checkPowerCompatibility({ scenario, items: [item] });
+    expect(result.demand).toEqual({
+      coverage: "unavailable",
+      missing: ["kit"],
+      evidence: [],
+    });
+  },
+);
+it("preserva a quantidade comercial e a evidência ao somar o consumo dos módulos", () => {
+  const kitSource = { kind: "manufacturer", reference: "Ficha do kit" };
+  const item = {
+    model: { id: "kit", role: "memory", unitsPerKit: 3, kitSource },
+    quantity: 2,
+    demand: { ...demand, watts: 5 },
+  };
+  const result = checkPowerCompatibility({ scenario, items: [item] });
+  expect(result.demand).toEqual({
+    coverage: "complete",
+    watts: 30,
+    missing: [],
+    evidence: [
+      {
+        modelId: "kit",
+        quantity: 2,
+        unitsPerKit: 3,
+        kitSource,
+        demand: item.demand,
+        watts: 30,
+      },
+    ],
+  });
 });
 it("mantém conflito quando o subtotal conhecido já excede a potência nominal", () => {
   const result = checkPowerCompatibility({

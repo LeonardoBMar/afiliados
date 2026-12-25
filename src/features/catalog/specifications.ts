@@ -6,6 +6,11 @@ export const technicalSourceSchema = z.strictObject({
   reference: z.string().trim().min(1),
 });
 
+// Preserve a diferença entre fonte omitida e evidência inválida.
+export const kitSourceEvidenceSchema = technicalSourceSchema
+  .nullish()
+  .catch(null);
+
 const unavailableFact = z.discriminatedUnion("state", [
   z.strictObject({
     state: z.enum(["absent", "not-applicable"]),
@@ -269,6 +274,21 @@ export const memorySpecsSchema = z.strictObject({
   transferRate: measurement("MT/s").optional(),
 });
 
+export function hasUnitQuantityEvidence(model: {
+  unitsPerKit?: number;
+  kitSource?: z.infer<typeof kitSourceEvidenceSchema>;
+}) {
+  return model.unitsPerKit === undefined
+    ? model.kitSource === undefined
+    : !!model.kitSource;
+}
+
+export function unitQuantity(quantity: number, unitsPerKit = 1) {
+  return positiveInteger.parse(
+    positiveInteger.parse(quantity) * positiveInteger.parse(unitsPerKit),
+  );
+}
+
 export function memoryComposition(
   model: {
     role: "memory";
@@ -277,9 +297,7 @@ export function memoryComposition(
   },
   quantity: number,
 ) {
-  const slots = positiveInteger.parse(
-    positiveInteger.parse(quantity) * (model.unitsPerKit ?? 1),
-  );
+  const slots = unitQuantity(quantity, model.unitsPerKit);
   const capacity = model.technical?.moduleCapacity;
   return {
     slots,

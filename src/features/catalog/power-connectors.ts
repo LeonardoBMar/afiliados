@@ -15,17 +15,9 @@ const families = {
   "12v-2x6": "gpu-power",
   "sata-power": "sata-power",
 } as const;
-const standard = z.enum([
-  "atx-20",
-  "atx-24",
-  "eps-4",
-  "eps-8",
-  "pcie-6",
-  "pcie-8",
-  "12vhpwr",
-  "12v-2x6",
-  "sata-power",
-]);
+const standard = z.custom<keyof typeof families>(
+  (value) => typeof value === "string" && Object.hasOwn(families, value),
+);
 const demand = z.strictObject({
   standard,
   quantity: z.int().positive(),
@@ -87,33 +79,38 @@ type Selection = { supplyId?: string; inventory?: Inventory; items: Item[] };
 type Port = { id: string; standard: Standard; cableId: string };
 type Path = { ports: Port[]; adapterId?: string };
 type Row = { item: Item; demand: Demand };
-type Request = { options: Path[]; separate?: object };
-type Reservation = { path: Path; separate?: object };
+type Request = { options: () => Iterable<Path>; distinctCableGroup?: string };
+type Reservation = { path: Path; distinctCableGroup?: string };
 
 function expandRequests(
   demand: Demand,
-  options: Path[],
+  options: () => Iterable<Path>,
   units: number,
+  modelId: string,
 ): Request[] {
   // Reservas equivalentes compartilham a mesma solicitação para evitar permutações.
   const shared = { options };
-  return Array.from({ length: units }, () => {
-    const request = demand.distinctCables ? { options, separate: {} } : shared;
+  return Array.from({ length: units }, (_, index) => {
+    const request = demand.distinctCables
+      ? { options, distinctCableGroup: `${modelId}:${index}` }
+      : shared;
     return Array<Request>(demand.quantity).fill(request);
   }).flat();
 }
 
 function canReserve(
   { ports, adapterId }: Path,
-  { path, separate }: Reservation,
-  group?: object,
+  { path, distinctCableGroup }: Reservation,
+  group?: string,
 ) {
   if (adapterId && adapterId === path.adapterId) return false;
   return ports.every((port) =>
     path.ports.every(
       (used) =>
         port.id !== used.id &&
-        (!group || separate !== group || port.cableId !== used.cableId),
+        (!group ||
+          distinctCableGroup !== group ||
+          port.cableId !== used.cableId),
     ),
   );
 }
@@ -131,11 +128,17 @@ function* reserve(
   }
   const next = requests[position + 1];
   const interchangeable = next === request;
-  for (const [index, path] of request.options.entries()) {
+  let index = -1;
+  for (const path of request.options()) {
+    index += 1;
     if (index < firstOption) continue;
-    if (!reservations.every((used) => canReserve(path, used, request.separate)))
+    if (
+      !reservations.every((used) =>
+        canReserve(path, used, request.distinctCableGroup),
+      )
+    )
       continue;
-    reservations.push({ path, separate: request.separate });
+    reservations.push({ path, distinctCableGroup: request.distinctCableGroup });
     yield* reserve(
       requests,
       position + 1,
@@ -146,49 +149,49 @@ function* reserve(
   }
 }
 
-function adapterPaths(entry: z.infer<typeof adapter>, ports: Port[]): Path[] {
-  const inputs = entry.inputs.flatMap((demand) => {
+function* adapterPaths(
+  entry: z.infer<typeof adapter>,
+  ports: Port[],
+): Generator<Path> {
+  const inputs: Request[] = [];
+  for (const demand of entry.inputs) {
     const matching = ports.filter((port) => port.standard === demand.standard);
-    if (demand.quantity > matching.length) return [{ options: [] }];
-    return expandRequests(
-      demand,
-      matching.map((port) => ({ ports: [port] })),
-      1,
+    if (demand.quantity > matching.length) return;
+    inputs.push(
+      ...expandRequests(
+        demand,
+        () => matching.map((port) => ({ ports: [port] })),
+        1,
+        entry.id,
+      ),
     );
-  });
-  const combinations = new Map<string, Path>();
-  for (const reservations of reserve(inputs)) {
-    const used = reservations.flatMap(({ path }) => path.ports);
-    const key = JSON.stringify(used.map((port) => port.id).sort());
-    combinations.set(key, { ports: used, adapterId: entry.id });
   }
-  return [...combinations.values()];
+  for (const reservations of reserve(inputs)) {
+    yield {
+      ports: reservations.flatMap(({ path }) => path.ports),
+      adapterId: entry.id,
+    };
+  }
 }
-
 function connectionOptions(inventory: Inventory) {
   const ports = inventory.cables.flatMap(({ id: cableId, connectors }) =>
     connectors.map((port) => ({ ...port, cableId })),
   );
-  const adapters = (inventory.adapters ?? []).map((entry) => ({
-    entry,
-    paths: adapterPaths(entry, ports),
-  }));
   return {
     portCount: ports.length,
-    forModel(modelId: string, standard: Standard) {
-      const direct = ports.filter((port) => port.standard === standard);
-      const converted = adapters
-        .filter(
-          ({ entry }) =>
-            entry.output === standard &&
-            entry.supportedModelIds.includes(modelId),
+    *forModel(modelId: string, standard: Standard): Generator<Path> {
+      for (const port of ports)
+        if (port.standard === standard) yield { ports: [port] };
+      for (const adapter of inventory.adapters ?? []) {
+        if (
+          adapter.output === standard &&
+          adapter.supportedModelIds.includes(modelId)
         )
-        .flatMap(({ paths }) => paths);
-      return [...direct.map((port) => ({ ports: [port] })), ...converted];
+          yield* adapterPaths(adapter, ports);
+      }
     },
   };
 }
-
 function canConnect(
   rows: Row[],
   options: ReturnType<typeof connectionOptions>,
@@ -201,12 +204,11 @@ function canConnect(
   const requests = rows.flatMap(({ item, demand }) =>
     expandRequests(
       demand,
-      options.forModel(item.modelId, demand.standard),
+      () => options.forModel(item.modelId, demand.standard),
       item.quantity,
+      item.modelId,
     ),
   );
-  if (requests.some(({ options }) => options.length === 0)) return false;
-  requests.sort((left, right) => left.options.length - right.options.length);
   return reserve(requests).next().done === false;
 }
 
@@ -259,13 +261,25 @@ export function checkPowerConnections(selection: Selection) {
     if (!item.requirements)
       results.push(verification("power-requirements", selection, [item]));
   }
-  if (
-    together === false &&
-    results.every(({ status }) => status !== "conflict")
-  ) {
-    results.push(
-      verification("shared-power-connections", selection, items, false),
+  if (options && together === false) {
+    const feasible = new Set(
+      results
+        .filter((result) => result.status === "satisfied")
+        .map((result) => result.requirement),
     );
+    const remaining = rows.filter((row) =>
+      feasible.has(families[row.demand.standard]),
+    );
+    if (feasible.size > 1 && !canConnect(remaining, options)) {
+      results.push(
+        verification(
+          "shared-power-connections",
+          selection,
+          [...new Set(remaining.map((row) => row.item))],
+          false,
+        ),
+      );
+    }
   }
   return results;
 }

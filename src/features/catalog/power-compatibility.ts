@@ -13,6 +13,7 @@ import {
 } from "./power-demand";
 import { catalogItemSchema, modelSchema } from "./schemas";
 import {
+  kitSourceEvidenceSchema,
   powerSupplySpecsSchema,
   storageSpecsSchema,
   technicalSourceSchema,
@@ -46,7 +47,7 @@ const itemSchema = z.object({
       .exclude(["powerSupply"])
       .or(z.literal("accessory")),
     unitsPerKit: modelSchema.shape.unitsPerKit,
-    kitSource: technicalSourceSchema.optional(),
+    kitSource: kitSourceEvidenceSchema,
     technical: storageSpecsSchema.pick({ connection: true }).strip().optional(),
   }),
   quantity: catalogItemSchema.shape.quantity,
@@ -99,15 +100,11 @@ function sizingFor({ scenario, items, sizing }: Selection) {
     return sizing;
 }
 function loadItem({ model, quantity, demand }: Item) {
-  if (model.unitsPerKit && !model.kitSource && demand?.scope === "unit")
-    return { modelId: model.id, quantity };
-  const units = demand?.scope === "unit" ? (model.unitsPerKit ?? 1) : 1;
   return {
     modelId: model.id,
-    quantity: z
-      .int()
-      .positive()
-      .parse(quantity * units),
+    quantity,
+    unitsPerKit: model.unitsPerKit,
+    kitSource: model.kitSource,
     demand,
   };
 }
@@ -159,7 +156,7 @@ function compareCapacity(
     } as const;
   if (sizing && nominal < sizing.watts)
     return {
-      status: "conflict",
+      status: "attention",
       reason: "below-recommendation",
       action: "review-power-capacity",
     } as const;
@@ -217,5 +214,6 @@ export function checkPowerCompatibility(input: unknown) {
     },
     connections,
     quality: "unverified",
+    qualityAction: "review-protections-platform-and-tests",
   } as const;
 }
