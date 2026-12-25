@@ -94,6 +94,14 @@ Informe em `fans` cada ventoinha do gabinete por posição, origem e destino da 
 
 O resultado térmico exige evidência para o par cooler e CPU. A presença do cooler incluído não certifica sua capacidade. `dedicatedGraphicsSelected` indica se as medidas da GPU dedicada se aplicam. BAN06 determina se o vídeo integrado cobre a função.
 
+### Distribuição do armazenamento
+
+`checkStorageCompatibility` recebe placa-mãe, gabinete e linhas de armazenamento com modelo e quantidade. Reutilize o protocolo da ficha. Em `connection`, registre o formato físico (`2.5`, `3.5` ou, por exemplo, `M.2 2280`), a interface e a fonte. SSD e HD de baia usam porta de dados SATA e precisam de alimentação SATA. Módulos M.2 recebem energia do slot, inclusive no modo SATA. BAN05 verifica os cabos e a fonte.
+
+Use inventários completos em `storagePorts` e `storageBays`, com identificadores únicos e evidência da variante. Uma lista vazia documenta ausência. Omita o inventário se a fonte for incompleta. Marque recursos indisponíveis com `disabled`. Cada modo reúne um par de protocolo e interface. Declare em `disables` as portas que deixam de funcionar ao ocupar o recurso ou, dentro de um modo, apenas ao usar aquele modo. Não extrapole uma restrição de M.2 SATA para NVMe.
+
+A regra procura uma disposição para todas as unidades. Uma porta ou baia não pode ser reservada duas vezes. Se a disposição confirmada falhar, a regra considera também as opções sem evidência suficiente. Se só estas puderem resolver, o diagnóstico fica não verificado. A disposição retornada é uma sugestão técnica e não altera a montagem.
+
 ## Potência e fonte (Q41–Q45)
 
 Separar demanda estimada em cenário definido, potência nominal da fonte e potência recomendada para dimensionamento. Resumir demanda e capacidade em watts quando houver base suficiente, com detalhes acessíveis. Indicar consumo parcial ou indisponível quando faltarem dados.
