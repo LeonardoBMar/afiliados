@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasUniqueValues } from "@/lib/unique-values";
 
 export const technicalSourceSchema = z.strictObject({
   kind: z.enum(["manufacturer", "manual"]),
@@ -52,7 +53,7 @@ export const processorSpecsSchema = z.strictObject({
 
 function measurement<const Unit extends string>(
   unit: Unit,
-  value = positiveInteger,
+  value: z.ZodNumber = positiveInteger,
 ) {
   return z
     .strictObject({
@@ -63,28 +64,111 @@ function measurement<const Unit extends string>(
     .or(unavailableFact);
 }
 
+const mm = z.number().positive().finite().optional();
+const clearance = z.number().nonnegative().finite().optional();
+const physical = z.strictObject({ source: technicalSourceSchema });
+const formatted = physical.extend({
+  format: z.string().trim().min(1).optional(),
+});
+
 export const motherboardSpecsSchema = z.strictObject({
+  fit: formatted
+    .extend({
+      widthMm: mm,
+      mount: z.string().trim().min(1).optional(),
+      coolerClearanceMm: clearance,
+      headers: z.array(z.string().trim().min(1)).optional(),
+    })
+    .optional(),
   memorySupport: memorySupportSchema.optional(),
   socket: textFact,
   chipset: textFact.optional(),
   memorySlots: measurement("slots", z.int().nonnegative()).optional(),
 });
-export const caseSpecsSchema = z.strictObject({ boardFormat: textFact });
+export const caseSpecsSchema = z.strictObject({
+  boardFormat: textFact,
+  fit: physical
+    .extend({
+      boardFormats: supportedValues.optional(),
+      boardWidthMm: mm,
+      supplyFormats: supportedValues.optional(),
+      supplyLengthMm: mm,
+      bayIntrusionMm: clearance,
+      gpuLengthMm: mm,
+      fanIntrusionMm: clearance,
+      gpuHeightMm: mm,
+      gpuThicknessMm: mm,
+      gpuSlots: positiveInteger.optional(),
+      connectorClearanceMm: clearance,
+      coolerHeightMm: mm,
+      positions: z
+        .array(
+          z.strictObject({
+            position: z.string().trim().min(1),
+            lengthMm: mm,
+            widthMm: mm,
+            depthMm: mm,
+            gpuFreeDepthMm: clearance.nullable(),
+          }),
+        )
+        .refine((items) =>
+          hasUniqueValues(items.map((item) => item.position.toUpperCase())),
+        )
+        .optional(),
+    })
+    .optional(),
+});
 export const storageSpecsSchema = z.strictObject({
   protocol: textFact.optional(),
 });
 export const powerSupplySpecsSchema = z.strictObject({
+  fit: formatted.extend({ lengthMm: mm }).optional(),
   power: measurement("W"),
 });
 export const graphicsSpecsSchema = z.strictObject({
+  fit: physical
+    .extend({
+      lengthMm: mm,
+      heightMm: mm,
+      thicknessMm: mm,
+      slots: positiveInteger.optional(),
+      connectorClearanceMm: clearance,
+    })
+    .optional(),
   chipManufacturer: textFact.optional(),
   videoMemory: measurement("GB"),
 });
 export const coolingSpecsSchema = z.strictObject({
+  fit: physical
+    .extend({
+      sockets: supportedValues.optional(),
+      mounts: supportedValues.optional(),
+      heightMm: mm,
+      overhangMm: clearance,
+      ramClearanceMm: clearance,
+      fanHeader: z.string().trim().min(1).optional(),
+      pumpHeader: z.string().trim().min(1).optional(),
+      radiatorLengthMm: mm,
+      radiatorWidthMm: mm,
+      radiatorThicknessMm: mm,
+      fanThicknessMm: mm,
+      lightingHeader: z.string().trim().min(1).optional(),
+      thermal: z
+        .array(
+          z.strictObject({
+            cpuId: z.string().trim().min(1),
+            adequate: z.boolean(),
+            source: technicalSourceSchema,
+          }),
+        )
+        .optional(),
+    })
+    .optional(),
   fanDiameter: measurement("mm"),
 });
 
 export const memorySpecsSchema = z.strictObject({
+  height: measurement("mm", z.number().positive()).optional(),
   profile: z
     .strictObject({
       value: z.enum(["JEDEC", "XMP", "EXPO"]),
