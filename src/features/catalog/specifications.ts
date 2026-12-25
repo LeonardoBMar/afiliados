@@ -23,7 +23,23 @@ const textFact = z
   })
   .or(unavailableFact);
 
+const positiveInteger = z.int().positive();
+const supportedValues = z.array(z.string().trim().min(1)).min(1);
+export const memorySupportSchema = z.strictObject({
+  generations: supportedValues.optional(),
+  formats: supportedValues.optional(),
+  types: supportedValues.optional(),
+  maxCapacityGb: positiveInteger.optional(),
+  maxModuleGb: positiveInteger.optional(),
+  maxModules: positiveInteger.optional(),
+  population: z
+    .strictObject({ fromModules: positiveInteger, maxRateMts: positiveInteger })
+    .optional(),
+  source: technicalSourceSchema,
+});
+
 export const processorSpecsSchema = z.strictObject({
+  memorySupport: memorySupportSchema.optional(),
   socket: textFact.optional(),
   cooler: z
     .strictObject({
@@ -33,8 +49,6 @@ export const processorSpecsSchema = z.strictObject({
     .or(unavailableFact)
     .default({ state: "unknown" }),
 });
-
-const positiveInteger = z.int().positive();
 
 function measurement<const Unit extends string>(
   unit: Unit,
@@ -50,7 +64,9 @@ function measurement<const Unit extends string>(
 }
 
 export const motherboardSpecsSchema = z.strictObject({
+  memorySupport: memorySupportSchema.optional(),
   socket: textFact,
+  chipset: textFact.optional(),
   memorySlots: measurement("slots", z.int().nonnegative()).optional(),
 });
 export const caseSpecsSchema = z.strictObject({ boardFormat: textFact });
@@ -69,6 +85,16 @@ export const coolingSpecsSchema = z.strictObject({
 });
 
 export const memorySpecsSchema = z.strictObject({
+  profile: z
+    .strictObject({
+      value: z.enum(["JEDEC", "XMP", "EXPO"]),
+      label: z.string().trim().min(1).optional(),
+      source: technicalSourceSchema,
+    })
+    .or(unavailableFact)
+    .optional(),
+  format: textFact.optional(),
+  type: textFact.optional(),
   generation: textFact.optional(),
   moduleCapacity: measurement("GB").optional(),
   transferRate: measurement("MT/s").optional(),

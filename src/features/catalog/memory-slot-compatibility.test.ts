@@ -12,6 +12,21 @@ const motherboard = {
 const kit = { id: "kit-a", role: "memory", unitsPerKit: 2, kitSource };
 const singleModule = { id: "module-a", role: "memory" };
 
+it("conta os slots mesmo que a capacidade total exceda o intervalo seguro", () => {
+  const moduleCapacity = {
+    value: Number.MAX_SAFE_INTEGER,
+    unit: "GB",
+    source: kitSource,
+  };
+  const model = { ...kit, technical: { moduleCapacity } };
+  expect(
+    checkMemorySlotCompatibility({
+      motherboard,
+      memory: [{ model, quantity: 1 }],
+    }).requiredSlots,
+  ).toBe(2);
+});
+
 it("registra um único conflito quando dois kits ocupam quatro slots em uma placa de dois slots", () => {
   expect(
     checkMemorySlotCompatibility({
