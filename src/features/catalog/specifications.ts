@@ -85,7 +85,14 @@ export const coolingSpecsSchema = z.strictObject({
 });
 
 export const memorySpecsSchema = z.strictObject({
-  profile: textFact.optional(),
+  profile: z
+    .strictObject({
+      value: z.enum(["JEDEC", "XMP", "EXPO"]),
+      label: z.string().trim().min(1).optional(),
+      source: technicalSourceSchema,
+    })
+    .or(unavailableFact)
+    .optional(),
   format: textFact.optional(),
   type: textFact.optional(),
   generation: textFact.optional(),

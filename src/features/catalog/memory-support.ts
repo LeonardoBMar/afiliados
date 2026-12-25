@@ -53,6 +53,20 @@ function confirmed<T>(fact?: { value: T } | { state: string }) {
   if (fact && "value" in fact) return fact.value;
 }
 
+function exceedsTotal(
+  facts: Facts,
+  field: "capacityGb" | "slots",
+  limit?: number,
+) {
+  const total = field === "capacityGb" ? facts.totalGb : facts.requiredSlots;
+  if (total !== undefined) return exceeds(total, limit);
+  const minimum = facts.memory.reduce(
+    (sum, item) => sum + (item[field] ?? 0),
+    0,
+  );
+  return exceeds(minimum, limit) || undefined;
+}
+
 function compareMemory(facts: Facts, limits: Limits) {
   const conflicts = new Set<Reason>();
   const unknown = new Set<Reason>();
@@ -60,8 +74,11 @@ function compareMemory(facts: Facts, limits: Limits) {
     if (conflict === undefined) unknown.add(reason);
     else if (conflict) conflicts.add(reason);
   }
-  record("total-capacity", exceeds(facts.totalGb, limits.maxCapacityGb));
-  record("module-count", exceeds(facts.requiredSlots, limits.maxModules));
+  record(
+    "total-capacity",
+    exceedsTotal(facts, "capacityGb", limits.maxCapacityGb),
+  );
+  record("module-count", exceedsTotal(facts, "slots", limits.maxModules));
   for (const { technical } of facts.memory) {
     record(
       "generation",
@@ -100,6 +117,7 @@ function evaluate(
       ...evidence,
       status: "conflict",
       reasons: comparison.conflicts,
+      unverified: comparison.unknown,
       action: "review-memory-selection",
     } as const;
   if (comparison.unknown.length)
@@ -126,7 +144,7 @@ function kitConfiguration(facts: Facts) {
     const rate = confirmed(item.technical?.transferRate);
     if (rate) rates.add(rate);
     const profile = confirmed(item.technical?.profile);
-    if (profile && /\b(?:XMP|EXPO)\b/i.test(profile)) profiles.add(profile);
+    if (profile === "XMP" || profile === "EXPO") profiles.add(profile);
   }
   return { kits, rates, profiles };
 }

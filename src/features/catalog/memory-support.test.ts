@@ -42,6 +42,43 @@ const model = {
 };
 const selection = { cpu, motherboard, memory: [{ model, quantity: 2 }] };
 
+it("preserva excesso comprovado e aponta cobertura parcial com um módulo desconhecido", () => {
+  const board = {
+    ...motherboard,
+    technical: { memorySupport: { ...support, maxCapacityGb: 24 } },
+  };
+  const result = checkMemorySupport({
+    motherboard: board,
+    memory: [
+      { model, quantity: 1 },
+      { model: { id: "unknown", role: "memory" }, quantity: 1 },
+    ],
+  });
+  expect(result.totalGb).toBeUndefined();
+  expect(result.checks[0]).toMatchObject({
+    status: "conflict",
+    reasons: ["total-capacity"],
+    unverified: expect.arrayContaining(["generation", "module-capacity"]),
+  });
+});
+
+it.each([
+  ["JEDEC", "Sem XMP", 0],
+  ["XMP", "XMP3.0", 1],
+] as const)(
+  "usa o perfil estruturado %s independente do texto da ficha",
+  (value, label, count) => {
+    const profile = { value, label, source: kitSource };
+    const module = { ...model, technical: { ...technical, profile } };
+    expect(
+      checkMemorySupport({
+        ...selection,
+        memory: [{ model: module, quantity: 1 }],
+      }).warnings,
+    ).toHaveLength(count);
+  },
+);
+
 it("não confunde o padrão JEDEC com um perfil XMP ou EXPO", () => {
   const profile = { value: "JEDEC", source: kitSource };
   const standard = { ...model, technical: { ...technical, profile } };
