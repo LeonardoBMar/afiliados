@@ -370,3 +370,17 @@ it("rejeita posições ambíguas e não sugere reposicionar o radiador em gabine
       .alternative,
   ).toBeUndefined();
 });
+it("não reserva o único conector PWM para a ventoinha e a bomba juntas", () => {
+  const aio = {
+    ...liquid,
+    technical: { fit: { ...liquid.technical.fit, pumpHeader: "pwm" } },
+  };
+  const result = checkPhysicalFit({
+    parts: [cpu, mainboard, ram, tower, gpu, aio],
+    position: "front",
+  });
+  expect(
+    result.checks.find((c) => c.requirement === "pump-header")?.status,
+  ).toBe("conflict");
+  expect(result.alternative).toBeUndefined();
+});

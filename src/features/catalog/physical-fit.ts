@@ -1,75 +1,16 @@
+import { caseFans, fanInterference } from "./case-fans";
 import { physicalSelectionSchema } from "./physical-fit-input";
+import {
+  dimensions,
+  outcome,
+  pair,
+  provenLimit,
+  remaining,
+  reserveHeader,
+  satisfies,
+} from "./physical-requirements";
 import type { Component, Parts } from "./physical-fit-input";
-import type { technicalSourceSchema } from "./specifications";
-import type { z } from "zod";
-
-type Source = z.infer<typeof technicalSourceSchema>;
-type Piece = { id: string; technical?: { fit?: { source: Source } } };
-type Value = number | string | boolean | undefined;
-type Limit = number | string[] | boolean | undefined;
-function satisfies(value: Value, limit: Limit) {
-  if (typeof value === "number" && typeof limit === "number")
-    return value <= limit;
-  if (typeof value === "string" && Array.isArray(limit))
-    return limit.some((option) => option.toUpperCase() === value.toUpperCase());
-  if (typeof value === "boolean" && typeof limit === "boolean")
-    return value === limit;
-}
-function outcome(present: boolean, matches?: boolean) {
-  if (!present)
-    return {
-      status: "pending",
-      reason: "missing-component",
-      action: "select-missing-components",
-    } as const;
-  if (matches === undefined)
-    return {
-      status: "unverified",
-      reason: "insufficient-evidence",
-      action: "check-manual",
-    } as const;
-  if (!matches)
-    return {
-      status: "conflict",
-      reason: "outside-specification",
-      action: "review-selection",
-    } as const;
-  return {
-    status: "satisfied",
-    reason: "within-specification",
-    action: "none",
-  } as const;
-}
-function pair(
-  item?: Piece,
-  target?: Piece,
-  itemSource = item?.technical?.fit?.source,
-) {
-  return function compare(
-    requirement: string,
-    value: Value,
-    limit: Limit,
-    source = target?.technical?.fit?.source,
-  ) {
-    return {
-      requirement,
-      modelIds: [item?.id, target?.id],
-      value,
-      limit,
-      sources: [itemSource, source],
-      ...outcome(!!item && !!target, satisfies(value, limit)),
-    };
-  };
-}
-function remaining(space?: number, occupied?: number) {
-  if (space !== undefined && occupied !== undefined) return space - occupied;
-}
-
-function dimensions<T extends { source: Source }>(item?: {
-  technical?: { fit?: T };
-}): Partial<T> {
-  return item?.technical?.fit ?? {};
-}
+type FanLayout = ReturnType<typeof caseFans>;
 function boardFormatCheck(
   board: Component<"motherboard"> | undefined,
   box: Component<"case"> | undefined,
@@ -104,29 +45,47 @@ function chassisChecks(parts: Parts) {
     checkSupply(
       "supply-length",
       supply.lengthMm,
-      remaining(limits.supplyLengthMm, limits.bayIntrusionMm),
+      provenLimit(
+        supply.lengthMm,
+        remaining(limits.supplyLengthMm, limits.bayIntrusionMm),
+        limits.supplyLengthMm,
+      ),
     ),
   ];
 }
 type Radiator = {
   cooler: Component<"cooling">;
   stack?: number;
+  minimum: number;
   free?: number | null;
 };
-function graphicsChecks(parts: Parts, radiator?: Radiator) {
+function graphicsChecks(parts: Parts, fans: FanLayout, radiator?: Radiator) {
   const box = parts.find((item) => item.role === "case");
   const gpu = parts.find((item) => item.role === "graphics");
   const limits = dimensions(box);
   const size = dimensions(gpu);
   const compare = pair(gpu, box);
-  const maximum = remaining(limits.gpuLengthMm, limits.fanIntrusionMm ?? 0);
+  const maximum = remaining(
+    limits.gpuLengthMm,
+    (limits.fanIntrusionMm ?? 0) + fans.intrusion,
+  );
   const length = radiator
     ? usableLength(maximum, radiator.stack, radiator.free)
     : maximum;
-  const limit =
-    length ??
-    (satisfies(size.lengthMm, maximum) === false ? maximum : undefined);
-  const measurement = compare("gpu-length", size.lengthMm, limit);
+  const upper = radiator
+    ? usableLength(maximum, radiator.minimum, radiator.free)
+    : maximum;
+  const limit = provenLimit(
+    size.lengthMm,
+    fans.unknown ? undefined : length,
+    upper ?? maximum,
+  );
+  const gpuLength = compare("gpu-length", size.lengthMm, limit);
+  const measurement = {
+    ...gpuLength,
+    modelIds: [...gpuLength.modelIds, ...fans.ids],
+    sources: [...gpuLength.sources, ...fans.sources],
+  };
   const lengthCheck = radiator
     ? {
         ...measurement,
@@ -187,14 +146,14 @@ function memoryChecks(parts: Parts, cooler: Component<"cooling">) {
 }
 function connectionChecks(
   cooler: Component<"cooling">,
-  board?: Component<"motherboard">,
+  board: Component<"motherboard"> | undefined,
+  headers?: string[],
 ) {
   const fit = dimensions(cooler);
-  const headers = dimensions(board).headers;
   const compare = pair(cooler, board);
-  const checks = [compare("fan-header", fit.fanHeader, headers)];
+  const checks = [reserveHeader(compare, "fan-header", fit.fanHeader, headers)];
   if (cooler.subcategory === "liquid-cooler")
-    checks.push(compare("pump-header", fit.pumpHeader, headers));
+    checks.push(reserveHeader(compare, "pump-header", fit.pumpHeader, headers));
   if (!fit.lightingHeader) return checks;
   const lighting = compare("lighting-header", fit.lightingHeader, headers);
   if (lighting.status !== "conflict") return [...checks, lighting];
@@ -208,7 +167,11 @@ function connectionChecks(
     } as const,
   ];
 }
-function coolingChecks(parts: Parts, cpu?: Component<"cpu">) {
+function coolingChecks(
+  parts: Parts,
+  cpu?: Component<"cpu">,
+  headers?: string[],
+) {
   const cooler = parts.find((item) => item.role === "cooling");
   const thermal = thermalCheck(cpu, cooler);
   if (!cooler) return [thermal];
@@ -230,7 +193,7 @@ function coolingChecks(parts: Parts, cpu?: Component<"cpu">) {
       mount.coolerClearanceMm,
     ),
     ...memoryChecks(parts, cooler),
-    ...connectionChecks(cooler, board),
+    ...connectionChecks(cooler, board, headers),
     thermal,
   ];
   if (cooler.subcategory === "air-cooler")
@@ -249,17 +212,28 @@ function usableLength(maximum?: number, stack?: number, free?: number | null) {
   if (free === undefined || stack === undefined) return;
   return remaining(maximum, Math.max(0, stack - free));
 }
-function layout(parts: Parts, cooler: Component<"cooling">, position?: string) {
+function radiatorDepth(cooler: Component<"cooling">) {
+  const { radiatorThicknessMm, fanThicknessMm } = dimensions(cooler);
+  const minimum = (radiatorThicknessMm ?? 0) + (fanThicknessMm ?? 0);
+  const stack =
+    radiatorThicknessMm !== undefined && fanThicknessMm !== undefined
+      ? minimum
+      : undefined;
+  return { minimum, stack };
+}
+function layout(
+  parts: Parts,
+  fans: FanLayout,
+  cooler: Component<"cooling">,
+  position?: string,
+) {
   const box = parts.find((item) => item.role === "case");
   const limits = dimensions(box);
   const mount = limits.positions?.find(
     (item) => item.position.toUpperCase() === position?.toUpperCase(),
   );
   const fit = dimensions(cooler);
-  const stack =
-    fit.radiatorThicknessMm !== undefined && fit.fanThicknessMm !== undefined
-      ? fit.radiatorThicknessMm + fit.fanThicknessMm
-      : undefined;
+  const { stack, minimum } = radiatorDepth(cooler);
   const compare = pair(cooler, box);
   return [
     compare(
@@ -269,21 +243,33 @@ function layout(parts: Parts, cooler: Component<"cooling">, position?: string) {
     ),
     compare("radiator-length", fit.radiatorLengthMm, mount?.lengthMm),
     compare("radiator-width", fit.radiatorWidthMm, mount?.widthMm),
-    compare("radiator-depth", stack, mount?.depthMm),
-    ...graphicsChecks(parts, { cooler, stack, free: mount?.gpuFreeDepthMm }),
+    compare(
+      "radiator-depth",
+      stack ??
+        (satisfies(minimum, mount?.depthMm) === false ? minimum : undefined),
+      mount?.depthMm,
+    ),
+    ...fanInterference(fans, cooler, position),
+    ...graphicsChecks(parts, fans, {
+      cooler,
+      stack,
+      minimum,
+      free: mount?.gpuFreeDepthMm,
+    }),
   ];
 }
 function placement(
+  fans: FanLayout,
   parts: Parts,
   position: string | undefined,
-  requirements: ReturnType<typeof coolingChecks>,
+  requirements: { requirement: string; status: string }[],
 ) {
   const box = parts.find((item) => item.role === "case");
   const cooler = parts.find((item) => item.role === "cooling");
   const limits = dimensions(box);
   if (!cooler || cooler.subcategory !== "liquid-cooler")
-    return { checks: graphicsChecks(parts) };
-  const checks = layout(parts, cooler, position);
+    return { checks: graphicsChecks(parts, fans) };
+  const checks = layout(parts, fans, cooler, position);
   const ready = requirements.every(
     (check) =>
       (check.requirement === "thermal-support" &&
@@ -294,26 +280,32 @@ function placement(
   if (!ready || checks.every((check) => check.status === "satisfied"))
     return { checks };
   const alternative = limits.positions?.find((candidate) =>
-    layout(parts, cooler, candidate.position).every(
+    layout(parts, fans, cooler, candidate.position).every(
       (check) => check.status === "satisfied",
     ),
   );
   return { checks, alternative: alternative?.position };
 }
 export function checkPhysicalFit(input: unknown) {
-  const { parts, position } = physicalSelectionSchema.parse(input);
+  const { parts, position, fans } = physicalSelectionSchema.parse(input);
   const cpu = parts.find((item) => item.role === "cpu");
-  const cooling = coolingChecks(parts, cpu);
+  const headers = dimensions(
+    parts.find((item) => item.role === "motherboard"),
+  ).headers?.slice();
+  const cooling = coolingChecks(parts, cpu, headers);
+  const fanLayout = caseFans(parts, fans, headers);
   const chassis = chassisChecks(parts);
-  const space = placement(parts, position, [
+  const space = placement(fanLayout, parts, position, [
+    ...fanLayout.checks,
     ...cooling,
     ...chassis.filter((check) => check.status !== "pending"),
   ]);
   return {
     ruleId: "physical-fit",
     version: 1,
+    dedicatedGraphicsSelected: parts.some((item) => item.role === "graphics"),
     includedCooler: cpu?.technical?.cooler,
     alternative: space.alternative,
-    checks: [...chassis, ...space.checks, ...cooling],
+    checks: [...chassis, ...fanLayout.checks, ...space.checks, ...cooling],
   } as const;
 }

@@ -96,6 +96,21 @@ export const caseSpecsSchema = z.strictObject({
       bayIntrusionMm: clearance,
       gpuLengthMm: mm,
       fanIntrusionMm: clearance,
+      controllerHeaders: z.array(z.string().trim().min(1)).optional(),
+      fanPositions: z
+        .array(
+          z.strictObject({
+            position: z.string().trim().min(1),
+            diametersMm: z.array(positiveInteger).optional(),
+            depthMm: mm,
+            gpuFreeDepthMm: clearance.nullable(),
+            blockedRadiators: z.array(z.string().trim().min(1)).optional(),
+          }),
+        )
+        .refine((items) =>
+          hasUniqueValues(items.map((item) => item.position.toUpperCase())),
+        )
+        .optional(),
       gpuHeightMm: mm,
       gpuThicknessMm: mm,
       gpuSlots: positiveInteger.optional(),

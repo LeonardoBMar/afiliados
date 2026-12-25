@@ -90,7 +90,9 @@ Em `checkPhysicalFit`, passe os modelos selecionados para gabinete, placa-mãe, 
 
 Registre em `gpuLengthMm` a folga documentada na configuração de referência. Desconte em `fanIntrusionMm` apenas a ocupação adicional de ventoinhas do gabinete ainda não considerada. Para a fonte, informe a redução pelas baias em `bayIntrusionMm`, inclusive zero quando documentado. Para cada posição de radiador, use o espaço útil após as demais interferências. Some a espessura do radiador e das ventoinhas dele uma única vez. Em `gpuFreeDepthMm`, um número indica quanto dessa pilha cabe antes de invadir a área da GPU, `null` confirma caminhos independentes e a omissão deixa essa interferência desconhecida.
 
-O resultado térmico exige evidência para o par cooler e CPU. A presença do cooler incluído não certifica sua capacidade. O diagnóstico das conexões verifica os tipos documentados e distingue iluminação opcional de bomba e ventoinha necessárias. A alocação simultânea de portas entre acessórios não é inferida.
+Informe em `fans` cada ventoinha do gabinete por posição, origem e destino da conexão. As incluídas já fazem parte da medida de referência, e a redução fixa `fanIntrusionMm` exclui as unidades selecionadas individualmente. Em posições lado a lado, vale a maior invasão adicional do caminho da GPU. A espessura de ventoinhas do radiador pertence apenas ao conjunto dele. Registre posições de radiador bloqueadas por cada ventoinha, inclusive uma lista vazia quando não houver interferência. Cada entrada de `headers` ou `controllerHeaders` representa um conector disponível. Reserve primeiro ventoinha e bomba do cooler e depois as ventoinhas do gabinete. Iluminação é opcional.
+
+O resultado térmico exige evidência para o par cooler e CPU. A presença do cooler incluído não certifica sua capacidade. `dedicatedGraphicsSelected` indica se as medidas da GPU dedicada se aplicam. BAN06 determina se o vídeo integrado cobre a função.
 
 ## Potência e fonte (Q41–Q45)
 

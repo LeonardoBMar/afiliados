@@ -44,6 +44,23 @@ const part = z.discriminatedUnion("role", [
   }),
 ]);
 export const physicalSelectionSchema = z.strictObject({
+  fans: z
+    .array(
+      z.strictObject({
+        model: identity.extend({
+          role: z.literal("cooling"),
+          subcategory: z.literal("fan"),
+          technical: coolingSpecsSchema.partial().optional(),
+        }),
+        position: modelSchema.shape.id,
+        origin: z.enum(["included", "additional"]),
+        connection: z.enum(["board", "controller"]),
+      }),
+    )
+    .refine((items) =>
+      hasUniqueValues(items.map((item) => item.position.toUpperCase())),
+    )
+    .default([]),
   position: modelSchema.shape.id.optional(),
   parts: z
     .array(part)
@@ -59,6 +76,7 @@ export const physicalSelectionSchema = z.strictObject({
     ),
 });
 export type Parts = z.infer<typeof physicalSelectionSchema>["parts"];
+export type Fans = z.infer<typeof physicalSelectionSchema>["fans"];
 export type Component<R extends Parts[number]["role"]> = Extract<
   Parts[number],
   { role: R }
