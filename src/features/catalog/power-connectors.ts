@@ -179,6 +179,8 @@ function connectionOptions(inventory: Inventory) {
   );
   return {
     portCount: ports.length,
+    direct: Map.groupBy(ports, (port) => port.standard),
+    adapters: inventory.adapters ?? [],
     *forModel(modelId: string, standard: Standard): Generator<Path> {
       for (const port of ports)
         if (port.standard === standard) yield { ports: [port] };
@@ -201,6 +203,24 @@ function canConnect(
     0,
   );
   if (total > options.portCount) return false;
+  const groups = Map.groupBy(rows, (row) => row.demand.standard);
+  for (const [standard, group] of groups) {
+    const required = group.reduce(
+      (sum, row) => sum + row.item.quantity * row.demand.quantity,
+      0,
+    );
+    const available =
+      (options.direct.get(standard)?.length ?? 0) +
+      options.adapters.filter((adapter) => adapter.output === standard).length;
+    if (required > available) return false;
+  }
+  if (
+    rows.some(
+      ({ item, demand }) =>
+        options.forModel(item.modelId, demand.standard).next().done,
+    )
+  )
+    return false;
   const requests = rows.flatMap(({ item, demand }) =>
     expandRequests(
       demand,
@@ -262,24 +282,34 @@ export function checkPowerConnections(selection: Selection) {
       results.push(verification("power-requirements", selection, [item]));
   }
   if (options && together === false) {
-    const feasible = new Set(
-      results
-        .filter((result) => result.status === "satisfied")
-        .map((result) => result.requirement),
-    );
-    const remaining = rows.filter((row) =>
-      feasible.has(families[row.demand.standard]),
-    );
-    if (feasible.size > 1 && !canConnect(remaining, options)) {
-      results.push(
-        verification(
-          "shared-power-connections",
-          selection,
-          [...new Set(remaining.map((row) => row.item))],
-          false,
-        ),
-      );
-    }
+    const conflict = sharedConflict(rows, options, results, selection);
+    if (conflict) results.push(conflict);
   }
   return results;
+}
+function sharedConflict(
+  rows: Row[],
+  options: ReturnType<typeof connectionOptions>,
+  results: ReturnType<typeof verification>[],
+  selection: Selection,
+) {
+  const feasible = new Set(
+    results
+      .filter((result) => result.status === "satisfied")
+      .map((result) => result.requirement),
+  );
+  const remaining = rows.filter((row) =>
+    feasible.has(families[row.demand.standard]),
+  );
+  if (
+    feasible.size > 1 &&
+    (remaining.length === rows.length || !canConnect(remaining, options))
+  ) {
+    return verification(
+      "shared-power-connections",
+      selection,
+      [...new Set(remaining.map((row) => row.item))],
+      false,
+    );
+  }
 }

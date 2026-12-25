@@ -324,3 +324,19 @@ it("não enumera entradas de adaptador de outro modelo", () => {
     }),
   ).toMatchObject([{ status: "conflict" }]);
 });
+it("identifica a GPU sem entrada antes de permutar discos em portas equivalentes", () => {
+  const cables = Array.from({ length: 16 }, (_, i) =>
+    cable(String(i), "sata-power"),
+  );
+  const disks = Array.from({ length: 8 }, (_, i) =>
+    item("disk-" + i, "sata-power"),
+  );
+  const checks = checkPowerConnections({
+    ...supply(cables),
+    items: [...disks, item("gpu", "12v-2x6")],
+  });
+  expect(checks).toMatchObject([
+    { requirement: "sata-power", status: "satisfied" },
+    { requirement: "gpu-power", status: "conflict" },
+  ]);
+});
