@@ -69,11 +69,11 @@ it.each([
   "usa o perfil estruturado %s independente do texto da ficha",
   (value, label, count) => {
     const profile = { value, label, source: kitSource };
-    const module = { ...model, technical: { ...technical, profile } };
+    const profiledKit = { ...model, technical: { ...technical, profile } };
     expect(
       checkMemorySupport({
         ...selection,
-        memory: [{ model: module, quantity: 1 }],
+        memory: [{ model: profiledKit, quantity: 1 }],
       }).warnings,
     ).toHaveLength(count);
   },
