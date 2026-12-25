@@ -10,7 +10,10 @@ type Model = PublishedProduct["model"];
 type Component = Extract<Model, { role: string }>;
 type Source = NonNullable<Component["kitSource"]>;
 type Values<T> = T extends object ? T[keyof T] : never;
-type Fact = Values<Model["technical"]>;
+type Fact = Extract<
+  Values<Model["technical"]>,
+  { value: unknown } | { state: string } | undefined
+>;
 type Row = { label: string; value?: string; sources?: (Source | undefined)[] };
 const states = {
   present: "Presente",

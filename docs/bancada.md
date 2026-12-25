@@ -69,6 +69,10 @@ Permitir manter uma peça incompatível após avisar, mostrar a consequência, o
 
 ## Regras técnicas (Q29–Q40)
 
+Para comparar versões diferentes de BIOS, use a sequência de lançamentos documentada para a revisão exata da placa. A ordem alfabética ou numérica dos nomes não basta. A versão informada pelo proprietário só vale para o modelo e a revisão declarados. Sem uma sequência que inclua as duas versões, a comparação fica não verificada.
+
+A placa e o controlador da CPU têm limites próprios. A contagem física de slots é compartilhada com a verificação de ocupação. `maxModules` indica o limite documentado de módulos em uso e `population` indica a taxa máxima a partir de determinada ocupação. Ultrapassar essa taxa exige atenção, sem concluir que os módulos não funcionam.
+
 | Conjunto                      | Verificações                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CPU e placa-mãe               | Soquete, chipset, modelo, revisão da placa, suporte oficial e BIOS mínima. Aceitar versão instalada informada para placa já possuída. BIOS suficiente confirma esse requisito. Versão anterior atualizável ou versão instalada desconhecida com atualização possivelmente necessária gera atenção. Ausência comprovada de suporte gera conflito. Dados oficiais insuficientes ficam sem verificação. |
