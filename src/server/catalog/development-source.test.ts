@@ -212,8 +212,8 @@ it("preserva o milissegundo que distingue a consulta e a saída no limite comerc
 });
 
 it("recorta na fonte e distingue falta de evidência de catálogo sem configurações", async () => {
-  const source = initial("available");
-  const profile = { purpose: "study-work", workload: "cotidiano" } as const;
+  const source = initial("single-build");
+  const profile = { purpose: "study-work", workload: "multitarefa" } as const;
   const request = { kind: "profile", profile } as const;
   await expect(source.load(request)).resolves.toEqual({
     stores: [],

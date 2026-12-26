@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isGamingProfile } from "./catalog";
 import { createShowcaseCatalog } from "./showcase";
 
 describe("catálogo simulado da vitrine", () => {
@@ -12,8 +13,9 @@ describe("catálogo simulado da vitrine", () => {
     ]);
     expect(catalog.offers).toStrictEqual(full.offers);
     for (const [index, tower] of catalog.configurations.entries()) {
-      expect(tower.profiles).toHaveLength(4);
-      for (const profile of tower.profiles) {
+      const games = tower.profiles.filter(isGamingProfile);
+      expect(games).toHaveLength(4);
+      for (const profile of games) {
         expect(profile).toMatchObject({
           rank: index === 0 ? 2 : 1,
           methodology: expect.any(String),
@@ -29,7 +31,9 @@ describe("catálogo simulado da vitrine", () => {
     (scenario) => {
       const { configurations } = createShowcaseCatalog(scenario);
       expect(configurations.map(({ id }) => id)).toEqual(["torre-a"]);
-      const profiles = configurations.flatMap(({ profiles }) => profiles);
+      const profiles = configurations.flatMap(({ profiles }) =>
+        profiles.filter(isGamingProfile),
+      );
       expect(profiles).toHaveLength(4);
       for (const profile of profiles) {
         expect(profile).toMatchObject({
@@ -79,8 +83,9 @@ describe("catálogo simulado da vitrine", () => {
         "torre-c",
       ]);
       for (const [index, tower] of configurations.entries()) {
-        expect(tower.profiles).toHaveLength(4);
-        for (const profile of tower.profiles) {
+        const games = tower.profiles.filter(isGamingProfile);
+        expect(games).toHaveLength(4);
+        for (const profile of games) {
           expect(profile.benchmark).toMatchObject({
             fps: [100, 140, 180][index],
             methodology: expect.any(String),
@@ -94,11 +99,10 @@ describe("catálogo simulado da vitrine", () => {
     const { configurations, offers } = createShowcaseCatalog("two-builds");
     expect(offers).toHaveLength(9);
     expect(
-      configurations.map(({ id, profiles }) => [
-        id,
-        profiles[0]?.rank,
-        profiles[0]?.benchmark?.fps,
-      ]),
+      configurations.map(({ id, profiles }) => {
+        const game = profiles.find(isGamingProfile);
+        return [id, game?.rank, game?.benchmark?.fps];
+      }),
     ).toEqual([
       ["torre-a", 1, 100],
       ["torre-b", 2, 140],
@@ -127,7 +131,7 @@ describe("catálogo simulado da vitrine", () => {
     const second = createShowcaseCatalog("full-showcase");
     expect(second.offers).toHaveLength(11);
     expect(second.configurations.map((tower) => tower.profiles.length)).toEqual(
-      [4, 4, 4],
+      [5, 5, 4],
     );
   });
 

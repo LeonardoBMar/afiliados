@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { pcAndPeripheralScenario } from "../../mocks/build";
 import {
   createCatalog,
+  isGamingProfile,
   createDetailedCompositionCatalog,
 } from "../../mocks/catalog";
 import { catalogClock } from "../../mocks/catalog-clock";
@@ -427,17 +428,19 @@ it("confere evidências nos quatro perfis de jogo e nos dois sem jogo", async ()
     rationale: "Teste",
     rank: 1,
   }));
-  const profiles = [...tower.profiles, ...work];
+  const profiles = [...tower.profiles.filter(isGamingProfile), ...work];
   const response = {
     ...catalog,
     models,
     configurations: [{ ...tower, profiles }],
   };
-  const games = tower.profiles.map(({ game, priority, resolution }) => ({
-    game,
-    priority,
-    resolution,
-  }));
+  const games = tower.profiles
+    .filter(isGamingProfile)
+    .map(({ game, priority, resolution }) => ({
+      game,
+      priority,
+      resolution,
+    }));
   expect(games).toHaveLength(4);
   for (const profile of [
     ...games,

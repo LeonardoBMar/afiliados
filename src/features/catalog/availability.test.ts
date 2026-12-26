@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   createCatalog,
+  isGamingProfile,
   createDetailedCompositionCatalog,
   referenceTime,
 } from "@/mocks/catalog";
@@ -17,7 +18,7 @@ const request = {
 
 function singleTower() {
   const catalog = createCatalog("single");
-  const profile = catalog.configurations[0]?.profiles[0];
+  const profile = catalog.configurations[0]?.profiles.find(isGamingProfile);
   if (!profile?.benchmark) throw new Error("Medição ausente");
   return { catalog, profile, benchmark: profile.benchmark };
 }
