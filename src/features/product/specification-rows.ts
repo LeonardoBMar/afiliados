@@ -151,7 +151,13 @@ function otherRows(model: Exclude<Model, Component>): Row[] {
         fact("Bateria", spec.battery),
       ];
     case "keyboard":
-      return [fact("Layout", spec.layout), fact("Switch", spec.switchType)];
+      return [
+        fact("Layout", spec.layout),
+        fact("Switch", spec.switchType),
+        fact("Tamanho", spec.size),
+        fact("Conexão", spec.connection),
+        fact("Rapid Trigger", spec.rapidTrigger),
+      ];
     case "monitor":
       return [
         fact("Diagonal", spec.diagonal),

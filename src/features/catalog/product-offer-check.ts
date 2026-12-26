@@ -13,6 +13,7 @@ import {
   offerSchema,
   offerSelectionSchema,
 } from "./schemas";
+import { formatTechnicalValue } from "./specifications";
 import type { CatalogSource } from "./read";
 
 export const productChoiceSchema = z.strictObject({
@@ -129,6 +130,13 @@ function publicChange(previous: DisplayOffer, current: DisplayOffer) {
   return "conditions";
 }
 
+function factIdentity(
+  fact?: { value: string | number; unit?: string } | { state: string },
+) {
+  if (!fact) return undefined;
+  return "value" in fact ? formatTechnicalValue(fact) : fact.state;
+}
+
 type Product = z.infer<typeof productDisplaySchema>;
 function sameVariant(before: Product, after: Product) {
   function identity(model: Product) {
@@ -136,11 +144,9 @@ function sameVariant(before: Product, after: Product) {
     return {
       ...variant,
       familyId: model.familyId,
-      layout: "layout" in variant ? variant.layout?.value : undefined,
+      layout: "layout" in variant ? factIdentity(variant.layout) : undefined,
       technical: Object.entries(model.technical ?? {}).flatMap(([key, fact]) =>
-        fact && key !== "layout"
-          ? [[key, "value" in fact ? fact.value : fact.state]]
-          : [],
+        fact && key !== "layout" ? [[key, factIdentity(fact)]] : [],
       ),
     };
   }

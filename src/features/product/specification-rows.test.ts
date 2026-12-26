@@ -164,3 +164,46 @@ it("exibe diagonal e sincronização de monitor junto de resolução, painel e f
     ]),
   );
 });
+
+it("exibe tamanho, conexão e Rapid Trigger de teclado preservando layout e switch", () => {
+  const source = { kind: "manufacturer" as const, reference: "Ficha Axis" };
+  const base = {
+    id: "axis-k75",
+    familyId: "axis-k",
+    name: "Axis K75",
+    status: "published" as const,
+    kind: "peripheral" as const,
+    category: "keyboard" as const,
+  };
+  const magnetic = productDisplaySchema.parse({
+    ...base,
+    technical: {
+      layout: { value: "ABNT2", source },
+      switchType: { value: "Magnético", source },
+      size: { value: "75%", source },
+      connection: { value: "Com fio USB-C", source },
+      rapidTrigger: { state: "present", source },
+    },
+  });
+  expect(specificationRows(magnetic)).toEqual(
+    expect.arrayContaining([
+      { label: "Layout", value: "ABNT2", sources: [source] },
+      { label: "Switch", value: "Magnético", sources: [source] },
+      { label: "Tamanho", value: "75%", sources: [source] },
+      { label: "Conexão", value: "Com fio USB-C", sources: [source] },
+      { label: "Rapid Trigger", value: "Presente", sources: [source] },
+    ]),
+  );
+  const tactile = productDisplaySchema.parse({
+    ...base,
+    id: "axis-k75-tactile",
+    technical: {
+      rapidTrigger: { state: "absent", source },
+    },
+  });
+  expect(specificationRows(tactile)).toEqual(
+    expect.arrayContaining([
+      { label: "Rapid Trigger", value: "Ausente", sources: [source] },
+    ]),
+  );
+});

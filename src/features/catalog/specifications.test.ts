@@ -5,6 +5,7 @@ import { productCatalogSchema } from "./products";
 import { catalogSchema } from "./schemas";
 import {
   headsetSpecsSchema,
+  keyboardSpecsSchema,
   memoryComposition,
   monitorSpecsSchema,
   mouseSpecsSchema,
@@ -441,5 +442,44 @@ it("valida diagonal e sincronização de monitor reutilizando resolução, paine
     { weight: { value: 58, unit: "g", source } },
   ]) {
     expect(() => monitorSpecsSchema.parse(invalid)).toThrow(ZodError);
+  }
+});
+
+it("valida tamanho, conexão e Rapid Trigger de teclado preservando layout e switch", () => {
+  const technical = {
+    layout: { value: "ABNT2", source },
+    switchType: { value: "Magnético", source },
+    size: { value: "75%", source },
+    connection: { value: "Com fio USB-C", source },
+    rapidTrigger: { state: "present", source },
+  };
+  const keyboard = {
+    id: "keyboard-1",
+    familyId: "keyboard-f",
+    status: "published",
+    name: "Axis K75",
+    kind: "peripheral",
+    category: "keyboard",
+  };
+  expect(keyboardSpecsSchema.parse(technical)).toEqual(technical);
+  expect(parseOtherProduct({ ...keyboard, technical })).toMatchObject({
+    technical,
+  });
+  for (const state of ["present", "absent", "not-applicable", "unknown"]) {
+    const rapidTrigger = state === "unknown" ? { state } : { state, source };
+    expect(keyboardSpecsSchema.parse({ rapidTrigger })).toEqual({
+      rapidTrigger,
+    });
+  }
+  for (const invalid of [
+    { rapidTrigger: { state: "present" } },
+    { rapidTrigger: { state: "absent" } },
+    { rapidTrigger: { value: "Sim", source } },
+    { size: { value: " ", source } },
+    { size: { value: "75%" } },
+    { connection: { value: "USB" } },
+    { diagonal: { value: 27, unit: "polegadas", source } },
+  ]) {
+    expect(() => keyboardSpecsSchema.parse(invalid)).toThrow(ZodError);
   }
 });

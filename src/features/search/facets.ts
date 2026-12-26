@@ -42,7 +42,10 @@ function peripheralAttributes(
   >,
 ): Attributes {
   if (category === "keyboard")
-    return { layout: t.layout?.value, switch: t.switchType?.value };
+    return {
+      layout: formatTechnicalValue(t.layout),
+      switch: formatTechnicalValue(t.switchType),
+    };
   if (category === "monitor")
     return {
       resolucao: formatTechnicalValue(t.resolution),
