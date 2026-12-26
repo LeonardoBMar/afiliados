@@ -341,7 +341,7 @@ test(
     const summary = page.getByRole("region", { name: "Resumo da montagem" });
     await expect(page.getByText(/Composição completa/)).toBeVisible();
     await expect(page.locator("#linha-memory")).toContainText("Sem oferta");
-    await expect(summary).toContainText(/Subtotal no PIX.*3\.040,00/);
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*3\.040,00/);
     await page
       .getByRole("spinbutton", { name: /Quantidade de Módulo/ })
       .fill("2");
@@ -350,14 +350,14 @@ test(
       .click();
     await page.getByRole("button", { name: "Confirmar quantidade" }).click();
     await page.keyboard.press("Escape");
-    await expect(summary).toContainText(/Total da Bancada.*3\.600,00/);
+    await expect(summary).toContainText(/Total da Bancada\s*R\$\s*3\.600,00/);
     await page.reload();
-    await expect(summary).toContainText(/Total da Bancada.*3\.600,00/);
+    await expect(summary).toContainText(/Total da Bancada\s*R\$\s*3\.600,00/);
     await page.getByRole("button", { name: /Remover Gabinete F/ }).click();
     await expect(page.getByText(/Composição incompleta/)).toBeVisible();
-    await expect(summary).toContainText(/Subtotal no PIX.*2\.990,00/);
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*2\.990,00/);
     await page.getByRole("button", { name: "Desfazer" }).click();
-    await expect(summary).toContainText(/Total da Bancada.*3\.600,00/);
+    await expect(summary).toContainText(/Total da Bancada\s*R\$\s*3\.600,00/);
   },
 );
 test.describe("Barra de custos da Bancada", () => {
@@ -420,7 +420,7 @@ test(
       page.evaluate(() => localStorage.getItem("kurotech:minha-build"));
     const before = await read();
     const summary = page.getByRole("region", { name: "Resumo da montagem" });
-    await expect(summary).toContainText(/Subtotal no PIX.*1\.020,00/);
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*1\.020,00/);
     await page.getByRole("link", { name: /Trocar Processador A/ }).click();
     await expect(page).toHaveURL(/categoria=cpu&origem=bancada/);
     const option = page
@@ -441,7 +441,7 @@ test(
       page.getByRole("link", { name: /Trocar Processador B/ }),
     ).toBeVisible();
     await expect(page.getByText(/1 conflito ·/)).toBeVisible();
-    await expect(summary).toContainText(/Subtotal no PIX.*500,00/);
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*500,00/);
     await page.goto("/busca?q=placa+mãe");
     const board = page.getByRole("article").filter({ hasText: /Placa-mãe B/ });
     await expect(board).toContainText(/CPU usa AM5.*AM4/);
