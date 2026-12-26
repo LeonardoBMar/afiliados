@@ -76,14 +76,11 @@ export function coordinatedEditor(
             return transaction(
               (current) => {
                 const next = result.decide(current, decision);
-
-                if (needsReview && next.status === "stale")
+                if (next.status === "cancelled") return next;
+                if (next.status !== "stale") return wrap(next);
+                if (needsReview)
                   return { status: "conflict", build: current } as const;
-                return wrap(
-                  next.status === "stale"
-                    ? replan(edit, current, command)
-                    : next,
-                );
+                return wrap(replan(edit, current, command));
               },
               // Restauração e importação exigem reconferência antes de uma nova tentativa.
               command.type === "restore" ? undefined : command,
