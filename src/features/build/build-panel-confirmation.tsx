@@ -12,6 +12,7 @@ type ConfirmationDetails = Pick<
   | "proposed"
   | "impact"
   | "count"
+  | "unavailable"
   | "labels"
 >;
 type BuildPanelConfirmationProps = {
@@ -48,6 +49,11 @@ export function BuildPanelConfirmation({
         </p>
       ) : (
         <ChangeDetails request={request} />
+      )}
+      {request.unavailable && (
+        <p role="alert">
+          {request.unavailable} Cancele e tente novamente para reconferir.
+        </p>
       )}
       {refreshing ? (
         <p role="status">Atualizando a montagem…</p>
@@ -102,9 +108,7 @@ function ChangeDetails({ request }: { request: ConfirmationDetails }) {
           ),
       )
       .map((row) => {
-        const name =
-          labels?.find((model) => model.id === row.modelId)?.name ??
-          row.modelId;
+        const name = modelLabel(labels, row.modelId);
         return `${row.quantity} × ${name}${row.mode === "reuse" ? " (Já possuo)" : ""}`;
       })
       .join(", ");
@@ -140,7 +144,8 @@ function ImpactDetails({
       )}
       {impact.balanceCents !== undefined && (
         <p>
-          Saldo em relação ao teto: {formatBrlFromCents(impact.balanceCents)}
+          {impact.pc?.status === "subtotal" ? "Saldo parcial" : "Saldo"} em
+          relação ao teto: {formatBrlFromCents(impact.balanceCents)}
         </p>
       )}
       {!!impact.pc?.pending && (
@@ -166,15 +171,24 @@ function confirmationText(operation: ConfirmationDetails["operation"]) {
       return ["Confirmar alteração?", "Confirmar alteração"];
   }
 }
-function describeChange({ previous, proposed, labels }: ConfirmationDetails) {
+function describeChange({
+  operation,
+  previous,
+  proposed,
+  labels,
+}: ConfirmationDetails) {
   function name(id: string) {
-    return labels?.find((model) => model.id === id)?.name ?? id;
+    return modelLabel(labels, id);
   }
   function describe(item: NonNullable<ConfirmationDetails["proposed"]>) {
     return item.quantity > 1
       ? `${item.quantity} × ${name(item.modelId)}`
       : name(item.modelId);
   }
+  if (operation === "mode" && proposed)
+    return proposed.mode === "reuse"
+      ? `Marcar ${describe(proposed)} como Já possuo?`
+      : `Voltar a comprar ${describe(proposed)}?`;
   if (previous && proposed) {
     if (previous.modelId === proposed.modelId)
       return `${name(previous.modelId)} · Quantidade de ${previous.quantity} para ${proposed.quantity}.`;
@@ -182,4 +196,9 @@ function describeChange({ previous, proposed, labels }: ConfirmationDetails) {
   }
   if (previous) return `Remover ${name(previous.modelId)}?`;
   if (proposed) return `Adicionar ${describe(proposed)}?`;
+}
+function modelLabel(labels: ConfirmationDetails["labels"], id: string) {
+  return (
+    labels?.find((model) => model.id === id)?.name ?? "Modelo sem identificação"
+  );
 }

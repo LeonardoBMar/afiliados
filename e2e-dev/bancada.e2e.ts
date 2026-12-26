@@ -255,12 +255,18 @@ test("Bancada reaproveita a CPU, recupera o cooler incluído e invalida desfazer
   await restore(page, ["cpu", "motherboard", "cooling"]);
   await page.goto("/bancada");
   const main = page.getByRole("main");
-  await main
-    .getByRole("button", { name: /Marcar como já possuo Processador/ })
-    .press("Enter");
-  await expect(
-    main.getByRole("button", { name: /Voltar a comprar Processador/ }),
-  ).toBeVisible();
+  const reuse = main.getByRole("button", {
+    name: /Marcar como já possuo Processador/,
+  });
+  const buy = main.getByRole("button", {
+    name: /Voltar a comprar Processador/,
+  });
+  await reuse.press("Space");
+  await expect(buy).toBeFocused();
+  await buy.press("Enter");
+  await expect(reuse).toBeFocused();
+  await reuse.press("Enter");
+  await expect(buy).toBeFocused();
   await expect(
     main.getByText("Vídeo integrado", { exact: true }),
   ).toBeVisible();

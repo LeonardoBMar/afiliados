@@ -5,6 +5,7 @@ import { cycleDialogFocus, focusWithinViewport } from "@/lib/focus";
 import { useBuildDemoEdits } from "./development-build";
 import { RestoreRecommendation } from "./restore-recommendation";
 import { useDiagnosis } from "./use-diagnosis";
+import { useWorkbenchEditor } from "./use-workbench-editor";
 import { Findings } from "./workbench-diagnosis";
 import { WorkbenchOptions } from "./workbench-options";
 import { Costs, secondary, Summary } from "./workbench-summary";
@@ -137,7 +138,7 @@ function Coverage({ report }: { report: Diagnosis }) {
 }
 function Board({ edits, QuickView, onRefresh }: BoardProps) {
   const { snapshot } = edits;
-  const editor = workbenchEditor(edits);
+  const editor = useWorkbenchEditor(edits);
   const { build, prices } = snapshot;
   const { report, retry: onRetry } = useDiagnosis(build);
   const [preview, setPreview] = useState<{
@@ -223,8 +224,11 @@ function WorkbenchControls({ edits, report, onCheck }: WorkbenchControlsProps) {
         snapshot={snapshot}
         busy={busy}
         full={report?.composition.complete === true}
-        onBudget={(budgetCents) =>
-          edit({ type: "budget", budgetCents }, { base })
+        onBudget={(budgetCents, trigger) =>
+          edit(
+            { type: "budget", budgetCents },
+            { base, onConfirmation: () => open(trigger) },
+          )
         }
         onClear={(trigger) =>
           edit({ type: "clear" }, { base, onConfirmation: () => open(trigger) })
@@ -248,38 +252,6 @@ function WorkbenchControls({ edits, report, onCheck }: WorkbenchControlsProps) {
       </div>
     </>
   );
-}
-function workbenchEditor({ edit, open, snapshot, busy }: BoardProps["edits"]) {
-  const { build } = snapshot;
-  return {
-    build,
-    busy: busy || snapshot.prices.status === "loading",
-    onEdit: ((command, options) => {
-      const trigger = options?.trigger;
-      const row = trigger?.closest("tbody");
-      edit(command, {
-        base: build,
-        ...options,
-        confirmQuantity:
-          command.type === "quantity" &&
-          build.items.some(
-            (item) =>
-              item.modelId === command.modelId && item.kind === "component",
-          ),
-        onConfirmation: () => {
-          if (trigger) open(trigger);
-        },
-        onApplied: () => {
-          if (command.type === "remove")
-            requestAnimationFrame(() =>
-              focusWithinViewport(
-                row?.isConnected ? row : document.getElementById("workbench"),
-              ),
-            );
-        },
-      });
-    }) satisfies typeof edit,
-  };
 }
 function restoreFocus(id?: string, trigger?: HTMLButtonElement) {
   const active = document.activeElement;

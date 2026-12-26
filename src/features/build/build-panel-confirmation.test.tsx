@@ -79,3 +79,28 @@ it("mostra os modelos a substituir e distingue a restauração de uma limpeza", 
   expect(screen.getByText(/Processador B/)).toBeTruthy();
   expect(screen.queryByText(/Limpar/)).toBeNull();
 });
+it("explica o reaproveitamento concorrente e qualifica o saldo parcial", () => {
+  const part = { modelId: "memory", quantity: 2, kind: "component" as const };
+  render(
+    <BuildPanelConfirmation
+      request={{
+        operation: "mode",
+        build: empty,
+        proposedBuild: empty,
+        count: 1,
+        previous: { ...part, mode: "buy" },
+        proposed: { ...part, mode: "reuse" },
+        impact: {
+          compatibility: "unknown",
+          balanceCents: 20000,
+          pc: { status: "subtotal", pending: 1, knownCents: 300 },
+        },
+      }}
+      busy={false}
+      onDecide={vi.fn()}
+    />,
+  );
+  expect(screen.getByText(/Já possuo/)).toBeTruthy();
+  expect(screen.getByText(/Saldo parcial/)).toBeTruthy();
+  expect(screen.queryByText(/Quantidade de 2 para 2/)).toBeNull();
+});

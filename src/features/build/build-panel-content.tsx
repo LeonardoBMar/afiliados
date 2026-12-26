@@ -215,6 +215,7 @@ function ReuseButton({
       size="sm"
       tone="neutral"
       disabled={busy}
+      data-reuse={item.modelId}
       aria-label={`${modeLabel} ${name}`}
       onClick={(event) =>
         onEdit(

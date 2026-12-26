@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useOfferTransition } from "@/components/catalog/use-offer-transition";
 import { Button } from "@/components/ui/button";
 import { readRecommendedBuild } from "./actions";
 import type { useBuildDemoEdits } from "./development-build";
@@ -9,9 +10,8 @@ type RestoreRecommendationProps = {
   edits: NonNullable<ReturnType<typeof useBuildDemoEdits>>;
 };
 export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
-  const [status, setStatus] = useState<"idle" | "loading" | "unavailable">(
-    "idle",
-  );
+  const { run, pending, invalidate } = useOfferTransition();
+  const [failed, setFailed] = useState(false);
   const {
     snapshot: { build, prices },
     busy,
@@ -23,24 +23,30 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   const evidence = prices.status === "available" ? prices.evidence : undefined;
   const original =
     evidence?.id === origin.id && evidence.revision === origin.revision;
-  async function restore(trigger: HTMLButtonElement) {
+  function restore(trigger: HTMLButtonElement) {
     if (!origin) return;
-    setStatus("loading");
-    try {
-      const result = await readRecommendedBuild(build);
-      if (result.status !== "available") {
-        setStatus("unavailable");
-        return;
+    const group = trigger.closest("details");
+    setFailed(false);
+    run(async (isCurrent) => {
+      function close() {
+        if (!group?.open) invalidate();
       }
-      setStatus("idle");
-      if (trigger.isConnected)
+      group?.addEventListener("toggle", close);
+      try {
+        const result = await readRecommendedBuild(build).catch(() => null);
+        if (!isCurrent() || !trigger.isConnected || !group?.open) return;
+        if (result?.status !== "available") {
+          setFailed(true);
+          return;
+        }
         edit(
           { type: "restore", origin, items: result.items },
           { base: build, onConfirmation: () => open(trigger) },
         );
-    } catch {
-      setStatus("unavailable");
-    }
+      } finally {
+        group?.removeEventListener("toggle", close);
+      }
+    });
   }
   return (
     <div className="grid gap-2">
@@ -50,14 +56,14 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
       </p>
       <Button
         tone="neutral"
-        disabled={busy || status === "loading"}
+        disabled={busy || pending}
         onClick={(event) => void restore(event.currentTarget)}
       >
-        {status === "loading"
+        {pending
           ? "Reconferindo configuração…"
           : "Restaurar configuração recomendada"}
       </Button>
-      {status === "unavailable" && (
+      {failed && (
         <p role="alert">
           Não foi possível reconferir esta versão.{" "}
           <Link className="underline" href="/modo-guiado">

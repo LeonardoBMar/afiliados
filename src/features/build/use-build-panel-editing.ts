@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useOfferTransition } from "@/components/catalog/use-offer-transition";
 import { readWorkbenchCompatibility } from "./actions";
 import { assessmentImpact, simulatedAssessment } from "./part-selection";
 import { conflictDescriptions } from "./workbench-diagnosis";
@@ -16,7 +17,7 @@ type Applied = Extract<Outcome, { status: "applied" }>;
 export type BuildConfirmationRequest = Extract<
   Outcome,
   { status: "confirmation" }
-> & { labels?: { id: string; name: string }[] };
+> & { unavailable?: string; labels?: { id: string; name: string }[] };
 export type BuildPosition = ReturnType<Context["modelFor"]>;
 export type BuildEditOptions = {
   onApplied?: () => void;
@@ -76,21 +77,16 @@ function noticeFor(result: Applied, command: Command) {
 
 function useBuildTask() {
   const [feedback, setFeedback] = useState("");
-  const [busy, setBusy] = useState(false);
-  const running = useRef(false);
-  async function run(action: () => Promise<void>) {
-    if (running.current) return;
-    running.current = true;
-    setBusy(true);
+  const { run: start, pending: busy } = useOfferTransition();
+  function run(action: () => Promise<void>) {
     setFeedback("");
-    try {
-      await action();
-    } catch {
-      setFeedback("Não foi possível atualizar a montagem.");
-    } finally {
-      setBusy(false);
-      running.current = false;
-    }
+    start(async () => {
+      try {
+        await action();
+      } catch {
+        setFeedback("Não foi possível atualizar a montagem.");
+      }
+    });
   }
   return { feedback, setFeedback, busy, run };
 }
@@ -259,9 +255,14 @@ async function compareChange(
   const report = await readWorkbenchCompatibility(result.proposedBuild).catch(
     () => null,
   );
-  if (!report?.summary.conflicts) return request;
+  if (!report) return { ...request, unavailable: "Diagnóstico indisponível." };
+  const unavailable = comparison?.impact.pc
+    ? undefined
+    : "Preços indisponíveis.";
+  if (!report.summary.conflicts) return { ...request, unavailable };
   return {
     ...request,
+    unavailable,
     impact: {
       ...request.impact,
       compatibility: "conflict",

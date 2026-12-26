@@ -18,7 +18,10 @@ type WorkbenchOptionsProps = {
   snapshot: BuildSnapshot;
   busy: boolean;
   full?: boolean;
-  onBudget: (budgetCents: number | undefined) => void;
+  onBudget: (
+    budgetCents: number | undefined,
+    trigger: HTMLButtonElement,
+  ) => void;
   onClear: (trigger: HTMLButtonElement) => void;
   onCheck?: () => void;
   children?: ReactNode;
@@ -99,7 +102,10 @@ function BudgetForm({ budget, revision, busy, onBudget }: BudgetFormProps) {
           field.current?.focus();
           return;
         }
-        onBudget(result.cents);
+        const trigger = event.currentTarget.querySelector<HTMLButtonElement>(
+          "button[type=submit]",
+        );
+        if (trigger) onBudget(result.cents, trigger);
       }}
     >
       <Input
@@ -122,9 +128,9 @@ function BudgetForm({ budget, revision, busy, onBudget }: BudgetFormProps) {
           <Button
             tone="neutral"
             disabled={busy}
-            onClick={() => {
+            onClick={(event) => {
               field.current?.focus();
-              onBudget(undefined);
+              onBudget(undefined, event.currentTarget);
             }}
           >
             Remover teto

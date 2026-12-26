@@ -65,9 +65,12 @@ it("qualifica o excesso parcial e permite corrigir ou retirar o teto do PC", asy
   expect(screen.getByText("Informe um valor maior que zero.")).toBeTruthy();
   fireEvent.change(field, { target: { value: "1.200,05" } });
   fireEvent.click(apply);
-  expect(onBudget).toHaveBeenCalledWith(120005);
+  expect(onBudget).toHaveBeenCalledWith(120005, apply);
   fireEvent.click(screen.getByRole("button", { name: "Remover teto" }));
-  expect(onBudget).toHaveBeenLastCalledWith(undefined);
+  expect(onBudget).toHaveBeenLastCalledWith(
+    undefined,
+    screen.getByRole("button", { name: "Remover teto" }),
+  );
 });
 
 it("copia só os dados públicos e permite tentar novamente após recusa", async () => {
