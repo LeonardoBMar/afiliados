@@ -1,4 +1,5 @@
 import { createBuildEditor } from "./operations";
+import { buildSchema } from "./schemas";
 import type { Build } from "./schemas";
 export type Context = Parameters<typeof createBuildEditor>[0];
 type Editor = ReturnType<typeof createBuildEditor>;
@@ -27,6 +28,8 @@ export function sameSnapshot<T>(a: T, b: T) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 function changedTarget(base: Build, current: Build, command: Command) {
+  if (command.type === "budget")
+    return base.budgetCents !== current.budgetCents;
   if (!("modelId" in command)) return false;
   const { modelId } = command;
   function item(build: Build) {
@@ -34,6 +37,15 @@ function changedTarget(base: Build, current: Build, command: Command) {
   }
   return !sameSnapshot(item(base), item(current));
 }
+function replan(edit: Editor, current: Build, command: Command) {
+  if (
+    command.type === "replace" &&
+    !current.items.some((row) => row.modelId === command.modelId)
+  )
+    return edit(current, { type: "select", item: command.item }, true);
+  return edit(current, command, true);
+}
+
 export function coordinatedEditor(
   transaction: Transaction,
   active: () => Build,
@@ -46,15 +58,8 @@ export function coordinatedEditor(
       forceConfirmation = false,
     ): Promise<Response> => {
       const command = structuredClone(input);
+      const restoring = command.type === "restore";
       const resuming = forceConfirmation ? input : undefined;
-      function replan(current: Build) {
-        if (
-          command.type === "replace" &&
-          !current.items.some((row) => row.modelId === command.modelId)
-        )
-          return edit(current, { type: "select", item: command.item }, true);
-        return edit(current, command, true);
-      }
       function wrap(result: Result): Response {
         if (result.status === "applied")
           return {
@@ -71,21 +76,31 @@ export function coordinatedEditor(
               (current) => {
                 const next = result.decide(current, decision);
                 if (next.status === "cancelled") return next;
-                return wrap(next.status === "stale" ? replan(current) : next);
+                if (restoring && next.status === "stale")
+                  return { status: "conflict", build: current } as const;
+                return wrap(
+                  next.status === "stale"
+                    ? replan(edit, current, command)
+                    : next,
+                );
               },
-              command,
+              // Uma nova tentativa de restauração exige reconferir a publicação e as ofertas.
+              restoring ? undefined : command,
               resuming,
             );
           },
         };
       }
       return transaction(
-        (current) =>
-          wrap(
+        (current) => {
+          if (restoring && !sameSnapshot(buildSchema.parse(base), current))
+            return { status: "conflict", build: current } as const;
+          return wrap(
             forceConfirmation || changedTarget(base, current, command)
-              ? replan(current)
+              ? replan(edit, current, command)
               : edit(current, command),
-          ),
+          );
+        },
         command,
         resuming,
       );

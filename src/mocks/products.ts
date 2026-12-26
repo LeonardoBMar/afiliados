@@ -4,6 +4,7 @@ import { createCatalog } from "./catalog";
 import { dataSheet } from "./catalog-specifications";
 import { featuredProducts, radarListings } from "./radar";
 import { offer } from "./stores";
+import { towerCooler, towerCoolerOffer } from "./tower-cooler";
 
 function featuredModel(product: (typeof featuredProducts)[number]) {
   const { id, name, familyId, brand, status, category } = product;
@@ -134,11 +135,13 @@ export function createProductCatalog() {
     stores: [...base.stores, ...radar.stores],
     models: [
       ...base.models,
+      towerCooler(),
       ...featuredProducts.map(featuredModel),
       ...additionalModels,
     ],
     offers: [
       ...base.offers,
+      towerCoolerOffer(),
       ...radar.offers,
       offer("gpu-4060", 1, 184_900),
       storeB("gpu-4060", 189_900),

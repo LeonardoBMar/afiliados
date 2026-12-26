@@ -27,6 +27,7 @@ type PanelAccess = {
 };
 const DemoEditsContext = createContext<
   | (ReturnType<typeof useBuildPanelStore> & {
+      edit: ReturnType<typeof useBuildPanelEditing>["edit"];
       record: ReturnType<typeof useBuildPanelEditing>["record"];
       onClear: () => void;
       noticeTarget: (node: HTMLDivElement | null) => void;
@@ -84,6 +85,7 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
           snapshot,
           getStore,
           record: editing.record,
+          edit: editing.edit,
           onClear: () => clearFeedback(snapshot.warning, editing),
           noticeTarget: setHost,
           cardNotice: <div className="mt-2 empty:hidden" ref={setCard} />,
@@ -250,14 +252,17 @@ function restoreProduct(
   origin: HTMLButtonElement | null,
   id?: string,
 ) {
-  const scope = host?.closest("dialog") ?? document;
+  const scope = host?.closest<HTMLElement>("dialog,#workbench") ?? document;
+  if (scope instanceof HTMLElement && scope.id === "workbench")
+    return focusWithinViewport(scope);
   if (origin?.isConnected && scope.contains(origin))
     return focusWithinViewport(origin);
   const target = Array.from(
     scope.querySelectorAll<HTMLButtonElement>("button[data-build-product]"),
   ).find((button) => button.dataset.buildProduct === id);
   focusWithinViewport(
-    target ?? host?.closest("dialog")?.querySelector("button") ?? null,
+    target ??
+      (scope instanceof HTMLElement ? scope.querySelector("button") : null),
   );
 }
 

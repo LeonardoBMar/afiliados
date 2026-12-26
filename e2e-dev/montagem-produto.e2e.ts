@@ -175,6 +175,8 @@ for (const scenario of ["sem-estoque", "vencida", "atual-estoque"]) {
       await expect(drawer(page).getByRole("article")).toContainText(
         "Sem oferta",
       );
+      await page.goto("/bancada");
+      await expect(page.getByRole("table").getByText(/650,00/)).toBeVisible();
       await page.goto("/produto/storage");
       await added(page).click();
       await expect(drawer(page).getByRole("article")).toContainText(/650,00/);

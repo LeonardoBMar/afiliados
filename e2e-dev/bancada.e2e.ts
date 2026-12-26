@@ -162,3 +162,162 @@ test("Bancada permite recolher o resumo com pouca altura", async ({ page }) => {
   await summary.click({ timeout: 2500 });
   await expect(page.locator("[data-bench-cost]")).not.toHaveAttribute("open");
 });
+test("Bancada confirma o impacto dos kits antes de gravar", async ({
+  page,
+}) => {
+  await restore(page, ["motherboard", "flux-d32"]);
+  await page.goto("/bancada");
+  await expect(page.getByText(/6 slots · 96 GB/)).toBeVisible();
+  await page.getByRole("spinbutton", { name: /Quantidade de Flux/ }).fill("2");
+  await page
+    .getByRole("button", { name: /Atualizar quantidade de Flux/ })
+    .click();
+  await page.getByRole("button", { name: "Confirmar quantidade" }).click();
+  await expect(page.getByText(/4 slots · 64 GB/)).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/0 conflitos ·/)).toBeVisible();
+});
+test("Bancada mantém opcionais e teto na restauração confirmada", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "kurotech:minha-build",
+      JSON.stringify({
+        formatVersion: 1,
+        editRevision: 1,
+        updatedAt: "2026-04-20T10:00:00.000Z",
+        origin: { id: "torre-a", revision: 1 },
+        items: [
+          { kind: "component", mode: "reuse", modelId: "cpu", quantity: 1 },
+          {
+            kind: "peripheral",
+            mode: "buy",
+            modelId: "vector-m2",
+            quantity: 1,
+          },
+        ],
+      }),
+    ),
+  );
+  await page.goto("/bancada");
+  await page.getByText("Mais opções", { exact: true }).click();
+  await page.getByLabel(/Teto do PC/).fill("2500");
+  const save = page.getByRole("button", { name: "Salvar teto" });
+  await save.press("Enter");
+  await expect(page.getByText(/Saldo parcial/)).toBeVisible();
+  await expect(save).toBeFocused();
+  await page
+    .getByRole("button", { name: "Restaurar configuração recomendada" })
+    .click();
+  await page.getByRole("button", { name: "Confirmar restauração" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        JSON.parse(localStorage.getItem("kurotech:minha-build") ?? "{}"),
+      ),
+    )
+    .toMatchObject({
+      budgetCents: 250000,
+      items: expect.arrayContaining([
+        expect.objectContaining({ modelId: "vector-m2" }),
+        expect.objectContaining({ modelId: "cpu", mode: "reuse" }),
+        expect.objectContaining({ modelId: "memory", quantity: 2 }),
+      ]),
+    });
+});
+test("Bancada avisa da falha de persistência e permite desfazer remoção em memória", async ({
+  page,
+}) => {
+  await restore(page, ["storage"]);
+  await page.goto("/bancada");
+  const remove = page.getByRole("button", { name: /Remover SSD/ });
+  await expect(remove).toBeVisible();
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "kurotech:minha-build")
+        throw new DOMException("bloqueado", "QuotaExceededError");
+      return save.call(this, key, value);
+    };
+  });
+  await remove.click();
+  await expect(
+    page
+      .getByRole("main")
+      .getByText(/apenas enquanto esta página estiver aberta/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(remove).toBeVisible();
+});
+test("Bancada reaproveita a CPU, recupera o cooler incluído e invalida desfazer obsoleto", async ({
+  page,
+  context,
+}) => {
+  await restore(page, ["cpu", "motherboard", "cooling"]);
+  await page.goto("/bancada");
+  const main = page.getByRole("main");
+  const reuse = main.getByRole("button", {
+    name: /Marcar como já possuo Processador/,
+  });
+  const buy = main.getByRole("button", {
+    name: /Voltar a comprar Processador/,
+  });
+  await reuse.press("Space");
+  await expect(buy).toBeFocused();
+  await buy.press("Enter");
+  await expect(reuse).toBeFocused();
+  await reuse.press("Enter");
+  await expect(buy).toBeFocused();
+  await expect(
+    main.getByText("Vídeo integrado", { exact: true }),
+  ).toBeVisible();
+  await main.getByRole("button", { name: /Remover Cooler Torre/ }).click();
+  await expect(
+    main.getByText("Cooler incluído", { exact: true }),
+  ).toBeVisible();
+  await expect(main.getByRole("button", { name: "Desfazer" })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/bancada");
+  await other
+    .getByRole("main")
+    .getByRole("button", { name: /Voltar a comprar Processador/ })
+    .click();
+  await expect(main.getByText(/Não foi possível desfazer/)).toBeVisible();
+  await expect(main.getByRole("button", { name: "Desfazer" })).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: /Marcar como já possuo Processador/ }),
+  ).toBeVisible();
+});
+test("Bancada mantém o foco visível sob aviso de remoção e barra móvel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  await restore(page, ["cpu", "motherboard", "cooling"]);
+  await page.goto("/bancada");
+  await page
+    .getByRole("button", { name: /Remover Cooler Torre/ })
+    .press("Enter");
+  await expect(
+    page.getByText("Cooler incluído", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: /Alternativas Cooler/ }).focus();
+  for (const name of [
+    /Visão rápida de Placa-mãe/,
+    /Voltar a comprar Placa-mãe/,
+  ]) {
+    await page.keyboard.press("Tab");
+    const control = page.getByRole("button", { name });
+    await expect(control).toBeFocused();
+    await expect
+      .poll(() =>
+        control.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          return node.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+          );
+        }),
+      )
+      .toBe(true);
+  }
+});
