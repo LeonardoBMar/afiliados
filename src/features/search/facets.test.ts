@@ -290,3 +290,112 @@ it("filtra periféricos das quatro categorias pelos atributos existentes sem ace
   const serialized = listUrl("", shared.filters);
   expect(from(serialized.split("?")[1] ?? "")).toEqual(shared.filters);
 });
+
+it("limpa filtros incompatíveis ao trocar entre categorias de periféricos preservando critérios comuns", async () => {
+  const mouseToHeadset = facetLink(
+    "",
+    from(
+      "categoria=mouse&categoria=headset&peso=265+g&conexao=Sem+fio+2%2C4+GHz&taxa-consulta=4000+Hz&marca=Echo&loja=pulso&precoMin=100&precoMax=600&estoque=1&ordem=menor-preco",
+    ),
+    "categoria",
+    "mouse",
+  );
+  expect(mouseToHeadset.href).toContain("#criterios-atualizados");
+  const headsetUrl = new URL(mouseToHeadset.href, "https://example.org");
+  expect(headsetUrl.searchParams.get("taxa-consulta")).toBeNull();
+  expect(headsetUrl.searchParams.get("peso")).toBe("265 g");
+  expect(headsetUrl.searchParams.get("conexao")).toBe("Sem fio 2,4 GHz");
+  expect(headsetUrl.searchParams.get("marca")).toBe("Echo");
+  expect(headsetUrl.searchParams.get("loja")).toBe("pulso");
+  expect(headsetUrl.searchParams.get("precoMin")).toBe("100");
+  expect(headsetUrl.searchParams.get("precoMax")).toBe("600");
+  expect(headsetUrl.searchParams.get("estoque")).toBe("1");
+  expect(headsetUrl.searchParams.get("ordem")).toBe("menor-preco");
+  const headsetResult = await peripheralSearch(
+    "",
+    undefined,
+    from(headsetUrl.search.slice(1)),
+  );
+  expect(headsetResult.items.map((item) => item.id)).toEqual(["echo-h7"]);
+
+  const mouseToKeyboard = facetLink(
+    "",
+    from(
+      "categoria=mouse&categoria=keyboard&peso=58+g&taxa-consulta=4000+Hz&conexao=Sem+fio+2%2C4+GHz&layout=ANSI",
+    ),
+    "categoria",
+    "mouse",
+  );
+  expect(mouseToKeyboard.href).toContain("#criterios-atualizados");
+  const keyboardUrl = new URL(mouseToKeyboard.href, "https://example.org");
+  expect(keyboardUrl.searchParams.get("peso")).toBeNull();
+  expect(keyboardUrl.searchParams.get("taxa-consulta")).toBeNull();
+  expect(keyboardUrl.searchParams.get("conexao")).toBe("Sem fio 2,4 GHz");
+  expect(keyboardUrl.searchParams.get("layout")).toBe("ANSI");
+
+  const keyboardToMonitor = facetLink(
+    "",
+    from(
+      "categoria=keyboard&categoria=monitor&layout=ABNT2&switch=Magn%C3%A9tico&tamanho=75%25&conexao=Com+fio+USB-C&rapid-trigger=Presente&marca=Horizon&loja=pulso&precoMax=2000&ofertas=1&ordem=maior-preco&beneficio=cupom",
+    ),
+    "categoria",
+    "keyboard",
+  );
+  expect(keyboardToMonitor.href).toContain("#criterios-atualizados");
+  const monitorUrl = new URL(keyboardToMonitor.href, "https://example.org");
+  for (const dropped of [
+    "layout",
+    "switch",
+    "tamanho",
+    "conexao",
+    "rapid-trigger",
+  ])
+    expect(monitorUrl.searchParams.get(dropped)).toBeNull();
+  expect(monitorUrl.searchParams.get("categoria")).toBe("monitor");
+  expect(monitorUrl.searchParams.get("marca")).toBe("Horizon");
+  expect(monitorUrl.searchParams.get("loja")).toBe("pulso");
+  expect(monitorUrl.searchParams.get("precoMax")).toBe("2000");
+  expect(monitorUrl.searchParams.get("ofertas")).toBe("1");
+  expect(monitorUrl.searchParams.get("ordem")).toBe("maior-preco");
+  expect(monitorUrl.searchParams.get("beneficio")).toBe("cupom");
+
+  const headsetToMonitor = facetLink(
+    "",
+    from(
+      "categoria=headset&categoria=monitor&peso=265+g&conexao=Sem+fio+2%2C4+GHz&microfone=Destac%C3%A1vel&bateria=40+h&diagonal=27+polegadas&marca=Horizon",
+    ),
+    "categoria",
+    "headset",
+  );
+  expect(headsetToMonitor.href).toContain("#criterios-atualizados");
+  const fromHeadsetUrl = new URL(headsetToMonitor.href, "https://example.org");
+  for (const dropped of ["peso", "conexao", "microfone", "bateria"])
+    expect(fromHeadsetUrl.searchParams.get(dropped)).toBeNull();
+  expect(fromHeadsetUrl.searchParams.get("diagonal")).toBe("27 polegadas");
+  expect(fromHeadsetUrl.searchParams.get("marca")).toBe("Horizon");
+  const monitorResult = await peripheralSearch(
+    "",
+    undefined,
+    from(fromHeadsetUrl.search.slice(1)),
+  );
+  expect(monitorResult.items.map((item) => item.id)).toEqual(["horizon-27q"]);
+
+  const textCategoryCleanup = facetLink(
+    "mouse até 2000",
+    from(
+      "categoria=monitor&taxa-consulta=4000+Hz&conexao=Sem+fio+2%2C4+GHz&marca=Horizon",
+    ),
+    "categoria",
+    "mouse",
+  );
+  expect(textCategoryCleanup.href).toContain("#criterios-atualizados");
+  const cleanedTextUrl = new URL(
+    textCategoryCleanup.href,
+    "https://example.org",
+  );
+  expect(cleanedTextUrl.searchParams.get("q")).toBe("até 2000");
+  expect(cleanedTextUrl.searchParams.get("categoria")).toBe("monitor");
+  expect(cleanedTextUrl.searchParams.get("marca")).toBe("Horizon");
+  expect(cleanedTextUrl.searchParams.get("taxa-consulta")).toBeNull();
+  expect(cleanedTextUrl.searchParams.get("conexao")).toBeNull();
+});
