@@ -5,6 +5,7 @@ import { evaluateBuildCompatibility } from "@/features/catalog/build-evaluation"
 import { readBuildPrices } from "./pricing";
 import { Workbench } from "./workbench";
 import type { BuildSnapshot } from "./local-store";
+import type { BuildEditOptions } from "./use-build-panel-editing";
 import type { ReactNode } from "react";
 const { read, edits } = vi.hoisted(() => ({ read: vi.fn(), edits: vi.fn() }));
 vi.mock("./actions", () => ({ readWorkbenchCompatibility: read }));
@@ -208,4 +209,23 @@ it("reaproveita e remove sem permitir duplicar a CPU", async () => {
     expect.objectContaining({ base: selected }),
   );
   await screen.findByText(/Tentar diagnóstico/);
+});
+it("preserva o foco escolhido durante a remoção pendente", async () => {
+  read.mockResolvedValue(null);
+  const edit = vi.fn<(_command: unknown, options: BuildEditOptions) => void>();
+  edits.mockReturnValue({
+    snapshot: { build: selected, prices: { status: "unavailable" } },
+    edit,
+  });
+  render(<Workbench QuickView={QuickView} />);
+  const retry = await screen.findByRole("button", {
+    name: /Tentar diagnóstico/,
+  });
+  fireEvent.click(screen.getByRole("button", { name: /Remover/ }));
+  retry.focus();
+  const apply = edit.mock.calls[0]?.[1].onApplied;
+  if (!apply) throw new Error("Remoção não agendada");
+  apply();
+  await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+  expect(document.activeElement === retry).toBe(true);
 });
