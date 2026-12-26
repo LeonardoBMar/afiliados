@@ -4,8 +4,8 @@ import { createPeripheralCatalog, createProductCatalog } from "./products";
 
 it("cobre valores distintos, ausentes e desconhecidos nas quatro categorias de periféricos", () => {
   const catalog = productCatalogSchema.parse(createPeripheralCatalog());
-  const peripherals = catalog.models.filter(
-    (model) => "kind" in model && model.kind === "peripheral",
+  const peripherals = catalog.models.flatMap((model) =>
+    "kind" in model && model.kind === "peripheral" ? [model] : [],
   );
 
   for (const category of ["mouse", "headset", "monitor", "keyboard"] as const) {

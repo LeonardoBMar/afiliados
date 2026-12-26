@@ -152,7 +152,7 @@ export function createProductCatalog() {
 
 type PeripheralModel = Extract<
   ProductCatalog["models"][number],
-  { kind: "peripheral" }
+  { kind: string }
 >;
 
 function peripheralOffer(
