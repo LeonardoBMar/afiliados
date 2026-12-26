@@ -4,6 +4,7 @@ import {
   compareId,
   indexOffers,
   referencePrice,
+  reviewedConfigurations,
 } from "@/features/catalog/availability";
 import { evidenceSchema, verifiedBenefits } from "@/features/catalog/benefits";
 import {
@@ -11,7 +12,11 @@ import {
   productCatalogSchema,
   productThumbnail,
 } from "@/features/catalog/products";
-import { gameSchema } from "@/features/catalog/schemas";
+import {
+  defaultGamingProfile,
+  gameSchema,
+  profileKey,
+} from "@/features/catalog/schemas";
 import { emptyReason } from "./empty-reason";
 import {
   attributes,
@@ -126,12 +131,10 @@ function matchingTowers(data: ProductCatalog, match: Match, game?: Game) {
   )
     return [];
   const result = [];
-  for (const tower of data.configurations) {
-    const { status, profiles, name } = tower;
-    if (status !== "published") continue;
-    const evidence = profiles.find(
-      (p) => p.purpose !== "study-work" && p.game === game,
-    );
+  const key = game && profileKey({ ...defaultGamingProfile, game });
+  for (const tower of reviewedConfigurations(data)) {
+    const { profiles, name } = tower;
+    const evidence = profiles.find((p) => profileKey(p) === key);
     if (
       game
         ? !evidence
@@ -152,17 +155,12 @@ function configurations(
   select: ReturnType<typeof indexOffers>,
   game?: Game,
 ) {
-  const published = new Set(
-    data.models.filter((m) => m.status === "published").map((m) => m.id),
-  );
   const result: ResultItem[] = [];
   for (const { tower, evidence } of matchingTowers(data, match, game)) {
     const { id, revision, name, items } = tower;
     const benchmark = comparableBenchmark(tower, evidence);
-    const prices = items.map((i) =>
-      published.has(i.modelId)
-        ? select(i.modelId, i.quantity).offers[0]?.pixCents
-        : undefined,
+    const prices = items.map(
+      (i) => select(i.modelId, i.quantity).offers[0]?.pixCents,
     );
     const pixCents = prices.every((p) => p !== undefined)
       ? prices.reduce((a, b) => a + b, 0)

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   comparableBenchmark,
   indexOffers,
+  reviewedConfigurations,
 } from "@/features/catalog/availability";
 import { validateCatalogReferences } from "@/features/catalog/catalog-integrity";
 import { presentOffer } from "@/features/catalog/present-offer";
@@ -15,6 +16,7 @@ import {
   peripheralCategorySchema,
   profileKey,
   providedRoles,
+  reviewConditionsSchema,
   validateConfigurations,
 } from "@/features/catalog/schemas";
 import { storeSchema, validateSellers } from "@/features/catalog/sellers";
@@ -43,7 +45,7 @@ const sliceSchema = z
           .extend({
             kind: z.literal("component"),
             role: modelSchema.shape.role,
-            included: modelSchema.shape.included,
+            ...reviewConditionsSchema.shape,
             subcategory: coolingTypeSchema.optional(),
           })
           .refine(
@@ -215,38 +217,36 @@ function subtotal(items: Line[], complete = true) {
   return { status, knownCents, pending } as const;
 }
 
-function currentEvidence(
-  build: Build,
-  items: Line[],
-  configurations: Slice["configurations"],
-) {
-  const parts = items.filter((row) => row.kind === "component");
-  if (
-    !parts.length ||
-    parts.some((row) => row.status === "missing" || row.status === "archived")
-  )
-    return;
-  const matches = configurations.filter(
+function currentEvidence(build: Build, slice: Slice) {
+  const quantities = new Map(
+    build.items
+      .filter((part) => part.kind === "component")
+      .map((part) => [part.modelId, part.quantity]),
+  );
+  const key = build.profile && profileKey(build.profile);
+  const matches = reviewedConfigurations(slice).filter(
     (tower) =>
-      tower.status === "published" &&
-      tower.items.length === parts.length &&
-      parts.every((part) =>
-        tower.items.some(
-          (candidate) =>
-            candidate.modelId === part.modelId &&
-            candidate.quantity === part.quantity,
-        ),
-      ),
+      tower.items.length === quantities.size &&
+      tower.items.every(
+        (part) => quantities.get(part.modelId) === part.quantity,
+      ) &&
+      (!key || tower.profiles.some((entry) => profileKey(entry) === key)),
   );
   const tower = matches.length === 1 ? matches[0] : undefined;
   if (!tower) return;
-  const key = build.profile && profileKey(build.profile);
   const profile = tower.profiles.find((entry) => profileKey(entry) === key);
+  const benchmark = comparableBenchmark(tower, profile);
   return {
     id: tower.id,
     revision: tower.revision,
     hasProfile: !!profile,
-    hasBenchmark: Boolean(comparableBenchmark(tower, profile)),
+    name: tower.name,
+    hasBenchmark: Boolean(benchmark),
+    benchmark: benchmark && {
+      fps: benchmark.fps,
+      preset: benchmark.preset,
+      simulated: benchmark.simulated,
+    },
   };
 }
 
@@ -270,11 +270,7 @@ export async function readBuildPrices(
   if (result.status !== "available") return result;
   return {
     ...result,
-    evidence: currentEvidence(
-      build,
-      result.items,
-      slice.catalog.configurations,
-    ),
+    evidence: currentEvidence(build, slice.catalog),
   };
 }
 

@@ -1,12 +1,9 @@
+import { defaultGamingProfile } from "@/features/catalog/schemas";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
 import { formatDecimalBudget } from "@/lib/brl-budget";
 import type { ShowcaseFilters } from "./schemas";
 
-export const defaultShowcaseFilters: ShowcaseFilters = {
-  game: "cs2",
-  priority: "fluidez",
-  resolution: "1080p",
-};
+export const defaultShowcaseFilters: ShowcaseFilters = defaultGamingProfile;
 
 export function readShowcaseFilters(params: URLSearchParams): ShowcaseFilters {
   const { game, priority, budgetCents } = readGuidedAnswers(params);

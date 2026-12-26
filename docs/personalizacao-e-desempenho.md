@@ -38,6 +38,10 @@ Separar origem histórica, estado técnico e referência de FPS. A escolha de lo
 
 Procurar uma revisão publicada que corresponda exatamente aos modelos internos, quantidades, kits, inclusões, condições técnicas e perfil. Ao restaurar a original ou reconhecer outra configuração avaliada, aplicar a revisão correspondente e consultar sua evidência sem apagar a origem histórica. Preços e lojas ficam fora da identidade técnica.
 
+Na simulação, cada revisão registra em `conditions` apenas os modelos com kit, funções incluídas ou revisão de hardware declarada. A ausência de uma entrada corresponde a uma peça avulsa sem inclusões nem revisão de hardware declarada. Compare essas condições com a ficha atual do modelo, independentemente da ordem das inclusões. Se mais de uma publicação corresponder à montagem e ao perfil, preserve a lista e os preços sem atribuir selo ou FPS. A origem não serve como desempate.
+
+Para consultas por jogo sem prioridade explícita, a Busca usa o mesmo perfil inicial da vitrine (1080p, fluidez). A ordem dos perfis no catálogo não define o ajuste gráfico.
+
 Um PC revisado pode não ter medição de FPS. Uma futura equivalência aprovada para desempenho pode sustentar uma referência sem conceder revisão técnica à montagem personalizada.
 
 ## Biblioteca de medições (Q25–Q32)

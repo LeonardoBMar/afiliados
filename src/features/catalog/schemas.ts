@@ -50,6 +50,11 @@ export const gameSchema = z.enum(["cs2", "valorant"]);
 export const prioritySchema = z.enum(["fluidez", "qualidade"]);
 export type Game = z.infer<typeof gameSchema>;
 export type Priority = z.infer<typeof prioritySchema>;
+export const defaultGamingProfile = {
+  game: "cs2",
+  priority: "fluidez",
+  resolution: "1080p",
+} as const;
 export const profileSchema = z.strictObject({
   game: gameSchema,
   priority: prioritySchema,
@@ -276,12 +281,18 @@ export const usageEvidenceSchema = z.discriminatedUnion("purpose", [
 const catalogEvidenceSchema = evidenceSchema.extend({
   benchmark: catalogMeasurementSchema.optional(),
 });
+export const reviewConditionsSchema = modelIdentity.pick({
+  included: true,
+  unitsPerKit: true,
+  hardwareRevision: true,
+});
 export const configurationSchema = z.strictObject({
   id: text,
   revision: positive,
   name: text,
   status: z.enum(["draft", "published", "archived"]),
   items: z.array(catalogItemSchema),
+  conditions: z.record(text, reviewConditionsSchema).optional(),
   profiles: z.array(
     z.discriminatedUnion("purpose", [
       catalogEvidenceSchema,

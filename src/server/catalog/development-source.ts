@@ -173,6 +173,8 @@ async function loadBuild(input: unknown, detail?: unknown) {
                 kind: "component",
                 role: model.role,
                 included: model.included,
+                unitsPerKit: model.unitsPerKit,
+                hardwareRevision: model.hardwareRevision,
                 subcategory:
                   model.role === "cooling" ? model.subcategory : undefined,
               }

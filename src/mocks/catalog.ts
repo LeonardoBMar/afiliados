@@ -214,6 +214,7 @@ function buildCatalog(variant: keyof typeof variants): Catalog {
   }));
   const base: Configuration = {
     id: "torre-a",
+    conditions: { cpu: { included: ["graphics", "cooling"] } },
     revision: 1,
     status: "published",
     name: "Torre A (simulação)",
@@ -281,6 +282,7 @@ function addGamingTowers(
     configurations.push({
       ...base,
       id: `torre-${id}`,
+      conditions: { [cpu]: { included: ["cooling"] } },
       name: `Torre ${name} (simulação)`,
       items: [
         ...base.items.map((item) =>
@@ -302,6 +304,7 @@ export const createDetailedCompositionCatalog = fixture(() => {
       .filter(({ id }) => id === "torre-b")
       .map((tower) => ({
         ...tower,
+        conditions: { "memory-kit": { unitsPerKit: 2, included: [] } },
         items: [
           ...tower.items,
           { modelId: "memory-kit", quantity: 1 },

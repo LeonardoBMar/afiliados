@@ -51,7 +51,7 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   return (
     <div className="grid gap-2">
       <p>
-        Configuração recomendada · Revisão {origin.revision}
+        Recomendação de origem · Revisão {origin.revision}
         {prices.status === "available" && !original && " · Personalizada"}
       </p>
       <Button

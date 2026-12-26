@@ -61,6 +61,43 @@ export function isOfferDestinationValid(offer: Offer) {
 const datedAverageSchema = averageFpsSchema.required({ date: true });
 const benchmarkFields = ["game", "priority", "resolution", "preset"] as const;
 
+type ReviewedPart = Pick<
+  Catalog["models"][number],
+  "status" | "id" | "unitsPerKit" | "hardwareRevision" | "included"
+>;
+
+export function reviewedConfigurations({
+  models,
+  configurations,
+}: {
+  models: (
+    ReviewedPart | { id: string; kind: "peripheral" | "accessory" | "desktop" }
+  )[];
+  configurations: Configuration[];
+}) {
+  const parts = new Map(models.map((m) => [m.id, m]));
+  return configurations.filter(
+    (tower) =>
+      tower.status === "published" &&
+      tower.items.every(({ modelId }) => {
+        const part = parts.get(modelId);
+        return part && "included" in part && matchesReviewedPart(tower, part);
+      }),
+  );
+}
+
+function matchesReviewedPart(tower: Configuration, model: ReviewedPart) {
+  const expected = tower.conditions?.[model.id];
+  const included = expected?.included ?? [];
+  return (
+    model.status === "published" &&
+    model.unitsPerKit === expected?.unitsPerKit &&
+    model.hardwareRevision === expected?.hardwareRevision &&
+    model.included.length === included.length &&
+    model.included.every((role) => included.includes(role))
+  );
+}
+
 export function comparableBenchmark(
   tower: Configuration,
   profile: Configuration["profiles"][number] | undefined,
@@ -278,7 +315,7 @@ function buildTowerCandidate(
   let totalCents = 0;
   for (const item of tower.items) {
     const model = models.get(item.modelId);
-    if (model?.status !== "published") return [];
+    if (!model || !matchesReviewedPart(tower, model)) return [];
     const offers = select(
       item.modelId,
       item.quantity,

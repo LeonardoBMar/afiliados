@@ -434,6 +434,26 @@ it("confere evidências nos quatro perfis de jogo e nos dois sem jogo", async ()
     models,
     configurations: [{ ...tower, profiles }],
   };
+  const gaming = { game: "cs2", priority: "fluidez", resolution: "1080p" };
+  const request = { ...build, items, profile: gaming };
+  for (const change of [{ unitsPerKit: 2 }, { hardwareRevision: "B" }]) {
+    const revised = models.map((model) =>
+      model.role === "memory" ? { ...model, ...change } : model,
+    );
+    expect(
+      await readBuildPrices(source({ ...response, models: revised }), request),
+    ).toMatchObject({ status: "available", evidence: undefined });
+  }
+  for (const configurations of [
+    [{ ...tower, status: "archived" }],
+    [{ ...tower, conditions: { cpu: { included: ["graphics"] } } }],
+    [tower, { ...tower, id: "outra" }],
+    [{ ...tower, profiles: work }],
+  ]) {
+    expect(
+      await readBuildPrices(source({ ...response, configurations }), request),
+    ).toMatchObject({ status: "available", evidence: undefined });
+  }
   const games = tower.profiles
     .filter(isGamingProfile)
     .map(({ game, priority, resolution }) => ({
