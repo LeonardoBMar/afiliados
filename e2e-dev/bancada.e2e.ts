@@ -203,8 +203,10 @@ test("Bancada mantém opcionais e teto na restauração confirmada", async ({
   await page.goto("/bancada");
   await page.getByText("Mais opções", { exact: true }).click();
   await page.getByLabel(/Teto do PC/).fill("2500");
-  await page.getByRole("button", { name: "Salvar teto" }).click();
+  const save = page.getByRole("button", { name: "Salvar teto" });
+  await save.press("Enter");
   await expect(page.getByText(/Saldo parcial/)).toBeVisible();
+  await expect(save).toBeFocused();
   await page
     .getByRole("button", { name: "Restaurar configuração recomendada" })
     .click();
@@ -286,4 +288,36 @@ test("Bancada reaproveita a CPU, recupera o cooler incluído e invalida desfazer
   await expect(
     main.getByRole("button", { name: /Marcar como já possuo Processador/ }),
   ).toBeVisible();
+});
+test("Bancada mantém o foco visível sob aviso de remoção e barra móvel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  await restore(page, ["cpu", "motherboard", "cooling"]);
+  await page.goto("/bancada");
+  await page
+    .getByRole("button", { name: /Remover Cooler Torre/ })
+    .press("Enter");
+  await expect(
+    page.getByText("Cooler incluído", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: /Alternativas Cooler/ }).focus();
+  for (const name of [
+    /Visão rápida de Placa-mãe/,
+    /Voltar a comprar Placa-mãe/,
+  ]) {
+    await page.keyboard.press("Tab");
+    const control = page.getByRole("button", { name });
+    await expect(control).toBeFocused();
+    await expect
+      .poll(() =>
+        control.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          return node.contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+          );
+        }),
+      )
+      .toBe(true);
+  }
 });

@@ -161,7 +161,12 @@ function Board({ edits, QuickView, onRefresh }: BoardProps) {
     onCheck: () => setPanel({}),
   };
   return (
-    <div tabIndex={-1} id="workbench" className="scroll-mt-28 space-y-6">
+    <div
+      tabIndex={-1}
+      id="workbench"
+      onFocusCapture={(event) => revealControl(event.target)}
+      className="scroll-mt-28 space-y-6"
+    >
       <Summary {...summary} />
 
       <Messages
@@ -203,12 +208,7 @@ function Board({ edits, QuickView, onRefresh }: BoardProps) {
           }}
         >
           {report && (
-            <details>
-              <summary className="cursor-pointer py-3 text-label-lg">
-                Compatibilidade
-              </summary>
-              <Findings report={report} modelId={preview.id} names={names} />
-            </details>
+            <PreviewChecks report={report} id={preview.id} names={names} />
           )}
         </QuickView>
       )}
@@ -242,7 +242,10 @@ function WorkbenchControls({ edits, report, onCheck }: WorkbenchControlsProps) {
           />
         )}
       </WorkbenchOptions>
-      <div className="fixed inset-x-4 bottom-24 z-30 ml-auto max-w-md empty:hidden md:bottom-4">
+      <div
+        data-bench-feedback
+        className="fixed inset-x-4 bottom-16 z-30 ml-auto max-w-md empty:hidden md:bottom-4"
+      >
         <div ref={noticeTarget} />
         {feedback && (
           <p role="status" className="bg-surface-container p-3">
@@ -251,6 +254,22 @@ function WorkbenchControls({ edits, report, onCheck }: WorkbenchControlsProps) {
         )}
       </div>
     </>
+  );
+}
+function PreviewChecks({
+  report,
+  id,
+  names,
+}: Pick<PanelProps, "report" | "id" | "names">) {
+  return (
+    report && (
+      <details>
+        <summary className="cursor-pointer py-3 text-label-lg">
+          Compatibilidade
+        </summary>
+        <Findings report={report} modelId={id} names={names} />
+      </details>
+    )
   );
 }
 function restoreFocus(id?: string, trigger?: HTMLButtonElement) {
@@ -267,4 +286,34 @@ function restoreFocus(id?: string, trigger?: HTMLButtonElement) {
   ).find((button) => button.dataset.preview === id);
   if (trigger?.isConnected) trigger.focus({ preventScroll: true });
   else focusWithinViewport(replacement ?? document.getElementById("workbench"));
+}
+function revealControl(target: HTMLElement) {
+  if (
+    !target.matches("button,input,a,summary,select") ||
+    target.closest(
+      "dialog,[data-bench-feedback],[data-bench-cost],[data-bench-summary]",
+    )
+  )
+    return;
+  requestAnimationFrame(() => {
+    if (document.activeElement !== target) return;
+    const summary = document.querySelector("[data-bench-summary]");
+    const top =
+      summary && getComputedStyle(summary).position === "sticky"
+        ? summary.getBoundingClientRect().bottom
+        : 88;
+    const bottom = Math.min(
+      ...Array.from(
+        document.querySelectorAll("[data-bench-feedback],[data-bench-cost]"),
+        (el) => {
+          const bounds = el.getBoundingClientRect();
+          return bounds.height ? bounds.top : innerHeight;
+        },
+      ),
+      innerHeight,
+    );
+    const rect = target.getBoundingClientRect();
+    if (rect.top < top + 4 || rect.bottom > bottom - 4)
+      window.scrollBy(0, (rect.top + rect.bottom - top - bottom) / 2);
+  });
 }

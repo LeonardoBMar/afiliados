@@ -121,7 +121,7 @@ function BudgetForm({ budget, revision, busy, onBudget }: BudgetFormProps) {
         }
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" aria-disabled={busy}>
           Salvar teto
         </Button>
         {budget !== undefined && (
