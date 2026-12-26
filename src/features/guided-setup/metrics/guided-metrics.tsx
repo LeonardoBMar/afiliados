@@ -1,22 +1,25 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
-import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
+import { gameLabels } from "@/features/catalog/profile-labels";
+import { guidedPriorities, workloadLabels } from "../profile-labels";
 import {
   guidedExitDiagnosticSchema,
   guidedMetricsPeriodSchema,
   profileKey,
 } from "./metrics";
+import { metricProfiles } from "./metrics-schemas";
 import { useReport } from "./use-report";
 import type { GuidedMetricsSummary, ProfileKey } from "./metrics";
-const profileOptions = gameSchema.options.flatMap((game) =>
-  prioritySchema.options.map((priority) => ({
-    key: profileKey({ game, priority }),
-    game,
-    priority,
-  })),
-);
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+const profileOptions = metricProfiles.map((profile) => ({
+  key: profileKey(profile),
+  purpose: "workload" in profile ? "study-work" : "gaming",
+  label:
+    "workload" in profile
+      ? workloadLabels[profile.workload]
+      : `${gameLabels[profile.game]} · ${guidedPriorities[profile.priority]}`,
+}));
 const periods = {
   today: "Hoje",
   week: "Últimos 7 dias",
@@ -44,8 +47,8 @@ const percent = new Intl.NumberFormat("pt-BR", {
   style: "percent",
   maximumFractionDigits: 1,
 });
-type GuidedMetricsProps = { scope: string };
-export function GuidedMetrics({ scope }: GuidedMetricsProps) {
+type GuidedMetricsProps = { scope: string; purpose: GuidedAnswers["purpose"] };
+export function GuidedMetrics({ scope, purpose }: GuidedMetricsProps) {
   const [open, setOpen] = useState(false);
   return (
     <details
@@ -55,7 +58,7 @@ export function GuidedMetrics({ scope }: GuidedMetricsProps) {
       <summary className="cursor-pointer scroll-mt-28 py-2 text-title-md">
         Métricas da demonstração
       </summary>
-      {open && <Report key={scope} scope={scope} />}
+      {open && <Report key={scope} scope={scope} purpose={purpose} />}
     </details>
   );
 }
@@ -116,8 +119,11 @@ function Summary({
     </section>
   );
 }
-function Report({ scope }: { scope: string }) {
-  const [profile, setProfile] = useState<ProfileKey | "all">("all");
+function Report({ scope, purpose }: GuidedMetricsProps) {
+  const [selected, setSelected] = useState<ProfileKey | "all">("all");
+  const options = profileOptions.filter((option) => option.purpose === purpose);
+  const profile =
+    options.find((option) => option.key === selected)?.key ?? "all";
   const { data, period, changePeriod, refresh } = useReport(scope);
   const style =
     "min-h-11 w-full min-w-0 rounded-control border border-outline-control bg-surface px-3 py-2 text-body-lg text-on-surface enabled:hover:border-on-surface md:text-body-md";
@@ -153,18 +159,19 @@ function Report({ scope }: { scope: string }) {
           <select
             className={style}
             value={profile}
+            disabled={!purpose}
             onChange={(event) =>
-              setProfile(
-                profileOptions.find(
+              setSelected(
+                options.find(
                   (option) => option.key === event.currentTarget.value,
                 )?.key ?? "all",
               )
             }
           >
             <option value="all">Todos os perfis</option>
-            {profileOptions.map(({ key, game, priority }) => (
+            {options.map(({ key, label }) => (
               <option key={key} value={key}>
-                {gameLabels[game]} · {priorityLabels[priority]}
+                {label}
               </option>
             ))}
           </select>

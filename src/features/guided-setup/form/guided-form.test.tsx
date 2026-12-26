@@ -44,7 +44,7 @@ test("só habilita o envio após hidratar e mantém as respostas iniciais", asyn
   });
 });
 
-test("limpar durante a primeira consulta devolve o foco ao jogo e ignora a resposta tardia", async () => {
+test("limpar durante a primeira consulta devolve o foco à finalidade e ignora a resposta tardia", async () => {
   const user = userEvent.setup();
   const late = Promise.withResolvers<unknown>();
   const consult = vi
@@ -60,8 +60,8 @@ test("limpar durante a primeira consulta devolve o foco ao jogo e ignora a respo
     screen.getByRole("button", { name: "Procurando configuração…" }),
   ).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Limpar respostas" }));
-  const firstGame = screen.getByRole("radio", { name: /CS2/ });
-  expect(document.activeElement).toBe(firstGame);
+  const purpose = screen.getByRole("radio", { name: "Jogar" });
+  expect(document.activeElement).toBe(purpose);
   expect(consult.mock.calls[0]?.[1].aborted).toBe(true);
   expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
   expect(screen.queryAllByRole("radio", { checked: true })).toHaveLength(0);
@@ -73,7 +73,7 @@ test("limpar durante a primeira consulta devolve o foco ao jogo e ignora a respo
   expect(
     screen.queryByRole("heading", { name: "Configuração indisponível" }),
   ).toBeNull();
-  expect(document.activeElement).toBe(firstGame);
+  expect(document.activeElement).toBe(purpose);
   expect(consult).toHaveBeenCalledTimes(1);
 });
 
@@ -90,7 +90,7 @@ test("editar foca o jogo escolhido e descartar restaura os centavos e a priorida
   expect(document.activeElement).toBe(
     screen.getByRole("radio", { name: "Valorant" }),
   );
-  await user.click(screen.getByRole("radio", { name: "Fluidez" }));
+  await user.click(screen.getByRole("radio", { name: "Mais FPS" }));
   await user.clear(screen.getByRole("textbox"));
   await user.click(
     screen.getByRole("button", { name: "Atualizar recomendação" }),
@@ -100,13 +100,13 @@ test("editar foca o jogo escolhido e descartar restaura os centavos e a priorida
   ).toBeTruthy();
   expect(
     screen.getByText(/Esta consulta é para Valorant/).textContent,
-  ).toContain("qualidade de imagem");
+  ).toContain("Melhor imagem");
   await user.click(
     screen.getByRole("button", { name: "Descartar alterações" }),
   );
   expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("4.500,50");
   expect(
-    screen.getByRole("radio", { name: "Qualidade de imagem", checked: true }),
+    screen.getByRole("radio", { name: "Melhor imagem", checked: true }),
   ).toBeTruthy();
   expect(
     screen.queryByText("Informe quanto você pode gastar nas peças da torre."),
@@ -131,7 +131,7 @@ test("a atualização torna o resultado anterior inerte até a nova resposta e e
     name: "Configuração indisponível",
   });
   expect(previous.closest("[inert]")).toBeNull();
-  await user.click(screen.getByRole("radio", { name: "Fluidez" }));
+  await user.click(screen.getByRole("radio", { name: "Mais FPS" }));
   await user.click(
     screen.getByRole("button", { name: "Atualizar recomendação" }),
   );
@@ -177,8 +177,13 @@ test("mantém uma parada de tabulação por grupo e envia as opções escolhidas
       consultAction={consult}
     />,
   );
+  await user.tab();
+  expect(document.activeElement).toBe(
+    screen.getByRole("radio", { name: "Jogar" }),
+  );
+  await user.keyboard("[Space]");
   const radios = screen.getAllByRole<HTMLInputElement>("radio");
-  expect(radios.map((input) => input.tabIndex)).toEqual([0, -1, 0, -1]);
+  expect(radios.map((input) => input.tabIndex)).toEqual([0, -1, 0, -1, 0, -1]);
   await user.tab();
   expect(document.activeElement).toBe(
     screen.getByRole("radio", { name: /CS2/ }),
@@ -188,19 +193,19 @@ test("mantém uma parada de tabulação por grupo e envia as opções escolhidas
     screen.getByRole("radio", { name: "Valorant", checked: true }),
   );
   const fluency = screen.getByRole("radio", {
-    name: "Fluidez",
+    name: "Mais FPS",
     description: /movimentos mais suaves/,
   });
   fluency.focus();
   await user.keyboard("{ArrowRight}");
   expect(document.activeElement).toBe(
     screen.getByRole("radio", {
-      name: "Qualidade de imagem",
+      name: "Melhor imagem",
       description: /detalhes visuais/,
       checked: true,
     }),
   );
-  expect(radios.map((input) => input.tabIndex)).toEqual([-1, 0, -1, 0]);
+  expect(radios.map((input) => input.tabIndex)).toEqual([0, -1, -1, 0, -1, 0]);
   expect(consult).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
   await screen.findByRole("heading", { name: "Configuração indisponível" });

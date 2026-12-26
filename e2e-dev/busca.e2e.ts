@@ -55,7 +55,7 @@ for (const game of ["CS2", "Valorant"])
       page.getByRole("radio", { name: new RegExp(game) }),
     ).toBeChecked();
     await expect(
-      page.getByRole("radio", { name: "Fluidez" }),
+      page.getByRole("radio", { name: "Mais FPS" }),
     ).not.toBeChecked();
     expect(requests).toHaveLength(0);
   });

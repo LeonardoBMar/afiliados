@@ -4,6 +4,7 @@ test("E04 preserva centavos no foco e ajusta o teto no passo seguinte em cada di
   page,
 }) => {
   await page.goto("/modo-guiado");
+  await page.getByRole("radio", { name: "Jogar" }).press("Space");
   const field = page.getByRole("textbox", {
     name: "Teto do orçamento em reais",
   });
@@ -72,6 +73,7 @@ test.describe("Barra de ajuste no celular", () => {
     page,
   }) => {
     await page.goto("/modo-guiado");
+    await page.getByRole("radio", { name: "Jogar" }).press("Space");
     const field = page.getByRole("textbox", {
       name: "Teto do orçamento em reais",
     });

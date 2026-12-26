@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { recordMetric } from "../metrics/metrics-client";
+import { metricProfile } from "../metrics/metrics-schemas";
 import { useGuidedHistory } from "../session/use-guided-history";
 import {
   decideConfirmation,
@@ -33,7 +34,7 @@ import type {
   AttemptRecord,
   ConsultationState,
 } from "./consultation-reducer";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import type { RefObject } from "react";
 
@@ -71,9 +72,11 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
   function send(action: Action) {
     const next = consultationReducer(stateRef.current, action);
     if (next === stateRef.current) return;
+    const saved = stateRef.current.attempt?.session.selection;
     stateRef.current = next;
-    // Seleção e rolagem só serão usadas na próxima restauração.
-    if (action.type !== "session-updated") setView(consultationView(next));
+    // A seleção precisa sobreviver à troca de finalidade. Rolagem não exige renderização.
+    if (action.type !== "session-updated" || action.session.selection !== saved)
+      setView(consultationView(next));
   }
   function stopRunner() {
     runnerRef.current?.stop?.();
@@ -122,7 +125,7 @@ type Machine = ReturnType<typeof useConsultationMachine>;
 type History = ReturnType<typeof useGuidedHistory>;
 
 function createNewSession(
-  request: GamingGuidedRequest,
+  request: GuidedRequest,
   history: History,
   context?: GuidedDemoContext,
 ): GuidedSession {
@@ -134,8 +137,7 @@ function createNewSession(
       type: "started",
       confirmedAt: new Date(startedAt).toISOString(),
       attemptId: submission.attemptId,
-      game: request.game,
-      priority: request.priority,
+      ...metricProfile(request),
     });
   return { entryKey, submission, startedAt, demo: context };
 }
@@ -146,12 +148,12 @@ function createAttemptActions(
   run: (session: GuidedSession, restoring?: boolean) => void,
   demo?: GuidedDemoContext,
 ) {
-  function startNew(request: GamingGuidedRequest, context?: GuidedDemoContext) {
+  function startNew(request: GuidedRequest, context?: GuidedDemoContext) {
     return run(createNewSession(request, history, context));
   }
 
   return {
-    confirm(request: GamingGuidedRequest) {
+    confirm(request: GuidedRequest) {
       const decision = decideConfirmation(
         machine.currentAttempt(),
         request,
@@ -225,7 +227,10 @@ export function useGuidedConsultation({
 
   return {
     ...machine.view,
-    preserveEditingFocus: machine.preserveEditingFocus,
+    preserveEditingFocus() {
+      machine.preserveEditingFocus();
+      machine.send({ type: "editing" });
+    },
     clear: history.clear,
     undoClear: history.undoClear,
     ...createAttemptActions(machine, history, run, demo),

@@ -75,7 +75,7 @@ test("E13 preserva os três envios no histórico, inclusive após recarregar o d
   await expect(profile.getByText(/Torre B/).first()).toBeVisible();
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await update.click();
-  await expect(profile).toContainText("Valorant · Fluidez");
+  await expect(profile).toContainText("Valorant · Mais FPS");
   const url = page.url();
   expect(new URL(url).search).toBe(
     "?jogo=valorant&prioridade=fluidez&orcamento=5000",
@@ -106,7 +106,7 @@ test("E13 preserva os três envios no histórico, inclusive após recarregar o d
     await expect.poll(() => ids.length).toBe(previous + 1);
     expect(ids.at(-1)).toBe(originals[index]);
     await expect(profile).toContainText(
-      index === 2 ? "Valorant · Fluidez" : "CS2 · Fluidez",
+      index === 2 ? "Valorant · Mais FPS" : "CS2 · Mais FPS",
     );
     await expect(budget).toHaveValue(index === 0 ? "4.500,00" : "5.000,00");
   }
@@ -123,13 +123,13 @@ test("Avançar à entrada do painel não impede retornar à consulta anterior", 
   const profile = page.getByRole("region", {
     name: "Configuração recomendada",
   });
-  await expect(profile).toContainText("CS2 · Fluidez");
+  await expect(profile).toContainText("CS2 · Mais FPS");
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await page.getByRole("button", { name: "Atualizar recomendação" }).click();
-  await expect(profile).toContainText("Valorant · Fluidez");
+  await expect(profile).toContainText("Valorant · Mais FPS");
   await page.goBack();
   await expect(page).toHaveURL(start);
-  await expect(profile).toContainText("CS2 · Fluidez");
+  await expect(profile).toContainText("CS2 · Mais FPS");
 });
 
 test("editar suspende saídas, descartar e desfazer preservam a escolha confirmada", async ({
@@ -148,6 +148,11 @@ test("editar suspende saídas, descartar e desfazer preservam a escolha confirma
   await expect(build).toBeFocused();
   await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
   await expect(exit).toBeDisabled();
+  await page.getByRole("button", { name: "Descartar alterações" }).click();
+  await expect(choice).toBeChecked();
+  await expect(exit).toBeEnabled();
+  await page.getByRole("radio", { name: "Estudar e trabalhar" }).press("Space");
+  await expect(exit).toHaveCount(0);
   await page.getByRole("button", { name: "Descartar alterações" }).click();
   await expect(choice).toBeChecked();
   await expect(exit).toBeEnabled();
@@ -424,7 +429,7 @@ test("a resposta de CS2 não substitui Valorant confirmado durante a espera", as
     await page.getByRole("radio", { name: "Valorant" }).press("Space");
     await page.getByRole("button", { name: "Atualizar recomendação" }).click();
     await expect(
-      page.getByText("Valorant · Fluidez · 1080p", { exact: true }),
+      page.getByText("Valorant · Mais FPS · 1080p", { exact: true }),
     ).toBeVisible();
   } finally {
     delayed.resolve();

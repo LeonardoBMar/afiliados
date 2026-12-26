@@ -6,16 +6,16 @@ import type {
 } from "../session/guided-session";
 import type { ActiveAttempt } from "./attempt-lifecycle";
 import type { WaitStage } from "./consultation-runner";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 
 export type Outcome = {
   demo?: GuidedDemoContext;
-  restore?: Pick<GuidedSession, "selection" | "position">;
+  restore?: Pick<GuidedSession, "position">;
   runId: number;
   lastExit?: ExitOutcome;
   hasOpened?: boolean;
   attemptId: string;
-  request: GamingGuidedRequest;
+  request: GuidedRequest;
   result: GuidedConsultationResult;
   shouldFocus: boolean;
 };
@@ -45,6 +45,7 @@ export type Action =
   | { type: "started"; attempt: AttemptRecord }
   | { type: "waiting"; runId: number; wait: WaitStage }
   | { type: "interrupted"; runId: number }
+  | { type: "editing" }
   | { type: "finished"; outcome: Outcome }
   | { type: "session-updated"; runId: number; session: GuidedSession }
   | {
@@ -72,6 +73,7 @@ export function consultationView(state: ConsultationState) {
   return {
     metricsScope: state.metricsScope,
     outcome: visibleOutcome(state),
+    selection: state.attempt?.session.selection,
     canUndo: state.phase === "cleared",
     expired: state.phase === "expired",
     confirmed: state.attempt?.session.submission.request ?? null,
@@ -161,6 +163,11 @@ function setWait(
   return isPending(state, runId) ? { ...state, wait } : state;
 }
 
+function preserveEditingFocus(state: ConsultationState): ConsultationState {
+  if (state.phase !== "settled" || !state.outcome.shouldFocus) return state;
+  return { ...state, outcome: { ...state.outcome, shouldFocus: false } };
+}
+
 export function consultationReducer(
   state: ConsultationState,
   action: Action,
@@ -174,6 +181,8 @@ export function consultationReducer(
       return setWait(state, action);
     case "interrupted":
       return interrupt(state, action.runId);
+    case "editing":
+      return preserveEditingFocus(state);
     case "finished":
       return finish(state, action.outcome);
     case "session-updated":

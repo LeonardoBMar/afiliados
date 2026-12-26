@@ -9,7 +9,7 @@ import type {
   GuidedSavedSelection,
   GuidedSession,
 } from "../session/guided-session";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 export type AttemptStatus = "pending" | GuidedConsultationResult["status"];
@@ -32,7 +32,7 @@ export type StartDecision =
   | { type: "ignore" }
   | {
       type: "start-new";
-      request: GamingGuidedRequest;
+      request: GuidedRequest;
       demo?: GuidedDemoContext;
     };
 
@@ -82,7 +82,7 @@ function resolveDemoContext(
 
 export function decideConfirmation(
   current: ActiveAttempt | null,
-  request: GamingGuidedRequest,
+  request: GuidedRequest,
   demo?: GuidedDemoContext,
   metricsScope?: string,
 ): StartDecision {

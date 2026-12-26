@@ -282,11 +282,11 @@ test("limpa referências vencidas sem perder a sessão atual nem dados de outra 
   await user.click(
     screen.getByRole("button", { name: "Atualizar recomendação" }),
   );
-  await screen.findByText("Valorant · Fluidez · 1080p");
+  await screen.findByText("Valorant · Mais FPS · 1080p");
   view.unmount();
   now += 86_399_000;
   render(form);
-  await screen.findByText("Valorant · Fluidez · 1080p");
+  await screen.findByText("Valorant · Mais FPS · 1080p");
   expect(consultAction.mock.calls[2]?.[0]).toEqual(
     consultAction.mock.calls[1]?.[0],
   );
@@ -328,7 +328,9 @@ test("ocultar durante uma atualização mantém o resultado anterior inerte e re
   expect(consultAction.mock.calls[2]?.[0]).toEqual(
     consultAction.mock.calls[1]?.[0],
   );
-  expect(consultAction.mock.calls[2]?.[0].request.game).toBe("valorant");
+  expect(consultAction.mock.calls[2]?.[0].request).toMatchObject({
+    game: "valorant",
+  });
   expect(document.body.textContent).not.toContain(
     "Esta recomendação é para CS2",
   );

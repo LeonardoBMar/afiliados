@@ -9,7 +9,7 @@ type Composition = Extract<
   GuidedConsultationResult,
   { status: "recommended" }
 >["configuration"];
-const functions = {
+const gamingFunctions = {
   cpu: "Executa as instruções do jogo e coordena tarefas como física e comandos.",
   graphics:
     "Gera os quadros que aparecem na tela, incluindo texturas, sombras e efeitos.",
@@ -22,6 +22,14 @@ const functions = {
   case: "Abriga e protege as peças e direciona a circulação de ar.",
   cooling: "Retira calor das peças para manter a temperatura de operação.",
 } satisfies Record<Composition["items"][number]["role"], string>;
+const studyFunctions = {
+  ...gamingFunctions,
+  cpu: "Executa os programas e coordena as tarefas do computador.",
+  graphics: "Gera as imagens exibidas no monitor.",
+  memory: "Mantém disponíveis os dados dos programas em uso.",
+  storage:
+    "Guarda o sistema, os programas e os arquivos mesmo com o computador desligado.",
+};
 const inclusions = {
   graphics: "Vídeo integrado",
   cooling: "Cooler incluído",
@@ -40,6 +48,8 @@ export function formatPartQuantity({
   return quantity > 1 ? `${quantity} unidades` : undefined;
 }
 export function GuidedParts({ configuration, budgetCents }: PartsProps) {
+  const study = configuration.evidence.purpose === "study-work";
+  const functions = study ? studyFunctions : gamingFunctions;
   const partsTitle = useId();
   return (
     <>

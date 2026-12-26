@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
+import {
+  gameSchema,
+  prioritySchema,
+  studyWorkProfileSchema,
+} from "@/features/catalog/schemas";
 import { guidedReconfirmationChangeSchema } from "../reconfirmation/reconfirmation-schemas";
 import { guidedSubmissionSchema } from "../schemas";
 
@@ -21,14 +25,24 @@ export const guidedExitDiagnosticSchema = z.enum([
 ]);
 
 const profileShape = { game: gameSchema, priority: prioritySchema };
+export const metricProfiles = [
+  ...gameSchema.options.flatMap((game) =>
+    prioritySchema.options.map((priority) => ({ game, priority })),
+  ),
+  ...studyWorkProfileSchema.shape.workload.options.map((workload) => ({
+    purpose: "study-work" as const,
+    workload,
+  })),
+];
 const attemptId = guidedSubmissionSchema.shape.attemptId;
-export const guidedMetricsEventSchema = z.discriminatedUnion("type", [
-  z.strictObject({
-    type: z.literal("started"),
-    attemptId,
-    confirmedAt: z.iso.datetime().optional(),
-    ...profileShape,
-  }),
+const started = z.strictObject({
+  type: z.literal("started"),
+  attemptId,
+  confirmedAt: z.iso.datetime().optional(),
+});
+export const guidedMetricsEventSchema = z.union([
+  started.extend(profileShape),
+  started.extend(studyWorkProfileSchema.shape),
   z.strictObject({
     type: z.literal("presented"),
     attemptId,
@@ -70,13 +84,27 @@ const countsAndRatesSchema = countsSchema.extend({
 export const guidedMetricsSummarySchema = z.strictObject({
   period: guidedMetricsPeriodSchema,
   total: countsAndRatesSchema,
-  profiles: z.array(countsAndRatesSchema.extend(profileShape)).length(4),
+  profiles: z
+    .array(
+      z.union([
+        countsAndRatesSchema.extend(profileShape),
+        countsAndRatesSchema.extend(studyWorkProfileSchema.shape),
+      ]),
+    )
+    .length(metricProfiles.length),
 });
 export type GuidedMetricsSummary = z.infer<typeof guidedMetricsSummarySchema>;
 
 export type Counts = z.infer<typeof countsSchema>;
 export type Started = Extract<GuidedMetricsEvent, { type: "started" }>;
-export type Profile = Pick<Started, "game" | "priority">;
-export type ProfileKey = `${Profile["game"]}:${Profile["priority"]}`;
+export type Profile = (typeof metricProfiles)[number];
+export function metricProfile(input: Profile): Profile {
+  return "workload" in input
+    ? { purpose: input.purpose, workload: input.workload }
+    : { game: input.game, priority: input.priority };
+}
+export type ProfileKey =
+  | `${z.infer<typeof gameSchema>}:${z.infer<typeof prioritySchema>}`
+  | z.infer<typeof studyWorkProfileSchema>["workload"];
 
 export const countKeys = numericCountsSchema.keyof().options;

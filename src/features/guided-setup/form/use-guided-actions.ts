@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import { z } from "zod";
-import { gamingGuidedRequestSchema } from "@/features/catalog/schemas";
+import { guidedRequestSchema } from "@/features/catalog/schemas";
 import { focusAndScroll } from "@/lib/focus";
 import { useHydrated } from "@/lib/use-hydrated";
 import { sameGuidedAnswers } from "../session/guided-session";
@@ -19,20 +18,23 @@ const confirmationLabels = {
   error: "Respostas confirmadas",
 } satisfies Record<"pending" | GuidedConsultationResult["status"], string>;
 
-const fields = [
-  { key: "game", name: "jogo" },
-  { key: "budgetCents", name: "orcamento" },
-  { key: "priority", name: "prioridade" },
-] as const;
-
 function validateAnswers(answers: GuidedAnswers) {
-  const parsed = gamingGuidedRequestSchema.safeParse({
-    ...answers,
-    resolution: "1080p",
-  });
+  const { purpose, game, priority, workload, budgetCents } = answers;
+  if (!purpose)
+    return { field: { key: "purpose", name: "finalidade" } as const };
+  const parsed = guidedRequestSchema.safeParse(
+    purpose === "study-work"
+      ? { purpose, workload, budgetCents }
+      : { game, priority, budgetCents, resolution: "1080p" },
+  );
   if (parsed.success) return { request: parsed.data };
-  const errors = z.flattenError(parsed.error).fieldErrors;
-  return { field: fields.find(({ key }) => errors[key]) };
+  if (purpose === "gaming" && !game)
+    return { field: { key: "game", name: "jogo" } as const };
+  if (purpose === "study-work" && !workload)
+    return { field: { key: "workload", name: "uso" } as const };
+  if (parsed.error.issues.some((issue) => issue.path[0] === "budgetCents"))
+    return { field: { key: "budgetCents", name: "orcamento" } as const };
+  return { field: { key: "priority", name: "prioridade" } as const };
 }
 
 export function focusControl(control: HTMLInputElement | null | undefined) {
@@ -56,7 +58,7 @@ function submissionState(answers: GuidedAnswers, consultation: Consultation) {
 export function useGuidedActions(
   draft: ReturnType<typeof useGuidedDraft>,
   consultation: Consultation,
-  focusGame: () => void,
+  focusPreference: () => void,
 ) {
   // Antes de hidratar, o envio nativo substituiria a URL por um GET sem consulta.
   const hydrated = useHydrated();
@@ -98,7 +100,7 @@ export function useGuidedActions(
       draft.restore({});
     });
     if (undoButton.current) undoButton.current.focus();
-    else focusGame();
+    else focusPreference();
   }
 
   const secondary = canUndo

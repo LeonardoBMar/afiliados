@@ -54,11 +54,13 @@ test("E14 muda o tema, recupera o foco do menu e chega à saída simulada pelo t
   await page.keyboard.press("Escape");
   await expectVisibleFocus(menu);
 
+  await tabTo(page, page.getByRole("radio", { name: "Jogar" }));
+  await page.keyboard.press("Space");
   await tabTo(page, page.getByRole("radio", { name: /CS2/ }));
   await page.keyboard.press("Space");
   await tabTo(page, page.getByRole("textbox"));
   await page.keyboard.type("4500");
-  await tabTo(page, page.getByRole("radio", { name: "Fluidez" }));
+  await tabTo(page, page.getByRole("radio", { name: "Mais FPS" }));
   await page.keyboard.press("Space");
   await tabTo(page, page.getByRole("button", { name: "Encontrar meu PC" }));
   await page.keyboard.press("Enter");
@@ -83,4 +85,22 @@ test("E14 muda o tema, recupera o foco do menu e chega à saída simulada pelo t
   await expect(destination).toHaveURL("/modo-guiado/saida");
   await destination.close();
   await expectVisibleFocus(exit);
+});
+
+test("a troca de finalidade pelo teclado fica abaixo do cabeçalho ao editar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 305, height: 850 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4620.01");
+  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+  await page.getByRole("button", { name: "Editar respostas" }).press("Enter");
+  await expect(page.getByRole("radio", { name: /CS2/ })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expectVisibleFocus(page.getByRole("radio", { name: "Jogar" }));
+  await page.keyboard.press("ArrowRight");
+  await expectVisibleFocus(
+    page.getByRole("radio", { name: "Estudar e trabalhar" }),
+  );
+  await expect(page.getByRole("textbox")).toHaveValue("4.620,01");
 });

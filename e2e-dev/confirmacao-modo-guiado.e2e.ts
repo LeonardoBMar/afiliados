@@ -6,8 +6,8 @@ function formControls(page: Page) {
   const ceiling = page.getByRole("textbox", {
     name: "Teto do orçamento em reais",
   });
-  const fluidez = page.getByRole("radio", { name: "Fluidez" });
-  const qualidade = page.getByRole("radio", { name: "Qualidade de imagem" });
+  const fluidez = page.getByRole("radio", { name: "Mais FPS" });
+  const qualidade = page.getByRole("radio", { name: "Melhor imagem" });
   return { cs2, valorant, ceiling, fluidez, qualidade };
 }
 
@@ -16,6 +16,7 @@ test("E05 corrige os erros na ordem do formulário e confirma sem perder as resp
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/modo-guiado");
+  await page.getByRole("radio", { name: "Jogar" }).press("Space");
   const submit = page.getByRole("button", { name: "Encontrar meu PC" });
   const { cs2, valorant, ceiling, fluidez, qualidade } = formControls(page);
   const result = page.getByRole("region", {
@@ -132,6 +133,7 @@ test("E05 corrige um teto inválido com um único clique no atalho", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/modo-guiado");
+  await page.getByRole("radio", { name: "Jogar" }).press("Space");
   const ceiling = page.getByRole("textbox", {
     name: "Teto do orçamento em reais",
   });

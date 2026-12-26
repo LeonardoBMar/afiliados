@@ -19,7 +19,7 @@ function simulation() {
     index: number,
     overrides: Partial<
       Pick<
-        Extract<GuidedMetricsEvent, { type: "started" }>,
+        Extract<GuidedMetricsEvent, { type: "started"; game: string }>,
         "game" | "priority" | "confirmedAt"
       >
     > = {},
@@ -146,6 +146,8 @@ describe("classificação e diagnósticos", () => {
           recommendations: 1,
           coverageRate: 1,
         },
+        { purpose: "study-work", workload: "cotidiano", attempts: 0 },
+        { purpose: "study-work", workload: "multitarefa", attempts: 0 },
       ],
     });
   });
@@ -601,4 +603,24 @@ describe("aceitação de eventos por tentativa", () => {
     elapse(29 * dayMs);
     expect(metrics.summarize("all")).toEqual(summary);
   });
+});
+
+it("registra uma confirmação de estudo sem atribuir um jogo", () => {
+  const { metrics, present } = simulation();
+  metrics.record({
+    type: "started",
+    attemptId: attemptId(0),
+    purpose: "study-work",
+    workload: "multitarefa",
+  });
+  present(0, "recommended");
+  const summary = guidedMetricsSummarySchema.parse(metrics.summarize("all"));
+  expect(summary.total.attempts).toBe(1);
+  expect(summary.profiles.filter((profile) => profile.attempts > 0)).toEqual([
+    expect.objectContaining({
+      purpose: "study-work",
+      workload: "multitarefa",
+      recommendations: 1,
+    }),
+  ]);
 });

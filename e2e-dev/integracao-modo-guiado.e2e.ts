@@ -19,7 +19,7 @@ function budgetField(page: Page) {
 async function expectValorantAnswers(page: Page) {
   await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
   await expect(
-    page.getByRole("radio", { name: "Qualidade de imagem" }),
+    page.getByRole("radio", { name: "Melhor imagem" }),
   ).toBeChecked();
   await expect(budgetField(page)).toHaveValue("4.500,50");
 }
@@ -109,9 +109,10 @@ test(
     ).toHaveCount(0);
     expect(submissions).toEqual([]);
 
+    await page.getByRole("radio", { name: "Jogar" }).press("Space");
     await page.getByRole("radio", { name: /CS2/ }).press("Space");
     await budgetField(page).fill("4500");
-    await page.getByRole("radio", { name: "Fluidez" }).press("Space");
+    await page.getByRole("radio", { name: "Mais FPS" }).press("Space");
     expect(submissions).toEqual([]);
     await page.getByRole("button", { name: "Encontrar meu PC" }).click();
     await expect(
@@ -194,9 +195,7 @@ test(
     });
     await expect(result.getByText(name, { exact: true })).toBeVisible();
     await expect(result.getByText("Revisão 1", { exact: true })).toBeVisible();
-    await expect(result).toContainText(
-      "Valorant · Qualidade de imagem · 1080p",
-    );
+    await expect(result).toContainText("Valorant · Melhor imagem · 1080p");
     await result.getByRole("button", { name: "Editar respostas" }).click();
     await expectValorantAnswers(page);
   },
@@ -234,7 +233,7 @@ for (const budget of [
       `/modo-guiado?jogo=cs2&prioridade=fluidez${budget.guided}`,
     );
     await expect(page.getByRole("radio", { name: /CS2/ })).toBeChecked();
-    await expect(page.getByRole("radio", { name: "Fluidez" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Mais FPS" })).toBeChecked();
     await expect(budgetField(page)).toHaveValue(budget.display);
     await expect(
       page.getByRole("heading", { name: "Sua configuração começa aqui" }),

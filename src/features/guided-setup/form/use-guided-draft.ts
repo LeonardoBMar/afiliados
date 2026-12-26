@@ -1,6 +1,18 @@
 "use client";
 import { useReducer } from "react";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+function normalizeAnswers({
+  purpose,
+  workload,
+  game,
+  priority,
+  budgetCents,
+}: GuidedAnswers): GuidedAnswers {
+  if (purpose === "study-work") return { purpose, workload, budgetCents };
+  if (game || priority || purpose === "gaming")
+    return { purpose: "gaming", game, priority, budgetCents };
+  return { budgetCents };
+}
 type Field = keyof GuidedAnswers;
 type Draft = {
   answers: GuidedAnswers;
@@ -15,18 +27,14 @@ type Action =
   | { type: "visitGame" | "visitPriority" };
 export function useGuidedDraft(initial: GuidedAnswers = {}) {
   const [draft, dispatch] = useReducer(reduceDraft, {
-    answers: initial,
+    answers: normalizeAnswers(initial),
     version: 0,
   });
-  const {
-    answers: { game, budgetCents, priority },
-    version,
-    gameVisited,
-    priorityVisited,
-    invalid,
-  } = draft;
+  const { answers, version, gameVisited, priorityVisited, invalid } = draft;
+  const { game, priority } = answers;
   return {
-    answers: { game, budgetCents, priority },
+    answers,
+    invalid,
     version,
     setInvalid(field?: Field) {
       dispatch({ type: "invalid", field });
@@ -51,13 +59,24 @@ export function useGuidedDraft(initial: GuidedAnswers = {}) {
 function reduceDraft(state: Draft, action: Action): Draft {
   switch (action.type) {
     case "restore":
-      return { answers: action.answers, version: state.version + 1 };
+      return {
+        answers: normalizeAnswers(action.answers),
+        version: state.version + 1,
+      };
     case "change":
+      if (action.answers.purpose)
+        return {
+          version: state.version,
+          answers: {
+            budgetCents: state.answers.budgetCents,
+            purpose: action.answers.purpose,
+          },
+        };
       return {
         ...state,
         answers: { ...state.answers, ...action.answers },
         invalid:
-          state.invalid === "budgetCents" && "budgetCents" in action.answers
+          state.invalid && state.invalid in action.answers
             ? undefined
             : state.invalid,
       };
