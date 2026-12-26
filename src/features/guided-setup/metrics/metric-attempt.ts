@@ -21,15 +21,16 @@ export function startAttempt(
   event: Started,
   timestamp: number,
 ): Attempt | undefined {
-  const { confirmedAt, game, priority } = event;
+  const { confirmedAt } = event;
 
   const startedAt = confirmedAt
     ? Math.min(timestamp, Date.parse(confirmedAt))
     : timestamp;
   if (!canRecover(startedAt, timestamp)) return;
   return {
-    game,
-    priority,
+    ...("workload" in event
+      ? { purpose: event.purpose, workload: event.workload }
+      : { game: event.game, priority: event.priority }),
     startedAt,
     day: brasiliaDay(startedAt),
     status: "processing",

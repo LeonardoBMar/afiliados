@@ -168,7 +168,7 @@ test.each(["aprovação", "falha"])(
     ) {
       window.history[direction]();
       await waitFor(() =>
-        expect(hook.current.outcome?.request.game).toBe(game),
+        expect(hook.current.outcome?.request).toMatchObject({ game }),
       );
     }
     await navigate("back", "cs2");

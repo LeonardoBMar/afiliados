@@ -33,7 +33,7 @@ import type {
   AttemptRecord,
   ConsultationState,
 } from "./consultation-reducer";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import type { RefObject } from "react";
 
@@ -71,9 +71,11 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
   function send(action: Action) {
     const next = consultationReducer(stateRef.current, action);
     if (next === stateRef.current) return;
+    const saved = stateRef.current.attempt?.session.selection;
     stateRef.current = next;
-    // Seleção e rolagem só serão usadas na próxima restauração.
-    if (action.type !== "session-updated") setView(consultationView(next));
+    // A seleção precisa sobreviver à troca de finalidade. Rolagem não exige renderização.
+    if (action.type !== "session-updated" || action.session.selection !== saved)
+      setView(consultationView(next));
   }
   function stopRunner() {
     runnerRef.current?.stop?.();
@@ -122,7 +124,7 @@ type Machine = ReturnType<typeof useConsultationMachine>;
 type History = ReturnType<typeof useGuidedHistory>;
 
 function createNewSession(
-  request: GamingGuidedRequest,
+  request: GuidedRequest,
   history: History,
   context?: GuidedDemoContext,
 ): GuidedSession {
@@ -134,8 +136,9 @@ function createNewSession(
       type: "started",
       confirmedAt: new Date(startedAt).toISOString(),
       attemptId: submission.attemptId,
-      game: request.game,
-      priority: request.priority,
+      ...(request.purpose === "study-work"
+        ? { purpose: request.purpose, workload: request.workload }
+        : { game: request.game, priority: request.priority }),
     });
   return { entryKey, submission, startedAt, demo: context };
 }
@@ -146,12 +149,12 @@ function createAttemptActions(
   run: (session: GuidedSession, restoring?: boolean) => void,
   demo?: GuidedDemoContext,
 ) {
-  function startNew(request: GamingGuidedRequest, context?: GuidedDemoContext) {
+  function startNew(request: GuidedRequest, context?: GuidedDemoContext) {
     return run(createNewSession(request, history, context));
   }
 
   return {
-    confirm(request: GamingGuidedRequest) {
+    confirm(request: GuidedRequest) {
       const decision = decideConfirmation(
         machine.currentAttempt(),
         request,

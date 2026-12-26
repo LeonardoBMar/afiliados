@@ -1,11 +1,21 @@
 "use client";
-import { Check, Gauge, Image as ImageIcon } from "lucide-react";
+import {
+  BookOpen,
+  BriefcaseBusiness,
+  Check,
+  Gamepad2,
+  Gauge,
+  Image as ImageIcon,
+  Layers,
+} from "lucide-react";
 import { useId } from "react";
 import { GameScenery } from "@/components/games/game-scenery";
-import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
-import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
+import { gameLabels } from "@/features/catalog/profile-labels";
+import { gameSchema } from "@/features/catalog/schemas";
+import { guidedPriorities, workloadLabels } from "../profile-labels";
+import { ChoiceGroup, radioProps } from "./choice-group";
 import type { useGuidedDraft } from "./use-guided-draft";
-export const games = {
+const games = {
   cs2: {
     label: gameLabels.cs2,
     accessibleName: `${gameLabels.cs2} — Counter-Strike 2`,
@@ -14,21 +24,67 @@ export const games = {
 };
 const gameSizes =
   "(min-width: 1280px) 234px, (min-width: 1024px) calc(20.83vw - 32px), (min-width: 768px) 344px, (min-width: 640px) calc(50vw - 39px), calc(50vw - 23px)";
-export const priorities = {
+const priorities = {
   fluidez: {
-    label: priorityLabels.fluidez,
+    label: guidedPriorities.fluidez,
     icon: Gauge,
     description:
       "Priorizar movimentos mais suaves e respostas rápidas durante as partidas.",
   },
   qualidade: {
-    label: priorityLabels.qualidade,
+    label: guidedPriorities.qualidade,
     icon: ImageIcon,
     description:
       "Priorizar detalhes visuais e efeitos gráficos, mesmo com menos quadros por segundo.",
   },
 };
 type GroupProps = { draft: ReturnType<typeof useGuidedDraft> };
+const purposes = {
+  gaming: { label: "Jogar", icon: Gamepad2 },
+  "study-work": { label: "Estudar e trabalhar", icon: BriefcaseBusiness },
+};
+const workloads = {
+  cotidiano: {
+    label: workloadLabels.cotidiano,
+    icon: BookOpen,
+    description: "Aulas, documentos, navegação e e-mail.",
+  },
+  multitarefa: {
+    label: workloadLabels.multitarefa,
+    icon: Layers,
+    description: "Reuniões, planilhas e vários aplicativos ao mesmo tempo.",
+  },
+};
+
+export function PurposeGroup({ draft }: GroupProps) {
+  return (
+    <ChoiceGroup
+      title="Para que você vai usar o PC?"
+      name="finalidade"
+      options={purposes}
+      selected={draft.answers.purpose}
+      choose={(purpose) => draft.change({ purpose })}
+      error={
+        draft.invalid === "purpose" ? "Escolha a finalidade do PC." : undefined
+      }
+    />
+  );
+}
+export function WorkloadGroup({ draft }: GroupProps) {
+  return (
+    <ChoiceGroup
+      title="1. Como você usa o PC?"
+      name="uso"
+      options={workloads}
+      selected={draft.answers.workload}
+      choose={(workload) => draft.change({ workload })}
+      error={
+        draft.invalid === "workload" ? "Escolha como você usa o PC." : undefined
+      }
+    />
+  );
+}
+
 export function GameGroup({ draft }: GroupProps) {
   const id = useId();
   const invalid = draft.showGameError || undefined;
@@ -82,74 +138,28 @@ export function GameGroup({ draft }: GroupProps) {
   );
 }
 export function PriorityGroup({ draft }: GroupProps) {
-  const id = useId();
-  const { priority } = draft.answers;
-  const invalid = draft.showPriorityError || undefined;
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-3">
-        <h2 className="text-title-md">3. O que você prefere em 1080p?</h2>
-      </legend>
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-outline-control bg-surface-container-low p-1 inset-shadow-specular">
-        {prioritySchema.options.map((option, index) => {
-          const { label, icon: Icon } = priorities[option];
-          const description = `${id}-${option}`;
-          return (
-            <label
-              key={option}
-              data-invalid={invalid}
-              className="relative flex min-h-12 min-w-0 cursor-pointer scroll-mt-28 flex-wrap items-center justify-center gap-gutter-xs rounded-control border border-transparent px-2 py-2.5 text-center text-label-md text-on-surface-variant hover:bg-surface-container has-checked:border-primary has-checked:bg-secondary has-checked:text-on-secondary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-info data-invalid:border-error-text sm:gap-gutter-sm"
-            >
-              <input
-                {...radioProps(option, index, priority)}
-                name="prioridade"
-                onChange={() => draft.change({ priority: option })}
-                onBlur={draft.visitPriority}
-                aria-describedby={
-                  invalid ? `${id} ${description}` : description
-                }
-                className="sr-only"
-              />
-              <Icon size={16} aria-hidden="true" className="shrink-0" />
-              {label}
-              {priority === option && (
-                <Check
-                  size={14}
-                  aria-hidden="true"
-                  className="shrink-0 text-success"
-                />
-              )}
-            </label>
-          );
-        })}
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 text-body-sm text-on-surface-variant">
-        {prioritySchema.options.map((option) => (
-          <p key={option} id={`${id}-${option}`}>
-            {priorities[option].description}
-          </p>
-        ))}
-      </div>
+    <ChoiceGroup
+      title="3. O que você prefere em 1080p?"
+      name="prioridade"
+      options={priorities}
+      selected={draft.answers.priority}
+      choose={(priority) => draft.change({ priority })}
+      onBlur={draft.visitPriority}
+      error={
+        draft.showPriorityError ? "Escolha sua prioridade em 1080p." : undefined
+      }
+    >
       <details className="mt-2">
         <summary className="w-fit cursor-pointer rounded-control py-3 text-label-lg text-info hover:underline">
           Está em dúvida?
         </summary>
         <p className="text-body-sm text-on-surface-variant">
-          Escolha Fluidez se prefere partidas competitivas e movimentos suaves.
-          Escolha Qualidade de imagem se valoriza sombras, efeitos e detalhes do
+          Escolha Mais FPS se prefere partidas competitivas e movimentos suaves.
+          Escolha Melhor imagem se valoriza sombras, efeitos e detalhes do
           cenário.
         </p>
       </details>
-      {invalid && (
-        <p id={id} className="mt-2 -mb-6 text-body-sm text-error-text">
-          Escolha sua prioridade em 1080p.
-        </p>
-      )}
-    </fieldset>
+    </ChoiceGroup>
   );
-}
-function radioProps<T extends string>(value: T, index: number, selected?: T) {
-  const checked = value === selected;
-  const tabStop = selected === undefined ? index === 0 : checked;
-  return { type: "radio", value, checked, tabIndex: tabStop ? 0 : -1 } as const;
 }

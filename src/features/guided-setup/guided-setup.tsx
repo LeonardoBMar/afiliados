@@ -19,20 +19,17 @@ export function GuidedSetup({ searchParams }: GuidedSetupProps) {
     >
       <div className="mb-gutter-xl grid gap-gutter-sm lg:mb-10">
         <div className="flex flex-wrap items-center gap-x-gutter-md gap-y-gutter-xs">
-          <p className="font-mono text-mono-xs text-info">
-            MODO GUIADO · 1080p
-          </p>
+          <p className="font-mono text-mono-xs text-info">MODO GUIADO</p>
           <p className="inline-flex items-center gap-1.5 rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1 text-label-sm text-on-surface-variant">
             <FlaskConical size={14} aria-hidden="true" />
             Demonstração
           </p>
         </div>
         <h1 className="text-headline-lg-mobile md:text-headline-lg">
-          Como você quer jogar?
+          Encontre o PC para o seu uso
         </h1>
         <p className="max-w-prose text-on-surface-variant">
-          Indique seu jogo, o teto para as peças da torre e o que você prioriza
-          em 1080p.
+          Escolha como vai usar o PC e quanto quer gastar nas peças da torre.
         </p>
       </div>
 
@@ -44,15 +41,14 @@ export function GuidedSetup({ searchParams }: GuidedSetupProps) {
               aria-label="Preferências para a torre"
             >
               <h2 className="text-title-md text-on-surface">
-                Escolha seu perfil para jogar em 1080p
+                Escolha seu perfil de uso
               </h2>
               <ol className="grid gap-gutter-sm">
-                <li>1. Jogo principal — CS2 ou Valorant.</li>
+                <li>1. Finalidade — Jogar ou Estudar e trabalhar.</li>
                 <li>
                   2. Teto para as peças no PIX, sem frete, montagem, sistema
                   operacional ou periféricos.
                 </li>
-                <li>3. Prioridade — Fluidez ou Qualidade de imagem.</li>
               </ol>
               <a
                 href="/como-funciona"

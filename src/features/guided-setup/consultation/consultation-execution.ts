@@ -69,9 +69,7 @@ export function execute(
         type: "finished",
         outcome: {
           demo: attemptDemo,
-          restore: restoring
-            ? { selection: session.selection, position: session.position }
-            : undefined,
+          restore: restoring ? { position: session.position } : undefined,
           runId,
           attemptId: submission.attemptId,
           request: submission.request,

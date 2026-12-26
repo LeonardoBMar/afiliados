@@ -122,7 +122,7 @@ test("a substituição antes da resposta conta uma interrupção sem derrubar a 
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await page.getByRole("button", { name: "Atualizar recomendação" }).click();
   await expect(
-    page.getByText("Valorant · Fluidez · 1080p", { exact: true }),
+    page.getByText("Valorant · Mais FPS · 1080p", { exact: true }),
   ).toBeVisible({ timeout: 10000 });
   const metrics = await openMetrics(page);
   await expectCount(metrics, "Tentativas", "2");
@@ -251,3 +251,23 @@ for (const delivered of [false, true]) {
     },
   );
 }
+
+test("o filtro das métricas acompanha a finalidade sem iniciar uma tentativa", async ({
+  page,
+}) => {
+  await page.goto("/modo-guiado");
+  const metrics = await openMetrics(page);
+  const filter = page.getByRole("combobox", { name: "Perfil" });
+  await expect(filter).toBeDisabled();
+  await expect(filter.locator("option")).toHaveCount(1);
+  await page.getByRole("radio", { name: "Jogar" }).press("Space");
+  await filter.selectOption("cs2:fluidez");
+  await page.getByRole("radio", { name: "Estudar e trabalhar" }).press("Space");
+  await expect(filter).toHaveValue("all");
+  await expect(filter.locator("option")).toHaveText([
+    "Todos os perfis",
+    "Uso cotidiano",
+    "Multitarefa",
+  ]);
+  await expectCount(metrics, "Tentativas", "0");
+});

@@ -88,8 +88,8 @@ test("restaura a mesma tentativa uma vez e rejeita gravações e reconferências
   );
   act(() => result.current.savePosition({ x: 0, y: 999 }));
   await act(async () => restore.resolve(recommended));
+  expect(result.current.selection).toEqual(selection);
   expect(result.current.outcome?.restore).toEqual({
-    selection,
     position: { x: 0, y: 180, focus: "ofertas" },
   });
   const current = result.current.outcome;

@@ -1,6 +1,9 @@
-import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
 import { canRecover } from "./metrics-calendar";
-import { countKeys, guidedExitDiagnosticSchema } from "./metrics-schemas";
+import {
+  countKeys,
+  guidedExitDiagnosticSchema,
+  metricProfiles,
+} from "./metrics-schemas";
 import type { Attempt } from "./metric-attempt";
 import type {
   Counts,
@@ -85,8 +88,10 @@ export function countAttempt(
   }
 }
 
-export function profileKey({ game, priority }: Profile): ProfileKey {
-  return `${game}:${priority}`;
+export function profileKey(profile: Profile): ProfileKey {
+  return "workload" in profile
+    ? profile.workload
+    : `${profile.game}:${profile.priority}`;
 }
 
 function countsFor(profiles: ProfileCounts, key: ProfileKey) {
@@ -131,13 +136,10 @@ export function summarizeMetrics(
   }
 
   const total = emptyCounts();
-  const profiles = gameSchema.options.flatMap((game) =>
-    prioritySchema.options.map((priority) => {
-      const profile = { game, priority };
-      const counts = countsFor(byProfile, profileKey(profile));
-      addCounts(total, counts);
-      return { ...profile, ...withRates(counts) };
-    }),
-  );
+  const profiles = metricProfiles.map((profile) => {
+    const counts = countsFor(byProfile, profileKey(profile));
+    addCounts(total, counts);
+    return { ...profile, ...withRates(counts) };
+  });
   return { period, total: withRates(total), profiles };
 }

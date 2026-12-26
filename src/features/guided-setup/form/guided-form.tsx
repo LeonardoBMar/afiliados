@@ -4,6 +4,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { useGuidedConsultation } from "../consultation/use-guided-consultation";
 import { GuidedMetrics } from "../metrics/guided-metrics";
+import { guidedProfileLabel } from "../profile-labels";
 import { GuidedResult } from "../result/guided-result";
 import { GuidedWaiting } from "../result/guided-waiting";
 import { useGuidedPosition } from "../session/use-guided-position";
@@ -11,9 +12,9 @@ import { BudgetEditor } from "./budget-editor";
 import { GuidedFormControls } from "./form-actions";
 import {
   GameGroup,
-  games,
-  priorities,
   PriorityGroup,
+  PurposeGroup,
+  WorkloadGroup,
 } from "./guided-preferences";
 import { focusControl, useGuidedActions } from "./use-guided-actions";
 import { useGuidedDraft } from "./use-guided-draft";
@@ -61,14 +62,18 @@ export function GuidedForm({
   const form = useRef<HTMLFormElement>(null);
   const budgetEditor = useRef<BudgetEditorHandle>(null);
 
-  function focusGame() {
-    const control = form.current?.querySelector<HTMLInputElement>(
-      'input[name="jogo"][tabindex="0"]',
-    );
+  function focusPreference() {
+    const control =
+      form.current?.querySelector<HTMLInputElement>(
+        'input:is([name="jogo"], [name="uso"])[tabindex="0"]',
+      ) ??
+      form.current?.querySelector<HTMLInputElement>(
+        'input[name="finalidade"][tabindex="0"]',
+      );
     focusControl(control);
   }
 
-  const actions = useGuidedActions(draft, consultation, focusGame);
+  const actions = useGuidedActions(draft, consultation, focusPreference);
   const updating = Boolean(wait && outcome);
   const showSkeleton = wait === "skeleton" || wait === "slow";
 
@@ -86,14 +91,19 @@ export function GuidedForm({
           inert={updating}
           className={`col-start-1 row-start-1 ${updating || showSkeleton ? "invisible" : ""}`}
         >
-          <GuidedResultSection
-            consultation={consultation}
-            actions={actions}
-            budgetEditor={budgetEditor}
-            onEdit={focusGame}
-          >
-            {children}
-          </GuidedResultSection>
+          {(outcome?.request.purpose === "study-work") !==
+          (draft.answers.purpose === "study-work") ? (
+            children
+          ) : (
+            <GuidedResultSection
+              consultation={consultation}
+              actions={actions}
+              budgetEditor={budgetEditor}
+              onEdit={focusPreference}
+            >
+              {children}
+            </GuidedResultSection>
+          )}
         </div>
         {showSkeleton && (
           <div className="col-start-1 row-start-1 self-start lg:sticky lg:top-28">
@@ -101,7 +111,9 @@ export function GuidedForm({
           </div>
         )}
       </div>
-      {metricsScope && <GuidedMetrics scope={metricsScope} />}
+      {metricsScope && (
+        <GuidedMetrics scope={metricsScope} purpose={draft.answers.purpose} />
+      )}
     </>
   );
 }
@@ -124,10 +136,16 @@ function PreferenceForm({
         className="grid min-w-0 gap-gutter-xl"
         noValidate
       >
-        <GameGroup draft={draft} />
+        <PurposeGroup draft={draft} />
+        {draft.answers.purpose === "gaming" && <GameGroup draft={draft} />}
+        {draft.answers.purpose === "study-work" && (
+          <WorkloadGroup draft={draft} />
+        )}
         <Card className="gap-gutter-md max-sm:p-gutter-md">
           <CardHeader>
-            <h2 className="text-title-md">2. Qual é seu orçamento máximo?</h2>
+            <h2 className="text-title-md">
+              {draft.answers.purpose && "2. "}Qual é seu orçamento máximo?
+            </h2>
           </CardHeader>
           <CardBody>
             <BudgetEditor
@@ -142,7 +160,7 @@ function PreferenceForm({
             />
           </CardBody>
         </Card>
-        <PriorityGroup draft={draft} />
+        {draft.answers.purpose === "gaming" && <PriorityGroup draft={draft} />}
         <GuidedFormControls {...controls} onDiscard={discard} />
       </form>
     </section>
@@ -159,8 +177,7 @@ function GuidedResultSection({
   if (!outcome) return children;
   const { runId, request, result, demo, attemptId, restore, lastExit } =
     outcome;
-  const game = games[request.game].label;
-  const priority = priorities[request.priority].label;
+  const profile = guidedProfileLabel(request);
   const recommended = result.status === "recommended";
   return (
     <>
@@ -169,17 +186,16 @@ function GuidedResultSection({
           role="status"
           className="mb-gutter-sm rounded-md border border-outline-variant bg-surface-container-low p-gutter-md text-body-sm text-on-surface-variant"
         >
-          {recommended ? "Esta recomendação" : "Esta consulta"} é para {game},
-          com prioridade para {priority.toLowerCase()} e teto de{" "}
-          {formatBrlFromCents(request.budgetCents)}. Confirme ou descarte suas
-          alterações para continuar.
+          {recommended ? "Esta recomendação" : "Esta consulta"} é para {profile}{" "}
+          com teto de {formatBrlFromCents(request.budgetCents)}. Confirme ou
+          descarte suas alterações para continuar.
         </p>
       )}
       <GuidedResult
         key={runId}
         result={result}
-        restoring={Boolean(restore)}
-        restoredSelection={restore?.selection}
+        restoring={Boolean(restore || consultation.selection)}
+        restoredSelection={consultation.selection}
         onSaveSelection={(selection) => saveSelection(runId, selection)}
         exitStopped={lastExit?.status === "blocked" && !recommended}
         exitContext={
@@ -195,7 +211,7 @@ function GuidedResultSection({
         shouldFocus={!wait && outcome.shouldFocus}
         onReconsult={consultation.reconsult}
         onRecover={consultation.recover}
-        profile={`${game} · ${priority} · ${request.resolution}`}
+        profile={profile}
         onEditBudget={(cents) => budgetEditor.current?.edit(cents)}
         onEdit={onEdit}
       />

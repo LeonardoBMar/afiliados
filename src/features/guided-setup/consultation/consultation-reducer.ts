@@ -6,16 +6,16 @@ import type {
 } from "../session/guided-session";
 import type { ActiveAttempt } from "./attempt-lifecycle";
 import type { WaitStage } from "./consultation-runner";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 
 export type Outcome = {
   demo?: GuidedDemoContext;
-  restore?: Pick<GuidedSession, "selection" | "position">;
+  restore?: Pick<GuidedSession, "position">;
   runId: number;
   lastExit?: ExitOutcome;
   hasOpened?: boolean;
   attemptId: string;
-  request: GamingGuidedRequest;
+  request: GuidedRequest;
   result: GuidedConsultationResult;
   shouldFocus: boolean;
 };
@@ -72,6 +72,7 @@ export function consultationView(state: ConsultationState) {
   return {
     metricsScope: state.metricsScope,
     outcome: visibleOutcome(state),
+    selection: state.attempt?.session.selection,
     canUndo: state.phase === "cleared",
     expired: state.phase === "expired",
     confirmed: state.attempt?.session.submission.request ?? null,

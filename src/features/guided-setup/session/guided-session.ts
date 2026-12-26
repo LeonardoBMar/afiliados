@@ -6,10 +6,10 @@ import { guidedSessionPrefix as prefix } from "@/lib/guided-storage-keys";
 import { guidedReconfirmationSelectionSchema } from "../reconfirmation/reconfirmation-schemas";
 import {
   guidedDemoReadSchema,
-  guidedGamingSubmissionSchema,
   guidedRecoveryMs,
+  guidedSubmissionSchema,
 } from "../schemas";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 const savedSelectionSchema = guidedReconfirmationSelectionSchema
@@ -40,7 +40,7 @@ export type GuidedPosition = z.infer<typeof positionSchema>;
 
 const sessionSchema = z.strictObject({
   entryKey: z.string().min(1),
-  submission: guidedGamingSubmissionSchema,
+  submission: guidedSubmissionSchema,
   startedAt: z.int().nonnegative(),
   demo: demoSchema.optional(),
   selection: z.unknown().optional(),
@@ -60,14 +60,18 @@ const entrySchema = z.object({
   [historyKey]: z.uuidv4().optional(),
 });
 export function sameGuidedAnswers(
-  request: GamingGuidedRequest | null,
+  request: GuidedRequest | null,
   answers: GuidedAnswers,
 ) {
   return (
     request !== null &&
-    request.game === answers.game &&
     request.budgetCents === answers.budgetCents &&
-    request.priority === answers.priority
+    (request.purpose === "study-work"
+      ? answers.purpose === "study-work" &&
+        request.workload === answers.workload
+      : answers.purpose !== "study-work" &&
+        request.game === answers.game &&
+        request.priority === answers.priority)
   );
 }
 
@@ -93,8 +97,13 @@ export function writeGuidedEntry(mode: Mode, submission?: Submission) {
   const params = new URLSearchParams();
   const request = submission?.request;
   if (request) {
-    params.set("jogo", request.game);
-    params.set("prioridade", request.priority);
+    if (request.purpose === "study-work") {
+      params.set("uso", "estudo");
+      params.set("perfil", request.workload);
+    } else {
+      params.set("jogo", request.game);
+      params.set("prioridade", request.priority);
+    }
     params.set("orcamento", formatDecimalBudget(request.budgetCents));
   }
   const url = request ? `${pathname}?${params}` : pathname;
