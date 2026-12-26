@@ -32,6 +32,12 @@ Transferir identidade estável da configuração, revisão de origem, modelos, q
 | Revisão retirada                          | Retirar selo e evidências dependentes dessa revisão.                                                                                                                                            |
 | Tentativa expirada ou falha de consulta   | Preservar a montagem importada. Permitir nova consulta sem perder escolhas.                                                                                                                     |
 
+### Contrato da importação por peças
+
+O Guiado e a seleção temporária da Busca usam [a mesma referência](../src/features/build/recommendation-import.ts) para identificar a avaliação pela origem (ID e revisão) e pelo perfil. A referência também contém o teto, o total apresentado e as peças com modelo, função, quantidade, tamanho de kit, inclusões e ID da oferta. O total serve para detectar mudanças. Nenhum preço, URL, identificador de tentativa ou segunda montagem é gravado na Minha Build.
+
+A leitura no servidor recebe a referência e a montagem de base, reconfere o catálogo e calcula o impacto com as consultas da Minha Build. A integração deve fornecer as fontes da jornada e a avaliação das dependências para o conjunto proposto. Use `importRecommendation` para a ação geral. A prévia inclui a base, a proposta, o impacto e as linhas internas substituídas, inclusive alterações de quantidade. A confirmação repete a leitura e recusa uma prévia vencida. Em conflito ou falha de gravação, preserve o conteúdo atual e solicite uma nova prévia. Só avance para a Bancada após sucesso. A restauração exige a mesma origem. A troca específica de uma peça continua exigindo confirmação própria.
+
 ## Origem, revisão e desempenho (Q21–Q24)
 
 Separar origem histórica, estado técnico e referência de FPS. A escolha de loja, o preço, o reaproveitamento do mesmo modelo e os periféricos sem impacto no teste preservam a composição. Alterar um componente interno ou quantidade exige reavaliação. Indicar incompletude quando faltar uma função necessária.

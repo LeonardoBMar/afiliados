@@ -1,0 +1,301 @@
+import { expect, it, vi } from "vitest";
+import { catalogClock, createCatalog } from "@/mocks/catalog";
+import { readBuildPrices } from "./pricing";
+import { openBuildStore } from "./local-store";
+import {
+  importRecommendation,
+  readRecommendationImport,
+} from "./recommendation-import";
+import type { Build } from "./schemas";
+
+const profile = {
+  game: "cs2",
+  resolution: "1080p",
+  priority: "fluidez",
+} as const;
+const origin = { id: "torre-a", revision: 1 };
+const context = { clock: catalogClock, modelFor: () => undefined };
+function setup(saved?: Build) {
+  const catalog = createCatalog("single");
+  const tower = catalog.configurations[0];
+  if (!tower) throw Error("Torre ausente");
+  const reference = {
+    origin,
+    profile,
+    budgetCents: 500000,
+    confirmedTotalCents: 442000,
+    items: tower.items.map((part) => {
+      const model = catalog.models.find((m) => m.id === part.modelId);
+      return {
+        ...part,
+        role: model?.role,
+        included: model?.included,
+        unitsPerKit: model?.unitsPerKit,
+        offerId: "oferta-" + part.modelId,
+      };
+    }),
+  };
+  const source = { clock: catalogClock, load: vi.fn(async () => catalog) };
+  const prices = {
+    clock: catalogClock,
+    load: async () => ({
+      ...catalog,
+      configurations: [],
+      models: catalog.models.map(({ id, name, status, role, included }) => ({
+        id,
+        name,
+        status,
+        role,
+        included,
+        kind: "component",
+      })),
+    }),
+  };
+  const read = (current: Build) =>
+    readRecommendationImport(source, reference, current, prices);
+  let raw = saved ? JSON.stringify(saved) : null;
+  const disk = {
+    getItem: () => raw,
+    setItem: vi.fn((_key: string, value: string) => {
+      raw = value;
+    }),
+  };
+  const store = openBuildStore(
+    (build, prior) => readBuildPrices(prices, build, prior),
+    () => disk,
+  );
+  return { catalog, reference, source, read, store, disk, prices };
+}
+it("importa de uma vez e desfaz sem persistir dados comerciais", async () => {
+  const { store, read, disk } = setup();
+  const result = await importRecommendation(store, context, read);
+  expect(result.status).toBe("applied");
+  if (result.status !== "applied") throw Error();
+  expect(result.build).toMatchObject({
+    profile,
+    origin,
+    budgetCents: 500000,
+    editRevision: 1,
+  });
+  expect(result.build.items).toHaveLength(6);
+  expect(disk.setItem).toHaveBeenCalledTimes(1);
+  expect(disk.getItem()).not.toMatch(/https|pixCents|attemptId|included/);
+  expect(await result.undo()).toMatchObject({
+    status: "undone",
+    build: { editRevision: 2, items: [] },
+  });
+  store.close();
+});
+
+const saved: Build = {
+  formatVersion: 1,
+  editRevision: 5,
+  updatedAt: catalogClock().toISOString(),
+  origin: { id: "outra", revision: 3 },
+  items: [
+    { kind: "component", modelId: "fan", quantity: 2, mode: "reuse" },
+    { kind: "peripheral", modelId: "monitor", quantity: 1, mode: "buy" },
+    { kind: "accessory", modelId: "cabo", quantity: 1, mode: "reuse" },
+  ],
+};
+it("compara outra origem e ventoinhas, cancela sem escrita e protege contra outra aba", async () => {
+  const { store, read, disk } = setup(saved);
+  const preview = await importRecommendation(store, context, read);
+  if (preview.status !== "confirmation") throw Error(preview.status);
+  expect(preview.impact.pc?.knownCents).toBe(442000);
+  expect(preview.removed).toEqual([saved.items[0]]);
+  expect(preview.proposedBuild.items).toEqual(
+    expect.arrayContaining(saved.items.slice(1)),
+  );
+  await preview.decide("cancel");
+  expect(disk.setItem).not.toHaveBeenCalled();
+  const next = await importRecommendation(store, context, read);
+  if (next.status !== "confirmation") throw Error();
+  disk.setItem(
+    "",
+    JSON.stringify({ ...saved, editRevision: 6, budgetCents: 10 }),
+  );
+  expect((await next.decide("confirm")).status).toBe("conflict");
+  expect(disk.setItem).toHaveBeenCalledTimes(1);
+  store.close();
+});
+it("mantém ofertas válidas e reaproveitamento e confirma alteração de teto", async () => {
+  const first = setup();
+  const result = await importRecommendation(first.store, context, first.read);
+  if (result.status !== "applied") throw Error();
+  const current = {
+    ...result.build,
+    budgetCents: 480000,
+    items: result.build.items.map((item) => {
+      if (item.modelId === "cpu")
+        return { ...item, offerId: "alternativa", mode: "buy" as const };
+      if (item.modelId === "memory")
+        return {
+          kind: item.kind,
+          modelId: item.modelId,
+          quantity: item.quantity,
+          mode: "reuse" as const,
+        };
+      return item;
+    }),
+  };
+  const { store, read } = setup(current);
+  const preview = await importRecommendation(store, context, read);
+  if (preview.status !== "confirmation") throw Error(preview.status);
+  expect(preview.proposedBuild.items).toEqual(current.items);
+  expect(preview.impact.pc?.knownCents).toBe(397000);
+  expect(await preview.decide("confirm")).toMatchObject({
+    status: "applied",
+    build: { budgetCents: 500000, editRevision: 2 },
+  });
+  expect(await importRecommendation(store, context, read)).toMatchObject({
+    status: "unchanged",
+  });
+  first.store.close();
+  store.close();
+});
+it("não confirma a importação sem persistir", async () => {
+  const { store, read, disk } = setup();
+  disk.setItem.mockImplementation(() => {
+    throw Error();
+  });
+  expect((await importRecommendation(store, context, read)).status).not.toBe(
+    "applied",
+  );
+  expect(store.getSnapshot().build.items).toEqual([]);
+  store.close();
+});
+
+it("bloqueia referência adulterada, oferta ausente e revisão retirada", async () => {
+  const { store, reference, source, catalog, read, disk } = setup();
+  const part = reference.items[0];
+  if (!part) throw Error();
+  for (const change of [
+    { unitsPerKit: 2 },
+    { quantity: 3 },
+    { included: [] },
+    { offerId: "oferta-memory" },
+  ]) {
+    const original = { ...part };
+    Object.assign(part, change);
+    expect((await importRecommendation(store, context, read)).status).toBe(
+      "unavailable",
+    );
+    Object.assign(part, original);
+  }
+  const tower = catalog.configurations[0];
+  if (!tower) throw Error();
+  tower.status = "archived";
+  expect((await importRecommendation(store, context, read)).status).toBe(
+    "unavailable",
+  );
+  source.load.mockClear();
+  Object.assign(reference, {
+    attemptId: "tentativa",
+    url: "https://loja.example",
+  });
+  expect((await importRecommendation(store, context, read)).status).toBe(
+    "unavailable",
+  );
+  expect(source.load).not.toHaveBeenCalled();
+  expect(disk.setItem).not.toHaveBeenCalled();
+  store.close();
+});
+
+it("reconfere a oferta entre prévia e confirmação", async () => {
+  const { store, read, reference, catalog, disk } = setup();
+  reference.confirmedTotalCents = 1;
+  const preview = await importRecommendation(store, context, read);
+  if (preview.status !== "confirmation") throw Error(preview.status);
+  const offer = catalog.offers[0];
+  if (!offer) throw Error();
+  offer.pixCents += 100;
+  expect((await preview.decide("confirm")).status).toBe("stale");
+  expect(disk.setItem).not.toHaveBeenCalled();
+  store.close();
+});
+
+it("reavalia dependências com os opcionais e não apaga escolhas posteriores ao desfazer", async () => {
+  const { store, read, disk } = setup({
+    ...saved,
+    items: saved.items.slice(1),
+  });
+  const assess = vi.fn(() => ({
+    compatibility: "conflict" as const,
+    conflicts: ["monitor"],
+  }));
+  const preview = await importRecommendation(
+    store,
+    { ...context, assess },
+    read,
+  );
+  if (preview.status !== "confirmation") throw Error(preview.status);
+  expect(assess).toHaveBeenCalledWith(expect.anything(), preview.proposedBuild);
+  const result = await preview.decide("confirm");
+  if (result.status !== "applied") throw Error(result.status);
+  disk.setItem(
+    "",
+    JSON.stringify({ ...result.build, editRevision: 7, budgetCents: 10 }),
+  );
+  expect((await result.undo()).status).toBe("stale");
+  expect(store.getSnapshot().build.budgetCents).toBe(10);
+  store.close();
+});
+
+it("preserva a avaliação de estudo sem jogo e mantém o modelo se a oferta sumir", async () => {
+  const { reference, catalog, store, read } = setup();
+  const study = { purpose: "study-work", workload: "cotidiano" };
+  Object.assign(reference, { profile: study });
+  const result = await importRecommendation(store, context, read);
+  if (result.status !== "applied") throw Error(result.status);
+  expect(result.build.profile).toEqual(study);
+  const cpu = catalog.offers.find((offer) => offer.id === "oferta-cpu");
+  if (!cpu) throw Error();
+  cpu.inStock = false;
+  await store.refresh();
+  expect(store.getSnapshot()).toMatchObject({
+    build: result.build,
+    prices: {
+      status: "available",
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          modelId: "cpu",
+          status: "selection-unavailable",
+        }),
+      ]),
+    },
+  });
+  store.close();
+});
+it("exige prévia se o custo ultrapassa o teto, mesmo sem alteração de preço", async () => {
+  const { reference, store, read, disk } = setup();
+  reference.budgetCents = 400000;
+  const preview = await importRecommendation(store, context, read);
+  expect(preview).toMatchObject({
+    status: "confirmation",
+    impact: { overBudgetCents: 42000 },
+  });
+  expect(disk.setItem).not.toHaveBeenCalled();
+  store.close();
+});
+
+it("mostra a prévia se a cotação da montagem já diverge da consulta do Guiado", async () => {
+  const { prices, store, read, disk } = setup();
+  const original = prices.load;
+  prices.load = async () => {
+    const data = await original();
+    return {
+      ...data,
+      offers: data.offers.map((o) =>
+        o.id === "oferta-cpu" ? { ...o, pixCents: o.pixCents + 100 } : o,
+      ),
+    };
+  };
+  const preview = await importRecommendation(store, context, read);
+  expect(preview).toMatchObject({
+    status: "confirmation",
+    impact: { pc: { knownCents: 442100 } },
+  });
+  expect(disk.setItem).not.toHaveBeenCalled();
+  store.close();
+});

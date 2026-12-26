@@ -58,7 +58,7 @@ export function coordinatedEditor(
       forceConfirmation = false,
     ): Promise<Response> => {
       const command = structuredClone(input);
-      const restoring = command.type === "restore";
+      const needsReview = "origin" in command;
       const resuming = forceConfirmation ? input : undefined;
       function wrap(result: Result): Response {
         if (result.status === "applied")
@@ -76,7 +76,7 @@ export function coordinatedEditor(
               (current) => {
                 const next = result.decide(current, decision);
                 if (next.status === "cancelled") return next;
-                if (restoring && next.status === "stale")
+                if (needsReview && next.status === "stale")
                   return { status: "conflict", build: current } as const;
                 return wrap(
                   next.status === "stale"
@@ -84,8 +84,8 @@ export function coordinatedEditor(
                     : next,
                 );
               },
-              // Uma nova tentativa de restauração exige reconferir a publicação e as ofertas.
-              restoring ? undefined : command,
+              // Restauração e importação exigem reconferência antes de uma nova tentativa.
+              command.type === "restore" ? undefined : command,
               resuming,
             );
           },
@@ -93,7 +93,7 @@ export function coordinatedEditor(
       }
       return transaction(
         (current) => {
-          if (restoring && !sameSnapshot(buildSchema.parse(base), current))
+          if (needsReview && !sameSnapshot(buildSchema.parse(base), current))
             return { status: "conflict", build: current } as const;
           return wrap(
             forceConfirmation || changedTarget(base, current, command)
