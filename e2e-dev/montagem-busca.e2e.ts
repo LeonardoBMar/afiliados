@@ -57,6 +57,7 @@ test(
     await expect(
       page.getByRole("button", { name: "Ver montagem" }),
     ).toBeVisible();
+    await expect(button).toBeEnabled();
     await button.press("Enter");
     const panel = drawer(page);
     const item = panel.getByRole("article", { name: /SSD NVMe/ });
@@ -88,6 +89,7 @@ test("compara sem gravar, adiciona na tabela e volta ao mesmo modelo", async ({
   await expect(table.getByRole("button", { name: "Desfazer" })).toBeVisible();
   await expect(added).toBeFocused();
   await expect(added).toBeInViewport({ ratio: 1 });
+  await expect(added).toBeEnabled();
   await added.press("Enter");
   await expect(drawer(page)).toBeVisible();
   await page.goBack();
