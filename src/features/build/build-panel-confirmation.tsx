@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { profileLabel } from "@/features/catalog/profile-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { BuildConfirmationRequest } from "./use-build-panel-editing";
 type ConfirmationDetails = Pick<
@@ -83,7 +84,7 @@ export function BuildPanelConfirmation({
   );
 }
 function ChangeDetails({ request }: { request: ConfirmationDetails }) {
-  const { operation, build, proposedBuild, labels } = request;
+  const { operation, proposedBuild } = request;
   if (operation === "budget") {
     const budget = proposedBuild.budgetCents;
     return (
@@ -94,18 +95,31 @@ function ChangeDetails({ request }: { request: ConfirmationDetails }) {
       </p>
     );
   }
-  if (operation !== "restore") return <p>{describeChange(request)}</p>;
-  function differences(before: typeof build, after: typeof build) {
+  if (operation !== "restore" && operation !== "import")
+    return <p>{describeChange(request)}</p>;
+  return <CompositionDetails request={request} />;
+}
+function CompositionDetails({ request }: { request: ConfirmationDetails }) {
+  const { build, proposedBuild, labels, operation, impact } = request;
+  function differences(
+    before: typeof build,
+    after: typeof build,
+    retained = false,
+  ) {
     return before.items
       .filter(
         (row) =>
           row.kind === "component" &&
-          !after.items.some(
-            (other) =>
-              row.modelId === other.modelId &&
-              row.quantity === other.quantity &&
-              row.mode === other.mode,
-          ),
+          retained ===
+            after.items.some(
+              (other) =>
+                row.modelId === other.modelId &&
+                row.quantity === other.quantity &&
+                row.mode === other.mode &&
+                (operation !== "import" ||
+                  row.mode === "reuse" ||
+                  (other.mode === "buy" && row.offerId === other.offerId)),
+            ),
       )
       .map((row) => {
         const name = modelLabel(labels, row.modelId);
@@ -115,8 +129,34 @@ function ChangeDetails({ request }: { request: ConfirmationDetails }) {
   }
   const removed = differences(build, proposedBuild);
   const added = differences(proposedBuild, build);
+  const kept =
+    operation === "import" ? differences(build, proposedBuild, true) : "";
+  function preferences({ profile, budgetCents }: typeof build) {
+    return [
+      profile ? profileLabel(profile) : "Sem perfil",
+      budgetCents === undefined ? "sem teto" : formatBrlFromCents(budgetCents),
+    ].join(" · ");
+  }
   return (
     <>
+      {operation === "import" && (
+        <>
+          {impact.quoteChange && (
+            <p>
+              O preço da recomendação mudou de{" "}
+              {formatBrlFromCents(impact.quoteChange.previousCents)} para{" "}
+              {formatBrlFromCents(impact.quoteChange.currentCents)}. A Bancada
+              recalcula o PC com as ofertas disponíveis.
+            </p>
+          )}
+          <p>Atual · {preferences(build)}</p>
+          <p>Recomendação · {preferences(proposedBuild)}</p>
+          {kept && <p>Permanecem na montagem · {kept}</p>}
+          {request.impact.pc && (
+            <p>PC · {formatBrlFromCents(request.impact.pc.knownCents)}</p>
+          )}
+        </>
+      )}
       {removed && <p>Saem da montagem · {removed}</p>}
       {added && <p>Entram na montagem · {added}</p>}
       {!added && !removed && (
@@ -145,7 +185,7 @@ function ImpactDetails({
       {impact.balanceCents !== undefined && (
         <p>
           {impact.pc?.status === "subtotal" ? "Saldo parcial" : "Saldo"} em
-          relação ao teto: {formatBrlFromCents(impact.balanceCents)}
+          relação ao teto do PC: {formatBrlFromCents(impact.balanceCents)}
         </p>
       )}
       {!!impact.pc?.pending && (
@@ -161,6 +201,8 @@ function confirmationText(operation: ConfirmationDetails["operation"]) {
   switch (operation) {
     case "clear":
       return ["Limpar a montagem?", "Confirmar limpeza"];
+    case "import":
+      return ["Personalizar na Bancada?", "Confirmar importação"];
     case "restore":
       return ["Restaurar configuração recomendada?", "Confirmar restauração"];
     case "budget":

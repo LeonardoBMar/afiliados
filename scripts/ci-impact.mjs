@@ -34,6 +34,7 @@ const areas = [
     specs: [
       "bancada",
       "modo-guiado",
+      "personalizar-modo-guiado",
       "modo-guiado-orcamento",
       "busca",
       "minha-build-painel",

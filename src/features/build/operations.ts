@@ -48,6 +48,7 @@ type PositionSource = (
   | Pick<Extract<Component, { role: "cooling" }>, "role" | "subcategory">
   | undefined;
 export type BuildImpact = {
+  quoteChange?: { previousCents: number; currentCents: number };
   differenceCents?: number;
   totalCents?: number;
   subtotalCents?: number;

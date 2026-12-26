@@ -3,6 +3,7 @@ import { CompactFooter } from "@/features/footer/footer";
 import { GuidedSetup } from "@/features/guided-setup/guided-setup";
 import { Header } from "@/features/navigation/header";
 import { env } from "@/lib/env/server";
+import { PersonalizationProvider } from "./personalization";
 import type { NavigationLink } from "@/features/navigation/navigation-link";
 import type { PageSearchParams } from "@/lib/page-search-params";
 import type { Metadata } from "next";
@@ -68,7 +69,9 @@ export default function GuidedSetupPage({
       />
       <SkipLink />
       <Header home={false} destinations={destinations} />
-      <GuidedSetup searchParams={searchParams} />
+      <PersonalizationProvider>
+        <GuidedSetup searchParams={searchParams} />
+      </PersonalizationProvider>
       <CompactFooter />
     </>
   );

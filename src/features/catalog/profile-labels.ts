@@ -1,4 +1,4 @@
-import type { Game, Priority } from "./schemas";
+import type { Game, Priority, UsageProfile } from "./schemas";
 
 export const gameLabels = {
   cs2: "CS2",
@@ -9,3 +9,9 @@ export const priorityLabels = {
   fluidez: "Fluidez",
   qualidade: "Qualidade de imagem",
 } satisfies Record<Priority, string>;
+
+export function profileLabel(profile: UsageProfile) {
+  return profile.purpose === "study-work"
+    ? `Estudo e trabalho · ${profile.workload}`
+    : `${gameLabels[profile.game]} · ${profile.resolution} · ${priorityLabels[profile.priority]}`;
+}

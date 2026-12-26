@@ -13,6 +13,7 @@ it("une smoke, produto e guiado em um único filtro", () => {
     "bancada.e2e.ts x",
     "saida-produto.e2e.ts x",
     "modo-guiado-orcamento.e2e.ts x",
+    "personalizar-modo-guiado.e2e.ts x",
   ])
     expect(name).toMatch(filter);
   expect("header.e2e.ts x").not.toMatch(filter);

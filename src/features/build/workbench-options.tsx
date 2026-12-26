@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
+import { profileLabel } from "@/features/catalog/profile-labels";
 import {
   brlBudgetErrors,
   formatBrlBudget,
@@ -207,13 +207,7 @@ function Overview({
   const partial = pc?.status !== "total" || full === false;
   return (
     <>
-      {profile && (
-        <p>
-          {profile.purpose === "study-work"
-            ? `Estudo e trabalho · ${profile.workload}`
-            : `${gameLabels[profile.game]} · ${profile.resolution} · ${priorityLabels[profile.priority]}`}
-        </p>
-      )}
+      {profile && <p>{profileLabel(profile)}</p>}
       <CurrentReview review={evidence} profile={profile} />
       {balance !== undefined && (
         <p>

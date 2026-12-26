@@ -132,7 +132,18 @@ async function resolveRecommendation(
     (t) => t.id === origin.id && t.revision === origin.revision,
   );
   if (!tower || tower.items.length !== items.length) return;
-  return resolveParts(tower, reference, base, indexOffers(catalog, now));
+  const parts = resolveParts(tower, reference, base, indexOffers(catalog, now));
+  if (!parts) return;
+  const { items: resolvedItems, total, expectedCost } = parts;
+  const previousCents = reference.confirmedTotalCents;
+  return {
+    items: resolvedItems,
+    expectedCost,
+    quoteChange:
+      total === previousCents
+        ? undefined
+        : { previousCents, currentCents: total },
+  };
 }
 
 export async function readRecommendationImport(
@@ -158,7 +169,7 @@ export async function readRecommendationImport(
   });
   const changes = recommendationChanges(base, resolved.items);
   const confirm =
-    resolved.total !== reference.confirmedTotalCents ||
+    resolved.quoteChange !== undefined ||
     (changes.hasComponents &&
       (changes.compositionChanged || changesPreferences(base, reference)));
   const proposed = { ...base, ...recommendation, items: changes.items };
@@ -174,7 +185,7 @@ export async function readRecommendationImport(
   } as const;
   return {
     command,
-    impact,
+    impact: { ...impact, quoteChange: resolved.quoteChange },
     removed: changes.removed,
     labels,
   };
