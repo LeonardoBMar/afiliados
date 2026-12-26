@@ -78,7 +78,12 @@ test("mostra as condições alteradas somente para a oferta escolhida", async ()
     affiliate: true,
     checkedAt: "2026-12-10T12:00:00Z",
   };
-  const changed = { status: "changed", reason: "seller", offer };
+  const changed = {
+    status: "changed",
+    reason: "seller",
+    selection: "b".repeat(43),
+    offer,
+  };
   const request = vi
     .fn()
     .mockResolvedValueOnce(Response.json(changed))

@@ -489,7 +489,11 @@ test("Bancada muda só o preço escolhido e volta ao menor", async ({ page }) =>
   await expect(row).toContainText("1.849,00");
   const graphics = page.locator("#posicao-graphics");
   await graphics.getByText(/Outras ofertas/).click();
-  await graphics.getByRole("button", { name: "Usar este preço" }).click();
+  const usePrice = graphics.getByRole("button", { name: "Usar este preço" });
+  await expect(usePrice).toHaveAccessibleDescription(
+    /Vendido.*Conferida.*afiliado/,
+  );
+  await usePrice.click();
   await expect(row).toContainText("1.899,00");
   await expect(row).toBeFocused();
   await page.getByRole("button", { name: "Voltar ao menor preço" }).click();
@@ -514,6 +518,7 @@ test("Bancada interrompe a troca de vendedor com preço igual", async ({
   await expect(dialog).toContainText("Parceiro Orbital");
   await dialog.getByText("Confirmar compra simulada").click();
   await expect(dialog).toContainText("O vendedor mudou.");
+  await expect(dialog.getByRole("status")).toBeFocused();
   await expect(dialog.getByText(/1\.699,90/)).toHaveCount(2);
   await expect(dialog).toContainText(
     "Vendido por Orbital Hardware. Entregue por Orbital Hardware",
@@ -571,4 +576,33 @@ test("Bancada exige confirmação só da peça em conflito e aceita cancelar", a
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
+});
+test("Bancada mantém duas unidades ao escolher as condições atualizadas", async ({
+  page,
+}) => {
+  await restore(page, ["memory"]);
+  await page.goto("/bancada?cenario=troca-preco");
+  await page
+    .getByRole("spinbutton", { name: /Quantidade de Módulo/ })
+    .fill("2");
+  await page
+    .getByRole("button", { name: /Atualizar quantidade de Módulo/ })
+    .click();
+  await page.getByRole("button", { name: "Confirmar quantidade" }).click();
+  await page.keyboard.press("Escape");
+  await page
+    .locator("#linha-memory")
+    .getByRole("button", { name: /Comprar / })
+    .click();
+  const dialog = page.getByRole("dialog");
+  const confirm = dialog.getByText("Confirmar compra simulada");
+  await expect(confirm).toHaveAccessibleDescription(/2 un.*560,00.*Conferida/);
+  await confirm.click();
+  await expect(dialog).toContainText("O preço aumentou");
+  await dialog.getByText("Escolher novas condições").click();
+  await expect(confirm).toHaveAccessibleDescription(/2 un.*570,00.*Conferida/);
+  expect(page.context().pages()).toHaveLength(1);
+  const tab = page.waitForEvent("popup");
+  await confirm.click();
+  await expect(await tab).toHaveURL("/produto/saida-simulada");
 });

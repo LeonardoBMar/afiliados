@@ -29,11 +29,13 @@ async function readReference({
   modelId,
   offerId,
   quantity,
-  selection,
   scenario,
 }: z.infer<typeof exitRequestSchema>) {
   // Só a simulação determinística permite reconstruir a referência sem persistir a observação.
-  const source = detailSource(scenario);
+  // A Bancada só apresenta a revisão original, inclusive ao reabrir o cenário.
+  const source = detailSource(
+    sourceScenario(scenario) === "variante" ? undefined : scenario,
+  );
   const detail = await createProductDetailQuery(source, quantity)({ modelId });
   if (detail.status === "invalid-response" || detail.status === "unavailable")
     return { status: "failure" } as const;
@@ -42,12 +44,6 @@ async function readReference({
     return { status: "unavailable" } as const;
   const row = detail.offers.find((item) => item.offer.id === offerId);
   if (!row) return { status: "unavailable" } as const;
-  if (row.selection !== selection)
-    return {
-      status: "changed",
-      reason: "conditions",
-      offer: row.offer,
-    } as const;
   return { reference: offerReference(detail, row) };
 }
 
@@ -60,11 +56,26 @@ export async function verifyWorkbenchExit(
   if (!isDevelopment) return { status: "unavailable" } as const;
   const previous = await readReference(parsed.data);
   if (!previous.reference) return previous;
+  const { row } = previous.reference;
+  if (row.selection !== selection)
+    return {
+      status: "changed",
+      reason: "conditions",
+      offer: row.offer,
+      selection: row.selection,
+    };
   const reviewed = detailScenarioSchema.parse(reviewedScenario(scenario));
   const result = await createProductOfferCheck(
     detailSource(reviewed),
     quantity,
   )({ modelId, offerId }, previous.reference);
+  if (result.status === "changed") {
+    if (result.reason === "variant") return { ...result, selection };
+    const current = await readReference({ ...parsed.data, scenario: reviewed });
+    if (!current.reference) return current;
+    const { offer, selection: next } = current.reference.row;
+    return { ...result, offer, selection: next };
+  }
   if (result.status !== "confirmed") return result;
   return workbenchExitResponseSchema.parse({
     status: "confirmed",

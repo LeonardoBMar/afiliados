@@ -26,6 +26,7 @@ export const workbenchExitResponseSchema = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("changed"),
     reason: offerChangeSchema,
+    selection: offerSelectionSchema,
     offer: displayOfferSchema,
   }),
   z.strictObject({

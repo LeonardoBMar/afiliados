@@ -123,3 +123,9 @@ it("mantém a simulação fora do produto público", async () => {
     runtime.isDevelopment = true;
   }
 });
+it("não aceita revisão de hardware diferente da apresentada na Bancada", async () => {
+  const choice = await displayed("quartz-g8", 1, "quartz-g8-orbital");
+  expect(
+    await verifyWorkbenchExit({ ...choice, scenario: "atual-variante" }),
+  ).toMatchObject({ status: "changed", reason: "variant" });
+});

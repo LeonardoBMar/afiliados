@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+
 import { useId, useState } from "react";
 import { changes, feedback } from "@/components/catalog/exit-feedback";
 import { offerActivation } from "@/components/catalog/offer-activation";
@@ -10,9 +10,9 @@ import {
   detailScenarioSchema,
   reviewedScenario,
 } from "@/features/catalog/detail-scenario";
-import { cycleDialogFocus, focusWithinViewport } from "@/lib/focus";
+import { cycleDialogFocus, focusNotice } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { productUrl } from "@/lib/product-navigation";
+
 import { useWorkbenchExit } from "./use-workbench-exit";
 import { conflictDescriptions } from "./workbench-diagnosis";
 import type { BuildSnapshot } from "./local-store";
@@ -34,6 +34,7 @@ type PurchaseProps = {
   offer: Offer;
   report?: Diagnosis;
   busy: boolean;
+  termsId?: string;
 };
 type ReviewProps = {
   line: Line;
@@ -41,12 +42,18 @@ type ReviewProps = {
   report: Diagnosis;
   onClose: () => void;
 };
-type TermsProps = { offer: Omit<Offer, "selection">; quantity: number };
+type TermsProps = {
+  id?: string;
+  offer: Omit<Offer, "selection">;
+  quantity: number;
+};
 type ExitFeedbackProps = {
   state: ReturnType<typeof useWorkbenchExit>["state"];
-  choice: WorkbenchExitChoice;
+  quantity: number;
+  onChoose: (offer: Offer) => void;
 };
 export function OtherOffers({ line, editor, report }: OtherOffersProps) {
+  const group = useId();
   const { modelId, alternatives } = line;
   const reset = line.mode === "buy" && line.offerId && line.reference;
   if (!alternatives.length && !reset) return null;
@@ -75,22 +82,28 @@ export function OtherOffers({ line, editor, report }: OtherOffersProps) {
               <span className="sr-only"> para {line.name}</span>
             </summary>
             <ul className="divide-y divide-outline-variant rounded-lg bg-surface-container px-4">
-              {alternatives.map((offer) => (
+              {alternatives.map((offer, index) => (
                 <li
                   key={offer.id}
                   className="flex flex-wrap items-center justify-between gap-3 py-4"
                 >
-                  <Terms quantity={line.quantity} offer={offer} />
+                  <Terms
+                    id={`${group}-${index}`}
+                    quantity={line.quantity}
+                    offer={offer}
+                  />
                   <div className="flex flex-wrap gap-2">
                     <Button
                       tone="neutral"
                       size="sm"
                       disabled={editor.busy}
+                      aria-describedby={`${group}-${index}`}
                       onClick={(event) => select(offer.id, event.currentTarget)}
                     >
                       Usar este preço
                     </Button>
                     <Purchase
+                      termsId={`${group}-${index}`}
                       line={line}
                       offer={offer}
                       report={report}
@@ -106,7 +119,13 @@ export function OtherOffers({ line, editor, report }: OtherOffersProps) {
     </tr>
   );
 }
-export function Purchase({ line, offer, report, busy }: PurchaseProps) {
+export function Purchase({
+  line,
+  offer,
+  report,
+  busy,
+  termsId,
+}: PurchaseProps) {
   const [trigger, setTrigger] = useState<HTMLButtonElement>();
   return (
     <>
@@ -114,6 +133,7 @@ export function Purchase({ line, offer, report, busy }: PurchaseProps) {
         type="button"
         disabled={busy || !report}
         aria-haspopup="dialog"
+        aria-describedby={termsId}
         className="min-h-10 rounded-control bg-success px-4 text-label-lg text-on-success disabled:bg-disabled disabled:text-on-disabled"
         onClick={(event) => setTrigger(event.currentTarget)}
       >
@@ -130,32 +150,23 @@ export function Purchase({ line, offer, report, busy }: PurchaseProps) {
           report={report}
           onClose={() => {
             setTrigger(undefined);
-            focusWithinViewport(trigger);
+            if (document.activeElement === document.body) trigger.focus();
           }}
         />
       )}
     </>
   );
 }
-function Review({ line, offer, report, onClose }: ReviewProps) {
+function Review({ line, offer: original, report, onClose }: ReviewProps) {
+  const [updated, setUpdated] = useState<Offer>();
+  const offer = updated ?? original;
   const { state, confirm, cancel } = useWorkbenchExit();
   const id = useId();
   const { modelId, quantity } = line;
   const conflicts = conflictDescriptions(report, modelId);
-  const scenario = detailScenarioSchema.safeParse(
-    new URLSearchParams(window.location.search).get("cenario"),
-  ).data;
-  const choice = {
-    modelId,
-    quantity,
-    offerId: offer.id,
-    selection: offer.selection,
-    scenario,
-  };
+  const choice = reviewChoice(modelId, quantity, offer, !!updated);
   const status = state?.status;
-  const retry = status === "failed" || status === "blocked";
-  const stopped =
-    status === "changed" || status === "unavailable" || status === "opened";
+  const { retry, stopped } = exitActions(status);
   const label = conflicts.length
     ? "Comprar mesmo com conflito"
     : "Confirmar compra simulada";
@@ -193,12 +204,21 @@ function Review({ line, offer, report, onClose }: ReviewProps) {
           ))}
         </div>
       )}
-      <Terms offer={offer} quantity={quantity} />
-      <div role="status">
-        <ExitFeedback state={state} choice={choice} />
+      <Terms id={`${id}-terms`} offer={offer} quantity={quantity} />
+      <div role="status" tabIndex={-1} ref={stopped ? focusResult : undefined}>
+        <ExitFeedback
+          quantity={quantity}
+          state={state}
+          onChoose={(next) => {
+            cancel();
+            setUpdated(next);
+          }}
+        />
       </div>
       {!stopped && (
         <Button
+          aria-describedby={`${id}-terms`}
+          ref={updated ? focusResult : undefined}
           aria-disabled={status === "pending"}
           {...offerActivation(() => void confirm(choice, retry))}
         >
@@ -208,10 +228,10 @@ function Review({ line, offer, report, onClose }: ReviewProps) {
     </dialog>
   );
 }
-function Terms({ offer, quantity }: TermsProps) {
+function Terms({ offer, quantity, id: termsId }: TermsProps) {
   const id = useId();
   return (
-    <div className="text-body-sm wrap-anywhere">
+    <div id={termsId} className="text-body-sm wrap-anywhere">
       <strong>
         {offer.store} · {quantity} un. · {formatBrlFromCents(offer.pixCents)} no
         PIX
@@ -222,25 +242,63 @@ function Terms({ offer, quantity }: TermsProps) {
     </div>
   );
 }
-function ExitFeedback({ state, choice }: ExitFeedbackProps) {
+function ExitFeedback({ state, onChoose, quantity }: ExitFeedbackProps) {
   if (!state) return null;
   if (state.status === "unavailable")
     return "Oferta vencida ou indisponível para esta quantidade. Escolha outra oferta.";
   if (state.status !== "changed") return feedback[state.status];
-  const { scenario, modelId, quantity } = choice;
+
   return (
     <>
       <strong>{changes[state.reason]} Saída interrompida.</strong>
-      <Terms offer={state.offer} quantity={quantity} />
-      <Link
-        className="underline"
-        href={productUrl(modelId, reviewedScenario(scenario))}
-      >
-        Rever as ofertas do produto
-      </Link>
+      <Terms id="updated-terms" offer={state.offer} quantity={quantity} />
+      {state.reason === "variant" ? (
+        <p>Feche e escolha outro modelo na Bancada.</p>
+      ) : (
+        <Button
+          tone="neutral"
+          aria-describedby="updated-terms"
+          onClick={() =>
+            onChoose({ ...state.offer, selection: state.selection })
+          }
+        >
+          Escolher novas condições
+        </Button>
+      )}
     </>
   );
 }
 function showReview(node: HTMLDialogElement | null) {
   if (node && !node.open) node.showModal();
+}
+function focusResult(node: HTMLElement | null) {
+  if (node && document.activeElement === document.body) focusNotice(node);
+}
+function reviewChoice(
+  modelId: string,
+  quantity: number,
+  offer: Offer,
+  updated: boolean,
+): WorkbenchExitChoice {
+  const key =
+    new URLSearchParams(window.location.search).get("cenario") ?? undefined;
+  const scenario = detailScenarioSchema.safeParse(
+    updated ? reviewedScenario(key) : key,
+  ).data;
+  return {
+    modelId,
+    quantity,
+    offerId: offer.id,
+    selection: offer.selection,
+    scenario,
+  };
+}
+function exitActions(
+  status: NonNullable<ExitFeedbackProps["state"]>["status"] | undefined,
+) {
+  return {
+    retry: status === "failed" || status === "blocked",
+    stopped:
+      status === "changed" || status === "unavailable" || status === "opened",
+  };
 }
