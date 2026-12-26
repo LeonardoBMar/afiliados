@@ -326,7 +326,10 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await page.getByRole("link", { name: "Próxima página" }).click();
   await expect(page).toHaveURL(/pagina=2/);
   await page.reload();
-  await expect(cards).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { name: "26 resultados encontrados" }),
+  ).toBeVisible();
+  await expect(cards).toHaveCount(2);
   await cards.first().getByRole("link").click();
   await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(page).toHaveURL(/pagina=2/);
