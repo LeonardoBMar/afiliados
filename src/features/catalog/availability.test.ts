@@ -6,8 +6,12 @@ import {
   referenceTime,
 } from "@/mocks/catalog";
 import { createStorageVariantCatalog } from "@/mocks/storage-variants";
-import { evaluateTowers } from "./availability";
-import { catalogSchema } from "./schemas";
+import {
+  comparableBenchmark,
+  evaluateTowers,
+  shareBenchmarkProtocol,
+} from "./availability";
+import { catalogSchema, profileKey } from "./schemas";
 import { sellerIdSchema } from "./sellers";
 
 const request = {
@@ -18,8 +22,11 @@ const request = {
 
 function singleTower() {
   const catalog = createCatalog("single");
-  const profile = catalog.configurations[0]?.profiles.find(isGamingProfile);
-  if (!profile?.benchmark) throw new Error("Medição ausente");
+  const profile = catalog.configurations[0]?.profiles.find(
+    (entry) => profileKey(entry) === profileKey(request),
+  );
+  if (!profile || !isGamingProfile(profile) || !profile.benchmark)
+    throw new Error("Medição ausente");
   return { catalog, profile, benchmark: profile.benchmark };
 }
 
@@ -128,6 +135,16 @@ it.each(["archived", "draft", "in-review"] as const)(
 );
 
 it.each([
+  ["escopo ausente", { scope: undefined }],
+  ["GPU isolada", { scope: "component" }],
+  ["fonte sem verificação", { sourceKind: "unverified" }],
+  ["origem ausente", { sourceKind: undefined }],
+  ["data ausente", { date: undefined }],
+  ["sem validação", { reviewStatus: undefined }],
+  ["aguardando revisão", { reviewStatus: "pending" }],
+  ["em reavaliação", { reviewStatus: "needs-review" }],
+  ["invalidada", { reviewStatus: "invalidated" }],
+  ["substituída", { reviewStatus: "superseded" }],
   ["métrica", { metric: "minimum-fps" }],
   ["torre", { configurationId: "torre-b" }],
   ["revisão", { revision: 2 }],
@@ -142,7 +159,11 @@ it.each([
   (_, change) => {
     const { catalog, benchmark } = singleTower();
     Object.assign(benchmark, change);
-    const result = evaluateTowers(catalog, request, Date.parse(referenceTime));
+    const result = evaluateTowers(
+      catalogSchema.parse(catalog),
+      request,
+      Date.parse(referenceTime),
+    );
     expect(result).toMatchObject({
       status: "available",
       towers: [
@@ -155,6 +176,33 @@ it.each([
     });
   },
 );
+
+it("preserva a média individual validada sem protocolo e identifica simulações pela fonte", () => {
+  const { catalog, profile, benchmark } = singleTower();
+  const tower = catalog.configurations[0];
+  if (!tower) throw new Error("Torre ausente");
+  delete benchmark.simulated;
+  delete benchmark.protocolId;
+  benchmark.date = "2025-01-01";
+  const measurement = comparableBenchmark(tower, profile);
+  expect(measurement).toMatchObject({ fps: 100, simulated: true });
+  expect(shareBenchmarkProtocol(measurement, measurement)).toBe(false);
+  expect(benchmark.simulated).toBeUndefined();
+  expect(
+    comparableBenchmark({ ...tower, status: "archived" }, profile),
+  ).toBeUndefined();
+});
+
+it("não associa FPS ao estudo ou a uma avaliação sem medição", () => {
+  const { catalog, profile } = singleTower();
+  const tower = catalog.configurations[0];
+  const study = tower?.profiles.find((entry) => entry.purpose === "study-work");
+  if (!tower || !study) throw new Error("Perfil de estudo ausente");
+  expect(comparableBenchmark(tower, study)).toBeUndefined();
+  expect(
+    comparableBenchmark(tower, { ...profile, benchmark: undefined }),
+  ).toBeUndefined();
+});
 
 it("rejeita ajuste desconhecido mesmo quando coincide com o perfil", () => {
   const { catalog, profile, benchmark } = singleTower();

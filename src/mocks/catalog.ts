@@ -114,6 +114,10 @@ function profiles(
         methodology:
           "Avaliação editorial simulada da composição e do ajuste gráfico para o perfil.",
         benchmark: {
+          scope: "complete-system",
+          reviewStatus: "validated",
+          sourceKind: "first-party",
+          protocolId: "demo-replay-2026.12",
           configurationId: `torre-${tower}`,
           revision: 1,
           game,

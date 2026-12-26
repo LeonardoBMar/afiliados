@@ -158,10 +158,7 @@ function configurations(
   const result: ResultItem[] = [];
   for (const { tower, evidence } of matchingTowers(data, match, game)) {
     const { id, revision, name, items } = tower;
-    const benchmark =
-      evidence && evidence.purpose !== "study-work"
-        ? comparableBenchmark(tower, evidence)
-        : undefined;
+    const benchmark = comparableBenchmark(tower, evidence);
     const prices = items.map((i) =>
       published.has(i.modelId)
         ? select(i.modelId, i.quantity).offers[0]?.pixCents

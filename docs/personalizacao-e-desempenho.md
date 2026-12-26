@@ -71,6 +71,12 @@ A validade técnica é independente das 24 horas comerciais. Distinguir aguardan
 
 Reavaliar mudanças relevantes de motor, desempenho, cenário, mapas, ajustes, driver, configuração, revisão, fonte ou método. Uma alteração cosmética isolada não exige invalidar tudo. Comparações exigem protocolo identificado e evidência positiva de equivalência. Distinguir valor conhecido, desativado, inaplicável e desconhecido. Metodologias ausentes nas duas fontes não comprovam comparabilidade.
 
+### Aplicação no catálogo de demonstração (GUI04)
+
+A medição original admite metadados incompletos. Para publicar a média individual, `comparableBenchmark` exige configuração publicada, mesma revisão, perfil e ajuste, versão quando exigida pela avaliação, fonte com URL válida e data, métrica `average-fps`, escopo `complete-system` e revisão técnica da medição `validated`. A curadoria classifica a procedência em `sourceKind` (própria, laboratório, fabricante ou criador independente verificável). Origem ausente ou `unverified` impede o número. O software valida os campos e a decisão registrada. A veracidade da fonte e do ensaio exige revisão editorial. O catálogo de demonstração usa dados simulados e identifica domínios `.example` mesmo sem a marca explícita.
+
+Para comparar médias já aplicáveis, `shareBenchmarkProtocol` exige o mesmo `protocolId` e condições conhecidas e coincidentes de jogo, prioridade, resolução, ajuste, versão, metodologia, reconstrução e geração de quadros. O identificador representa uma versão do protocolo aprovado, incluindo cenário e método de captura. A curadoria deve trocá-lo quando essas condições mudarem. Uma referência individual pode continuar válida sem dados para comparar. Não misturar medições simuladas e reais. A seleção comercial permanece independente dessas verificações.
+
 ## Escolha, alternativas e reaproveitamento (Q47–Q53)
 
 Manter adequação, revisão, disponibilidade integral, teto inclusivo, preferência editorial justificada e desempates por menor preço e ID estável. A recomendação não precisa esgotar o teto nem maximizar FPS. Oferecer sob demanda alternativa revisada mais barata para o perfil ou melhoria comprovada dentro do teto. Explorar opções acima dele apenas por alteração explícita de orçamento ou personalização.
