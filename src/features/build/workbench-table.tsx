@@ -5,10 +5,11 @@ import Link from "next/link";
 import { FragmentFocus } from "@/components/fragment-focus";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { lineStatus } from "./build-panel-content";
-import { slotFor } from "./operations";
+import { BuildLineActions, lineStatus } from "./build-panel-content";
+import { exclusive, slotFor } from "./operations";
 import type { BuildSnapshot } from "./local-store";
 import type { Diagnosis } from "./workbench-diagnosis";
+import type { ComponentProps } from "react";
 export type Prices = Extract<BuildSnapshot["prices"], { status: "available" }>;
 type Line = Prices["items"][number];
 const order = [
@@ -35,12 +36,17 @@ const labels = {
   unknown: "Sem categoria",
 };
 type TableProps = {
+  editor: Pick<
+    ComponentProps<typeof BuildLineActions>,
+    "build" | "busy" | "onEdit"
+  >;
   items: Line[];
   report?: Diagnosis;
   onPreview: (id: string, trigger: HTMLButtonElement) => void;
   onCheck: (id: string) => void;
 };
-type RowProps = Pick<TableProps, "onPreview" | "onCheck"> & {
+type RowProps = Pick<TableProps, "editor" | "onPreview" | "onCheck"> & {
+  kit?: Diagnosis["evidence"]["memory"]["memory"][number];
   canCheck: boolean;
   line: Line;
   slot: Slot;
@@ -73,9 +79,9 @@ export function unpriced(
     };
   });
 }
-
 export function WorkbenchTable({
   items,
+  editor,
   report,
   onPreview,
   onCheck,
@@ -96,19 +102,7 @@ export function WorkbenchTable({
           aria-label="Componentes da montagem"
           className="block w-full text-left text-body-md md:table"
         >
-          <thead className="sr-only bg-surface-container text-label-sm text-on-surface-variant md:not-sr-only md:table-header-group">
-            <tr>
-              {columns.map((title) => (
-                <th
-                  key={title}
-                  scope="col"
-                  className="px-4 py-3 last:text-right nth-4:text-right"
-                >
-                  {title}
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <TableHead />
           {order.map((slot) => {
             const lines = grouped.get(slot);
             if (!lines && slot === "unknown") return null;
@@ -134,7 +128,13 @@ export function WorkbenchTable({
                   lines.map((line) => (
                     <SelectedRow
                       key={line.modelId}
-                      canCheck={assessed.has(line.modelId)}
+                      editor={editor}
+                      kit={report?.evidence.memory.memory.find(
+                        (part) => part.modelId === line.modelId,
+                      )}
+                      canCheck={
+                        line.kind === "component" && assessed.has(line.modelId)
+                      }
                       line={line}
                       slot={slot}
                       conflict={conflicts.has(line.modelId)}
@@ -145,6 +145,7 @@ export function WorkbenchTable({
                 ) : (
                   <EmptyRow slot={slot} report={report} />
                 )}
+                {lines && <AddAnother slot={slot} />}
               </tbody>
             );
           })}
@@ -192,6 +193,8 @@ function ProductName({
   );
 }
 function SelectedRow({
+  editor,
+  kit,
   canCheck,
   line,
   slot,
@@ -212,6 +215,7 @@ function SelectedRow({
       </th>
       <td className={`${cell} col-span-2 wrap-anywhere`}>
         <ProductName line={line} onPreview={onPreview} />
+        <MemoryKit kit={kit} />
         {!offer && (
           <span className="block text-body-sm text-on-surface-variant">
             {lineStatus[status]}
@@ -233,8 +237,17 @@ function SelectedRow({
           <span className="block">{offer.seller}</span>
         )}
       </td>
-      <td className={`${cell} text-right`}>
-        {canCheck && line.kind === "component" && (
+      <td
+        className={`${cell} col-span-2 text-right md:w-48 lg:w-72 xl:w-80 [&>div]:md:justify-end`}
+      >
+        <BuildLineActions
+          {...editor}
+          item={line}
+          name={line.name ?? labels[slot]}
+          allowReuse
+          allowQuantity={allowsMultiple(slot)}
+        />
+        {canCheck && (
           <button
             type="button"
             className="min-h-11 text-label-md underline underline-offset-4"
@@ -302,6 +315,48 @@ function PositionLinks({ grouped, report }: PositionLinksProps) {
     </details>
   );
 }
+function TableHead() {
+  return (
+    <thead className="sr-only bg-surface-container text-label-sm text-on-surface-variant md:not-sr-only md:table-header-group">
+      <tr>
+        {columns.map((title) => (
+          <th
+            key={title}
+            scope="col"
+            className="px-4 py-3 last:text-right nth-4:text-right"
+          >
+            {title}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+function AddAnother({ slot }: Pick<RowProps, "slot">) {
+  if (!allowsMultiple(slot)) return null;
+  return (
+    <tr className="block md:table-row">
+      <td colSpan={6} className="block px-4 md:table-cell">
+        <Link
+          className="inline-flex min-h-11 items-center gap-1 text-label-md text-info hover:underline"
+          href={search(slot)}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Adicionar outro · {labels[slot]}
+        </Link>
+      </td>
+    </tr>
+  );
+}
+function MemoryKit({ kit }: Pick<RowProps, "kit">) {
+  if (kit?.slots === undefined) return null;
+  return (
+    <p className="text-body-sm">
+      {kit.quantity} × {kit.unitsPerKit} módulos · {kit.slots} slots
+      {kit.capacityGb !== undefined && ` · ${kit.capacityGb} GB`}
+    </p>
+  );
+}
 function slotOf(line: Line): Slot {
   if (line.category === "monitor") return "monitor";
   return line.position ? slotFor(line.position) : "unknown";
@@ -310,4 +365,9 @@ function search(slot: Slot) {
   if (slot === "peripheral" || slot === "accessory") return "/busca";
   if (slot === "fan") return "/busca?q=ventoinha";
   return `/busca?categoria=${slot === "graphics" ? "placa-de-video" : slot}`;
+}
+function allowsMultiple(slot: Slot) {
+  return (
+    slot !== "unknown" && !exclusive(slot === "monitor" ? "peripheral" : slot)
+  );
 }

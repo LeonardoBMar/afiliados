@@ -14,7 +14,6 @@ import { lineStatus } from "./build-panel-content";
 import type { BuildSnapshot } from "./local-store";
 import type { Prices } from "./workbench-table";
 import type { ReactNode } from "react";
-
 type WorkbenchOptionsProps = {
   snapshot: BuildSnapshot;
   busy: boolean;
@@ -28,7 +27,56 @@ type BudgetFormProps = Pick<WorkbenchOptionsProps, "busy" | "onBudget"> & {
   budget?: number;
   revision: number;
 };
-
+export function WorkbenchOptions({
+  snapshot,
+  full,
+  busy,
+  onBudget,
+  onClear,
+  onCheck,
+  children,
+}: WorkbenchOptionsProps) {
+  const { build, prices } = snapshot;
+  const { budgetCents } = build;
+  return (
+    <div className="grid gap-2 text-body-sm">
+      <Overview snapshot={snapshot} full={full} />
+      <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-label-lg">
+          Mais opções
+        </summary>
+        <div className="grid gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-4 md:grid-cols-2">
+          <BudgetForm
+            budget={budgetCents}
+            revision={build.editRevision}
+            busy={busy}
+            onBudget={onBudget}
+          />
+          <div className="flex flex-wrap items-start gap-2">
+            {onCheck && (
+              <Button tone="neutral" onClick={onCheck}>
+                Revisar compatibilidade
+              </Button>
+            )}
+            {children}
+            {prices.status === "available" && (
+              <CopyList key={`copy-${build.editRevision}`} prices={prices} />
+            )}
+            {build.items.length > 0 && (
+              <Button
+                tone="danger"
+                disabled={busy}
+                onClick={(event) => onClear(event.currentTarget)}
+              >
+                Limpar montagem
+              </Button>
+            )}
+          </div>
+        </div>
+      </details>
+    </div>
+  );
+}
 function BudgetForm({ budget, revision, busy, onBudget }: BudgetFormProps) {
   const field = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<{
@@ -85,19 +133,6 @@ function BudgetForm({ budget, revision, busy, onBudget }: BudgetFormProps) {
       </div>
     </form>
   );
-}
-
-function copyLine(item: Prices["items"][number]) {
-  const name =
-    item.name
-      ?.replace(/(?:https?:\/\/|www\.)\S+/gi, "")
-      .replace(/\s+/g, " ")
-      .trim() || "Modelo não identificado";
-  const detail =
-    item.status === "priced" && item.offer
-      ? `${formatBrlFromCents(item.offer.pixCents)} no PIX`
-      : lineStatus[item.status];
-  return `${item.quantity} × ${name} · ${detail}`;
 }
 function CopyList({ prices }: { prices: Prices }) {
   const [message, setMessage] = useState("");
@@ -158,53 +193,15 @@ function Overview({
     </>
   );
 }
-export function WorkbenchOptions({
-  snapshot,
-  full,
-  busy,
-  onBudget,
-  onClear,
-  onCheck,
-  children,
-}: WorkbenchOptionsProps) {
-  const { build, prices } = snapshot;
-  const { budgetCents } = build;
-  return (
-    <div className="grid gap-2 text-body-sm">
-      <Overview snapshot={snapshot} full={full} />
-      <details>
-        <summary className="min-h-11 cursor-pointer py-3 text-label-lg">
-          Mais opções
-        </summary>
-        <div className="grid gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-4 md:grid-cols-2">
-          <BudgetForm
-            budget={budgetCents}
-            revision={build.editRevision}
-            busy={busy}
-            onBudget={onBudget}
-          />
-          <div className="flex flex-wrap items-start gap-2">
-            {onCheck && (
-              <Button tone="neutral" onClick={onCheck}>
-                Revisar compatibilidade
-              </Button>
-            )}
-            {children}
-            {prices.status === "available" && (
-              <CopyList key={build.editRevision} prices={prices} />
-            )}
-            {build.items.length > 0 && (
-              <Button
-                tone="danger"
-                disabled={busy}
-                onClick={(event) => onClear(event.currentTarget)}
-              >
-                Limpar montagem
-              </Button>
-            )}
-          </div>
-        </div>
-      </details>
-    </div>
-  );
+function copyLine(item: Prices["items"][number]) {
+  const name =
+    item.name
+      ?.replace(/(?:https?:\/\/|www\.)\S+/gi, "")
+      .replace(/\s+/g, " ")
+      .trim() || "Modelo não identificado";
+  const detail =
+    item.status === "priced" && item.offer
+      ? `${formatBrlFromCents(item.offer.pixCents)} no PIX`
+      : lineStatus[item.status];
+  return `${item.quantity} × ${name} · ${detail}`;
 }

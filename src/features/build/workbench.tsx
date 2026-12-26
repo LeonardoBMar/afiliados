@@ -1,17 +1,16 @@
 "use client";
-import { Zap } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { FragmentFocus } from "@/components/fragment-focus";
 import { cycleDialogFocus, focusWithinViewport } from "@/lib/focus";
-import { formatBrlFromCents } from "@/lib/format-currency";
 import { useBuildDemoEdits } from "./development-build";
+import { RestoreRecommendation } from "./restore-recommendation";
 import { useDiagnosis } from "./use-diagnosis";
-import { Findings, states } from "./workbench-diagnosis";
+import { Findings } from "./workbench-diagnosis";
+import { WorkbenchOptions } from "./workbench-options";
+import { Costs, secondary, Summary } from "./workbench-summary";
 import { unpriced, WorkbenchTable } from "./workbench-table";
 import type { BuildSnapshot } from "./local-store";
 import type { Diagnosis } from "./workbench-diagnosis";
-import type { Prices } from "./workbench-table";
 import type { ComponentType, ReactNode } from "react";
 type WorkbenchProps = {
   QuickView: ComponentType<{
@@ -20,13 +19,6 @@ type WorkbenchProps = {
     children?: ReactNode;
   }>;
 };
-type SummaryProps = {
-  full: boolean;
-  prices?: Prices;
-  report?: Diagnosis;
-  budget?: number;
-  onCheck: () => void;
-};
 type PanelProps = {
   id?: string;
   report?: Diagnosis;
@@ -34,187 +26,29 @@ type PanelProps = {
   onClose: () => void;
 };
 type BoardProps = WorkbenchProps & {
-  snapshot: BuildSnapshot;
+  edits: NonNullable<ReturnType<typeof useBuildDemoEdits>>;
   onRefresh: () => void;
 };
-const secondary =
-  "inline-flex min-h-11 items-center justify-center rounded-control border border-outline bg-surface-container-low px-4 text-label-md hover:border-primary";
 type MessagesProps = {
   snapshot: BuildSnapshot;
   report: Diagnosis | null | undefined;
   onRetry: () => void;
   onRefresh: () => void;
 };
+type WorkbenchControlsProps = {
+  edits: BoardProps["edits"];
+  report?: Diagnosis;
+  onCheck: () => void;
+};
 export function Workbench({ QuickView }: WorkbenchProps) {
   const edits = useBuildDemoEdits();
   if (!edits) return <p role="status">Carregando a montagem…</p>;
   return (
     <Board
-      snapshot={edits.snapshot}
+      edits={edits}
       QuickView={QuickView}
       onRefresh={() => void edits.getStore()?.refresh()}
     />
-  );
-}
-function Consumption({ report }: Pick<SummaryProps, "report">) {
-  const power = report?.evidence.power;
-  const nominal = power?.nominal;
-  const demand = power?.demand;
-  const watts = demand?.coverage === "complete" ? demand.watts : undefined;
-  return (
-    <div className="flex items-center gap-2 text-body-sm">
-      <Zap className="text-info" aria-hidden="true" size={22} />
-      <div>
-        Consumo estimado
-        <p className="font-mono">
-          {watts === undefined ? "Não verificado" : `${watts} W`}
-          {nominal && "value" in nominal && ` / ${nominal.value} W`}
-        </p>
-      </div>
-    </div>
-  );
-}
-function Summary({ prices, report, budget, onCheck, full }: SummaryProps) {
-  const total = prices?.combined;
-
-  return (
-    <section
-      data-bench-summary
-      aria-label="Resumo da montagem"
-      className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-outline-variant bg-surface-container/95 px-5 py-4 backdrop-blur-xl md:sticky md:top-24 md:z-10"
-    >
-      {report ? (
-        <button
-          type="button"
-          onClick={onCheck}
-          className="flex min-h-11 items-center gap-2 text-label-lg hover:underline"
-        >
-          <span
-            className={
-              report.summary.conflicts
-                ? "size-2.5 rounded-full bg-error"
-                : "size-2.5 rounded-full bg-info"
-            }
-          />
-          Diagnóstico da montagem · {states[report.summary.status]}
-        </button>
-      ) : (
-        <span className="text-label-lg">Montar peça por peça</span>
-      )}
-      <Consumption report={report} />
-      {budget !== undefined && (
-        <span>Orçamento do PC · {formatBrlFromCents(budget)}</span>
-      )}
-      <div className="md:ml-auto md:text-right">
-        <p className="text-label-sm text-on-surface-variant">
-          {full ? "Total da Bancada" : "Subtotal no PIX"}
-        </p>
-        <strong className="font-mono text-mono-lg">
-          {total ? formatBrlFromCents(total.knownCents) : "—"}
-        </strong>
-      </div>
-      <a href="#custos" className={secondary}>
-        Ver resumo
-      </a>
-    </section>
-  );
-}
-function Amounts({ prices, full }: Pick<SummaryProps, "prices" | "full">) {
-  return (
-    <>
-      {" "}
-      {(["pc", "peripherals", "accessories", "combined"] as const).map(
-        (key) => {
-          const total = prices?.[key];
-          const labels = {
-            pc: "PC",
-            peripherals: "Periféricos",
-            accessories: "Acessórios",
-            combined: full ? "Total no PIX" : "Subtotal conhecido",
-          };
-          return (
-            <div
-              key={key}
-              className="flex justify-between gap-3 last-of-type:border-t last-of-type:border-outline-variant last-of-type:pt-3"
-            >
-              <span>{labels[key]}</span>
-              <strong className="font-mono">
-                {total && total.status !== "empty"
-                  ? formatBrlFromCents(total.knownCents)
-                  : "—"}
-              </strong>
-            </div>
-          );
-        },
-      )}
-    </>
-  );
-}
-function Costs({ prices, report, budget, onCheck, full }: SummaryProps) {
-  const pending = prices?.combined.pending ?? 0;
-  return (
-    <section
-      id="custos"
-      tabIndex={-1}
-      aria-label="Resumo financeiro"
-      className="ml-auto w-full max-w-md scroll-mt-60 space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-5 text-body-sm"
-    >
-      <FragmentFocus sectionIds={["custos"]} />
-      <h2 className="text-title-md">Resumo financeiro</h2>
-      <Amounts prices={prices} full={full} />
-      {budget !== undefined && (
-        <p>Orçamento do PC · {formatBrlFromCents(budget)}</p>
-      )}
-      {pending > 0 && <p>Preços pendentes · {pending}</p>}
-      {report && (
-        <button className="min-h-11 underline" type="button" onClick={onCheck}>
-          Compatibilidade · {states[report.summary.status]}
-        </button>
-      )}
-      <MobileCosts
-        prices={prices}
-        report={report}
-        budget={budget}
-        full={full}
-        onCheck={onCheck}
-      />
-    </section>
-  );
-}
-function MobileCosts({ prices, report, budget, full, onCheck }: SummaryProps) {
-  const pending = prices?.combined.pending;
-  return (
-    <details
-      data-bench-cost
-      className="fixed inset-x-0 bottom-0 z-30 max-h-dvh overflow-auto border-t border-outline-variant bg-surface-container px-4 pb-3 open:pb-16 md:hidden"
-    >
-      <summary className="cursor-pointer py-4 pl-12 text-label-md">
-        {full ? "Total" : "Subtotal"}{" "}
-        {prices ? formatBrlFromCents(prices.combined.knownCents) : "—"} ·{" "}
-        {prices
-          ? `${pending} ${pending === 1 ? "preço pendente" : "preços pendentes"}`
-          : "Sem cotação"}
-      </summary>
-      <Amounts prices={prices} full={full} />
-      <Consumption report={report} />
-      {budget !== undefined && (
-        <p>Orçamento do PC · {formatBrlFromCents(budget)}</p>
-      )}
-      <a
-        href="#custos"
-        onClick={(event) =>
-          event.currentTarget.closest("details")?.removeAttribute("open")
-        }
-        className={secondary}
-      >
-        Ver custos e orçamento
-      </a>
-      {report && (
-        <button type="button" className={secondary} onClick={onCheck}>
-          Diagnóstico · {states[report.summary.status]}
-        </button>
-      )}
-    </details>
   );
 }
 function CheckPanel({ id, report, names, onClose }: PanelProps) {
@@ -301,7 +135,9 @@ function Coverage({ report }: { report: Diagnosis }) {
     </p>
   );
 }
-function Board({ snapshot, QuickView, onRefresh }: BoardProps) {
+function Board({ edits, QuickView, onRefresh }: BoardProps) {
+  const { snapshot } = edits;
+  const editor = workbenchEditor(edits);
   const { build, prices } = snapshot;
   const { report, retry: onRetry } = useDiagnosis(build);
   const [preview, setPreview] = useState<{
@@ -333,7 +169,13 @@ function Board({ snapshot, QuickView, onRefresh }: BoardProps) {
         onRefresh={onRefresh}
         onRetry={onRetry}
       />
+      <WorkbenchControls
+        edits={edits}
+        report={summary.report}
+        onCheck={summary.onCheck}
+      />
       <WorkbenchTable
+        editor={editor}
         items={items}
         report={summary.report}
         onPreview={(id, trigger) => setPreview({ id, trigger })}
@@ -371,6 +213,73 @@ function Board({ snapshot, QuickView, onRefresh }: BoardProps) {
       )}
     </div>
   );
+}
+function WorkbenchControls({ edits, report, onCheck }: WorkbenchControlsProps) {
+  const { snapshot, edit, open, busy, noticeTarget, feedback } = edits;
+  const base = snapshot.build;
+  return (
+    <>
+      <WorkbenchOptions
+        snapshot={snapshot}
+        busy={busy}
+        full={report?.composition.complete === true}
+        onBudget={(budgetCents) =>
+          edit({ type: "budget", budgetCents }, { base })
+        }
+        onClear={(trigger) =>
+          edit({ type: "clear" }, { base, onConfirmation: () => open(trigger) })
+        }
+        onCheck={report ? onCheck : undefined}
+      >
+        {base.origin && (
+          <RestoreRecommendation
+            key={`origin-${base.editRevision}`}
+            edits={edits}
+          />
+        )}
+      </WorkbenchOptions>
+      <div className="fixed inset-x-4 bottom-24 z-30 ml-auto max-w-md empty:hidden md:bottom-4">
+        <div ref={noticeTarget} />
+        {feedback && (
+          <p role="status" className="bg-surface-container p-3">
+            {feedback}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+function workbenchEditor({ edit, open, snapshot, busy }: BoardProps["edits"]) {
+  const { build } = snapshot;
+  return {
+    build,
+    busy: busy || snapshot.prices.status === "loading",
+    onEdit: ((command, options) => {
+      const trigger = options?.trigger;
+      const row = trigger?.closest("tbody");
+      edit(command, {
+        base: build,
+        ...options,
+        confirmQuantity:
+          command.type === "quantity" &&
+          build.items.some(
+            (item) =>
+              item.modelId === command.modelId && item.kind === "component",
+          ),
+        onConfirmation: () => {
+          if (trigger) open(trigger);
+        },
+        onApplied: () => {
+          if (command.type === "remove")
+            requestAnimationFrame(() =>
+              focusWithinViewport(
+                row?.isConnected ? row : document.getElementById("workbench"),
+              ),
+            );
+        },
+      });
+    }) satisfies typeof edit,
+  };
 }
 function restoreFocus(id?: string, trigger?: HTMLButtonElement) {
   const active = document.activeElement;

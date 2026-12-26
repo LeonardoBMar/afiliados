@@ -188,3 +188,24 @@ it("mantém monitor reaproveitado na posição técnica sem cotação", async ()
   expect(row?.id).toBe("posicao-monitor");
   expect(row?.textContent).toContain("Já possuo");
 });
+it("reaproveita e remove sem permitir duplicar a CPU", async () => {
+  const edit = vi.fn();
+  read.mockResolvedValue(null);
+  edits.mockReturnValue({
+    snapshot: { build: selected, prices: { status: "unavailable" } },
+    edit,
+  });
+  render(<Workbench QuickView={QuickView} />);
+  expect(screen.queryByRole("spinbutton")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Voltar a comprar/ }));
+  expect(edit).toHaveBeenCalledWith(
+    { type: "mode", mode: "buy", modelId: "cpu" },
+    expect.objectContaining({ base: selected }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Remover/ }));
+  expect(edit).toHaveBeenCalledWith(
+    { type: "remove", modelId: "cpu" },
+    expect.objectContaining({ base: selected }),
+  );
+  await screen.findByText(/Tentar diagnóstico/);
+});

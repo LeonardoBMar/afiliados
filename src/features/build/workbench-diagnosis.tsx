@@ -168,6 +168,15 @@ export function Findings({ report, modelId, names }: FindingsProps) {
     </ul>
   );
 }
+export function conflictDescriptions(report: Diagnosis) {
+  return report.occurrences
+    .filter((check) => check.status === "conflict")
+    .map((check) =>
+      [title(check), evidenceFor(check, report)?.value, advice(check)]
+        .filter(Boolean)
+        .join(" · "),
+    );
+}
 function slotEvidence({
   memory,
   motherboard,

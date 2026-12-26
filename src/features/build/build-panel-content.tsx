@@ -42,6 +42,8 @@ type BuildPanelTotalsProps = {
 };
 type EditHandler = (command: Command, options?: BuildEditOptions) => void;
 type BuildLineActionsProps = {
+  allowQuantity?: boolean;
+  allowReuse?: boolean;
   item: BuildItem;
   name: string;
   build: Build;
@@ -142,6 +144,46 @@ export function BuildPanelContent({
     </>
   );
 }
+export function BuildLineActions({
+  allowQuantity = true,
+  allowReuse = false,
+  item,
+  name,
+  build,
+  onEdit,
+  busy,
+}: BuildLineActionsProps) {
+  return (
+    <div className="flex flex-wrap items-end gap-gutter-xs">
+      {allowQuantity && (
+        <QuantityForm
+          item={item}
+          build={build}
+          name={name}
+          busy={busy}
+          onEdit={onEdit}
+        />
+      )}
+      {allowReuse && (
+        <ReuseButton item={item} busy={busy} onEdit={onEdit} name={name} />
+      )}
+      <Button
+        size="sm"
+        tone="danger"
+        disabled={busy}
+        aria-label={`Remover ${name}`}
+        onClick={(event) =>
+          onEdit(
+            { type: "remove", modelId: item.modelId },
+            { trigger: event.currentTarget },
+          )
+        }
+      >
+        Remover
+      </Button>
+    </div>
+  );
+}
 function Subtotal({ total }: { total: PriceView["combined"] }) {
   if (total.status === "empty") return null;
   return (
@@ -159,66 +201,30 @@ function Subtotal({ total }: { total: PriceView["combined"] }) {
     </p>
   );
 }
-function BuildLineActions({
+function ReuseButton({
   item,
-  name,
-  build,
-  onEdit,
   busy,
-}: BuildLineActionsProps) {
-  const [draft, setDraft] = useState<{ value: string; base: Build }>();
+  onEdit,
+  name,
+}: Pick<BuildLineActionsProps, "item" | "busy" | "onEdit" | "name">) {
+  const modeLabel =
+    item.mode === "reuse" ? "Voltar a comprar" : "Marcar como já possuo";
+  const nextMode = item.mode === "reuse" ? "buy" : "reuse";
   return (
-    <form
-      className="flex flex-wrap items-end gap-gutter-xs"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const quantity = Number(draft?.value ?? item.quantity);
-        if (Number.isSafeInteger(quantity) && quantity > 0) {
-          onEdit(
-            { type: "quantity", modelId: item.modelId, quantity },
-            { base: draft?.base ?? build },
-          );
-          setDraft(undefined);
-        }
-      }}
+    <Button
+      size="sm"
+      tone="neutral"
+      disabled={busy}
+      aria-label={`${modeLabel} ${name}`}
+      onClick={(event) =>
+        onEdit(
+          { type: "mode", modelId: item.modelId, mode: nextMode },
+          { trigger: event.currentTarget },
+        )
+      }
     >
-      <Input
-        name="quantity"
-        label="Quantidade"
-        aria-label={`Quantidade de ${name}`}
-        type="number"
-        min={1}
-        step={1}
-        required
-        value={draft?.value ?? String(item.quantity)}
-        onChange={(event) =>
-          setDraft({
-            value: event.currentTarget.value,
-            base: draft?.base ?? build,
-          })
-        }
-        disabled={busy}
-        className="w-24"
-      />
-      <Button
-        type="submit"
-        size="sm"
-        tone="neutral"
-        disabled={busy}
-        aria-label={`Atualizar quantidade de ${name}`}
-      >
-        Atualizar
-      </Button>
-      <Button
-        size="sm"
-        tone="danger"
-        disabled={busy}
-        aria-label={`Remover ${name}`}
-        onClick={() => onEdit({ type: "remove", modelId: item.modelId })}
-      >
-        Remover
-      </Button>
-    </form>
+      {modeLabel}
+    </Button>
   );
 }
 function BuildLine({
@@ -268,6 +274,64 @@ function BuildLine({
         busy={busy}
       />
     </article>
+  );
+}
+function QuantityForm({
+  item,
+  build,
+  name,
+  busy,
+  onEdit,
+}: Pick<BuildLineActionsProps, "item" | "build" | "name" | "busy" | "onEdit">) {
+  const [draft, setDraft] = useState<{ value: string; base: Build }>();
+  return (
+    <form
+      className="flex flex-wrap items-end gap-gutter-xs"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const quantity = Number(draft?.value ?? item.quantity);
+        if (Number.isSafeInteger(quantity) && quantity > 0) {
+          onEdit(
+            { type: "quantity", modelId: item.modelId, quantity },
+            {
+              base: draft?.base ?? build,
+              trigger: event.currentTarget.querySelector<HTMLButtonElement>(
+                "button[type=submit]",
+              ),
+            },
+          );
+          setDraft(undefined);
+        }
+      }}
+    >
+      <Input
+        name="quantity"
+        label="Quantidade"
+        aria-label={`Quantidade de ${name}`}
+        type="number"
+        min={1}
+        step={1}
+        required
+        value={draft?.value ?? String(item.quantity)}
+        onChange={(event) =>
+          setDraft({
+            value: event.currentTarget.value,
+            base: draft?.base ?? build,
+          })
+        }
+        disabled={busy}
+        className="w-24"
+      />
+      <Button
+        type="submit"
+        size="sm"
+        tone="neutral"
+        disabled={busy}
+        aria-label={`Atualizar quantidade de ${name}`}
+      >
+        Atualizar
+      </Button>
+    </form>
   );
 }
 function lineDetail(item: BuildItem, price?: PricedItem) {
