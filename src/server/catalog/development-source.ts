@@ -242,3 +242,15 @@ export async function loadWorkbench(modelIds: string[]) {
   const { createWorkbenchSlice } = await import("../../mocks/product-detail");
   return createWorkbenchSlice(new Set(modelIds));
 }
+
+export async function loadPublishedConfiguration(id: string, revision: number) {
+  if (!isDevelopment)
+    throw new Error("Simulações disponíveis apenas em desenvolvimento.");
+  const catalog = await loadProducts();
+  return catalog.configurations.find(
+    (tower) =>
+      tower.id === id &&
+      tower.revision === revision &&
+      tower.status === "published",
+  );
+}

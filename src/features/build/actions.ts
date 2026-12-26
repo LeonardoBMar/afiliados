@@ -4,10 +4,14 @@ import { z } from "zod";
 import { evaluateBuildCompatibility } from "@/features/catalog/build-evaluation";
 import { inclusionSchema } from "@/features/catalog/composition";
 import { productDisplaySchema } from "@/features/catalog/products";
-import { peripheralCategorySchema } from "@/features/catalog/schemas";
+import {
+  configurationSchema,
+  peripheralCategorySchema,
+} from "@/features/catalog/schemas";
 import { isDevelopment } from "@/lib/env/server";
 import {
   developmentCatalog,
+  loadPublishedConfiguration,
   loadWorkbench,
 } from "@/server/catalog/development-source";
 import { buildPosition } from "./position";
@@ -105,4 +109,49 @@ export async function readDevelopmentBuildImpact(
     current,
     proposed,
   );
+}
+
+type RecommendedBuild =
+  | { status: "unavailable" }
+  | {
+      status: "available";
+      items: BuildItem[];
+      knownCents: number;
+      pending: number;
+    };
+export async function readRecommendedBuild(
+  input: unknown,
+): Promise<RecommendedBuild> {
+  const unavailable = { status: "unavailable" } as const;
+  if (!isDevelopment) return unavailable;
+  const build = buildSchema.safeParse(input).data;
+  if (!build?.origin) return unavailable;
+  const { id, revision } = build.origin;
+  try {
+    const tower = configurationSchema.parse(
+      await loadPublishedConfiguration(id, revision),
+    );
+    const previous = new Map(build.items.map((item) => [item.modelId, item]));
+    const items = tower.items.map<BuildItem>((part) => {
+      const current = previous.get(part.modelId);
+      return current?.kind === "component" && current.quantity === part.quantity
+        ? current
+        : { ...part, kind: "component", mode: "buy" };
+    });
+    const optional = build.items.filter((item) => item.kind !== "component");
+    const prices = await readBuildPrices(
+      developmentCatalog({ journey: "build" }),
+      { ...build, items: [...items, ...optional] },
+    );
+    if (
+      prices.status !== "available" ||
+      prices.evidence?.id !== id ||
+      prices.evidence.revision !== revision
+    )
+      return unavailable;
+    const { knownCents, pending } = prices.pc;
+    return { status: "available", items, knownCents, pending };
+  } catch {
+    return unavailable;
+  }
 }
