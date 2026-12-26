@@ -63,7 +63,7 @@ export function PurposeGroup({ draft }: GroupProps) {
       name="finalidade"
       options={purposes}
       selected={draft.answers.purpose}
-      choose={(purpose) => draft.change({ purpose })}
+      onChoose={(purpose) => draft.change({ purpose })}
       error={
         draft.invalid === "purpose" ? "Escolha a finalidade do PC." : undefined
       }
@@ -77,7 +77,7 @@ export function WorkloadGroup({ draft }: GroupProps) {
       name="uso"
       options={workloads}
       selected={draft.answers.workload}
-      choose={(workload) => draft.change({ workload })}
+      onChoose={(workload) => draft.change({ workload })}
       error={
         draft.invalid === "workload" ? "Escolha como você usa o PC." : undefined
       }
@@ -144,7 +144,7 @@ export function PriorityGroup({ draft }: GroupProps) {
       name="prioridade"
       options={priorities}
       selected={draft.answers.priority}
-      choose={(priority) => draft.change({ priority })}
+      onChoose={(priority) => draft.change({ priority })}
       onBlur={draft.visitPriority}
       error={
         draft.showPriorityError ? "Escolha sua prioridade em 1080p." : undefined

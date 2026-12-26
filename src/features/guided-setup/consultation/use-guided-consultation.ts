@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { recordMetric } from "../metrics/metrics-client";
+import { metricProfile } from "../metrics/metrics-schemas";
 import { useGuidedHistory } from "../session/use-guided-history";
 import {
   decideConfirmation,
@@ -136,9 +137,7 @@ function createNewSession(
       type: "started",
       confirmedAt: new Date(startedAt).toISOString(),
       attemptId: submission.attemptId,
-      ...(request.purpose === "study-work"
-        ? { purpose: request.purpose, workload: request.workload }
-        : { game: request.game, priority: request.priority }),
+      ...metricProfile(request),
     });
   return { entryKey, submission, startedAt, demo: context };
 }
@@ -228,7 +227,10 @@ export function useGuidedConsultation({
 
   return {
     ...machine.view,
-    preserveEditingFocus: machine.preserveEditingFocus,
+    preserveEditingFocus() {
+      machine.preserveEditingFocus();
+      machine.send({ type: "editing" });
+    },
     clear: history.clear,
     undoClear: history.undoClear,
     ...createAttemptActions(machine, history, run, demo),

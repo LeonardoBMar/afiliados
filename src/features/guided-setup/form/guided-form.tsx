@@ -74,6 +74,9 @@ export function GuidedForm({
   }
 
   const actions = useGuidedActions(draft, consultation, focusPreference);
+  const purposeChanged =
+    (outcome?.request.purpose === "study-work") !==
+    (draft.answers.purpose === "study-work");
   const updating = Boolean(wait && outcome);
   const showSkeleton = wait === "skeleton" || wait === "slow";
 
@@ -91,8 +94,7 @@ export function GuidedForm({
           inert={updating}
           className={`col-start-1 row-start-1 ${updating || showSkeleton ? "invisible" : ""}`}
         >
-          {(outcome?.request.purpose === "study-work") !==
-          (draft.answers.purpose === "study-work") ? (
+          {purposeChanged ? (
             children
           ) : (
             <GuidedResultSection

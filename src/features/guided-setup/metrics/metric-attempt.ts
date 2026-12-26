@@ -1,4 +1,5 @@
 import { brasiliaDay, canRecover } from "./metrics-calendar";
+import { metricProfile } from "./metrics-schemas";
 import type {
   Counts,
   GuidedMetricsEvent,
@@ -28,9 +29,7 @@ export function startAttempt(
     : timestamp;
   if (!canRecover(startedAt, timestamp)) return;
   return {
-    ...("workload" in event
-      ? { purpose: event.purpose, workload: event.workload }
-      : { game: event.game, priority: event.priority }),
+    ...metricProfile(event),
     startedAt,
     day: brasiliaDay(startedAt),
     status: "processing",

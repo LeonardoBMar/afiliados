@@ -98,6 +98,11 @@ export type GuidedMetricsSummary = z.infer<typeof guidedMetricsSummarySchema>;
 export type Counts = z.infer<typeof countsSchema>;
 export type Started = Extract<GuidedMetricsEvent, { type: "started" }>;
 export type Profile = (typeof metricProfiles)[number];
+export function metricProfile(input: Profile): Profile {
+  return "workload" in input
+    ? { purpose: input.purpose, workload: input.workload }
+    : { game: input.game, priority: input.priority };
+}
 export type ProfileKey =
   | `${z.infer<typeof gameSchema>}:${z.infer<typeof prioritySchema>}`
   | z.infer<typeof studyWorkProfileSchema>["workload"];

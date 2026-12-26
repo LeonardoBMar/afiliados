@@ -8,7 +8,7 @@ type ChoiceProps<T extends string> = {
   name: string;
   options: Record<T, { label: string; icon: LucideIcon; description?: string }>;
   selected?: T;
-  choose: (value: T) => void;
+  onChoose: (value: T) => void;
   error?: string;
   onBlur?: () => void;
   children?: ReactNode;
@@ -18,7 +18,7 @@ export function ChoiceGroup<T extends string>({
   name,
   options,
   selected,
-  choose,
+  onChoose,
   error,
   onBlur,
   children,
@@ -46,7 +46,7 @@ export function ChoiceGroup<T extends string>({
               <input
                 {...radioProps(option, index, selected)}
                 name={name}
-                onChange={() => choose(option)}
+                onChange={() => onChoose(option)}
                 onBlur={onBlur}
                 aria-describedby={
                   [invalid && id, description].filter(Boolean).join(" ") ||

@@ -314,6 +314,9 @@ test("consulta só após confirmação, anuncia a espera e foca a torre retornad
   expect(document.activeElement).toBe(title);
   expect(screen.getByText("Torre B (simulação)")).toBeTruthy();
   expect(screen.getByText("CS2 · Mais FPS · 1080p")).toBeTruthy();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Configuração atualizada" }),
+  );
   expect(screen.getByText("Revisão 1")).toBeTruthy();
 });
 
@@ -339,6 +342,9 @@ test("preserva o foco de quem edita após confirmar a consulta", async () => {
   await screen.findByRole("heading", { name: "Configuração recomendada" });
   expect(document.activeElement).toBe(newGame);
   expect(screen.getByText("CS2 · Mais FPS · 1080p")).toBeTruthy();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Configuração atualizada" }),
+  );
   expect(
     screen.getByRole("button", { name: "Atualizar recomendação" }),
   ).toBeTruthy();
@@ -379,6 +385,11 @@ test.each(["resultado", "erro"])(
       else completeFirst();
     });
     expect(screen.queryByText("CS2 · Mais FPS · 1080p")).toBeNull();
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("radio", { name: "Jogar" }),
+    );
+    await user.keyboard("{ArrowRight}");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
       screen.getAllByRole("heading", { name: "Configuração recomendada" }),
@@ -1162,10 +1173,18 @@ test("oculta a recomendação de jogo ao mudar para estudo e permite descartar a
   await screen.findByText("CS2 · Mais FPS · 1080p");
   await user.click(screen.getByRole("radio", { name: "Estudar e trabalhar" }));
   expect(screen.queryByText("CS2 · Mais FPS · 1080p")).toBeNull();
+  await user.keyboard("{ArrowLeft}");
+  expect(document.activeElement).toBe(
+    screen.getByRole("radio", { name: "Jogar" }),
+  );
+  await user.keyboard("{ArrowRight}");
   await user.click(
     screen.getByRole("button", { name: "Descartar alterações" }),
   );
   expect(screen.getByText("CS2 · Mais FPS · 1080p")).toBeTruthy();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Configuração atualizada" }),
+  );
 });
 
 test("a confirmação de uso cotidiano descreve as peças sem termos de jogos", async () => {
