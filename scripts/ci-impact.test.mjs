@@ -10,6 +10,7 @@ it("une smoke, produto e guiado em um único filtro", () => {
   for (const name of [
     "header.e2e.ts x @smoke",
     "produto.e2e.ts x",
+    "bancada.e2e.ts x",
     "saida-produto.e2e.ts x",
     "modo-guiado-orcamento.e2e.ts x",
   ])
@@ -34,6 +35,7 @@ it("inclui a Busca local e suas integrações", () => {
   expect(grep).toBeDefined();
   for (const file of [
     "busca",
+    "bancada",
     "comparacao",
     "selecao",
     "pesquisa-global",

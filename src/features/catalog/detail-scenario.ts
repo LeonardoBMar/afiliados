@@ -35,3 +35,6 @@ export function sourceScenario(key: z.infer<typeof detailScenarioSchema>) {
   if (base.success) return scenarioMapSchema.shape[base.data].value;
   if (key.startsWith("atual-")) return changeSchema.parse(key.slice(6));
 }
+export function reviewedScenario(scenario?: string) {
+  return scenario?.replace(/^troca-/, "atual-");
+}

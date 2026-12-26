@@ -57,6 +57,22 @@ it("adiciona uma vez e consulta a escolha original ao repetir a adição", () =>
 });
 
 const selected = { ...base, items: [disk] };
+it("volta ao menor preço só na linha escolhida e permite desfazer a troca", () => {
+  const other = { ...disk, modelId: "ssd-2", offerId: "ssd-b" };
+  const current = { ...base, items: [disk, other] };
+  const command = { type: "offer", modelId: "ssd", offerId: null } as const;
+  const reset = edit(current, command);
+  expect(reset.status).toBe("applied");
+  if (reset.status !== "applied") throw Error("Oferta não alterada");
+  expect(reset.compositionChanged).toBe(false);
+  expect(reset.build.items).toStrictEqual([
+    { modelId: "ssd", kind: "component", quantity: 1, mode: "buy" },
+    other,
+  ]);
+  expect(edit(reset.build, command).status).toBe("unchanged");
+  expect(reset.undo(reset.build).build.items).toEqual(current.items);
+});
+
 it("separa quantidade, oferta e reaproveitamento sem carregar uma oferta antiga", () => {
   const quantity = edit(selected, {
     type: "quantity",
@@ -382,5 +398,71 @@ it("rejeita periférico apresentado como peça interna", () => {
   expect(edit(base, add({ ...mouse, kind: "component" }))).toEqual({
     status: "invalid",
     build: base,
+  });
+});
+it("altera e retira o teto sem trocar as peças e permite desfazer", () => {
+  const result = edit(selected, { type: "budget", budgetCents: 200000 });
+  if (result.status !== "applied") throw Error(result.status);
+  expect(result.compositionChanged).toBe(false);
+  expect(result.build).toMatchObject({
+    ...selected,
+    budgetCents: 200000,
+    editRevision: 6,
+  });
+  expect(result.undo(result.build).build.budgetCents).toBe(450000);
+  expect(
+    edit(result.build, { type: "budget" }).build.budgetCents,
+  ).toBeUndefined();
+  expect(edit(selected, { type: "budget", budgetCents: 450000 }).status).toBe(
+    "unchanged",
+  );
+  expect(edit(selected, { type: "budget", budgetCents: 0 }).status).toBe(
+    "invalid",
+  );
+});
+const recommendation = {
+  type: "restore",
+  origin: { id: "torre-a", revision: 3 },
+} as const;
+it("confirma a origem exata, substitui até as ventoinhas e preserva os opcionais", () => {
+  const cable = { ...mouse, kind: "accessory", modelId: "cabo" } as const;
+  const initial = { ...base, items: [cpu, part("fan"), mouse, cable] };
+  const pending = edit(initial, { ...recommendation, items: [cpu2] });
+  if (pending.status !== "confirmation") throw Error(pending.status);
+  expect(pending.operation).toBe("restore");
+  expect(pending.proposedBuild.items).toEqual([cpu2, mouse, cable]);
+  expect(pending.decide(initial, "cancel").build).toEqual(initial);
+  const result = pending.decide(initial, "confirm");
+  if (result.status !== "applied") throw Error(result.status);
+  expect(result.build).toMatchObject({
+    ...base,
+    items: [cpu2, mouse, cable],
+    editRevision: 6,
+  });
+  expect(result.undo(result.build).build.items).toEqual(initial.items);
+  expect(
+    edit({ ...base, origin: undefined }, { ...recommendation, items: [cpu2] })
+      .status,
+  ).toBe("invalid");
+  expect(
+    edit(base, {
+      ...recommendation,
+      origin: { id: "torre-a", revision: 4 },
+      items: [cpu2],
+    }).status,
+  ).toBe("invalid");
+  for (const items of [[], [cpu2, cpu2], [mouse], [cpu2, cpu]])
+    expect(edit(base, { ...recommendation, items }).status).toBe("invalid");
+});
+it("permite conferir o impacto da quantidade antes de salvar na Bancada", () => {
+  const preview = createBuildEditor({ ...context, confirmQuantity: true })(
+    selected,
+    { type: "quantity", modelId: "ssd", quantity: 2 },
+  );
+  expect(preview).toMatchObject({
+    status: "confirmation",
+    operation: "quantity",
+    previous: { quantity: 1 },
+    proposed: { quantity: 2 },
   });
 });

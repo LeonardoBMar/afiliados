@@ -68,7 +68,7 @@ Siga o [ADR 0004](docs/adr/0004-frontend-first-com-contratos-tipados.md) durante
 
 ### Dados e segurança nas próximas features
 
-Decisões fixas, ainda sem dependências instaladas.
+O [preparo local do M11.1](README.md#postgresql-e-drizzle-no-m111) inclui Drizzle e o driver PostgreSQL. A conexão ao catálogo real e o Supabase Auth continuam pendentes.
 
 - Use PostgreSQL do Supabase, Supabase Auth via `@supabase/ssr` e Storage quando necessário. Drizzle ORM é a camada oficial de schema, migrations e queries tipadas.
 - Toda leitura e escrita no banco passa pela DAL em `src/features/<feature>/dal.ts` ou `src/server/`, sempre com `import "server-only"`. Valide a sessão no servidor, confira papéis (RBAC) e a propriedade do recurso em cada operação protegida. Restrinja a consulta ao escopo autorizado e retorne DTOs com tipos explícitos contendo apenas os campos necessários — nunca devolva registros crus do ORM nem credenciais.

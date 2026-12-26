@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { offerChangeSchema } from "@/features/catalog/offer-change";
+import { offerChangeSchema } from "@/features/catalog/offer-exit";
 
-export const productExitDestination = "/produto/saida-simulada";
+import { productExitDestination } from "@/lib/open-demo";
 export const exitResponseSchema = z.discriminatedUnion("status", [
   z.strictObject({
     status: z.literal("confirmed"),
@@ -16,6 +16,3 @@ export const exitResponseSchema = z.discriminatedUnion("status", [
   }),
 ]);
 export type ExitResponse = z.infer<typeof exitResponseSchema>;
-export function reviewedScenario(scenario?: string) {
-  return scenario?.replace(/^troca-/, "atual-");
-}

@@ -17,6 +17,7 @@ const STRIPPED_ENV_KEYS = new Set([
   "VERCEL",
   "NODE_ENV",
   "SITE_URL",
+  "DATABASE_CA_PEM",
   ...Object.keys(CANARY_SECRETS),
 ]);
 
@@ -46,6 +47,10 @@ export function scanCanaryLeaks(files) {
   const secretEntries = [
     ...Object.entries(CANARY_SECRETS),
     ["senha de DATABASE_URL", new URL(CANARY_SECRETS.DATABASE_URL).password],
+    [
+      "senha de MIGRATION_DATABASE_URL",
+      new URL(CANARY_SECRETS.MIGRATION_DATABASE_URL).password,
+    ],
   ];
   const leaks = [];
   for (const { file, content } of files) {

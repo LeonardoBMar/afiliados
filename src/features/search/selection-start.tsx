@@ -33,17 +33,19 @@ export function SelectionStart() {
       </p>
       {selectionEntrySchema.shape.origin.options.map((origin) => (
         <div key={origin} className="flex flex-wrap gap-2">
-          {selectionEntrySchema.shape.category.options.map((category) => (
-            <Button
-              key={category}
-              id={returnId({ origin, category })}
-              tone="neutral"
-              onClick={() => open(origin, category)}
-            >
-              {origin === "guiado" ? "Guiado" : "Bancada"} ·{" "}
-              {optionLabel("categoria", category)}
-            </Button>
-          ))}
+          {(["placa-de-video", "cpu", "memory", "storage"] as const).map(
+            (category) => (
+              <Button
+                key={category}
+                id={returnId({ origin, category })}
+                tone="neutral"
+                onClick={() => open(origin, category)}
+              >
+                {origin === "guiado" ? "Guiado" : "Bancada"} ·{" "}
+                {optionLabel("categoria", category)}
+              </Button>
+            ),
+          )}
         </div>
       ))}
       {error && <p role="alert">{error}</p>}

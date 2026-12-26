@@ -7,7 +7,6 @@ import { storeIdSchema } from "@/features/catalog/sellers";
 import { referenceTime } from "./catalog-clock";
 import {
   baseSpecs,
-  coolerSpecs,
   dataSheet,
   graphicsSpecsFor,
   memorySpecsFor,
@@ -15,6 +14,7 @@ import {
   specifications,
 } from "./catalog-specifications";
 import { directStore, marketplace, offer, partnerId } from "./stores";
+import { towerCooler, towerCoolerOffer } from "./tower-cooler";
 import type { Catalog, Configuration, Offer } from "@/features/catalog/schemas";
 export { catalogClock, referenceTime } from "./catalog-clock";
 
@@ -335,20 +335,7 @@ function detailedModels(catalog: Catalog): Catalog["models"] {
         detail: "DDR4 de 8 GB por módulo.",
       },
     },
-    {
-      id: "cooling",
-      familyId: "series-cooling",
-      technical: coolerSpecs,
-      status: "published",
-      name: "Cooler Torre G · 120 mm",
-      role: "cooling",
-      subcategory: "air-cooler",
-      included: [],
-      specifications: {
-        summary: "Refrigeração a ar",
-        detail: "Dissipador em torre com ventoinha de 120 mm.",
-      },
-    },
+    towerCooler(),
   ];
 }
 
@@ -362,7 +349,7 @@ function detailedOffers(catalog: Catalog): Offer[] {
         : entry;
     }),
     offer("memory-kit", 1, 12_345),
-    offer("cooling", 1, 9001),
+    towerCoolerOffer(),
   ];
 }
 

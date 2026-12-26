@@ -32,7 +32,11 @@ type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
   | { stage: "exit" }
 );
 type CatalogContext =
-  | { journey: "detail"; scenario?: DetailScenario }
+  | {
+      journey: "detail";
+      scenario?: DetailScenario;
+      includeMarketplace?: boolean;
+    }
   | { journey: "search" }
   | { journey: "build"; detail?: unknown }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
@@ -172,7 +176,12 @@ async function loadBuild(input: unknown, detail?: unknown) {
                 subcategory:
                   model.role === "cooling" ? model.subcategory : undefined,
               }
-            : { kind: model.kind }),
+            : {
+                kind: model.kind,
+                ...(model.kind === "peripheral"
+                  ? { category: model.category }
+                  : {}),
+              }),
         };
       }),
   };
@@ -189,7 +198,11 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
         const request = detailRequestSchema.parse(input);
         const { createDetailSlice } =
           await import("../../mocks/product-detail");
-        return createDetailSlice(request, context.scenario);
+        return createDetailSlice(
+          request,
+          context.scenario,
+          context.includeMarketplace,
+        );
       },
     };
   if (context.journey === "search")
@@ -229,4 +242,23 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
       return recordsForModels(catalog, ids);
     },
   };
+}
+
+export async function loadWorkbench(modelIds: string[]) {
+  if (!isDevelopment)
+    throw new Error("Simulações disponíveis apenas em desenvolvimento.");
+  const { createWorkbenchSlice } = await import("../../mocks/product-detail");
+  return createWorkbenchSlice(new Set(modelIds));
+}
+
+export async function loadPublishedConfiguration(id: string, revision: number) {
+  if (!isDevelopment)
+    throw new Error("Simulações disponíveis apenas em desenvolvimento.");
+  const catalog = await loadProducts();
+  return catalog.configurations.find(
+    (tower) =>
+      tower.id === id &&
+      tower.revision === revision &&
+      tower.status === "published",
+  );
 }

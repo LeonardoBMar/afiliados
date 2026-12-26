@@ -1,8 +1,15 @@
 import { expect, it } from "vitest";
 import { ZodError } from "zod";
 import { createDetailedCompositionCatalog } from "../../mocks/catalog";
+import { productCatalogSchema } from "./products";
 import { catalogSchema } from "./schemas";
-import { memoryComposition } from "./specifications";
+import {
+  headsetSpecsSchema,
+  keyboardSpecsSchema,
+  memoryComposition,
+  monitorSpecsSchema,
+  mouseSpecsSchema,
+} from "./specifications";
 
 const source = { kind: "manual", reference: "Manual B, p. 5" };
 
@@ -214,4 +221,271 @@ it("mantém desconhecida a inclusão omitida no manual, mesmo com cooler no tít
     included: [],
     technical: { cooler: { state: "unknown" } },
   });
+});
+
+it("aceita soquete comprovado na CPU sem deduzir a presença do cooler", () => {
+  const cpu = {
+    id: "p",
+    familyId: "f",
+    role: "cpu",
+    status: "published",
+    name: "CPU",
+  };
+  const socket = { value: "AM5", source };
+  expect(parseModel({ ...cpu, technical: { socket } })).toMatchObject({
+    technical: { socket, cooler: { state: "unknown" } },
+  });
+  expect(() =>
+    parseModel({ ...cpu, technical: { socket: { value: "AM5" } } }),
+  ).toThrow(ZodError);
+});
+
+it("registra a contagem de slots da placa-mãe com evidência", () => {
+  const motherboard = {
+    id: "board",
+    familyId: "board-family",
+    role: "motherboard",
+    status: "published",
+    name: "Placa-mãe",
+  };
+  const socket = { value: "AM4", source };
+  const memorySlots = { value: 2, unit: "slots", source };
+  const zeroSlots = { ...memorySlots, value: 0 };
+  expect(
+    parseModel({
+      ...motherboard,
+      technical: { socket: { state: "unknown" }, memorySlots: zeroSlots },
+    }),
+  ).toMatchObject({ technical: { memorySlots: zeroSlots } });
+  expect(
+    parseModel({ ...motherboard, technical: { socket, memorySlots } }),
+  ).toMatchObject({ technical: { socket, memorySlots } });
+  expect(parseModel({ ...motherboard, technical: { socket } })).toMatchObject({
+    technical: { socket },
+  });
+  expect(
+    parseModel({
+      ...motherboard,
+      technical: { socket, memorySlots: { state: "unknown", source } },
+    }),
+  ).toMatchObject({
+    technical: { memorySlots: { state: "unknown", source } },
+  });
+  for (const invalid of [
+    { value: 2, unit: "slots" },
+    { ...memorySlots, value: -1 },
+    { ...memorySlots, value: 2.5 },
+    { ...memorySlots, unit: "GB" },
+  ]) {
+    expect(() =>
+      parseModel({
+        ...motherboard,
+        technical: { socket, memorySlots: invalid },
+      }),
+    ).toThrow(ZodError);
+  }
+});
+
+function parseOtherProduct(model: unknown) {
+  return productCatalogSchema.parse({
+    models: [model],
+    configurations: [],
+    offers: [],
+    stores: [],
+  }).models[0];
+}
+
+it("valida peso, conexão e taxa de consulta de mouse com fonte e unidades", () => {
+  const technical = {
+    weight: { value: 58, unit: "g", source },
+    connection: { value: "Sem fio 2,4 GHz", source },
+    pollingRate: { value: 4000, unit: "Hz", source },
+  };
+  const mouse = {
+    id: "mouse-1",
+    familyId: "mouse-f",
+    status: "published",
+    name: "Mouse Leve",
+    kind: "peripheral",
+    category: "mouse",
+  };
+  expect(() =>
+    parseOtherProduct({
+      ...mouse,
+      technical: { ...technical, layout: { value: "ABNT2", source } },
+    }),
+  ).toThrow(ZodError);
+  expect(mouseSpecsSchema.parse(technical)).toEqual(technical);
+  expect(parseOtherProduct({ ...mouse, technical })).toMatchObject({
+    technical,
+  });
+  expect(
+    mouseSpecsSchema.parse({
+      weight: { state: "unknown" },
+      connection: { state: "unknown", source },
+      pollingRate: { state: "absent", source },
+    }),
+  ).toEqual({
+    weight: { state: "unknown" },
+    connection: { state: "unknown", source },
+    pollingRate: { state: "absent", source },
+  });
+  for (const invalid of [
+    { weight: { value: 58, unit: "kg", source } },
+    { weight: { value: 58, unit: "g" } },
+    { weight: { value: 0, unit: "g", source } },
+    { weight: { value: 58.5, unit: "g", source } },
+    { connection: { value: " ", source } },
+    { connection: { value: "USB" } },
+    { pollingRate: { value: 4, unit: "kHz", source } },
+    { pollingRate: { value: 1000, unit: "Hz" } },
+    { pollingRate: { state: "absent" } },
+    { resolution: { value: "4K", source } },
+  ]) {
+    expect(() => mouseSpecsSchema.parse(invalid)).toThrow(ZodError);
+  }
+});
+
+it("valida atributos de headset diferenciando ausente de desconhecido", () => {
+  const wireless = {
+    connection: { value: "Sem fio 2,4 GHz", source },
+    weight: { value: 265, unit: "g", source },
+    microphone: { value: "Destacável", source },
+    battery: { value: 40, unit: "h", source },
+  };
+  const wiredWithoutMic = {
+    connection: { value: "Com fio P2 3,5 mm", source },
+    weight: { value: 240, unit: "g", source },
+    microphone: { state: "absent", source },
+    battery: { state: "absent", source },
+  };
+  const unknown = {
+    connection: { state: "unknown" },
+    weight: { state: "unknown" },
+    microphone: { state: "unknown" },
+    battery: { state: "unknown" },
+  };
+  const headset = {
+    id: "headset-1",
+    familyId: "headset-f",
+    status: "published",
+    name: "Echo H7",
+    kind: "peripheral",
+    category: "headset",
+  };
+  expect(headsetSpecsSchema.parse(wireless)).toEqual(wireless);
+  expect(headsetSpecsSchema.parse(wiredWithoutMic)).toEqual(wiredWithoutMic);
+  expect(headsetSpecsSchema.parse(unknown)).toEqual(unknown);
+  expect(parseOtherProduct({ ...headset, technical: wireless })).toMatchObject({
+    technical: wireless,
+  });
+  expect(
+    parseOtherProduct({ ...headset, technical: wiredWithoutMic }),
+  ).toMatchObject({ technical: wiredWithoutMic });
+  expect(parseOtherProduct({ ...headset, technical: unknown })).toMatchObject({
+    technical: unknown,
+  });
+  for (const invalid of [
+    { microphone: { state: "absent" } },
+    { battery: { state: "absent" } },
+    { battery: { value: 40, unit: "min", source } },
+    { battery: { value: 0, unit: "h", source } },
+    { battery: { value: 40.5, unit: "h", source } },
+    { battery: { value: 40, unit: "h" } },
+    { weight: { value: 265, unit: "kg", source } },
+    { connection: { value: " ", source } },
+    { pollingRate: { value: 1000, unit: "Hz", source } },
+  ]) {
+    expect(() => headsetSpecsSchema.parse(invalid)).toThrow(ZodError);
+  }
+});
+
+it("valida diagonal e sincronização de monitor reutilizando resolução, painel e frequência", () => {
+  const technical = {
+    diagonal: { value: 24.5, unit: "polegadas", source },
+    resolution: { value: "1920x1080", source },
+    panel: { value: "IPS", source },
+    refreshRate: { value: 240, unit: "Hz", source },
+    sync: { value: "FreeSync Premium", source },
+  };
+  const monitor = {
+    id: "monitor-1",
+    familyId: "monitor-f",
+    status: "published",
+    name: "Horizon 24F",
+    kind: "peripheral",
+    category: "monitor",
+  };
+  expect(monitorSpecsSchema.parse(technical)).toEqual(technical);
+  expect(parseOtherProduct({ ...monitor, technical })).toMatchObject({
+    technical,
+  });
+  expect(
+    monitorSpecsSchema.parse({
+      diagonal: { state: "unknown" },
+      resolution: { state: "unknown" },
+      panel: { state: "unknown" },
+      refreshRate: { state: "unknown" },
+      sync: { state: "absent", source },
+    }),
+  ).toEqual({
+    diagonal: { state: "unknown" },
+    resolution: { state: "unknown" },
+    panel: { state: "unknown" },
+    refreshRate: { state: "unknown" },
+    sync: { state: "absent", source },
+  });
+  for (const invalid of [
+    { diagonal: { value: 27, unit: "cm", source } },
+    { diagonal: { value: 0, unit: "polegadas", source } },
+    { diagonal: { value: -24, unit: "polegadas", source } },
+    { diagonal: { value: 27, unit: "polegadas" } },
+    { refreshRate: { value: 180, unit: "MHz", source } },
+    { refreshRate: { value: 144.5, unit: "Hz", source } },
+    { refreshRate: { value: 0, unit: "Hz", source } },
+    { sync: { value: " ", source } },
+    { sync: { state: "absent" } },
+    { weight: { value: 58, unit: "g", source } },
+  ]) {
+    expect(() => monitorSpecsSchema.parse(invalid)).toThrow(ZodError);
+  }
+});
+
+it("valida tamanho, conexão e Rapid Trigger de teclado preservando layout e switch", () => {
+  const technical = {
+    layout: { value: "ABNT2", source },
+    switchType: { value: "Magnético", source },
+    size: { value: "75%", source },
+    connection: { value: "Com fio USB-C", source },
+    rapidTrigger: { state: "present", source },
+  };
+  const keyboard = {
+    id: "keyboard-1",
+    familyId: "keyboard-f",
+    status: "published",
+    name: "Axis K75",
+    kind: "peripheral",
+    category: "keyboard",
+  };
+  expect(keyboardSpecsSchema.parse(technical)).toEqual(technical);
+  expect(parseOtherProduct({ ...keyboard, technical })).toMatchObject({
+    technical,
+  });
+  for (const state of ["present", "absent", "not-applicable", "unknown"]) {
+    const rapidTrigger = state === "unknown" ? { state } : { state, source };
+    expect(keyboardSpecsSchema.parse({ rapidTrigger })).toEqual({
+      rapidTrigger,
+    });
+  }
+  for (const invalid of [
+    { rapidTrigger: { state: "present" } },
+    { rapidTrigger: { state: "absent" } },
+    { rapidTrigger: { value: "Sim", source } },
+    { size: { value: " ", source } },
+    { size: { value: "75%" } },
+    { connection: { value: "USB" } },
+    { diagonal: { value: 27, unit: "polegadas", source } },
+  ]) {
+    expect(() => keyboardSpecsSchema.parse(invalid)).toThrow(ZodError);
+  }
 });

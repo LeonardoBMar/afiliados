@@ -1,11 +1,12 @@
-import { catalogSchema } from "../catalog/schemas";
+import { expect, it, vi } from "vitest";
+import { pcAndPeripheralScenario } from "../../mocks/build";
 import {
   createCatalog,
   createDetailedCompositionCatalog,
 } from "../../mocks/catalog";
-import { expect, it, vi } from "vitest";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { marketplace, offer, partnerId } from "../../mocks/stores";
+import { catalogSchema } from "../catalog/schemas";
 import { readBuildImpact, readBuildPrices } from "./pricing";
 
 const build = { formatVersion: 1, editRevision: 0, items: [] };
@@ -69,6 +70,65 @@ const partner = {
   sellerId: partnerId,
   affiliate: true,
 };
+it("mostra alternativas válidas da quantidade exata mesmo com outra peça sem preço", async () => {
+  const pair = { ...offer("ssd", 2, 88000), id: "par" };
+  const alternative = { ...partner, quantity: 2, pixCents: 90000 };
+  const expired = {
+    ...pair,
+    id: "vencida",
+    pixCents: 80000,
+    checkedAt: "2026-12-12T15:00:00Z",
+  };
+  const catalog = source({
+    ...data,
+    models: [model, { ...model, id: "ssd-2" }],
+    offers: [...data.offers, alternative, expired, pair],
+  });
+  const input = {
+    ...build,
+    items: [
+      { ...disk, quantity: 2 },
+      { ...disk, modelId: "ssd-2" },
+    ],
+    budgetCents: 89000,
+  };
+  const first = await readBuildPrices(catalog, input);
+  expect(first).toMatchObject({
+    items: [
+      {
+        offer: { id: "par" },
+        alternatives: [
+          {
+            id: "partner",
+            seller: "Parceiro A",
+            affiliate: true,
+            pixCents: 90000,
+            selection: expect.any(String),
+          },
+        ],
+      },
+      { status: "no-offer", alternatives: [] },
+    ],
+    balanceCents: 1000,
+  });
+  if (first.status !== "available") throw Error("Sem preços");
+  const chosen = await readBuildPrices(catalog, {
+    ...input,
+    items: [{ ...disk, quantity: 2, offerId: "partner" }, input.items[1]],
+  });
+  expect(chosen).toMatchObject({
+    items: [
+      {
+        offer: first.items[0]?.alternatives[0],
+        alternatives: [first.items[0]?.offer],
+      },
+      first.items[1],
+    ],
+    pc: { knownCents: 90000, pending: 1 },
+    balanceCents: -1000,
+  });
+});
+
 it("mantém a opção mais cara e exige nova escolha se mudar ou desaparecer", async () => {
   const read = (change: Partial<typeof partner>) =>
     readBuildPrices(
@@ -99,12 +159,22 @@ it("mantém a opção mais cara e exige nova escolha se mudar ou desaparecer", a
     [{ modelId: "ssd", selection: prior }],
   );
   expect(changed).toMatchObject({
-    items: [{ status: "changed", offer: { pixCents: 56000 } }],
+    items: [
+      {
+        status: "changed",
+        offer: { pixCents: 56000 },
+        alternatives: [{ pixCents: 50000 }],
+      },
+    ],
     pc: { knownCents: 0, pending: 1 },
   });
   expect(await read({ active: false })).toMatchObject({
     items: [
-      { status: "selection-unavailable", reference: { pixCents: 50000 } },
+      {
+        status: "selection-unavailable",
+        reference: { pixCents: 50000 },
+        alternatives: [{ pixCents: 50000 }],
+      },
     ],
     pc: { knownCents: 0, pending: 1 },
   });
@@ -127,46 +197,17 @@ it("preserva a identificação de arquivados e itens próprios sem cobrar por el
 });
 
 it("limita o teto ao PC e conta as funções incluídas sem custo extra", async () => {
-  const catalog = createCatalog("single");
-  const tower = catalog.configurations[0];
-  if (!tower) throw Error("Torre ausente");
-  const models = catalog.models.map(({ id, name, role, included, status }) => ({
-    id,
-    name,
-    kind: "component",
-    role,
-    included,
-    status,
-  }));
-  const items = tower.items.map((item) => ({
-    ...item,
-    kind: "component",
-    mode: "buy",
-  }));
-  const mouse = {
-    modelId: "mouse",
-    quantity: 1,
-    kind: "peripheral",
-    mode: "buy",
-  };
-  const catalogSource = source({
-    models: [
-      ...models,
-      { id: "mouse", kind: "peripheral", name: "Mouse", status: "published" },
-    ],
-    stores: catalog.stores,
-    offers: [...catalog.offers, offer("mouse", 1, 85000)],
-  });
-  const result = await readBuildPrices(catalogSource, {
+  const { budgetCents, pcItems, peripheral, slice } = pcAndPeripheralScenario();
+  const result = await readBuildPrices(source(slice), {
     ...build,
-    items: [...items, mouse],
-    budgetCents: 450000,
+    items: [...pcItems, peripheral],
+    budgetCents,
   });
   expect(result).toMatchObject({
-    pc: { status: "total", knownCents: 442000, pending: 0 },
-    peripherals: { status: "total", knownCents: 85000 },
+    pc: { status: "total", knownCents: 442_000, pending: 0 },
+    peripherals: { status: "total", knownCents: 85_000 },
     accessories: { status: "empty" },
-    combined: { status: "total", knownCents: 527000 },
+    combined: { status: "total", knownCents: 527_000 },
     balanceCents: 8000,
   });
 });

@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { validateEnv } from "../../src/lib/env/schema.ts";
 
 export const CANARY_SECRETS = {
+  DATABASE_APP_ROLE: "probe_runtime_2bc3",
+  DATABASE_MIGRATION_ROLE: "probe_migration_3ad4",
   KUROTECH_CANARY_SECRET: "kurotech-canary-secret-9f4e2a1b7c8d",
   DATABASE_URL:
-    "postgresql://canary:kurotech-canary-db-7b3d9e1a@127.0.0.1:5432/canary",
+    "postgresql://probe_runtime_2bc3:kurotech-canary-db-7b3d9e1a@127.0.0.1:5432/canary",
+  MIGRATION_DATABASE_URL:
+    "postgresql://probe_migration_3ad4:canary-only-migration@127.0.0.1:5432/canary",
   SUPABASE_SERVICE_ROLE_KEY: "kurotech-canary-service-role-5c8a2f4e",
 };
 
@@ -33,9 +37,10 @@ function checkValidAndInvalidSiteUrls() {
   assert.equal(valid.SITE_URL, "https://kurotech.com.br");
   assert.deepEqual(
     Object.keys(valid),
-    ["SITE_URL"],
+    ["SITE_URL", "DATABASE_URL", "DATABASE_CA_PEM"],
     "Variáveis privadas não declaradas não podem aparecer no objeto env.",
   );
+  assert.equal(valid.DATABASE_URL, CANARY_SECRETS.DATABASE_URL);
 
   for (const invalidUrl of INVALID_SITE_URLS) {
     assert.throws(
@@ -82,6 +87,7 @@ function checkPublicAndClientIsolation() {
     {
       NODE_ENV: "production",
       SITE_URL: "https://kurotech.com.br",
+      ...CANARY_SECRETS,
     },
     { isServer: false },
   );
@@ -89,6 +95,7 @@ function checkPublicAndClientIsolation() {
     () => clientSideEnv.SITE_URL,
     /Tentativa de acessar variável privada do servidor no cliente: SITE_URL/,
   );
+  assert.throws(() => clientSideEnv.DATABASE_URL, /privada.*DATABASE_URL/);
 }
 
 export function checkSchemaContract() {

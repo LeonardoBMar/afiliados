@@ -8,7 +8,7 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import { ExitButton } from "./exit-scope";
 import { commercialQuantity } from "./specification-rows";
 import type { PublishedProduct } from "./dal";
-type OffersProps = { product: PublishedProduct };
+type OffersProps = { product: Pick<PublishedProduct, "model" | "offerGroups"> };
 type OfferGroupProps = {
   group: PublishedProduct["offerGroups"][number];
   position: number;

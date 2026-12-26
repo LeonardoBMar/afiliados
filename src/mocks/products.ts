@@ -4,6 +4,7 @@ import { createCatalog } from "./catalog";
 import { dataSheet } from "./catalog-specifications";
 import { featuredProducts, radarListings } from "./radar";
 import { offer } from "./stores";
+import { towerCooler, towerCoolerOffer } from "./tower-cooler";
 
 function featuredModel(product: (typeof featuredProducts)[number]) {
   const { id, name, familyId, brand, status, category } = product;
@@ -37,6 +38,27 @@ function featuredModel(product: (typeof featuredProducts)[number]) {
 }
 
 const additionalModels = [
+  {
+    id: "fan-120",
+    familyId: "flux-fan",
+    brand: "Flux",
+    name: "Ventoinha Flux 120 mm",
+    role: "cooling",
+    subcategory: "fan",
+    technical: {
+      fanDiameter: { value: 120, unit: "mm", source: dataSheet("fan-120") },
+    },
+    status: "published",
+  },
+  {
+    id: "arc-24",
+    familyId: "arc-display",
+    brand: "Arc",
+    name: "Monitor Arc 24",
+    kind: "peripheral",
+    category: "monitor",
+    status: "published",
+  },
   {
     id: "arc-base",
     familyId: "arc",
@@ -134,11 +156,15 @@ export function createProductCatalog() {
     stores: [...base.stores, ...radar.stores],
     models: [
       ...base.models,
+      towerCooler(),
       ...featuredProducts.map(featuredModel),
       ...additionalModels,
     ],
     offers: [
       ...base.offers,
+      towerCoolerOffer(),
+      offer("fan-120", 1, 4900),
+      offer("arc-24", 1, 79_900),
       ...radar.offers,
       offer("gpu-4060", 1, 184_900),
       storeB("gpu-4060", 189_900),

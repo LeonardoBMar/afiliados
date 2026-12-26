@@ -19,8 +19,12 @@ const numericFacets = new Set<FacetKey>([
   "potencia",
   "diametro",
   "frequencia",
+  "peso",
+  "taxa-consulta",
+  "bateria",
   "ram",
   "armazenamento",
+  "diagonal",
   "taxa",
 ]);
 type ActionRowProps = {

@@ -13,6 +13,7 @@ const selectionMode = z.enum(["priority", "all", "only"]);
 export type SelectionMode = z.infer<typeof selectionMode>;
 export const selectionEntrySchema = z.strictObject({
   origin: selectionOriginSchema,
+  revision: z.int().nonnegative().optional(),
   mode: selectionMode.optional(),
   draft: z
     .strictObject({
@@ -21,7 +22,20 @@ export const selectionEntrySchema = z.strictObject({
       revision: z.int().nonnegative(),
     })
     .optional(),
-  category: z.enum(["placa-de-video", "cpu", "memory", "storage"]),
+  category: z.enum([
+    "placa-de-video",
+    "cpu",
+    "memory",
+    "storage",
+    "motherboard",
+    "case",
+    "powerSupply",
+    "cooling",
+    "fan",
+    "peripheral",
+    "monitor",
+    "accessory",
+  ]),
   expires: z.int().positive(),
 });
 export type SelectionEntry = z.infer<typeof selectionEntrySchema>;
@@ -61,6 +75,14 @@ export const positions = {
   cpu: "cpu",
   memory: "memory",
   storage: "storage",
+  motherboard: "motherboard",
+  case: "case",
+  powerSupply: "powerSupply",
+  cooling: "cooling",
+  fan: "fan",
+  peripheral: "peripheral",
+  monitor: "monitor",
+  accessory: "accessory",
 } as const;
 export function returnId({
   origin,
@@ -83,10 +105,17 @@ export function selectionActive(filters: CommercialFilters) {
 export function startSelection(
   origin: SelectionEntry["origin"],
   category: SelectionEntry["category"],
+  draft?: NonNullable<SelectionEntry["draft"]>,
 ) {
   sessionStorage.setItem(
     selectionKey,
-    JSON.stringify({ origin, category, expires: Date.now() + lifetime }),
+    JSON.stringify({
+      origin,
+      category,
+      draft,
+      revision: draft?.revision,
+      expires: Date.now() + lifetime,
+    }),
   );
 }
 

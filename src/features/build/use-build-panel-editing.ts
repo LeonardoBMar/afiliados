@@ -1,11 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useOfferTransition } from "@/components/catalog/use-offer-transition";
+import { readWorkbenchCompatibility } from "./actions";
+import { sameSnapshot } from "./coordination";
 import { assessmentImpact, simulatedAssessment } from "./part-selection";
+import { conflictDescriptions } from "./workbench-diagnosis";
 import type { Command, Context } from "./coordination";
 import type { openBuildStore, ReadBuild } from "./local-store";
 import type { readBuildComparison } from "./pricing";
 import type { Build } from "./schemas";
+import type { PartAssessment } from "@/features/catalog/part-assessment";
 
 type Store = ReturnType<typeof openBuildStore>;
 type GetStore = () => Store | undefined;
@@ -14,12 +19,15 @@ type Applied = Extract<Outcome, { status: "applied" }>;
 export type BuildConfirmationRequest = Extract<
   Outcome,
   { status: "confirmation" }
-> & { labels?: { id: string; name: string }[] };
+> & { unavailable?: string; labels?: { id: string; name: string }[] };
 export type BuildPosition = ReturnType<Context["modelFor"]>;
 export type BuildEditOptions = {
   onApplied?: () => void;
+  trigger?: HTMLButtonElement | null;
+  confirmQuantity?: boolean;
   base?: Build;
   position?: BuildPosition;
+  assessment?: PartAssessment;
   onConfirmation?: () => void;
 };
 type ReadImpact = (
@@ -31,12 +39,15 @@ function editContext(
   getStore: GetStore,
   modelId?: string,
   position?: BuildPosition,
+  options?: BuildEditOptions,
 ): Context {
   return {
     clock() {
       return new Date();
     },
     assess(before) {
+      if (options?.assessment && sameSnapshot(before, options.base))
+        return assessmentImpact(options.assessment);
       return modelId
         ? assessmentImpact(simulatedAssessment(before, modelId))
         : { compatibility: "unknown" };
@@ -72,21 +83,16 @@ function noticeFor(result: Applied, command: Command) {
 
 function useBuildTask() {
   const [feedback, setFeedback] = useState("");
-  const [busy, setBusy] = useState(false);
-  const running = useRef(false);
-  async function run(action: () => Promise<void>) {
-    if (running.current) return;
-    running.current = true;
-    setBusy(true);
+  const { run: start, pending: busy } = useOfferTransition();
+  function run(action: () => Promise<void>) {
     setFeedback("");
-    try {
-      await action();
-    } catch {
-      setFeedback("Não foi possível atualizar a montagem.");
-    } finally {
-      setBusy(false);
-      running.current = false;
-    }
+    start(async () => {
+      try {
+        await action();
+      } catch {
+        setFeedback("Não foi possível atualizar a montagem.");
+      }
+    });
   }
   return { feedback, setFeedback, busy, run };
 }
@@ -111,19 +117,9 @@ function useBuildOutcome(
     if (result.status === "confirmation") {
       setNotice(undefined);
       const current = generation.current;
-      const comparison =
-        command.type === "clear"
-          ? undefined
-          : await readImpact(result.build, result.proposedBuild).catch(
-              () => undefined,
-            );
+      const request = await compareChange(result, command, readImpact);
       if (current !== generation.current) return;
-      const impact = { ...comparison?.impact, ...result.impact };
-      setConfirmation({
-        request: { ...result, ...comparison, impact },
-        command,
-        onApplied,
-      });
+      setConfirmation({ request, command, onApplied });
     } else if (result.status === "applied") {
       onApplied?.();
       setNotice(noticeFor(result, command));
@@ -190,9 +186,10 @@ export function useBuildPanelEditing(
       if (!store) return;
       const modelId = "item" in command ? command.item.modelId : undefined;
       void run(async () => {
-        const editor = store.editor(
-          editContext(getStore, modelId, options?.position),
-        );
+        const editor = store.editor({
+          ...editContext(getStore, modelId, options?.position, options),
+          confirmQuantity: options?.confirmQuantity,
+        });
         const result = await editor(command, options?.base);
 
         if (result.status === "confirmation") options?.onConfirmation?.();
@@ -243,6 +240,39 @@ function pendingActions(
     },
     refresh() {
       void getStore()?.refresh();
+    },
+  };
+}
+async function compareChange(
+  result: BuildConfirmationRequest,
+  command: Command,
+  readImpact: ReadImpact,
+): Promise<BuildConfirmationRequest> {
+  if (command.type === "clear") return result;
+  const comparison = await readImpact(result.build, result.proposedBuild).catch(
+    () => undefined,
+  );
+  const request = {
+    ...result,
+    ...comparison,
+    impact: { ...comparison?.impact, ...result.impact },
+  };
+  if (command.type !== "quantity" && command.type !== "restore") return request;
+  const report = await readWorkbenchCompatibility(result.proposedBuild).catch(
+    () => null,
+  );
+  if (!report) return { ...request, unavailable: "Diagnóstico indisponível." };
+  const unavailable = comparison?.impact.pc
+    ? undefined
+    : "Preços indisponíveis.";
+  if (!report.summary.conflicts) return { ...request, unavailable };
+  return {
+    ...request,
+    unavailable,
+    impact: {
+      ...request.impact,
+      compatibility: "conflict",
+      conflicts: conflictDescriptions(report),
     },
   };
 }

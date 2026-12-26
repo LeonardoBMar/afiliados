@@ -55,6 +55,8 @@ Separar modelos por cor, capacidade, overclock de fábrica, layout, acessórios 
 
 O kit homogêneo é uma unidade de venda. Distinguir quantidade comprada, capacidade e ocupação física. Combos heterogêneos, como processador com placa-mãe, ficam para etapa posterior.
 
+Na Bancada, conte os módulos com `memoryComposition`. Uma placa com zero slots documentados gera conflito com memória avulsa. Uma contagem desconhecida deixa a verificação em aberto. Na futura integração da DAL, a ausência comprovada de slots na ficha física (`memory_slots_state = 'absent'` com fonte) corresponde a zero no domínio. Preserve a fonte e nunca converta uma informação desconhecida em zero.
+
 | Compra                              | Quantidade comercial | Módulos | Capacidade | Oferta exigida        |
 | ----------------------------------- | -------------------- | ------- | ---------- | --------------------- |
 | Dois módulos avulsos iguais de 8 GB | 2                    | 2       | 16 GB      | Duas unidades avulsas |

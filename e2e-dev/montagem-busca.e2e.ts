@@ -57,6 +57,7 @@ test(
     await expect(
       page.getByRole("button", { name: "Ver montagem" }),
     ).toBeVisible();
+    await expect(button).toBeEnabled();
     await button.press("Enter");
     const panel = drawer(page);
     const item = panel.getByRole("article", { name: /SSD NVMe/ });
@@ -88,6 +89,7 @@ test("compara sem gravar, adiciona na tabela e volta ao mesmo modelo", async ({
   await expect(table.getByRole("button", { name: "Desfazer" })).toBeVisible();
   await expect(added).toBeFocused();
   await expect(added).toBeInViewport({ ratio: 1 });
+  await expect(added).toBeEnabled();
   await added.press("Enter");
   await expect(drawer(page)).toBeVisible();
   await page.goBack();
@@ -128,7 +130,7 @@ test("restaura modelo sem preço e preserva edições de outra aba", async ({
   await expect(drawer(page)).toContainText("Sem oferta");
   await expect(drawer(page)).toContainText("Subtotal conhecido");
 });
-test("confirma conflito simulado e permite cancelar a troca", async ({
+test("confirma o conflito da Bancada e permite cancelar a troca", async ({
   page,
 }) => {
   await page.goto("/busca?q=placa+mãe");
@@ -136,7 +138,7 @@ test("confirma conflito simulado e permite cancelar a troca", async ({
   await expect(action(page, "motherboard")).toHaveText("Adicionado");
   await page.goto("/busca?q=processador");
   await action(page, "cpu-b").click();
-  await expect(drawer(page)).toContainText("CPU AM5");
+  await expect(drawer(page)).toContainText(/CPU usa AM5.*AM4/);
   await drawer(page).getByRole("button", { name: "Cancelar" }).click();
   await page.keyboard.press("Escape");
   await expect(action(page, "cpu-b")).toHaveText("+ Minha Build");

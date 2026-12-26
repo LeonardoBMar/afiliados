@@ -67,7 +67,15 @@ Registrar modelos, requisito, valores, fontes, resultado e ação possível por 
 
 Permitir manter uma peça incompatível após avisar, mostrar a consequência, oferecer alternativas e obter confirmação explícita. Manter o conflito visível e a configuração editável. Enquanto houver conflito, não indicar compatibilidade confirmada.
 
+Na avaliação compartilhada, `evaluateBuildCompatibility` recebe modelos do catálogo e quantidades, inclusive das peças reaproveitadas. Cada linha referencia ocorrências identificadas por regra, versão, requisito, modelos e posição da ventoinha quando aplicável. O resumo conta cada conflito uma vez. A precedência é conflito, atenção, pendência, não verificado e compatível. A cobertura parcial permanece visível mesmo quando há conflito. Os resultados das regras preservam valores e fontes.
+
+Vídeo integrado exige prova de uso com a CPU e a placa escolhidas. O cooler precisa constar na versão comercial e ter adequação documentada. As revisões das provas devem coincidir com as cadastradas. Uma peça dedicada substitui a inclusão enquanto estiver selecionada. Sem prova aplicável, a função continua faltando. A avaliação independe de estoque, preço e recomendação.
+
 ## Regras técnicas (Q29–Q40)
+
+Para comparar versões diferentes de BIOS, use a sequência de lançamentos documentada para a revisão exata da placa. A ordem alfabética ou numérica dos nomes não basta. A versão informada pelo proprietário só vale para o modelo e a revisão declarados. Sem uma sequência que inclua as duas versões, a comparação fica não verificada.
+
+A placa e o controlador da CPU têm limites próprios. A contagem física de slots é compartilhada com a verificação de ocupação. `maxModules` indica o limite documentado de módulos em uso e `population` indica a taxa máxima a partir de determinada ocupação. Ultrapassar essa taxa exige atenção, sem concluir que os módulos não funcionam.
 
 | Conjunto                      | Verificações                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -80,6 +88,24 @@ Permitir manter uma peça incompatível após avisar, mostrar a consequência, o
 | Ventoinhas                    | Distinguir unidades incluídas, adicionais e de radiador. Conferir posições, dimensões, conexões e controladores. Evitar prescrever uma quantidade universal.                                                                                                                                                                                                                                         |
 | Recursos adicionais           | Ampliar gradualmente a cobertura de USB frontal, USB-C, ventoinhas, iluminação RGB/ARGB, Wi-Fi, saídas de vídeo, resolução e frequência de monitor. Distinguir recurso opcional indisponível de impedimento de funcionamento.                                                                                                                                                                        |
 
+### Leitura das medidas físicas
+
+Em `checkPhysicalFit`, passe os modelos selecionados para gabinete, placa-mãe, fonte, GPU, CPU, memórias e cooler e a posição do radiador quando escolhida. Cada bloco `technical.fit` exige fonte para a variante exata. Use milímetros e listas completas de formatos, fixações, posições e conexões. A indicação antiga de um único formato só confirma esse formato. Uma medida omitida não prova encaixe e um excesso demonstrado pelo limite máximo continua sendo conflito.
+
+Registre em `gpuLengthMm` a folga documentada na configuração de referência. Desconte em `fanIntrusionMm` apenas a ocupação adicional de ventoinhas do gabinete ainda não considerada. Para a fonte, informe a redução pelas baias em `bayIntrusionMm`, inclusive zero quando documentado. Para cada posição de radiador, use o espaço útil após as demais interferências. Some a espessura do radiador e das ventoinhas dele uma única vez. Em `gpuFreeDepthMm`, um número indica quanto dessa pilha cabe antes de invadir a área da GPU, `null` confirma caminhos independentes e a omissão deixa essa interferência desconhecida.
+
+Informe em `fans` cada ventoinha do gabinete por posição, origem e destino da conexão. As incluídas já fazem parte da medida de referência, e a redução fixa `fanIntrusionMm` exclui as unidades selecionadas individualmente. Em posições lado a lado, vale a maior invasão adicional do caminho da GPU. A espessura de ventoinhas do radiador pertence apenas ao conjunto dele. Registre posições de radiador bloqueadas por cada ventoinha, inclusive uma lista vazia quando não houver interferência. Cada entrada de `headers` ou `controllerHeaders` representa um conector disponível. Reserve primeiro ventoinha e bomba do cooler e depois as ventoinhas do gabinete. Iluminação é opcional.
+
+O resultado térmico exige evidência para o par cooler e CPU. A presença do cooler incluído não certifica sua capacidade. `dedicatedGraphicsSelected` indica se as medidas da GPU dedicada se aplicam. BAN06 determina se o vídeo integrado cobre a função.
+
+### Distribuição do armazenamento
+
+`checkStorageCompatibility` recebe placa-mãe, gabinete e linhas de armazenamento com modelo e quantidade. Reutilize o protocolo da ficha. Em `connection`, registre o formato físico (`2.5`, `3.5` ou, por exemplo, `M.2 2280`), a interface e a fonte. SSD e HD de baia usam porta de dados SATA e precisam de alimentação SATA. Módulos M.2 recebem energia do slot, inclusive no modo SATA. BAN05 verifica os cabos e a fonte.
+
+Use inventários completos em `storagePorts` e `storageBays`, com identificadores únicos e evidência da variante. Uma lista vazia documenta ausência. Omita o inventário se a fonte for incompleta. Marque recursos indisponíveis com `disabled`. Cada modo reúne um par de protocolo e interface. Declare em `disables` as portas que deixam de funcionar ao ocupar o recurso ou, dentro de um modo, apenas ao usar aquele modo. Não extrapole uma restrição de M.2 SATA para NVMe.
+
+A regra procura uma disposição para todas as unidades. Uma porta ou baia não pode ser reservada duas vezes. Se a disposição confirmada falhar, a regra considera também as opções sem evidência suficiente. Se só estas puderem resolver, o diagnóstico fica não verificado. A disposição retornada é uma sugestão técnica e não altera a montagem.
+
 ## Potência e fonte (Q41–Q45)
 
 Separar demanda estimada em cenário definido, potência nominal da fonte e potência recomendada para dimensionamento. Resumir demanda e capacidade em watts quando houver base suficiente, com detalhes acessíveis. Indicar consumo parcial ou indisponível quando faltarem dados.
@@ -87,6 +113,16 @@ Separar demanda estimada em cenário definido, potência nominal da fonte e pot�
 Considerar limites aplicáveis da CPU, GPU, placa-mãe, RAM, armazenamento, bombas, ventoinhas e demais dispositivos alimentados pelo PC. Distinguir medições, limites declarados e estimativas conservadoras. Somar TDPs ou aplicar uma margem percentual universal não comprova adequação. Exigir metodologia validada, requisitos dos modelos e condições de carga.
 
 Conferir separadamente alimentação da placa-mãe, CPU, GPU, SATA, quantidade de cabos e conectores, padrões e adaptadores explicitamente suportados. Avaliar eficiência, potência, proteções, conectividade, plataforma, revisão e testes confiáveis. O selo 80 PLUS isolado não sustenta uma avaliação geral de qualidade.
+
+### Evidências elétricas da seleção
+
+`checkPowerCompatibility` recebe um cenário de carga, a fonte e as linhas de consumo da seleção, inclusive itens já possuídos e acessórios alimentados pelo PC. O identificador do cenário deve mudar quando a carga ou a metodologia mudar. Apenas uma metodologia validada com descrição e fonte permite somar valores do mesmo cenário. Preserve a natureza dos valores em watts, distinguindo medição, limite declarado e estimativa conservadora. Os dados técnicos são entradas da regra. A validação da metodologia e das fontes cabe à curadoria.
+
+Use `unit` para consumo por unidade e `sold-set` para o conjunto vendido. A soma usa miliwatts inteiros e aceita até três casas decimais em watts. Se a medição conjunta incluir bomba ou ventoinhas identificadas em outras linhas, registre `includedIn` com o modelo e a fonte da evidência. A exclusão vale para a soma. Declare as conexões ainda necessárias em cada linha, sem repetir as já cobertas. Uma lista de conectores vazia documenta ausência de exigências externas. Omitir a ficha deixa a verificação em aberto. Para armazenamento, o formato do BAN04 determina alimentação por slot ou SATA.
+
+A potência recomendada deve ser documentada para o cenário e a lista exata de modelos e quantidades. Sem essa evidência não há margem automática. Um subtotal acima da potência nominal já demonstra insuficiência. Ficar abaixo apenas da recomendação exige atenção. Consumo parcial não confirma dimensionamento. A cobertura é das linhas informadas. BAN06 determina a completude da montagem.
+
+Cada cabo e cada conector físico têm identificador próprio no inventário da fonte. Requisitos por unidade vendida podem exigir cabos distintos. Um adaptador precisa de fonte, entradas, saída e lista explícita de modelos suportados. Cada adaptador disponível e cada entrada física só podem ser reservados uma vez. A verificação desses requisitos não certifica a qualidade da fonte.
 
 ## Orçamento e lojas (Q46–Q52)
 
@@ -128,3 +164,36 @@ Usar TDD com Vitest para domínio e contratos, Testing Library para interações
 | CPU sem vídeo integrado e sem GPU ou cooler incluído adequado            | Falta vídeo no primeiro caso e refrigeração preenchida no segundo                                                                |
 | Peça já possuída ou oferta vencida                                       | Preservar avaliação técnica, excluir a primeira do custo e indicar pendência de preço na segunda se não houver substituta válida |
 | Mesmas peças em ordens diferentes ou troca cancelada                     | Resultado técnico idêntico entre ordens e montagem intacta ao cancelar                                                           |
+
+### Experimento de sequências de edição (BAN10)
+
+O [teste de sequências](../src/features/build/workbench-sequences.test.ts) cobre 24 combinações determinísticas. Cada caso parte de uma montagem vazia e usa o catálogo simulado e o relógio fixo do projeto. A ordem em que o Vitest executa os casos pode mudar sem alterar as ações de cada um.
+
+| Escolha                                             | Variações                                                             |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| Primeira inclusão                                   | CPU A ou placa-mãe B, depois a outra peça                             |
+| Após incluir dois módulos e cancelar a troca de CPU | Confirmar a troca antes ou depois de aumentar a quantidade para cinco |
+| Após marcar a placa como já possuída                | Remover a memória ou a placa                                          |
+| Desfazer                                            | Imediato, após outra edição ou com outra edição de mesma revisão      |
+
+Cada sequência tem nove ou dez passos. A cada passo, o teste confere modelos, modo de compra, quantidades, custo conhecido, pendência por modelo e conflitos por requisito. As expectativas usam valores fixos do cenário. CPU A, placa B e a oferta de dois módulos custam R$ 2.400 juntos. A CPU B reduz o total para R$ 1.880 e introduz o conflito AM5 × AM4. Cinco módulos excedem quatro slots e ficam sem oferta para essa quantidade. Com a placa reaproveitada, restam R$ 500 conhecidos, uma pendência e os dois conflitos.
+
+O cancelamento deve preservar a montagem inteira. Para testar a reversão obsoleta, uma segunda edição define o teto de R$ 4.500 a partir da montagem anterior ou posterior à remoção. O conteúdo concorrente precisa permanecer intacto mesmo quando os números de revisão coincidem.
+
+#### Reprodução
+
+Na raiz do projeto, com o ambiente local configurado conforme o README, execute em PowerShell:
+
+```powershell
+npm test -- src/features/build/workbench-sequences.test.ts
+npm test -- src/features/build/workbench-sequences.test.ts --sequence.shuffle --sequence.seed=225
+npm run test:e2e:dev -- bancada.e2e.ts --grep "E2E-05|confirma o impacto dos kits|invalida desfazer obsoleto|rejeita uma revisão antiga|trocas consecutivas" --workers=3 --fully-parallel --repeat-each=2
+```
+
+Para reproduzir um caso, acrescente `-t "início cpu · troca primeiro · remover memory · desfazer mesma revisão"` ao primeiro comando. Se surgir um defeito, retire passos dispensáveis até isolar a menor sequência que ainda falha e mantenha essa sequência como regressão.
+
+#### Resultado e limites
+
+Na execução inicial sobre `66cd48e`, passaram as 24 sequências na ordem padrão e as mesmas 24 com a semente 225. Os cinco [percursos existentes](../e2e-dev/bancada.e2e.ts) passaram duas vezes cada. Nenhuma falha funcional exigiu uma regressão adicional.
+
+O Vitest verifica as operações de domínio e suas leituras de preços e diagnóstico. Representa concorrência com duas versões da montagem em memória. O Playwright exercita navegação, foco, confirmações, persistência e abas reais em contextos isolados. O recorte mantém a matriz de jornadas existente e não cobre todas as ordens possíveis, expiração de ofertas ou todos os intercalamentos entre abas.

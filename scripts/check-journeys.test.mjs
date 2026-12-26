@@ -3,7 +3,9 @@ import { checkJourneys, requiredJourneys } from "./check-journeys.mjs";
 
 const report = [
   "Execução: current",
-  ...["01", "03", "09", "10", "11", "12"].map((id) => "## E2E-" + id),
+  ...["01", "03", "04", "05", "09", "10", "11", "12"].map(
+    (id) => "## E2E-" + id,
+  ),
 ].join("\r\n");
 const tests = requiredJourneys.map((key) => ({
   title: key + " descrição alterada",

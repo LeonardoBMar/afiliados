@@ -3,6 +3,10 @@ export function processorSpecsFor(
   state: "present" | "absent",
 ) {
   return {
+    socket:
+      manualLabel === "cpu-b"
+        ? { value: "AM5", source: dataSheet(manualLabel) }
+        : undefined,
     cooler: {
       state,
       source: {
@@ -45,7 +49,14 @@ export function baseSpecs() {
     powerSupply: {
       power: { value: 550, unit: "W", source: dataSheet("powerSupply") },
     },
-    motherboard: { socket: { value: "AM4", source: dataSheet("motherboard") } },
+    motherboard: {
+      socket: { value: "AM4", source: dataSheet("motherboard") },
+      memorySlots: {
+        value: 4,
+        unit: "slots",
+        source: dataSheet("motherboard"),
+      },
+    },
     case: { boardFormat: { value: "ATX", source: dataSheet("case") } },
     storage: { protocol: { value: "NVMe", source: dataSheet("storage") } },
   };
@@ -57,3 +68,22 @@ export function graphicsSpecsFor(id: string, value: number) {
 export const coolerSpecs = {
   fanDiameter: { value: 120, unit: "mm", source: dataSheet("cooling") },
 } as const;
+
+export function towerInclusions(ids: ReadonlySet<string>) {
+  const id = ["cpu", "cpu-b", "cpu-c"].find((modelId) => ids.has(modelId));
+  return {
+    graphics: {
+      cpu: { id: "cpu" },
+      motherboard: { id: "motherboard" },
+      usable: true,
+      source: dataSheet("vídeo integrado da Torre A"),
+    },
+    cooling: id
+      ? {
+          cpu: { id },
+          adequate: true,
+          source: dataSheet(`dimensionamento do cooler de ${id}`),
+        }
+      : undefined,
+  };
+}

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BuildProductAction } from "@/features/build/build-product-action";
 import { useBuildDemoEdits } from "@/features/build/development-build";
+import { exclusive } from "@/features/build/operations";
 import {
   partChoiceSchema,
   simulatedAssessment,
@@ -27,6 +28,7 @@ import { positions } from "@/features/search/selection";
 import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
 import { recordSearchEvent } from "@/lib/search-metrics";
+import { useCandidateAssessments } from "./use-candidate-assessments";
 import type { BuildSnapshot } from "@/features/build/local-store";
 import type { Assess, Choice } from "@/features/build/part-selection";
 import type { Build } from "@/features/build/schemas";
@@ -44,18 +46,23 @@ type SelectionProps = {
 };
 type SelectionActionProps = {
   item: ResultItem;
-  role: Choice["role"];
-  target?: string;
-  multiple: boolean;
+  position: ReturnType<typeof positionDetails>;
+  checking: boolean;
   temporary: boolean;
-  quantity: string;
   onChoose: (choice: Choice) => void;
+};
+type FreeSelectionProps = {
+  children: ReactNode;
+  checking: boolean;
+  assess: Assess;
 };
 type ActiveProps = {
   snapshot: BuildSnapshot;
   result: SearchResult;
   entry: SelectionEntry;
+  checking: boolean;
   assess: Assess;
+  conflict: boolean;
   onConflictChange: (value: boolean) => void;
 };
 export function Selection({ result, tower, children }: SelectionProps) {
@@ -63,55 +70,66 @@ export function Selection({ result, tower, children }: SelectionProps) {
     tower,
     result.filters.origin === "guiado",
   );
-  function assess(build: Build, id: string) {
-    return simulatedAssessment(build, id, reference.items);
-  }
   const session = useSelectionSession();
+  const { evaluation, retry } = useCandidateAssessments(result, snapshot);
+  function assess(build: Build, id: string) {
+    if (result.filters.origin === "guiado")
+      return simulatedAssessment(build, id, reference.items);
+    return (
+      evaluation?.[id] ?? {
+        status: "unknown" as const,
+        evidence: "Sem avaliação completa para este conjunto.",
+      }
+    );
+  }
   // A gravação substitui a revisão e desmonta os controles antes de os preços chegarem.
   const [conflict, setConflict] = useState(false);
-  const saved = session?.savedFrom;
-  useEffect(() => {
-    if (
-      saved !== undefined &&
-      snapshot &&
-      snapshot !== saved &&
-      snapshot.prices.status !== "loading"
-    )
-      session?.finish();
-  }, [saved, session, snapshot]);
-  if (saved !== undefined)
-    return <p role="status">Seleção salva. Atualizando preços…</p>;
+  const saved = useSavedSelection(snapshot, session);
+  if (saved) return <p role="status">Seleção salva. Atualizando preços…</p>;
+  const failure =
+    evaluation === null ? <AssessmentError retry={retry} /> : null;
   if (!result.filters.origin)
-    return <FreeSelection assess={assess}>{children}</FreeSelection>;
+    return (
+      <FreeSelection checking={!evaluation} assess={assess}>
+        {failure}
+        {children}
+      </FreeSelection>
+    );
   if (!snapshot || snapshot.prices.status === "loading")
     return <p role="status">Conferindo a referência…</p>;
   if (!session || snapshot.prices.status === "unavailable")
     return (
       <p role="alert">Referência indisponível. Volte e tente novamente.</p>
     );
+  if (staleSelection(session.entry, snapshot))
+    return (
+      <p role="alert">
+        A montagem mudou em outra aba. Volte à Bancada e escolha novamente.
+      </p>
+    );
+  if (failure) return failure;
   return (
-    <>
-      {conflict && (
-        <p role="alert">A montagem mudou. Confira antes de repetir.</p>
-      )}
-      <ActiveSelection
-        onConflictChange={setConflict}
-        key={snapshot.build.editRevision}
-        snapshot={snapshot}
-        entry={session.entry}
-        result={result}
-        assess={assess}
-      />
-    </>
+    <ActiveSelection
+      conflict={conflict}
+      checking={evaluation === undefined}
+      onConflictChange={setConflict}
+      key={snapshot.build.editRevision}
+      snapshot={snapshot}
+      entry={session.entry}
+      result={result}
+      assess={assess}
+    />
   );
 }
-function FreeSelection({
-  children,
-  assess,
-}: {
-  children: ReactNode;
-  assess: Assess;
-}) {
+function AssessmentError({ retry }: { retry: () => void }) {
+  return (
+    <div role="alert">
+      Falha ao conferir alternativas.{" "}
+      <Button onClick={retry}>Reavaliar alternativas</Button>
+    </div>
+  );
+}
+function FreeSelection({ checking, children, assess }: FreeSelectionProps) {
   const edits = useBuildDemoEdits();
   const build = edits?.snapshot.build;
   const notice = (
@@ -132,7 +150,21 @@ function FreeSelection({
           : null
       }
     >
-      <BuildActionContext value={{ action: productAction, notice }}>
+      <BuildActionContext
+        value={{
+          action(item, placement) {
+            return productAction(
+              item,
+              placement,
+              build && item.kind === "component"
+                ? assess(build, item.id)
+                : undefined,
+              checking,
+            );
+          },
+          notice,
+        }}
+      >
         {children}
       </BuildActionContext>
     </EvaluationContext>
@@ -143,7 +175,7 @@ function ActiveSelection(props: ActiveProps) {
   const session = useSelectionSession();
   const { build, prices } = snapshot;
   const position = positionDetails(snapshot, entry);
-  const { role, multiple, lines, target, current, quantity } = position;
+  const { multiple, lines, target, current, quantity } = position;
   const [choice, setChoice] = useState<Choice>();
 
   const changePosition = usePositionChange(build.editRevision);
@@ -167,12 +199,10 @@ function ActiveSelection(props: ActiveProps) {
         action(item) {
           return (
             <SelectionAction
+              checking={props.checking}
               item={item}
-              role={role}
-              target={target}
-              multiple={multiple}
+              position={position}
               temporary={temporary}
-              quantity={quantity}
               onChoose={(next) => {
                 onConflictChange(false);
                 setChoice(next);
@@ -180,13 +210,14 @@ function ActiveSelection(props: ActiveProps) {
             />
           );
         },
-        assess(id) {
-          return assess(build, id);
-        },
+        assess: (id) => assess(build, id),
       }}
     >
+      {props.conflict && (
+        <p role="alert">A montagem mudou. Confira antes de repetir.</p>
+      )}
       <h2 className="text-title-lg">
-        {temporary ? "Guiado · Torre A" : "Bancada"} simulada · {label}
+        {temporary ? "Guiado · Torre A simulada" : "Bancada"} · {label}
       </h2>
       <p>Peça atual · {current?.name ?? "Posição livre"}</p>
       <ReferenceCost snapshot={snapshot} />
@@ -208,7 +239,8 @@ function ActiveSelection(props: ActiveProps) {
           onConflict={() => onConflictChange(true)}
           key={choice.id}
           onCommitted={() => {
-            session.committed(snapshot);
+            const row = position.returnToRow ? choice.id : undefined;
+            session.committed({ snapshot, row });
             recordSearchEvent(target ? "replacement" : "addition");
           }}
           onCancel={() => setChoice(undefined)}
@@ -220,19 +252,19 @@ function ActiveSelection(props: ActiveProps) {
 }
 
 function SelectionAction({
+  checking,
   item,
-  role,
-  target,
-  multiple,
+  position,
   temporary,
-  quantity,
   onChoose,
 }: SelectionActionProps) {
-  if (item.kind !== "component" || item.category !== role) return null;
+  const { role, target, multiple, quantity } = position;
+  if (item.kind === "configuration" || item.kind === "desktop") return null;
   if (item.id === target && !multiple) return <p>Peça atual</p>;
   const operation = target ? "Substituir" : "Selecionar";
   const candidate = partChoiceSchema.safeParse({
     role,
+    subcategory: item.category === "cooling" ? item.subcategory : undefined,
     id: item.id,
     target,
     quantity: Number(quantity),
@@ -241,7 +273,7 @@ function SelectionAction({
   return (
     <Button
       size="sm"
-      disabled={!candidate.success}
+      disabled={checking || !candidate.success}
       onClick={(event) => {
         event.currentTarget.focus({ preventScroll: true });
         if (candidate.success) onChoose(candidate.data);
@@ -255,10 +287,14 @@ function SelectionAction({
 function productAction(
   { id, name, kind, category, subcategory, offerId }: ResultItem,
   placement: "card" | "table",
+  assessment: ReturnType<Assess> | undefined,
+  checking: boolean,
 ) {
   if (kind === "configuration" || kind === "desktop") return null;
   return (
     <BuildProductAction
+      assessment={assessment}
+      checking={checking}
       onApplied={() => recordSearchEvent("addition")}
       inlineNotice={placement === "card"}
       id={id}
@@ -274,14 +310,14 @@ function positionDetails(
   entry: SelectionEntry,
 ) {
   const role = positions[entry.category];
-  const multiple = ["memory", "storage"].includes(role);
+  const multiple = !exclusive(role === "monitor" ? "peripheral" : role);
   const lines = positionsFor(prices, role);
-  const draft =
-    entry.draft?.revision === build.editRevision ? entry.draft : undefined;
+  const draft = currentDraft(entry, build);
   const target = draft ? (draft.target ?? undefined) : lines[0]?.modelId;
   const current = lines.find((row) => row.modelId === target);
   const quantity = draft?.quantity ?? String(current?.quantity ?? 1);
-  return { role, multiple, lines, target, current, quantity };
+  const returnToRow = multiple && lines.some((line) => line.modelId !== target);
+  return { role, multiple, lines, target, current, quantity, returnToRow };
 }
 
 function usePositionChange(revision: number) {
@@ -289,4 +325,30 @@ function usePositionChange(revision: number) {
   return function changePosition(id: string | undefined, quantity: string) {
     session?.update({ draft: { target: id ?? null, quantity, revision } });
   };
+}
+
+function currentDraft(entry: SelectionEntry, build: Build) {
+  return entry.draft?.revision === build.editRevision ? entry.draft : undefined;
+}
+function staleSelection(entry: SelectionEntry, snapshot: BuildSnapshot) {
+  return (
+    entry.revision !== undefined &&
+    entry.revision !== snapshot.build.editRevision
+  );
+}
+function useSavedSelection(
+  snapshot: BuildSnapshot | undefined,
+  session: ReturnType<typeof useSelectionSession>,
+) {
+  const saved = session?.savedFrom;
+  useEffect(() => {
+    if (
+      saved !== undefined &&
+      snapshot &&
+      snapshot !== saved.snapshot &&
+      snapshot.prices.status !== "loading"
+    )
+      session?.finish();
+  }, [saved, session, snapshot]);
+  return saved !== undefined;
 }

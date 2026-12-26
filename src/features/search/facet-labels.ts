@@ -13,14 +13,23 @@ export const groupLabels: Record<FacetKey, string> = {
   frequencia: "Taxa de transferência",
   layout: "Layout",
   switch: "Switch",
+  tamanho: "Tamanho",
+  conexao: "Conexão",
+  "rapid-trigger": "Rapid Trigger",
+  peso: "Peso",
+  "taxa-consulta": "Taxa de consulta",
+  microfone: "Microfone",
+  bateria: "Bateria",
   cpu: "Processador do PC",
   gpu: "Placa de vídeo do PC",
   ram: "Memória do PC",
   armazenamento: "Armazenamento do PC",
+  diagonal: "Diagonal",
   resolucao: "Resolução",
   painel: "Painel",
   beneficio: "Condições comprovadas",
   taxa: "Taxa de atualização",
+  sincronizacao: "Sincronização",
   potencia: "Potência",
   formato: "Formato da placa",
   soquete: "Soquete",
@@ -37,6 +46,7 @@ const types: Record<string, string> = {
 export function optionLabel(key: FacetKey, value: string) {
   if (key === "beneficio") return benefitLabel(value);
   if (key === "tipo") return types[value] ?? value;
+  if (key === "categoria" && value === "peripheral") return "Periféricos";
   if (key === "categoria" && isCategory(value)) return categoryLabels[value];
   return value;
 }

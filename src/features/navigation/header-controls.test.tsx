@@ -28,6 +28,19 @@ it("só oferece Minha Build quando existe um destino funcional", () => {
   expect(screen.getByRole("link", { name: "Radar de Ofertas" })).toBeTruthy();
 });
 
+it("oferece o Modo Bancada no desktop e no menu móvel só quando disponível", () => {
+  const { rerender } = render(<HeaderControls home guidedAvailable />);
+  const link = { name: "Modo Bancada" };
+  expect(screen.queryByRole("link", link)).toBeNull();
+  rerender(<HeaderControls home guidedAvailable benchAvailable />);
+  expect(screen.getByRole("link", link).getAttribute("href")).toBe("/bancada");
+  const drawer = screen.getByRole("dialog", { hidden: true });
+  drawer.setAttribute("open", "");
+  expect(within(drawer).getByRole("link", link).getAttribute("href")).toBe(
+    "/bancada",
+  );
+});
+
 it.each([
   [0, ""],
   [1, "1"],

@@ -2,6 +2,7 @@ import { sourceScenario } from "@/features/catalog/detail-scenario";
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
+import { towerInclusions } from "./catalog-specifications";
 import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
@@ -30,6 +31,13 @@ function createDetailCatalog() {
   addStorageVariant(catalog);
   return catalog;
 }
+export function createWorkbenchSlice(ids: ReadonlySet<string>) {
+  return {
+    models: createDetailCatalog().models.filter((model) => ids.has(model.id)),
+    inclusions: towerInclusions,
+  };
+}
+
 export function createBuildCatalog(modelIds: string[], detail?: BuildDetail) {
   const catalog = createDetailCatalog();
   for (const modelId of modelIds) addMarketplaceOffer(catalog.offers, modelId);
@@ -45,6 +53,7 @@ export function createBuildCatalog(modelIds: string[], detail?: BuildDetail) {
 export function createDetailSlice(
   { modelId }: z.infer<typeof detailRequestSchema>,
   scenario?: DetailScenario,
+  includeMarketplace = false,
 ) {
   if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
   const catalog = createDetailCatalog();
@@ -53,9 +62,9 @@ export function createDetailSlice(
     new Set([modelId]),
   );
   const model = models[0];
+  if (includeMarketplace || scenario === "marketplace")
+    addMarketplaceOffer(offers, modelId);
   applyChange(offers, model, scenario);
-
-  if (scenario === "marketplace") addMarketplaceOffer(offers, modelId);
   return {
     modelId,
     configurations: [],
