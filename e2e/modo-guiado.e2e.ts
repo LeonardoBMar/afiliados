@@ -13,6 +13,9 @@ test("exclui a demonstração, seus links e sua entrada no sitemap público", as
   ]) {
     expect((await request.get(path)).status()).toBe(404);
   }
+  expect(
+    (await request.post("/api/bancada/reconferencia", { data: {} })).status(),
+  ).toBe(404);
   const consultation = await request.post("/api/modo-guiado/consulta", {
     data: {},
   });

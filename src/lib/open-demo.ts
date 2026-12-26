@@ -1,5 +1,6 @@
+export const productExitDestination = "/produto/saida-simulada";
 export function openDemo(approval: {
-  destination: "/modo-guiado/saida" | "/produto/saida-simulada";
+  destination: "/modo-guiado/saida" | typeof productExitDestination;
   affiliate: boolean;
 }) {
   // Só criamos a aba após aprovação. Sem Referer, opener ou parâmetros da tentativa.

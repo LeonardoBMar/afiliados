@@ -32,7 +32,11 @@ type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
   | { stage: "exit" }
 );
 type CatalogContext =
-  | { journey: "detail"; scenario?: DetailScenario }
+  | {
+      journey: "detail";
+      scenario?: DetailScenario;
+      includeMarketplace?: boolean;
+    }
   | { journey: "search" }
   | { journey: "build"; detail?: unknown }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
@@ -194,7 +198,11 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
         const request = detailRequestSchema.parse(input);
         const { createDetailSlice } =
           await import("../../mocks/product-detail");
-        return createDetailSlice(request, context.scenario);
+        return createDetailSlice(
+          request,
+          context.scenario,
+          context.includeMarketplace,
+        );
       },
     };
   if (context.journey === "search")

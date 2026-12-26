@@ -57,6 +57,22 @@ it("adiciona uma vez e consulta a escolha original ao repetir a adição", () =>
 });
 
 const selected = { ...base, items: [disk] };
+it("volta ao menor preço só na linha escolhida e permite desfazer a troca", () => {
+  const other = { ...disk, modelId: "ssd-2", offerId: "ssd-b" };
+  const current = { ...base, items: [disk, other] };
+  const command = { type: "offer", modelId: "ssd", offerId: null } as const;
+  const reset = edit(current, command);
+  expect(reset.status).toBe("applied");
+  if (reset.status !== "applied") throw Error("Oferta não alterada");
+  expect(reset.compositionChanged).toBe(false);
+  expect(reset.build.items).toStrictEqual([
+    { modelId: "ssd", kind: "component", quantity: 1, mode: "buy" },
+    other,
+  ]);
+  expect(edit(reset.build, command).status).toBe("unchanged");
+  expect(reset.undo(reset.build).build.items).toEqual(current.items);
+});
+
 it("separa quantidade, oferta e reaproveitamento sem carregar uma oferta antiga", () => {
   const quantity = edit(selected, {
     type: "quantity",

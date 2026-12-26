@@ -70,6 +70,65 @@ const partner = {
   sellerId: partnerId,
   affiliate: true,
 };
+it("mostra alternativas válidas da quantidade exata mesmo com outra peça sem preço", async () => {
+  const pair = { ...offer("ssd", 2, 88000), id: "par" };
+  const alternative = { ...partner, quantity: 2, pixCents: 90000 };
+  const expired = {
+    ...pair,
+    id: "vencida",
+    pixCents: 80000,
+    checkedAt: "2026-12-12T15:00:00Z",
+  };
+  const catalog = source({
+    ...data,
+    models: [model, { ...model, id: "ssd-2" }],
+    offers: [...data.offers, alternative, expired, pair],
+  });
+  const input = {
+    ...build,
+    items: [
+      { ...disk, quantity: 2 },
+      { ...disk, modelId: "ssd-2" },
+    ],
+    budgetCents: 89000,
+  };
+  const first = await readBuildPrices(catalog, input);
+  expect(first).toMatchObject({
+    items: [
+      {
+        offer: { id: "par" },
+        alternatives: [
+          {
+            id: "partner",
+            seller: "Parceiro A",
+            affiliate: true,
+            pixCents: 90000,
+            selection: expect.any(String),
+          },
+        ],
+      },
+      { status: "no-offer", alternatives: [] },
+    ],
+    balanceCents: 1000,
+  });
+  if (first.status !== "available") throw Error("Sem preços");
+  const chosen = await readBuildPrices(catalog, {
+    ...input,
+    items: [{ ...disk, quantity: 2, offerId: "partner" }, input.items[1]],
+  });
+  expect(chosen).toMatchObject({
+    items: [
+      {
+        offer: first.items[0]?.alternatives[0],
+        alternatives: [first.items[0]?.offer],
+      },
+      first.items[1],
+    ],
+    pc: { knownCents: 90000, pending: 1 },
+    balanceCents: -1000,
+  });
+});
+
 it("mantém a opção mais cara e exige nova escolha se mudar ou desaparecer", async () => {
   const read = (change: Partial<typeof partner>) =>
     readBuildPrices(
@@ -100,12 +159,22 @@ it("mantém a opção mais cara e exige nova escolha se mudar ou desaparecer", a
     [{ modelId: "ssd", selection: prior }],
   );
   expect(changed).toMatchObject({
-    items: [{ status: "changed", offer: { pixCents: 56000 } }],
+    items: [
+      {
+        status: "changed",
+        offer: { pixCents: 56000 },
+        alternatives: [{ pixCents: 50000 }],
+      },
+    ],
     pc: { knownCents: 0, pending: 1 },
   });
   expect(await read({ active: false })).toMatchObject({
     items: [
-      { status: "selection-unavailable", reference: { pixCents: 50000 } },
+      {
+        status: "selection-unavailable",
+        reference: { pixCents: 50000 },
+        alternatives: [{ pixCents: 50000 }],
+      },
     ],
     pc: { knownCents: 0, pending: 1 },
   });

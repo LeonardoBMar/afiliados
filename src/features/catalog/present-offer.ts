@@ -65,9 +65,11 @@ export function presentUnitOffers(
   catalog: OfferCatalog,
   model: OfferModel,
   now: number,
-  offerId?: string,
+  choice: string | { offerId?: string; quantity?: number } = {},
 ) {
-  const ranked = indexOffers(catalog, now)(model.id, 1, offerId);
+  const { offerId, quantity = 1 } =
+    typeof choice === "string" ? { offerId: choice } : choice;
+  const ranked = indexOffers(catalog, now)(model.id, quantity, offerId);
   return presentRankedOffers(catalog, model, now, ranked);
 }
 export function presentRankedOffers(
@@ -94,10 +96,10 @@ export function checkUnitOffer(
   catalog: OfferCatalog,
   model: OfferModel | undefined,
   now: number,
-  choice: { offerId?: string; selection?: string },
+  choice: { offerId?: string; selection?: string; quantity?: number },
 ) {
   const { offerId, selection } = choice;
-  const offers = model ? presentUnitOffers(catalog, model, now, offerId) : [];
+  const offers = model ? presentUnitOffers(catalog, model, now, choice) : [];
   const chosen = offers.find((row) => row.offer.id === offerId);
   if (!offers.length || (offerId && !chosen))
     return { status: "unavailable", offers } as const;

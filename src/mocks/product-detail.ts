@@ -53,6 +53,7 @@ export function createBuildCatalog(modelIds: string[], detail?: BuildDetail) {
 export function createDetailSlice(
   { modelId }: z.infer<typeof detailRequestSchema>,
   scenario?: DetailScenario,
+  includeMarketplace = false,
 ) {
   if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
   const catalog = createDetailCatalog();
@@ -61,9 +62,9 @@ export function createDetailSlice(
     new Set([modelId]),
   );
   const model = models[0];
+  if (includeMarketplace || scenario === "marketplace")
+    addMarketplaceOffer(offers, modelId);
   applyChange(offers, model, scenario);
-
-  if (scenario === "marketplace") addMarketplaceOffer(offers, modelId);
   return {
     modelId,
     configurations: [],

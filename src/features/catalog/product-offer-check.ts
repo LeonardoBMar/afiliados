@@ -1,27 +1,15 @@
 import { z } from "zod";
-import { offerChangeSchema } from "./offer-change";
+import { offerChangeSchema, productChoiceSchema } from "./offer-exit";
 import { checkUnitOffer, offerIdentity } from "./present-offer";
 import {
-  detailModelIdSchema,
   detailOfferSchema,
   detailSliceSchema,
   productVariant,
 } from "./product-detail";
 import { productDisplaySchema } from "./products";
-import {
-  displayOfferSchema,
-  offerSchema,
-  offerSelectionSchema,
-} from "./schemas";
+import { displayOfferSchema, offerSelectionSchema } from "./schemas";
 import type { CatalogSource } from "./read";
 
-export const productChoiceSchema = z.strictObject({
-  modelId: detailModelIdSchema,
-  offerId: z
-    .string()
-    .refine((value) => value === value.trim())
-    .pipe(offerSchema.shape.id),
-});
 const referenceSchema = z.strictObject({
   model: productDisplaySchema,
   row: detailOfferSchema,
@@ -54,7 +42,10 @@ const response = z.discriminatedUnion("status", [
 type DisplayOffer = z.infer<typeof displayOfferSchema>;
 export type ProductOfferResult = z.infer<typeof response>;
 
-export function createProductOfferCheck({ load, clock }: CatalogSource) {
+export function createProductOfferCheck(
+  { load, clock }: CatalogSource,
+  quantity = 1,
+) {
   return async (
     input: unknown,
     reference: unknown,
@@ -75,6 +66,7 @@ export function createProductOfferCheck({ load, clock }: CatalogSource) {
       const now = z.date().parse(clock()).getTime();
       const result = checkUnitOffer(data, model, now, {
         offerId,
+        quantity,
         selection: row.selection,
       });
       if (!model || !result.chosen)

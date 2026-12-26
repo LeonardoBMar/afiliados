@@ -7,10 +7,11 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import { BuildLineActions, lineStatus } from "./build-panel-content";
 import { exclusive, slotFor } from "./operations";
 import { Choose } from "./workbench-choice";
+import { OtherOffers, Purchase } from "./workbench-offers";
 import type { BuildSnapshot } from "./local-store";
+import type { WorkbenchEditor } from "./use-workbench-editor";
 import type { Slot } from "./workbench-choice";
 import type { Diagnosis } from "./workbench-diagnosis";
-import type { ComponentProps } from "react";
 export type Prices = Extract<BuildSnapshot["prices"], { status: "available" }>;
 type Line = Prices["items"][number];
 const order = [
@@ -36,20 +37,21 @@ const labels = {
   unknown: "Sem categoria",
 };
 type TableProps = {
-  editor: Pick<
-    ComponentProps<typeof BuildLineActions>,
-    "build" | "busy" | "onEdit"
-  >;
+  editor: WorkbenchEditor;
   items: Line[];
   report?: Diagnosis;
   onPreview: (id: string, trigger: HTMLButtonElement) => void;
   onCheck: (id: string) => void;
 };
-type RowProps = Pick<TableProps, "editor" | "onPreview" | "onCheck"> & {
+type MemoryKitProps = {
   kit?: Diagnosis["evidence"]["memory"]["memory"][number];
+};
+type PriceCellsProps = { line: Line; offer: Line["offer"] };
+type RowProps = Pick<TableProps, "editor" | "onPreview" | "onCheck"> & {
   canCheck: boolean;
   line: Line;
   slot: Slot;
+  report?: Diagnosis;
   conflict: boolean;
 };
 const cell = "px-4 py-3";
@@ -74,6 +76,7 @@ export function unpriced(
     return {
       ...item,
       ...model,
+      alternatives: [],
       name: model?.name,
       status: item.mode === "reuse" ? "owned" : "unpriced",
     };
@@ -134,14 +137,12 @@ export function WorkbenchTable({
                     <SelectedRow
                       key={line.modelId}
                       editor={editor}
-                      kit={report?.evidence.memory.memory.find(
-                        (part) => part.modelId === line.modelId,
-                      )}
                       canCheck={
                         line.kind === "component" && assessed.has(line.modelId)
                       }
                       line={line}
                       slot={slot}
+                      report={report}
                       conflict={conflicts.has(line.modelId)}
                       onPreview={onPreview}
                       onCheck={onCheck}
@@ -199,75 +200,79 @@ function ProductName({
 }
 function SelectedRow({
   editor,
-  kit,
   canCheck,
   line,
   slot,
   onPreview,
   onCheck,
   conflict,
+  report,
 }: RowProps) {
   const { modelId, status } = line;
   const offer = status === "priced" ? line.offer : undefined;
 
   return (
-    <tr
-      id={`linha-${modelId}`}
-      tabIndex={-1}
-      className="grid scroll-mt-48 grid-cols-2 items-center border-t border-outline-variant bg-surface-container-low md:table-row"
-    >
-      <th
-        scope="row"
-        className={`${cell} col-span-2 text-left text-label-md text-info`}
+    <>
+      <tr
+        id={`linha-${modelId}`}
+        tabIndex={-1}
+        className="grid scroll-mt-48 grid-cols-2 items-center border-t border-outline-variant bg-surface-container-low md:table-row"
       >
-        {labels[slot]}
-      </th>
-      <td className={`${cell} col-span-2 wrap-anywhere`}>
-        <ProductName line={line} onPreview={onPreview} />
-        <MemoryKit kit={kit} />
-        {!offer && (
-          <span className="block text-body-sm text-on-surface-variant">
-            {lineStatus[status]}
-          </span>
-        )}
-      </td>
-      <td className={cell}>
-        <span className="md:hidden">Qtd. </span>
-        {line.quantity}
-      </td>
-      <td className={`${cell} text-right font-mono wrap-anywhere tabular-nums`}>
-        {offer ? formatBrlFromCents(offer.pixCents) : "—"}
-      </td>
-      <td
-        className={`${cell} text-body-sm wrap-anywhere text-on-surface-variant`}
-      >
-        {offer?.store}
-        {offer && !offer.directSale && (
-          <span className="block">{offer.seller}</span>
-        )}
-      </td>
-      <td
-        className={`${cell} col-span-2 text-right md:w-48 lg:w-72 xl:w-80 [&>div]:md:justify-end`}
-      >
-        <BuildLineActions
-          {...editor}
-          item={line}
-          name={line.name ?? labels[slot]}
-          allowReuse
-          allowQuantity={allowsMultiple(slot)}
-        />
-        <Choose slot={slot} target={line} label={labels[slot]} />
-        {canCheck && (
-          <button
-            type="button"
-            className="min-h-11 text-label-md underline underline-offset-4"
-            onClick={() => onCheck(modelId)}
-          >
-            {conflict ? "Conflito" : "Verificar"}
-          </button>
-        )}
-      </td>
-    </tr>
+        <th
+          scope="row"
+          className={`${cell} col-span-2 text-left text-label-md text-info`}
+        >
+          {labels[slot]}
+        </th>
+        <td className={`${cell} col-span-2 wrap-anywhere`}>
+          <ProductName line={line} onPreview={onPreview} />
+          <MemoryKit
+            kit={report?.evidence.memory.memory.find(
+              (part) => part.modelId === modelId,
+            )}
+          />
+          {!offer && (
+            <span className="block text-body-sm text-on-surface-variant">
+              {lineStatus[status]}
+            </span>
+          )}
+        </td>
+        <PriceCells line={line} offer={offer} />
+        <td
+          className={`${cell} col-span-2 text-right md:w-48 lg:w-72 xl:w-80 [&>div]:md:justify-end`}
+        >
+          <BuildLineActions
+            {...editor}
+            item={line}
+            name={line.name ?? labels[slot]}
+            allowReuse
+            allowQuantity={allowsMultiple(slot)}
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+            {" "}
+            {offer && (
+              <Purchase
+                line={line}
+                offer={offer}
+                report={report}
+                busy={editor.busy}
+              />
+            )}
+            <Choose slot={slot} target={line} label={labels[slot]} />
+            {canCheck && (
+              <button
+                type="button"
+                className="min-h-11 text-label-md underline underline-offset-4"
+                onClick={() => onCheck(modelId)}
+              >
+                {conflict ? "Conflito" : "Verificar"}
+              </button>
+            )}
+          </div>{" "}
+        </td>
+      </tr>
+      <OtherOffers line={line} editor={editor} report={report} />
+    </>
   );
 }
 function EmptyRow({ slot, report }: { slot: Slot; report?: Diagnosis }) {
@@ -353,13 +358,34 @@ function AddAnother({ slot }: Pick<RowProps, "slot">) {
     </tr>
   );
 }
-function MemoryKit({ kit }: Pick<RowProps, "kit">) {
+function MemoryKit({ kit }: MemoryKitProps) {
   if (kit?.slots === undefined) return null;
   return (
     <p className="text-body-sm">
       {kit.quantity} × {kit.unitsPerKit} módulos · {kit.slots} slots
       {kit.capacityGb !== undefined && ` · ${kit.capacityGb} GB`}
     </p>
+  );
+}
+function PriceCells({ line, offer }: PriceCellsProps) {
+  return (
+    <>
+      <td className={cell}>
+        <span className="md:hidden">Qtd. </span>
+        {line.quantity}
+      </td>
+      <td className={`${cell} text-right font-mono wrap-anywhere tabular-nums`}>
+        {offer ? formatBrlFromCents(offer.pixCents) : "—"}
+      </td>
+      <td
+        className={`${cell} text-body-sm wrap-anywhere text-on-surface-variant`}
+      >
+        {offer?.store}
+        {offer && !offer.directSale && (
+          <span className="block">{offer.seller}</span>
+        )}
+      </td>
+    </>
   );
 }
 function slotOf(line: Line): Slot {
