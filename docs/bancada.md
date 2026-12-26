@@ -67,6 +67,10 @@ Registrar modelos, requisito, valores, fontes, resultado e ação possível por 
 
 Permitir manter uma peça incompatível após avisar, mostrar a consequência, oferecer alternativas e obter confirmação explícita. Manter o conflito visível e a configuração editável. Enquanto houver conflito, não indicar compatibilidade confirmada.
 
+Na avaliação compartilhada, `evaluateBuildCompatibility` recebe modelos do catálogo e quantidades, inclusive das peças reaproveitadas. Cada linha referencia ocorrências identificadas por regra, versão, requisito, modelos e posição da ventoinha quando aplicável. O resumo conta cada conflito uma vez. A precedência é conflito, atenção, pendência, não verificado e compatível. A cobertura parcial permanece visível mesmo quando há conflito. Os resultados das regras preservam valores e fontes.
+
+Vídeo integrado exige prova de uso com a CPU e a placa escolhidas. O cooler precisa constar na versão comercial e ter adequação documentada. As revisões das provas devem coincidir com as cadastradas. Uma peça dedicada substitui a inclusão enquanto estiver selecionada. Sem prova aplicável, a função continua faltando. A avaliação independe de estoque, preço e recomendação.
+
 ## Regras técnicas (Q29–Q40)
 
 Para comparar versões diferentes de BIOS, use a sequência de lançamentos documentada para a revisão exata da placa. A ordem alfabética ou numérica dos nomes não basta. A versão informada pelo proprietário só vale para o modelo e a revisão declarados. Sem uma sequência que inclua as duas versões, a comparação fica não verificada.

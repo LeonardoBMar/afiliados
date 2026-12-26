@@ -157,3 +157,4 @@ export function checkCpuSupport(input: unknown) {
     } as const;
   return { ...check, ...evaluateBios(support, check.ownedBoard?.version) };
 }
+export { selection as cpuSelectionSchema };
