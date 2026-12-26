@@ -20,9 +20,6 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   } = edits;
   const { origin } = build;
   if (!origin) return null;
-  const evidence = prices.status === "available" ? prices.evidence : undefined;
-  const original =
-    evidence?.id === origin.id && evidence.revision === origin.revision;
   function restore(trigger: HTMLButtonElement) {
     if (!origin) return;
     const group = trigger.closest("details");
@@ -51,8 +48,10 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   return (
     <div className="grid gap-2">
       <p>
-        Configuração recomendada · Revisão {origin.revision}
-        {prices.status === "available" && !original && " · Personalizada"}
+        Recomendação de origem · Revisão {origin.revision}
+        {prices.status === "available" &&
+          prices.personalized &&
+          " · Personalizada"}
       </p>
       <Button
         tone="neutral"

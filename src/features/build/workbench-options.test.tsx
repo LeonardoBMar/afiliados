@@ -5,6 +5,7 @@ import { marketplace, offer } from "../../mocks/stores";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { readBuildPrices } from "./pricing";
 import { WorkbenchOptions } from "./workbench-options";
+import type { Prices } from "./workbench-table";
 import type { Build } from "./schemas";
 
 afterEach(() => {
@@ -19,7 +20,7 @@ const build: Build = {
   profile: { purpose: "study-work", workload: "cotidiano" },
   items: [{ modelId: "ssd", kind: "component", mode: "buy", quantity: 2 }],
 };
-async function show(input: Build = build) {
+async function show(input: Build = build, evidence?: Prices["evidence"]) {
   const prices = await readBuildPrices(
     {
       clock: catalogClock,
@@ -39,6 +40,7 @@ async function show(input: Build = build) {
     },
     input,
   );
+  if (prices.status === "available") prices.evidence = evidence;
   const actions = { onBudget: vi.fn(), onClear: vi.fn(), onCheck: vi.fn() };
   render(
     <WorkbenchOptions
@@ -52,6 +54,34 @@ async function show(input: Build = build) {
   fireEvent.click(screen.getByText("Mais opções"));
   return actions;
 }
+it("separa a revisão técnica da medição de FPS", async () => {
+  const evidence = {
+    id: "torre-a",
+    revision: 2,
+    name: "Torre A",
+    hasProfile: true,
+    hasBenchmark: false,
+    benchmark: undefined,
+  };
+  await show(
+    {
+      ...build,
+      profile: { game: "cs2", priority: "fluidez", resolution: "1080p" },
+    },
+    evidence,
+  );
+  expect(screen.getByText(/PC revisado.*Torre A.*Revisão 2/)).toBeTruthy();
+  expect(screen.getByText(/FPS indisponível/)).toBeTruthy();
+  cleanup();
+  await show(
+    { ...build, profile: undefined },
+    { ...evidence, hasProfile: false },
+  );
+  expect(screen.queryByText(/PC revisado/)).toBeNull();
+  cleanup();
+  await show(build, evidence);
+  expect(screen.queryByText(/FPS/)).toBeNull();
+});
 it("qualifica o excesso parcial e permite corrigir ou retirar o teto do PC", async () => {
   const { onBudget } = await show();
   expect(screen.getByText(/Excesso parcial.*100,00/)).toBeTruthy();

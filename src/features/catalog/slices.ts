@@ -32,6 +32,7 @@ export type ProductRequest = z.infer<typeof productRequestSchema>;
 export type TowerRequest = z.infer<typeof towerRequestSchema>;
 export const modelsRequestSchema = z.strictObject({
   kind: z.literal("models"),
+  origin: configurationSchema.pick({ id: true, revision: true }).optional(),
   modelIds: z.array(modelSchema.shape.id).min(1).refine(hasUniqueValues),
 });
 export const searchRequestSchema = z.strictObject({

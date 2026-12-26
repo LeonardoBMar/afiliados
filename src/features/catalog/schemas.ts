@@ -50,6 +50,11 @@ export const gameSchema = z.enum(["cs2", "valorant"]);
 export const prioritySchema = z.enum(["fluidez", "qualidade"]);
 export type Game = z.infer<typeof gameSchema>;
 export type Priority = z.infer<typeof prioritySchema>;
+export const defaultGamingProfile = {
+  game: "cs2",
+  priority: "fluidez",
+  resolution: "1080p",
+} as const;
 export const profileSchema = z.strictObject({
   game: gameSchema,
   priority: prioritySchema,
@@ -276,12 +281,18 @@ export const usageEvidenceSchema = z.discriminatedUnion("purpose", [
 const catalogEvidenceSchema = evidenceSchema.extend({
   benchmark: catalogMeasurementSchema.optional(),
 });
+export const reviewConditionsSchema = modelIdentity.pick({
+  included: true,
+  unitsPerKit: true,
+  hardwareRevision: true,
+});
 export const configurationSchema = z.strictObject({
   id: text,
   revision: positive,
   name: text,
   status: z.enum(["draft", "published", "archived"]),
   items: z.array(catalogItemSchema),
+  conditions: z.record(text, reviewConditionsSchema).optional(),
   profiles: z.array(
     z.discriminatedUnion("purpose", [
       catalogEvidenceSchema,
@@ -377,12 +388,15 @@ export function validateConfigurations(
     const key = JSON.stringify([tower.id, tower.revision]);
     if (revisions.has(key)) invalid(path, "Versão duplicada");
     revisions.add(key);
-    const roles: string[] = [];
-    for (const item of tower.items) {
-      const model = byModel.get(item.modelId);
-      if (!model) invalid(path, "Modelo inexistente");
-      else roles.push(...providedRoles(model));
-    }
+    const roles = tower.items.flatMap(({ modelId }) => {
+      const model = byModel.get(modelId);
+      if (!model) {
+        invalid(path, "Modelo inexistente");
+        return [];
+      }
+      const included = tower.conditions?.[modelId]?.included ?? [];
+      return providedRoles({ ...model, included });
+    });
     if (tower.status !== "published") return;
     if (published.has(tower.id)) invalid(path, "Mais de uma versão publicada");
     published.add(tower.id);

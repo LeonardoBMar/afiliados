@@ -144,7 +144,7 @@ async function loadProducts() {
 }
 
 async function loadBuild(input: unknown, detail?: unknown) {
-  const { modelIds } = modelsRequestSchema.parse(input);
+  const { modelIds, origin } = modelsRequestSchema.parse(input);
   const ids = new Set(modelIds);
   const { createBuildCatalog } = await import("../../mocks/product-detail");
   const catalog = createBuildCatalog(
@@ -154,6 +154,14 @@ async function loadBuild(input: unknown, detail?: unknown) {
   const slice = recordsForModels(catalog, ids);
   return {
     ...slice,
+    originalItems:
+      origin &&
+      catalog.configurations.find(
+        (t) =>
+          t.id === origin.id &&
+          t.revision === origin.revision &&
+          t.status === "published",
+      )?.items,
     configurations: catalog.configurations.filter(
       (tower) =>
         tower.status === "published" &&
@@ -173,6 +181,8 @@ async function loadBuild(input: unknown, detail?: unknown) {
                 kind: "component",
                 role: model.role,
                 included: model.included,
+                unitsPerKit: model.unitsPerKit,
+                hardwareRevision: model.hardwareRevision,
                 subcategory:
                   model.role === "cooling" ? model.subcategory : undefined,
               }

@@ -36,6 +36,25 @@ it.each(["cs2", "valorant"])(
     expect((await search("pc montado")).items).toHaveLength(1);
   },
 );
+it("usa o perfil padrão da vitrine mesmo com evidências fora de ordem", async () => {
+  const catalog = createProductCatalog();
+  for (const tower of catalog.configurations) tower.profiles.reverse();
+  const read = createSearchQuery({
+    load: async () => catalog,
+    clock: catalogClock,
+  });
+  const result = await read("cs2");
+  expect(result.items.find((item) => item.id === "torre-a")).toMatchObject({
+    fps: 100,
+    preset: "baixo",
+  });
+  const cpu = catalog.models.find((m) => m.id === "cpu");
+  if (!cpu) throw Error("CPU ausente");
+  cpu.status = "archived";
+  expect((await read("cs2")).items.some((item) => item.id === "torre-a")).toBe(
+    false,
+  );
+});
 const search = createSearchQuery({
   load: async () => createProductCatalog(),
   clock: catalogClock,

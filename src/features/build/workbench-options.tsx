@@ -26,6 +26,10 @@ type WorkbenchOptionsProps = {
   onCheck?: () => void;
   children?: ReactNode;
 };
+type CurrentReviewProps = {
+  review: Prices["evidence"];
+  profile: BuildSnapshot["build"]["profile"];
+};
 type BudgetFormProps = Pick<WorkbenchOptionsProps, "busy" | "onBudget"> & {
   budget?: number;
   revision: number;
@@ -172,15 +176,35 @@ function CopyList({ prices }: { prices: Prices }) {
     </div>
   );
 }
+function CurrentReview({ review, profile }: CurrentReviewProps) {
+  if (!review?.hasProfile || !profile) return null;
+  const { benchmark } = review;
+  return (
+    <>
+      <p>
+        PC revisado · {review.name} · Revisão {review.revision}
+      </p>
+      {profile.purpose !== "study-work" && (
+        <p>
+          {benchmark
+            ? `${benchmark.fps} FPS médios · ${benchmark.preset}${benchmark.simulated ? " · Simulação" : ""}`
+            : "FPS indisponível para este perfil"}
+        </p>
+      )}
+    </>
+  );
+}
 function Overview({
   snapshot,
   full,
 }: Pick<WorkbenchOptionsProps, "snapshot" | "full">) {
   const { profile } = snapshot.build;
-  const prices =
-    snapshot.prices.status === "available" ? snapshot.prices : undefined;
-  const balance = prices?.balanceCents;
-  const partial = prices?.pc.status !== "total" || full === false;
+  const {
+    balanceCents: balance,
+    pc,
+    evidence,
+  } = snapshot.prices.status === "available" ? snapshot.prices : {};
+  const partial = pc?.status !== "total" || full === false;
   return (
     <>
       {profile && (
@@ -190,6 +214,7 @@ function Overview({
             : `${gameLabels[profile.game]} · ${profile.resolution} · ${priorityLabels[profile.priority]}`}
         </p>
       )}
+      <CurrentReview review={evidence} profile={profile} />
       {balance !== undefined && (
         <p>
           {balance < 0 ? "Excesso" : "Saldo"}
