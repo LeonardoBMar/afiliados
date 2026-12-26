@@ -1,20 +1,20 @@
 import "server-only";
 import {
   detailScenarioSchema,
+  reviewedScenario,
   sourceScenario,
 } from "@/features/catalog/detail-scenario";
 import {
   createProductDetailQuery,
   offerReference,
 } from "@/features/catalog/product-detail";
-import {
-  createProductOfferCheck,
-  productChoiceSchema,
-} from "@/features/catalog/product-offer-check";
-import { offerSchema, offerSelectionSchema } from "@/features/catalog/schemas";
+import { createProductOfferCheck } from "@/features/catalog/product-offer-check";
 import { isDevelopment } from "@/lib/env/server";
 import { developmentCatalog } from "@/server/catalog/development-source";
-import { workbenchExitResponseSchema } from "./workbench-exit-schema";
+import {
+  exitRequestSchema,
+  workbenchExitResponseSchema,
+} from "./workbench-exit-schema";
 import type { z } from "zod";
 
 function detailSource(scenario: z.infer<typeof detailScenarioSchema>) {
@@ -25,19 +25,13 @@ function detailSource(scenario: z.infer<typeof detailScenarioSchema>) {
   });
 }
 
-const exitRequest = productChoiceSchema.extend({
-  quantity: offerSchema.shape.quantity,
-  selection: offerSelectionSchema,
-  scenario: detailScenarioSchema,
-});
-
 async function readReference({
   modelId,
   offerId,
   quantity,
   selection,
   scenario,
-}: z.infer<typeof exitRequest>) {
+}: z.infer<typeof exitRequestSchema>) {
   // Só a simulação determinística permite reconstruir a referência sem persistir a observação.
   const source = detailSource(scenario);
   const detail = await createProductDetailQuery(source, quantity)({ modelId });
@@ -49,24 +43,24 @@ async function readReference({
   const row = detail.offers.find((item) => item.offer.id === offerId);
   if (!row) return { status: "unavailable" } as const;
   if (row.selection !== selection)
-    return workbenchExitResponseSchema.parse({
+    return {
       status: "changed",
       reason: "conditions",
       offer: row.offer,
-    });
+    } as const;
   return { reference: offerReference(detail, row) };
 }
 
-export async function verifyWorkbenchExit(input: unknown) {
-  const parsed = exitRequest.safeParse(input);
+export async function verifyWorkbenchExit(
+  input: unknown,
+): Promise<z.infer<typeof workbenchExitResponseSchema>> {
+  const parsed = exitRequestSchema.safeParse(input);
   if (!parsed.success) return { status: "invalid-input" } as const;
   const { modelId, offerId, quantity, selection, scenario } = parsed.data;
   if (!isDevelopment) return { status: "unavailable" } as const;
   const previous = await readReference(parsed.data);
-  if ("status" in previous) return previous;
-  const reviewed = detailScenarioSchema.parse(
-    scenario?.replace(/^troca-/, "atual-"),
-  );
+  if (!previous.reference) return previous;
+  const reviewed = detailScenarioSchema.parse(reviewedScenario(scenario));
   const result = await createProductOfferCheck(
     detailSource(reviewed),
     quantity,

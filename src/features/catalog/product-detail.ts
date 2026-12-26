@@ -23,11 +23,6 @@ export function categoryImages(model: Product) {
     : [];
 }
 
-export const detailModelIdSchema = z
-  .string()
-  .regex(/^[^\\/]+$/)
-  .refine((value) => value === value.trim())
-  .pipe(modelSchema.shape.id);
 export const detailOfferSchema = presentedOfferSchema.extend(presentedBenefits);
 type DetailOffer = z.infer<typeof detailOfferSchema>;
 

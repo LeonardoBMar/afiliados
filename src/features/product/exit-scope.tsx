@@ -3,10 +3,10 @@ import { createContext, useContext, useRef } from "react";
 import { changes, feedback } from "@/components/catalog/exit-feedback";
 import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
+import { reviewedScenario } from "@/features/catalog/detail-scenario";
 import { focusNotice } from "@/lib/focus";
 import { productUrl } from "@/lib/product-navigation";
 import { useHydrated } from "@/lib/use-hydrated";
-import { reviewedScenario } from "./exit-schema";
 import { useProductExit } from "./use-product-exit";
 import type { ReactNode } from "react";
 

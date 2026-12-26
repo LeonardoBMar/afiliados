@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { openDemo } from "@/lib/open-demo";
+import { openDemo, productExitDestination } from "@/lib/open-demo";
 
 type Choice = { offerId: string; modelId: string };
 type Changed = { status: "changed" };
@@ -83,7 +83,7 @@ function decide<T extends Changed>(
     return { offerId, status: "failed" };
   if (verifyOnly) return { offerId, status: "verified" };
   const opened = openDemo({
-    destination: "/produto/saida-simulada",
+    destination: productExitDestination,
     affiliate: result.affiliate,
   });
   return { offerId, status: opened ? "opened" : "blocked" };

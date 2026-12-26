@@ -1,27 +1,15 @@
 import { z } from "zod";
-import { offerChangeSchema } from "./offer-change";
+import { offerChangeSchema, productChoiceSchema } from "./offer-exit";
 import { checkUnitOffer, offerIdentity } from "./present-offer";
 import {
-  detailModelIdSchema,
   detailOfferSchema,
   detailSliceSchema,
   productVariant,
 } from "./product-detail";
 import { productDisplaySchema } from "./products";
-import {
-  displayOfferSchema,
-  offerSchema,
-  offerSelectionSchema,
-} from "./schemas";
+import { displayOfferSchema, offerSelectionSchema } from "./schemas";
 import type { CatalogSource } from "./read";
 
-export const productChoiceSchema = z.strictObject({
-  modelId: detailModelIdSchema,
-  offerId: z
-    .string()
-    .refine((value) => value === value.trim())
-    .pipe(offerSchema.shape.id),
-});
 const referenceSchema = z.strictObject({
   model: productDisplaySchema,
   row: detailOfferSchema,

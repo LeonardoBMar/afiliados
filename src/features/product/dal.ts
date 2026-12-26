@@ -2,23 +2,21 @@ import "server-only";
 import { cache } from "react";
 import {
   detailScenarioSchema,
+  reviewedScenario,
   sourceScenario,
 } from "@/features/catalog/detail-scenario";
 import {
-  createProductDetailQuery,
   detailModelIdSchema,
+  productChoiceSchema,
+} from "@/features/catalog/offer-exit";
+import {
+  createProductDetailQuery,
   offerReference,
 } from "@/features/catalog/product-detail";
-import {
-  createProductOfferCheck,
-  productChoiceSchema,
-} from "@/features/catalog/product-offer-check";
+import { createProductOfferCheck } from "@/features/catalog/product-offer-check";
+import { productExitDestination } from "@/lib/open-demo";
 import { developmentCatalog } from "@/server/catalog/development-source";
-import {
-  exitResponseSchema,
-  productExitDestination,
-  reviewedScenario,
-} from "./exit-schema";
+import { exitResponseSchema } from "./exit-schema";
 import type { ExitResponse } from "./exit-schema";
 import type { ProductOfferResult } from "@/features/catalog/product-offer-check";
 import type { z } from "zod";

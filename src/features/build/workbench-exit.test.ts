@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { developmentCatalog } from "@/server/catalog/development-source";
 import { readBuildPrices } from "./pricing";
-import { verifyWorkbenchExit } from "./workbench-exit";
+import { verifyWorkbenchExit } from "./workbench-exit.server";
 
 vi.mock("server-only", () => ({}));
 const runtime = vi.hoisted(() => ({ isDevelopment: true }));

@@ -25,7 +25,7 @@ test("reconfere uma escolha individual e abre somente o destino simulado", async
     .spyOn(HTMLAnchorElement.prototype, "click")
     .mockImplementation(() => {});
   const { result } = renderHook(useWorkbenchExit);
-  const body = { ...choice, scenario: "marketplace" };
+  const body = { ...choice, scenario: "marketplace" } as const;
   await act(() => result.current.confirm(body, false));
   expect(request).toHaveBeenCalledWith(
     "/api/bancada/reconferencia",

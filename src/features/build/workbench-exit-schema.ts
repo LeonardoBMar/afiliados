@@ -1,23 +1,23 @@
 import { z } from "zod";
-import { offerChangeSchema } from "@/features/catalog/offer-change";
+import { detailScenarioSchema } from "@/features/catalog/detail-scenario";
 import {
-  catalogItemSchema,
+  offerChangeSchema,
+  productChoiceSchema,
+} from "@/features/catalog/offer-exit";
+import {
   displayOfferSchema,
+  offerSchema,
   offerSelectionSchema,
 } from "@/features/catalog/schemas";
 
-const exactId = z
-  .string()
-  .min(1)
-  .refine((value) => value === value.trim());
-const choiceSchema = catalogItemSchema.extend({
-  modelId: exactId,
-  offerId: exactId,
+const choiceSchema = productChoiceSchema.extend({
+  quantity: offerSchema.shape.quantity,
   selection: offerSelectionSchema,
 });
-export type WorkbenchExitChoice = z.infer<typeof choiceSchema> & {
-  scenario?: string;
-};
+export const exitRequestSchema = choiceSchema.extend({
+  scenario: detailScenarioSchema,
+});
+export type WorkbenchExitChoice = z.infer<typeof exitRequestSchema>;
 export const workbenchExitResponseSchema = z.discriminatedUnion("status", [
   choiceSchema.extend({
     status: z.literal("confirmed"),
