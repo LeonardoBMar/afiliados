@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { selectionKey } from "@/lib/search-storage-keys";
 import { searchUrl } from "./navigation";
-import { returnId, selectionActive } from "./selection";
+import { positions, returnId, selectionActive } from "./selection";
 import type { CommercialFilters } from "./result-schemas";
 import type { SelectionEntry } from "./selection";
 import type { ReactNode } from "react";
@@ -12,27 +12,25 @@ type SelectionGateProps = {
   query: string;
   children: ReactNode;
 };
+type SavedSelection = { snapshot: object; row?: string };
 type Session = {
   update: (changes: Pick<SelectionEntry, "mode" | "draft">) => void;
   entry: SelectionEntry;
   valid: () => boolean;
   // A Busca só compara a identidade da referência anterior à gravação.
-  committed: (reference: object) => void;
-  savedFrom?: object;
+  committed: (reference: SavedSelection) => void;
+  savedFrom?: SavedSelection;
   finish: (preview?: ReactNode) => void;
 };
 const SessionContext = createContext<Session | null>(null);
 export function useSelectionSession() {
   return useContext(SessionContext);
 }
-export function SelectionGate({
-  filters,
-  query,
-  children,
-}: SelectionGateProps) {
+export function SelectionGate(props: SelectionGateProps) {
+  const { filters, query, children } = props;
   const [entry, setEntry] = useState<SelectionEntry>();
   const [preview, setPreview] = useState<ReactNode>();
-  const [savedFrom, setSavedFrom] = useState<object>();
+  const [savedFrom, setSavedFrom] = useState<SavedSelection>();
   const router = useRouter();
   const live = useRef(false);
   const free = freeSearch(query, filters);
@@ -61,7 +59,7 @@ export function SelectionGate({
   if (!filters.origin) return children;
   if (preview) return preview;
   if (!entry) return <p role="status">Conferindo a origem da seleção…</p>;
-  const id = returnId(entry);
+  const destination = selectionDestination(entry, savedFrom?.row);
   const { expires } = entry;
   function valid() {
     if (!live.current) return false;
@@ -74,8 +72,10 @@ export function SelectionGate({
     if (!valid()) return;
     live.current = false;
     clearSelection();
+    setSavedFrom(undefined);
+    setEntry(undefined);
     if (next) setPreview(next);
-    else router.replace(`/design-system/minha-build#${id}`);
+    else router.replace(destination);
   }
   function update(changes: Pick<SelectionEntry, "mode" | "draft">) {
     const next = updateSelection(filters, expires, changes);
@@ -131,8 +131,21 @@ function clearSelection() {
 }
 
 function freeSearch(query: string, filters: CommercialFilters) {
+  const facets = { ...filters.facets };
+  if (facets.categoria?.[0] === "peripheral") {
+    delete facets.categoria;
+    facets.tipo = ["peripheral"];
+  }
   return searchUrl(query, undefined, undefined, {
     ...filters,
+    facets,
     origin: undefined,
   });
+}
+function selectionDestination(entry: SelectionEntry, row?: string) {
+  if (entry.origin !== "bancada" || entry.revision === undefined)
+    return `/design-system/minha-build#${returnId(entry)}`;
+  return row
+    ? `/bancada#linha-${row}`
+    : `/bancada#posicao-${positions[entry.category]}`;
 }

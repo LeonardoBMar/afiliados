@@ -3,12 +3,14 @@
 import { useRef, useState } from "react";
 import { useOfferTransition } from "@/components/catalog/use-offer-transition";
 import { readWorkbenchCompatibility } from "./actions";
+import { sameSnapshot } from "./coordination";
 import { assessmentImpact, simulatedAssessment } from "./part-selection";
 import { conflictDescriptions } from "./workbench-diagnosis";
 import type { Command, Context } from "./coordination";
 import type { openBuildStore, ReadBuild } from "./local-store";
 import type { readBuildComparison } from "./pricing";
 import type { Build } from "./schemas";
+import type { PartAssessment } from "@/features/catalog/part-assessment";
 
 type Store = ReturnType<typeof openBuildStore>;
 type GetStore = () => Store | undefined;
@@ -25,6 +27,7 @@ export type BuildEditOptions = {
   confirmQuantity?: boolean;
   base?: Build;
   position?: BuildPosition;
+  assessment?: PartAssessment;
   onConfirmation?: () => void;
 };
 type ReadImpact = (
@@ -36,12 +39,15 @@ function editContext(
   getStore: GetStore,
   modelId?: string,
   position?: BuildPosition,
+  options?: BuildEditOptions,
 ): Context {
   return {
     clock() {
       return new Date();
     },
     assess(before) {
+      if (options?.assessment && sameSnapshot(before, options.base))
+        return assessmentImpact(options.assessment);
       return modelId
         ? assessmentImpact(simulatedAssessment(before, modelId))
         : { compatibility: "unknown" };
@@ -181,7 +187,7 @@ export function useBuildPanelEditing(
       const modelId = "item" in command ? command.item.modelId : undefined;
       void run(async () => {
         const editor = store.editor({
-          ...editContext(getStore, modelId, options?.position),
+          ...editContext(getStore, modelId, options?.position, options),
           confirmQuantity: options?.confirmQuantity,
         });
         const result = await editor(command, options?.base);

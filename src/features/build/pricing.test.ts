@@ -1,11 +1,12 @@
-import { catalogSchema } from "../catalog/schemas";
+import { expect, it, vi } from "vitest";
+import { pcAndPeripheralScenario } from "../../mocks/build";
 import {
   createCatalog,
   createDetailedCompositionCatalog,
 } from "../../mocks/catalog";
-import { expect, it, vi } from "vitest";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { marketplace, offer, partnerId } from "../../mocks/stores";
+import { catalogSchema } from "../catalog/schemas";
 import { readBuildImpact, readBuildPrices } from "./pricing";
 
 const build = { formatVersion: 1, editRevision: 0, items: [] };
@@ -127,46 +128,17 @@ it("preserva a identificação de arquivados e itens próprios sem cobrar por el
 });
 
 it("limita o teto ao PC e conta as funções incluídas sem custo extra", async () => {
-  const catalog = createCatalog("single");
-  const tower = catalog.configurations[0];
-  if (!tower) throw Error("Torre ausente");
-  const models = catalog.models.map(({ id, name, role, included, status }) => ({
-    id,
-    name,
-    kind: "component",
-    role,
-    included,
-    status,
-  }));
-  const items = tower.items.map((item) => ({
-    ...item,
-    kind: "component",
-    mode: "buy",
-  }));
-  const mouse = {
-    modelId: "mouse",
-    quantity: 1,
-    kind: "peripheral",
-    mode: "buy",
-  };
-  const catalogSource = source({
-    models: [
-      ...models,
-      { id: "mouse", kind: "peripheral", name: "Mouse", status: "published" },
-    ],
-    stores: catalog.stores,
-    offers: [...catalog.offers, offer("mouse", 1, 85000)],
-  });
-  const result = await readBuildPrices(catalogSource, {
+  const { budgetCents, pcItems, peripheral, slice } = pcAndPeripheralScenario();
+  const result = await readBuildPrices(source(slice), {
     ...build,
-    items: [...items, mouse],
-    budgetCents: 450000,
+    items: [...pcItems, peripheral],
+    budgetCents,
   });
   expect(result).toMatchObject({
-    pc: { status: "total", knownCents: 442000, pending: 0 },
-    peripherals: { status: "total", knownCents: 85000 },
+    pc: { status: "total", knownCents: 442_000, pending: 0 },
+    peripherals: { status: "total", knownCents: 85_000 },
     accessories: { status: "empty" },
-    combined: { status: "total", knownCents: 527000 },
+    combined: { status: "total", knownCents: 527_000 },
     balanceCents: 8000,
   });
 });

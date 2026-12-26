@@ -35,21 +35,54 @@ export function otherAttributes(
     Object.entries(result).filter(([, value]) => value !== undefined),
   );
 }
+function confirmedValue(
+  fact?: { value: string | number; unit?: string } | { state: string },
+) {
+  if (!fact) return undefined;
+  if ("value" in fact) return formatTechnicalValue(fact);
+  if (fact.state === "present") return "Presente";
+  if (fact.state === "absent") return "Ausente";
+  return undefined;
+}
 function peripheralAttributes(
   category: string,
   t: NonNullable<
     Extract<ProductCatalog["models"][number], { kind: string }>["technical"]
   >,
 ): Attributes {
-  if (category === "keyboard")
-    return { layout: t.layout?.value, switch: t.switchType?.value };
-  if (category === "monitor")
-    return {
-      resolucao: t.resolution?.value,
-      painel: t.panel?.value,
-      taxa: t.refreshRate?.value,
-    };
-  return {};
+  switch (category) {
+    case "mouse":
+      return {
+        peso: confirmedValue(t.weight),
+        conexao: confirmedValue(t.connection),
+        "taxa-consulta": confirmedValue(t.pollingRate),
+      };
+    case "headset":
+      return {
+        conexao: confirmedValue(t.connection),
+        peso: confirmedValue(t.weight),
+        microfone: confirmedValue(t.microphone),
+        bateria: confirmedValue(t.battery),
+      };
+    case "monitor":
+      return {
+        diagonal: confirmedValue(t.diagonal),
+        resolucao: confirmedValue(t.resolution),
+        painel: confirmedValue(t.panel),
+        taxa: confirmedValue(t.refreshRate),
+        sincronizacao: confirmedValue(t.sync),
+      };
+    case "keyboard":
+      return {
+        layout: confirmedValue(t.layout),
+        switch: confirmedValue(t.switchType),
+        tamanho: confirmedValue(t.size),
+        conexao: confirmedValue(t.connection),
+        "rapid-trigger": confirmedValue(t.rapidTrigger),
+      };
+    default:
+      return {};
+  }
 }
 
 export function recognizedFacets(criteria: SearchCriteria): Attributes {
@@ -131,12 +164,8 @@ export function matchesFacets(
     const group = filters.facets?.[key];
     if (key === except || !group?.length) return true;
     if (key === "beneficio") return matchesBenefits(item.benefits, filters);
-    if (
-      key === "categoria" &&
-      item.subcategory &&
-      group.includes(item.subcategory)
-    )
-      return true;
+    if (key === "categoria")
+      return matchesCategory(item, group, filters.origin);
     return group.includes(row[key] ?? "");
   });
 }
@@ -281,4 +310,22 @@ function initialCounts(filters: CommercialFilters, key: FacetKey) {
   const counts = new Map<string, number>();
   for (const value of filters.facets?.[key] ?? []) counts.set(value, 0);
   return counts;
+}
+function selectionCategory(item: ResultItem) {
+  if (item.kind === "peripheral")
+    return item.category === "monitor" ? "monitor" : "peripheral";
+  if (item.kind === "accessory") return "accessory";
+  if (item.subcategory === "fan") return "fan";
+  return categorySlug(item.category ?? item.kind);
+}
+function matchesCategory(
+  item: ResultItem,
+  group: string[],
+  origin: CommercialFilters["origin"],
+) {
+  if (origin === "bancada") return group.includes(selectionCategory(item));
+  return (
+    (!!item.subcategory && group.includes(item.subcategory)) ||
+    group.includes(categorySlug(item.category ?? item.kind))
+  );
 }

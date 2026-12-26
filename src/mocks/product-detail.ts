@@ -34,7 +34,7 @@ function createDetailCatalog() {
 export function createWorkbenchSlice(ids: ReadonlySet<string>) {
   return {
     models: createDetailCatalog().models.filter((model) => ids.has(model.id)),
-    inclusions: towerInclusions(ids),
+    inclusions: towerInclusions,
   };
 }
 

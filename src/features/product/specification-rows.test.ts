@@ -41,3 +41,169 @@ it.each([
     }).success,
   ).toBe(false);
 });
+
+it("exibe peso, conexão e taxa de consulta de mouse com fontes e estado desconhecido", () => {
+  const source = { kind: "manufacturer" as const, reference: "Ficha Vector" };
+  const model = productDisplaySchema.parse({
+    id: "vector-m2",
+    familyId: "vector-m",
+    name: "Vector M2",
+    status: "published",
+    kind: "peripheral",
+    category: "mouse",
+    technical: {
+      weight: { value: 58, unit: "g", source },
+      connection: { value: "Sem fio 2,4 GHz", source },
+      pollingRate: { value: 4000, unit: "Hz", source },
+    },
+  });
+  expect(specificationRows(model)).toEqual(
+    expect.arrayContaining([
+      { label: "Peso", value: "58 g", sources: [source] },
+      { label: "Conexão", value: "Sem fio 2,4 GHz", sources: [source] },
+      { label: "Taxa de consulta", value: "4000 Hz", sources: [source] },
+    ]),
+  );
+  const unknown = productDisplaySchema.parse({
+    ...model,
+    id: "vector-sem-ficha",
+    technical: { weight: { state: "unknown" } },
+  });
+  expect(specificationRows(unknown)).toEqual(
+    expect.arrayContaining([
+      { label: "Peso", value: "Não informado", sources: [undefined] },
+      { label: "Conexão", value: undefined, sources: [undefined] },
+      { label: "Taxa de consulta", value: undefined, sources: [undefined] },
+    ]),
+  );
+});
+
+it("diferencia microfone e bateria ausentes de desconhecidos na ficha de headset", () => {
+  const source = { kind: "manual" as const, reference: "Manual Echo H7" };
+  const base = {
+    id: "echo-h7",
+    familyId: "echo-h",
+    name: "Echo H7",
+    status: "published" as const,
+    kind: "peripheral" as const,
+    category: "headset" as const,
+  };
+  const wireless = productDisplaySchema.parse({
+    ...base,
+    technical: {
+      connection: { value: "Sem fio 2,4 GHz", source },
+      weight: { value: 265, unit: "g", source },
+      microphone: { value: "Destacável", source },
+      battery: { value: 40, unit: "h", source },
+    },
+  });
+  expect(specificationRows(wireless)).toEqual(
+    expect.arrayContaining([
+      { label: "Conexão", value: "Sem fio 2,4 GHz", sources: [source] },
+      { label: "Peso", value: "265 g", sources: [source] },
+      { label: "Microfone", value: "Destacável", sources: [source] },
+      { label: "Bateria", value: "40 h", sources: [source] },
+    ]),
+  );
+  const absent = productDisplaySchema.parse({
+    ...base,
+    id: "echo-h7-wired",
+    technical: {
+      connection: { value: "Com fio P2 3,5 mm", source },
+      weight: { value: 240, unit: "g", source },
+      microphone: { state: "absent", source },
+      battery: { state: "absent", source },
+    },
+  });
+  expect(specificationRows(absent)).toEqual(
+    expect.arrayContaining([
+      { label: "Microfone", value: "Ausente", sources: [source] },
+      { label: "Bateria", value: "Ausente", sources: [source] },
+    ]),
+  );
+  const unknown = productDisplaySchema.parse({
+    ...base,
+    id: "echo-sem-ficha",
+    technical: {
+      microphone: { state: "unknown" },
+      battery: { state: "unknown" },
+    },
+  });
+  expect(specificationRows(unknown)).toEqual(
+    expect.arrayContaining([
+      { label: "Microfone", value: "Não informado", sources: [undefined] },
+      { label: "Bateria", value: "Não informado", sources: [undefined] },
+    ]),
+  );
+});
+
+it("exibe diagonal e sincronização de monitor junto de resolução, painel e frequência", () => {
+  const source = { kind: "manufacturer" as const, reference: "Ficha Horizon" };
+  const model = productDisplaySchema.parse({
+    id: "horizon-27q",
+    familyId: "horizon",
+    name: "Horizon 27Q",
+    status: "published",
+    kind: "peripheral",
+    category: "monitor",
+    technical: {
+      diagonal: { value: 27, unit: "polegadas", source },
+      resolution: { value: "2560x1440", source },
+      panel: { value: "IPS", source },
+      refreshRate: { value: 180, unit: "Hz", source },
+      sync: { value: "FreeSync Premium", source },
+    },
+  });
+  expect(specificationRows(model)).toEqual(
+    expect.arrayContaining([
+      { label: "Diagonal", value: "27 polegadas", sources: [source] },
+      { label: "Resolução", value: "2560x1440", sources: [source] },
+      { label: "Painel", value: "IPS", sources: [source] },
+      { label: "Taxa de atualização", value: "180 Hz", sources: [source] },
+      { label: "Sincronização", value: "FreeSync Premium", sources: [source] },
+    ]),
+  );
+});
+
+it("exibe tamanho, conexão e Rapid Trigger de teclado preservando layout e switch", () => {
+  const source = { kind: "manufacturer" as const, reference: "Ficha Axis" };
+  const base = {
+    id: "axis-k75",
+    familyId: "axis-k",
+    name: "Axis K75",
+    status: "published" as const,
+    kind: "peripheral" as const,
+    category: "keyboard" as const,
+  };
+  const magnetic = productDisplaySchema.parse({
+    ...base,
+    technical: {
+      layout: { value: "ABNT2", source },
+      switchType: { value: "Magnético", source },
+      size: { value: "75%", source },
+      connection: { value: "Com fio USB-C", source },
+      rapidTrigger: { state: "present", source },
+    },
+  });
+  expect(specificationRows(magnetic)).toEqual(
+    expect.arrayContaining([
+      { label: "Layout", value: "ABNT2", sources: [source] },
+      { label: "Switch", value: "Magnético", sources: [source] },
+      { label: "Tamanho", value: "75%", sources: [source] },
+      { label: "Conexão", value: "Com fio USB-C", sources: [source] },
+      { label: "Rapid Trigger", value: "Presente", sources: [source] },
+    ]),
+  );
+  const tactile = productDisplaySchema.parse({
+    ...base,
+    id: "axis-k75-tactile",
+    technical: {
+      rapidTrigger: { state: "absent", source },
+    },
+  });
+  expect(specificationRows(tactile)).toEqual(
+    expect.arrayContaining([
+      { label: "Rapid Trigger", value: "Ausente", sources: [source] },
+    ]),
+  );
+});

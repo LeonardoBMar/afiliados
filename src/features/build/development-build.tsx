@@ -13,7 +13,7 @@ import { useBuildDrawer } from "./use-build-drawer";
 import { useBuildPanelEditing } from "./use-build-panel-editing";
 import { useBuildPanelStore } from "./use-build-panel-store";
 import type { BuildItem } from "./schemas";
-import type { BuildPosition } from "./use-build-panel-editing";
+import type { BuildEditOptions } from "./use-build-panel-editing";
 import type { ReactNode } from "react";
 type OutsideFeedbackProps = {
   hidden: boolean;
@@ -38,9 +38,11 @@ const DemoEditsContext = createContext<
       busy: boolean;
       add: (
         item: BuildItem,
-        position: BuildPosition,
         origin: HTMLButtonElement,
-        onApplied?: () => void,
+        options: Pick<
+          BuildEditOptions,
+          "position" | "onApplied" | "assessment"
+        >,
       ) => void;
       open: (origin: HTMLButtonElement, modelId?: string) => void;
     })
@@ -93,13 +95,13 @@ export function DevelopmentBuild({ renderNavigation }: DevelopmentBuildProps) {
           feedback: editing.feedback,
           busy: editing.busy,
           ids: snapshot.build.items.map((item) => item.modelId),
-          add: (item, position, origin, onApplied) => {
+          add: (item, origin, options) => {
             originRef.current = origin;
             editing.edit(
               { type: "add", item },
               {
-                position,
-                onApplied,
+                ...options,
+                base: snapshot.build,
                 onConfirmation: () => drawer.open(origin),
               },
             );

@@ -39,6 +39,27 @@ function featuredModel(product: (typeof featuredProducts)[number]) {
 
 const additionalModels = [
   {
+    id: "fan-120",
+    familyId: "flux-fan",
+    brand: "Flux",
+    name: "Ventoinha Flux 120 mm",
+    role: "cooling",
+    subcategory: "fan",
+    technical: {
+      fanDiameter: { value: 120, unit: "mm", source: dataSheet("fan-120") },
+    },
+    status: "published",
+  },
+  {
+    id: "arc-24",
+    familyId: "arc-display",
+    brand: "Arc",
+    name: "Monitor Arc 24",
+    kind: "peripheral",
+    category: "monitor",
+    status: "published",
+  },
+  {
     id: "arc-base",
     familyId: "arc",
     brand: "Arc",
@@ -142,6 +163,8 @@ export function createProductCatalog() {
     offers: [
       ...base.offers,
       towerCoolerOffer(),
+      offer("fan-120", 1, 4900),
+      offer("arc-24", 1, 79_900),
       ...radar.offers,
       offer("gpu-4060", 1, 184_900),
       storeB("gpu-4060", 189_900),

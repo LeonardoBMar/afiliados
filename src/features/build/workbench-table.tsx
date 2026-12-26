@@ -1,13 +1,14 @@
 "use client";
-import { Box, Plus } from "lucide-react";
+import { Box } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { FragmentFocus } from "@/components/fragment-focus";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { BuildLineActions, lineStatus } from "./build-panel-content";
 import { exclusive, slotFor } from "./operations";
+import { Choose } from "./workbench-choice";
 import type { BuildSnapshot } from "./local-store";
+import type { Slot } from "./workbench-choice";
 import type { Diagnosis } from "./workbench-diagnosis";
 import type { ComponentProps } from "react";
 export type Prices = Extract<BuildSnapshot["prices"], { status: "available" }>;
@@ -26,8 +27,7 @@ const order = [
   "peripheral",
   "accessory",
   "unknown",
-] as const;
-type Slot = (typeof order)[number];
+] as const satisfies readonly Slot[];
 const labels = {
   ...fullCategoryLabels,
   cooling: "Cooler",
@@ -95,7 +95,12 @@ export function WorkbenchTable({
   );
   return (
     <>
-      <FragmentFocus sectionIds={order.map((slot) => `posicao-${slot}`)} />
+      <FragmentFocus
+        sectionIds={[
+          ...order.map((slot) => `posicao-${slot}`),
+          ...items.map(({ modelId }) => `linha-${modelId}`),
+        ]}
+      />
       <PositionLinks grouped={grouped} report={report} />
       <div className="overflow-clip rounded-lg border border-outline-variant bg-surface-container-low">
         <table
@@ -206,7 +211,11 @@ function SelectedRow({
   const offer = status === "priced" ? line.offer : undefined;
 
   return (
-    <tr className="grid grid-cols-2 items-center border-t border-outline-variant bg-surface-container-low md:table-row">
+    <tr
+      id={`linha-${modelId}`}
+      tabIndex={-1}
+      className="grid scroll-mt-48 grid-cols-2 items-center border-t border-outline-variant bg-surface-container-low md:table-row"
+    >
       <th
         scope="row"
         className={`${cell} col-span-2 text-left text-label-md text-info`}
@@ -247,6 +256,7 @@ function SelectedRow({
           allowReuse
           allowQuantity={allowsMultiple(slot)}
         />
+        <Choose slot={slot} target={line} label={labels[slot]} />
         {canCheck && (
           <button
             type="button"
@@ -275,13 +285,12 @@ function EmptyRow({ slot, report }: { slot: Slot; report?: Diagnosis }) {
       <td colSpan={5} className="px-4 py-1.5">
         {graphics && <span className="mr-4">Vídeo integrado</span>}
         {cooler && <span className="mr-4">Cooler incluído</span>}
-        <Link
-          href={search(slot)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-outline bg-surface-container-high px-3 text-label-md hover:border-primary"
-        >
-          <Plus size={16} aria-hidden="true" />
-          {graphics || cooler ? "Alternativas" : "Escolher"} {labels[slot]}
-        </Link>
+        {slot !== "unknown" && (
+          <Choose
+            slot={slot}
+            label={`${graphics || cooler ? "Alternativas" : "Escolher"} ${labels[slot]}`}
+          />
+        )}
       </td>
     </tr>
   );
@@ -337,13 +346,9 @@ function AddAnother({ slot }: Pick<RowProps, "slot">) {
   return (
     <tr className="block md:table-row">
       <td colSpan={6} className="block px-4 md:table-cell">
-        <Link
-          className="inline-flex min-h-11 items-center gap-1 text-label-md text-info hover:underline"
-          href={search(slot)}
-        >
-          <Plus size={16} aria-hidden="true" />
-          Adicionar outro · {labels[slot]}
-        </Link>
+        {slot !== "unknown" && (
+          <Choose slot={slot} label={`Adicionar outro · ${labels[slot]}`} />
+        )}
       </td>
     </tr>
   );
@@ -360,11 +365,6 @@ function MemoryKit({ kit }: Pick<RowProps, "kit">) {
 function slotOf(line: Line): Slot {
   if (line.category === "monitor") return "monitor";
   return line.position ? slotFor(line.position) : "unknown";
-}
-function search(slot: Slot) {
-  if (slot === "peripheral" || slot === "accessory") return "/busca";
-  if (slot === "fan") return "/busca?q=ventoinha";
-  return `/busca?categoria=${slot === "graphics" ? "placa-de-video" : slot}`;
 }
 function allowsMultiple(slot: Slot) {
   return (

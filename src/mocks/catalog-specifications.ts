@@ -3,6 +3,10 @@ export function processorSpecsFor(
   state: "present" | "absent",
 ) {
   return {
+    socket:
+      manualLabel === "cpu-b"
+        ? { value: "AM5", source: dataSheet(manualLabel) }
+        : undefined,
     cooler: {
       state,
       source: {

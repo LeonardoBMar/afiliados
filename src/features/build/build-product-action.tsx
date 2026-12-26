@@ -5,7 +5,10 @@ import { useBuildDemoEdits } from "./development-build";
 import { exclusive, slotFor } from "./operations";
 import type { BuildItem } from "./schemas";
 import type { BuildPosition } from "./use-build-panel-editing";
+import type { PartAssessment } from "@/features/catalog/part-assessment";
 type BuildProductActionProps = {
+  assessment?: PartAssessment;
+  checking?: boolean;
   onApplied?: () => void;
   id: string;
   name: string;
@@ -17,6 +20,8 @@ type BuildProductActionProps = {
 };
 export function BuildProductAction({
   onApplied,
+  assessment,
+  checking,
   id,
   name,
   kind,
@@ -30,12 +35,10 @@ export function BuildProductAction({
   if (!edits || !position) return null;
   const { text, accessible } = productLabel(name, label);
   const added = edits.ids.includes(id);
-  // Apenas uma posição exclusiva precisa das demais posições antes de decidir uma troca.
   const busy =
     edits.busy ||
     (!added &&
-      edits.snapshot.prices.status === "loading" &&
-      exclusive(slotFor(position)));
+      (checking || waitingForPosition(edits.snapshot.prices.status, position)));
   return (
     <>
       <Button
@@ -52,9 +55,8 @@ export function BuildProductAction({
           else
             edits.add(
               { modelId: id, kind, mode: "buy", quantity: 1, offerId },
-              position,
               origin,
-              onApplied,
+              { position, onApplied, assessment },
             );
         }}
       >
@@ -76,4 +78,11 @@ function productLabel(name: string, label?: string) {
     text: label ?? "+ Minha Build",
     accessible: label ?? `+ Minha Build: ${name}`,
   };
+}
+function waitingForPosition(
+  status: string,
+  position: NonNullable<BuildPosition>,
+) {
+  // Apenas uma posição exclusiva precisa das demais posições antes de decidir uma troca.
+  return status === "loading" && exclusive(slotFor(position));
 }

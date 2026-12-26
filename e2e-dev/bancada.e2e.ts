@@ -4,6 +4,7 @@ import { test } from "./local-commerce";
 import type { Page } from "@playwright/test";
 function restore(page: Page, models: string[]) {
   return page.addInitScript((ids) => {
+    if (localStorage.getItem("kurotech:minha-build")) return;
     localStorage.setItem(
       "kurotech:minha-build",
       JSON.stringify({
@@ -320,4 +321,163 @@ test("Bancada mantém o foco visível sob aviso de remoção e barra móvel", as
       )
       .toBe(true);
   }
+});
+test(
+  "E2E-05 @bench-replace cancela e confirma troca incompatível com retorno à posição",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await restore(page, ["cpu", "motherboard"]);
+    await page.goto("/bancada");
+    const read = () =>
+      page.evaluate(() => localStorage.getItem("kurotech:minha-build"));
+    const before = await read();
+    await page.getByRole("link", { name: /Trocar Processador A/ }).click();
+    await expect(page).toHaveURL(/categoria=cpu&origem=bancada/);
+    const option = page
+      .getByRole("article")
+      .filter({ hasText: /Processador B/ });
+    await expect(option).toContainText(/CPU usa AM5.*AM4/);
+    const change = option.getByRole("button", { name: "Substituir" });
+    await change.click();
+    const dialog = page.getByRole("dialog", { name: "Revisar seleção" });
+    await expect(dialog).toContainText(/CPU usa AM5.*AM4/);
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    expect(await read()).toEqual(before);
+    await change.click();
+    await dialog.getByRole("button", { name: "Confirmar alteração" }).click();
+    await expect(page).toHaveURL(/bancada#posicao-cpu/);
+    await expect(page.locator("#posicao-cpu")).toBeFocused();
+    await expect(
+      page.getByRole("link", { name: /Trocar Processador B/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/1 conflito ·/)).toBeVisible();
+    await page.goto("/busca?q=placa+mãe");
+    const board = page.getByRole("article").filter({ hasText: /Placa-mãe B/ });
+    await expect(board).toContainText(/CPU usa AM5.*AM4/);
+  },
+);
+test("Seleção da Bancada só restringe após confirmação e rejeita uma revisão antiga", async ({
+  page,
+  context,
+}) => {
+  await restore(page, ["cpu", "motherboard"]);
+  await page.goto("/bancada");
+  await page.getByRole("link", { name: /Trocar Processador A/ }).click();
+  const only = page.getByRole("button", {
+    name: "Mostrar somente compatíveis",
+  });
+  await only.click();
+  await expect(
+    page.getByRole("article").filter({ hasText: /Processador B/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar filtro" }).click();
+  await expect(only).toHaveAttribute("aria-pressed", "true");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other).not.toHaveURL(/origem=bancada/);
+  await other.goto("/bancada");
+  await other
+    .getByRole("main")
+    .getByRole("button", { name: /Marcar como já possuo Processador/ })
+    .click();
+  await expect(page.getByText(/A montagem mudou em outra aba/)).toBeVisible();
+  await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+  await expect(page.locator("#posicao-cpu")).toBeFocused();
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("button", { name: /Voltar a comprar Processador/ }),
+  ).toBeVisible();
+});
+for (const [slot, label, model] of [
+  ["monitor", "Monitor", "Monitor Arc 24"],
+  ["fan", "Ventoinha", "Ventoinha Flux 120 mm"],
+] as const) {
+  test(
+    "Bancada seleciona " + label + " na posição correta",
+    async ({ page }) => {
+      await page.goto("/bancada");
+      await page
+        .getByRole("link", { name: "Escolher " + label })
+        .press("Enter");
+      const card = page.getByRole("article").filter({ hasText: model });
+      await card.getByRole("button", { name: "Selecionar" }).click();
+      await expect(page.locator("#posicao-" + slot)).toBeFocused();
+      await expect(page.locator("#posicao-" + slot)).toContainText(model);
+    },
+  );
+}
+test("Busca livre exige reavaliação após falha e mantém a consulta", async ({
+  page,
+}) => {
+  await restore(page, ["motherboard"]);
+  await page.route("**/busca?*", (route) =>
+    route.request().method() === "POST" &&
+    route.request().postData()?.includes("cpu-b")
+      ? route.abort("failed")
+      : route.continue(),
+  );
+  await page.goto("/busca?q=processador");
+  const action = page.locator("article [data-build-product=cpu-b]").first();
+  await expect(page.getByText(/Falha ao conferir alternativas/)).toBeVisible();
+  await expect(action).toBeDisabled();
+  await page.unroute("**/busca?*");
+  await page.getByRole("button", { name: "Reavaliar alternativas" }).click();
+  await expect(action).toBeEnabled();
+  await action.click();
+  await expect(page.getByRole("dialog", { name: "Minha Build" })).toContainText(
+    /CPU usa AM5.*AM4/,
+  );
+  await expect(page).toHaveURL(/q=processador/);
+});
+test("Busca recupera periféricos sem origem e devolve o foco ao segundo modelo", async ({
+  page,
+}) => {
+  await page.goto("/busca?categoria=peripheral&origem=bancada");
+  await expect(page).toHaveURL(/tipo=peripheral/);
+  await expect(
+    page.getByRole("article").filter({ hasText: "Vector M2" }),
+  ).toBeVisible();
+  await page.goto("/bancada");
+  for (const name of ["Vector M2", "Axis K75"]) {
+    await page
+      .getByRole("link", { name: /(Escolher|Adicionar outro ·) Periféricos/ })
+      .click();
+    await page
+      .getByRole("article")
+      .filter({ hasText: name })
+      .getByRole("button", { name: "Selecionar" })
+      .click();
+    await expect(
+      page.getByRole("link", { name: "Trocar " + name, exact: false }),
+    ).toBeVisible();
+  }
+  await expect(page.locator("#linha-axis-k75")).toBeFocused();
+});
+test("Bancada permite trocas consecutivas na mesma posição sem recarregar", async ({
+  page,
+}) => {
+  await restore(page, ["cpu", "motherboard"]);
+  await page.goto("/bancada");
+  for (const [before, after] of [
+    ["A", "B"],
+    ["B", "A"],
+    ["A", "B"],
+  ] as const) {
+    await page
+      .getByRole("link", { name: new RegExp("Trocar Processador " + before) })
+      .press("Enter");
+    await page
+      .getByRole("article")
+      .filter({ hasText: "Processador " + after })
+      .getByRole("button", { name: "Substituir" })
+      .click();
+    await page.getByRole("button", { name: "Confirmar alteração" }).click();
+    await expect(page.locator("#posicao-cpu")).toBeFocused();
+    await expect(page.locator("#posicao-cpu")).toContainText(
+      "Processador " + after,
+    );
+  }
+  await page.getByRole("link", { name: /Trocar Processador B/ }).press("Enter");
+  await expect(page.getByText(/Peça atual · Processador B/)).toBeVisible();
 });
