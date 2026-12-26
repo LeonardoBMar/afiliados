@@ -18,7 +18,7 @@ import {
   ReferenceCost,
   SelectionReview,
 } from "@/features/build/selection-review";
-import { useSelectionReference } from "@/features/build/use-selection-reference";
+import { profileLabel } from "@/features/catalog/profile-labels";
 import { optionLabel } from "@/features/search/facet-labels";
 import {
   BuildActionContext,
@@ -29,6 +29,7 @@ import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
 import { recordSearchEvent } from "@/lib/search-metrics";
 import { useCandidateAssessments } from "./use-candidate-assessments";
+import { useSelectionReference } from "./use-selection-reference";
 import type { BuildSnapshot } from "@/features/build/local-store";
 import type { Assess, Choice } from "@/features/build/part-selection";
 import type { Build } from "@/features/build/schemas";
@@ -41,9 +42,9 @@ import type { ReactNode } from "react";
 
 type SelectionProps = {
   result: SearchResult;
-  tower: { modelId: string; quantity: number }[];
   children: ReactNode;
 };
+type ContentProps = SelectionProps & { snapshot?: BuildSnapshot };
 type SelectionActionProps = {
   item: ResultItem;
   position: ReturnType<typeof positionDetails>;
@@ -56,6 +57,9 @@ type FreeSelectionProps = {
   checking: boolean;
   assess: Assess;
 };
+type ReferenceProps = Pick<ActiveProps, "snapshot" | "entry"> & {
+  current?: string;
+};
 type ActiveProps = {
   snapshot: BuildSnapshot;
   result: SearchResult;
@@ -65,16 +69,33 @@ type ActiveProps = {
   conflict: boolean;
   onConflictChange: (value: boolean) => void;
 };
-export function Selection({ result, tower, children }: SelectionProps) {
-  const { snapshot, reference } = useSelectionReference(
-    tower,
-    result.filters.origin === "guiado",
+export function Selection({ result, children }: SelectionProps) {
+  const session = useSelectionSession();
+  const snapshot = useSelectionReference(session?.entry);
+  if (
+    snapshot === null ||
+    (snapshot &&
+      session?.entry.guided &&
+      !validGuidedPosition(snapshot, session.entry))
+  )
+    return (
+      <p role="alert">
+        Recomendação indisponível. Cancele a seleção e consulte novamente no
+        Guiado.
+      </p>
+    );
+  return (
+    <SelectionContent snapshot={snapshot} result={result}>
+      {children}
+    </SelectionContent>
   );
+}
+function SelectionContent({ snapshot, result, children }: ContentProps) {
   const session = useSelectionSession();
   const { evaluation, retry } = useCandidateAssessments(result, snapshot);
   function assess(build: Build, id: string) {
-    if (result.filters.origin === "guiado")
-      return simulatedAssessment(build, id, reference.items);
+    if (session?.entry.laboratory && session.entry.origin === "guiado")
+      return simulatedAssessment(build, id, build.items);
     return (
       evaluation?.[id] ?? {
         status: "unknown" as const,
@@ -180,13 +201,12 @@ function ActiveSelection(props: ActiveProps) {
 
   const changePosition = usePositionChange(build.editRevision);
   const temporary = entry.origin === "guiado";
-  const label = optionLabel("categoria", entry.category);
   function complete(next: Build) {
     setChoice(undefined);
     session?.finish(
       <Preview
         preview={next}
-        label={label}
+        label={optionLabel("categoria", entry.category)}
         models={result.items}
         lines={prices.status === "available" ? prices.items : []}
       />,
@@ -197,6 +217,8 @@ function ActiveSelection(props: ActiveProps) {
       result={result}
       selection={{
         action(item) {
+          if (entry.guided)
+            return item.id === target ? <p>Peça atual</p> : null;
           return (
             <SelectionAction
               checking={props.checking}
@@ -216,12 +238,12 @@ function ActiveSelection(props: ActiveProps) {
       {props.conflict && (
         <p role="alert">A montagem mudou. Confira antes de repetir.</p>
       )}
-      <h2 className="text-title-lg">
-        {temporary ? "Guiado · Torre A simulada" : "Bancada"} · {label}
-      </h2>
-      <p>Peça atual · {current?.name ?? "Posição livre"}</p>
-      <ReferenceCost snapshot={snapshot} />
-      {multiple && (
+      <ReferenceDetails
+        snapshot={snapshot}
+        entry={entry}
+        current={current?.name}
+      />
+      {multiple && !entry.guided && (
         <Quantity
           lines={lines}
           target={target}
@@ -251,6 +273,25 @@ function ActiveSelection(props: ActiveProps) {
   );
 }
 
+function ReferenceDetails({ snapshot, entry, current }: ReferenceProps) {
+  const { build } = snapshot;
+  const label = optionLabel("categoria", entry.category);
+  return (
+    <>
+      <h2 className="text-title-lg">
+        {entry.origin === "guiado" ? "Guiado" : "Bancada"} · {label}
+      </h2>
+      <p>Peça atual · {current ?? "Posição livre"}</p>
+      {entry.guided && build.profile && (
+        <p>
+          {profileLabel(build.profile)} · Recomendação temporária. A Minha Build
+          permanece inalterada.
+        </p>
+      )}
+      <ReferenceCost snapshot={snapshot} />
+    </>
+  );
+}
 function SelectionAction({
   checking,
   item,
@@ -303,6 +344,18 @@ function productAction(
       offerId={offerId}
       position={buildPosition(kind, category, subcategory)}
     />
+  );
+}
+function validGuidedPosition(snapshot: BuildSnapshot, entry: SelectionEntry) {
+  const { lines, target, current, role, quantity } = positionDetails(
+    snapshot,
+    entry,
+  );
+  if (target) return current?.quantity === Number(quantity);
+  return (
+    !lines.length &&
+    quantity === "1" &&
+    (role === "graphics" || role === "cooling")
   );
 }
 function positionDetails(

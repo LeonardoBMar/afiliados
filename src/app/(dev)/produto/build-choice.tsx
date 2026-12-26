@@ -1,16 +1,34 @@
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BuildProductAction } from "@/features/build/build-product-action";
 import { useBuildDemoEdits } from "@/features/build/development-build";
 import { focusWithinViewport } from "@/lib/focus";
+import { readPosition } from "@/lib/product-navigation";
 import { recordSearchEvent } from "@/lib/search-metrics";
+import { subscribeLocalData } from "@/lib/search-storage-keys";
 import type { ComponentProps } from "react";
 
 type BuildChoiceProps = Pick<
   ComponentProps<typeof BuildProductAction>,
   "id" | "name" | "kind" | "position"
-> & { options: { id: string; store: string; seller: string; price: string }[] };
-export function BuildChoice({ options, ...item }: BuildChoiceProps) {
+> & {
+  returnId?: string;
+  options: { id: string; store: string; seller: string; price: string }[];
+};
+export function BuildChoice({ options, returnId, ...item }: BuildChoiceProps) {
+  const guided = useSyncExternalStore(
+    subscribeLocalData,
+    () => {
+      if (!returnId) return false;
+      const saved = readPosition();
+      return (
+        saved?.returnId === returnId &&
+        new URL(saved.url, location.origin).searchParams.get("origem") ===
+          "guiado"
+      );
+    },
+    () => Boolean(returnId),
+  );
   const [choice, setChoice] = useState(options[0]?.id);
   const edits = useBuildDemoEdits();
   const group = useRef<HTMLDivElement>(null);
@@ -20,7 +38,7 @@ export function BuildChoice({ options, ...item }: BuildChoiceProps) {
     if (active instanceof HTMLButtonElement && group.current?.contains(active))
       focusWithinViewport(active);
   }, [added]);
-  if (!edits || !item.position) return null;
+  if (guided || !edits || !item.position) return null;
   return (
     <div ref={group} className="grid min-w-0 gap-2">
       {!added && options.length > 1 && (

@@ -130,6 +130,34 @@ export function readGuidedEntry(
   return { answers, session };
 }
 
+export function alternativeSession(key: string, token: string, now: number) {
+  const saved = readSession(key);
+  if (!saved || saved === expiredEntry || guidedSessionExpired(saved, now))
+    return;
+  const { selection, demo, submission } = saved;
+  if (
+    !demo ||
+    !selection ||
+    selection.revisionToken !== token ||
+    selection.needsReview ||
+    selection.confirmation === "pending"
+  )
+    return;
+  const { choices, confirmedTotalCents } = selection;
+  return {
+    ...demo,
+    submission,
+    choices,
+    confirmedTotalCents,
+    revisionToken: token,
+  };
+}
+export function alternativeOrigin(token: string) {
+  const key = entryKey();
+  if (!key || !alternativeSession(key, token, Date.now()))
+    throw new Error("Consulta indisponível");
+  return { key, token };
+}
 function readSession(
   key: string,
 ): GuidedSession | typeof expiredEntry | undefined {

@@ -18,7 +18,7 @@ export function SelectionStart() {
     category: SelectionEntry["category"],
   ) {
     try {
-      startSelection(origin, category);
+      startSelection(origin, category, undefined, { laboratory: true });
       router.push(listUrl("", { origin, facets: { categoria: [category] } }));
     } catch {
       setError("Permita o armazenamento nesta aba para iniciar uma seleção.");

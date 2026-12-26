@@ -216,3 +216,82 @@ test("Sair do Guiado enquanto a gravação aguarda a trava abandona a importaç�
   );
   expect(await saved(page)).toBeNull();
 });
+
+test("Troca no Guiado usa a Torre B, mantém filtros contextuais e retorna à peça", async ({
+  page,
+}) => {
+  const original = {
+    formatVersion: 1,
+    editRevision: 3,
+    updatedAt: "2026-12-01T00:00:00Z",
+    items: [{ kind: "component", modelId: "ssd", mode: "buy", quantity: 1 }],
+  };
+  await page.addInitScript(
+    (build) =>
+      localStorage.setItem("kurotech:minha-build", JSON.stringify(build)),
+    original,
+  );
+  await recommend(page, true);
+  const button = page.getByRole("button", {
+    name: "Trocar Processador",
+    exact: true,
+  });
+  await button.scrollIntoViewIfNeeded({ timeout: 5000 });
+  const y = await page.evaluate(() => scrollY);
+  await button.click();
+  await expect(page).toHaveURL(/\/busca\?categoria=cpu&origem=guiado$/);
+  const region = page.getByRole("region", { name: "Seleção de peça" });
+  await expect(region).toContainText("Processador B");
+  await expect(region).toContainText("multitarefa");
+  await expect(region).toContainText("4.620,00");
+  await expect(
+    page.getByRole("article").filter({ hasText: "Processador B" }),
+  ).toContainText(/AM5.*AM4/);
+  await page.getByText("Em estoque", { exact: false }).first().click();
+  await expect(region).toContainText("Processador B");
+  await expect(
+    page.getByRole("button", { name: "Trocar", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+  await expect(button).toBeFocused();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+  expect(await saved(page)).toEqual(original);
+});
+test("Guiado permite procurar placa dedicada e cooler sem criar montagem", async ({
+  page,
+}) => {
+  await recommend(page);
+  await expect(
+    page.getByRole("button", { name: "Escolher outro cooler" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Adicionar placa de vídeo dedicada" })
+    .click();
+  await expect(page).toHaveURL(/categoria=placa-de-video&origem=guiado$/);
+  await expect(page.getByText(/Peça atual · Posição livre/)).toBeVisible();
+  expect(await saved(page)).toBeNull();
+});
+
+test("Uma referência perdida não ativa o laboratório nem a edição da montagem", async ({
+  page,
+}) => {
+  await recommend(page);
+  await page.getByRole("button", { name: "Trocar Memória" }).click();
+  await expect(
+    page.getByRole("region", { name: "Seleção de peça" }),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    const key = "kurotech.search.selection.v1";
+    const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    saved.guided.token = crypto.randomUUID();
+    sessionStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.reload();
+  await expect(page.getByText(/Recomendação indisponível/)).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Trocar Memória" }),
+  ).toBeFocused();
+  expect(await saved(page)).toBeNull();
+});

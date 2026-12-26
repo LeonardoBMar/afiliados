@@ -6,7 +6,6 @@ import { focusAndScroll } from "@/lib/focus";
 import { GuidedOffers } from "../offers/guided-offers";
 
 import { GuidedEvidence } from "./guided-evidence";
-import { GuidedParts } from "./guided-parts";
 import { ResultSummary } from "./result-summary";
 import { useOfferRecovery } from "./use-offer-recovery";
 import type { ExitContext } from "../offers/use-guided-exit";
@@ -105,10 +104,6 @@ export function GuidedResult(props: GuidedResultProps) {
               configuration={result.configuration}
               budgetCents={budgetCents}
               profile={profile}
-            />
-            <GuidedParts
-              configuration={result.configuration}
-              budgetCents={budgetCents}
             />
             <GuidedOffers
               configuration={result.configuration}

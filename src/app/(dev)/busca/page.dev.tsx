@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { readRadar } from "@/features/radar/dal";
-import { readDemoTower, readResults } from "@/features/search/dal";
+import { readResults } from "@/features/search/dal";
 import { listUrl, readFilters } from "@/features/search/navigation";
 import { markHighlights } from "@/features/search/queries";
 import {
@@ -132,10 +132,7 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
     return (
       <PreviewItem filters={filters} query={query} item={result.items[0]} />
     );
-  const [tower, radar] = await Promise.all([
-    readDemoTower().catch(() => []),
-    readRadar("highlights", "full-radar").catch(() => null),
-  ]);
+  const radar = await readRadar("highlights", "full-radar").catch(() => null);
   const display =
     radar?.status === "available"
       ? {
@@ -153,7 +150,7 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
         filtered={hasFilters(filters)}
       />
       <SearchPanel initial={filterPreview(result)} />
-      <Selection result={display} tower={tower}>
+      <Selection result={display}>
         {!filters.origin && <SearchResults result={display} />}
       </Selection>
     </>
