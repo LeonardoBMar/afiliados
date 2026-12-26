@@ -70,7 +70,17 @@ function exceedsTotal(
 function compareMemory(facts: Facts, limits: Limits) {
   const conflicts = new Set<Reason>();
   const unknown = new Set<Reason>();
-  function record(reason: Reason, conflict: boolean | undefined) {
+  const conflicting: Record<string, string[]> = {};
+  const missing: Record<string, string[]> = {};
+  function record(
+    reason: Reason,
+    conflict: boolean | undefined,
+    modelId?: string,
+  ) {
+    if (modelId && conflict !== false) {
+      const group = conflict ? conflicting : missing;
+      (group[reason] ??= []).push(modelId);
+    }
     if (conflict === undefined) unknown.add(reason);
     else if (conflict) conflicts.add(reason);
   }
@@ -79,19 +89,34 @@ function compareMemory(facts: Facts, limits: Limits) {
     exceedsTotal(facts, "capacityGb", limits.maxCapacityGb),
   );
   record("module-count", exceedsTotal(facts, "slots", limits.maxModules));
-  for (const { technical } of facts.memory) {
+  for (const { technical, modelId } of facts.memory) {
     record(
       "generation",
       mismatches(confirmed(technical?.generation), limits.generations),
+      modelId,
     );
-    record("format", mismatches(confirmed(technical?.format), limits.formats));
-    record("type", mismatches(confirmed(technical?.type), limits.types));
+    record(
+      "format",
+      mismatches(confirmed(technical?.format), limits.formats),
+      modelId,
+    );
+    record(
+      "type",
+      mismatches(confirmed(technical?.type), limits.types),
+      modelId,
+    );
     record(
       "module-capacity",
       exceeds(confirmed(technical?.moduleCapacity), limits.maxModuleGb),
+      modelId,
     );
   }
-  return { conflicts: [...conflicts], unknown: [...unknown] };
+  return {
+    conflicts: [...conflicts],
+    unknown: [...unknown],
+    conflicting,
+    missing,
+  };
 }
 
 function evaluate(
@@ -111,10 +136,16 @@ function evaluate(
     } as const;
   const comparison = limits
     ? compareMemory(facts, limits)
-    : { conflicts: [], unknown: ["insufficient-evidence"] };
+    : {
+        conflicts: [],
+        unknown: ["insufficient-evidence"],
+        conflicting: undefined,
+        missing: undefined,
+      };
   if (comparison.conflicts.length)
     return {
       ...evidence,
+      affected: comparison.conflicting,
       status: "conflict",
       reasons: comparison.conflicts,
       unverified: comparison.unknown,
@@ -123,6 +154,7 @@ function evaluate(
   if (comparison.unknown.length)
     return {
       ...evidence,
+      affected: comparison.missing,
       status: "unverified",
       reasons: comparison.unknown,
       action: "check-memory-specifications",
@@ -138,36 +170,52 @@ function evaluate(
 function kitConfiguration(facts: Facts) {
   const rates = new Set<number>();
   const profiles = new Set<string>();
+  const profileIds: string[] = [];
+  const kitIds: string[] = [];
+  const rateIds: string[] = [];
   let kits = 0;
   for (const item of facts.memory) {
-    if (item.kitSource && item.unitsPerKit) kits += item.quantity;
+    if (item.kitSource && item.unitsPerKit) {
+      kits += item.quantity;
+      kitIds.push(item.modelId);
+    }
     const rate = confirmed(item.technical?.transferRate);
-    if (rate) rates.add(rate);
+    if (rate) {
+      rates.add(rate);
+      rateIds.push(item.modelId);
+    }
     const profile = confirmed(item.technical?.profile);
-    if (profile === "XMP" || profile === "EXPO") profiles.add(profile);
+    if (profile === "XMP" || profile === "EXPO") {
+      profiles.add(profile);
+      profileIds.push(item.modelId);
+    }
   }
-  return { kits, rates, profiles };
+  return { kits, rates, profiles, kitIds, rateIds, profileIds };
 }
 
 function memoryWarnings(facts: Facts, checks: ReturnType<typeof evaluate>[]) {
-  const { kits, rates, profiles } = kitConfiguration(facts);
+  const { kits, rates, profiles, kitIds, rateIds, profileIds } =
+    kitConfiguration(facts);
   const warnings = [];
   if (kits > 1)
     warnings.push({
       status: "attention",
       reason: "mixed-kits",
+      modelIds: kitIds,
       action: "check-matched-kit",
     } as const);
   if (rates.size > 1)
     warnings.push({
       status: "attention",
       reason: "mixed-transfer-rates",
+      modelIds: rateIds,
       action: "check-common-rate",
     } as const);
   if (profiles.size)
     warnings.push({
       status: "attention",
       reason: "profile-unverified",
+      modelIds: profileIds,
       action: "verify-profile",
       profiles: [...profiles],
     } as const);

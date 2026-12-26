@@ -274,12 +274,13 @@ function evaluate(facts: Facts) {
   if (!drives.length)
     return failure("pending", "missing-component", "select-missing-components");
   const bays = planBays(facts.case, drives);
-  if (!(bays instanceof Map) && bays.status === "conflict") return bays;
+  if (!(bays instanceof Map) && bays.status === "conflict")
+    return { ...bays, resource: "bay" as const };
   if (!motherboard)
     return failure("pending", "missing-component", "select-missing-components");
   const portPlan = planPorts(motherboard, drives);
   if (portPlan.status !== "satisfied") return portPlan;
-  if (!(bays instanceof Map)) return bays;
+  if (!(bays instanceof Map)) return { ...bays, resource: "bay" as const };
   const assignments = portPlan.units.map((item, index) => ({
     modelId: item.drive.modelId,
     unit: item.unit,

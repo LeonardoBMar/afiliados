@@ -217,3 +217,4 @@ export function checkPowerCompatibility(input: unknown) {
     qualityAction: "review-protections-platform-and-tests",
   } as const;
 }
+export { selectionSchema as powerSelectionSchema };
