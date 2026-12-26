@@ -172,7 +172,12 @@ async function loadBuild(input: unknown, detail?: unknown) {
                 subcategory:
                   model.role === "cooling" ? model.subcategory : undefined,
               }
-            : { kind: model.kind }),
+            : {
+                kind: model.kind,
+                ...(model.kind === "peripheral"
+                  ? { category: model.category }
+                  : {}),
+              }),
         };
       }),
   };
@@ -229,4 +234,11 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
       return recordsForModels(catalog, ids);
     },
   };
+}
+
+export async function loadWorkbench(modelIds: string[]) {
+  if (!isDevelopment)
+    throw new Error("Simulações disponíveis apenas em desenvolvimento.");
+  const { createWorkbenchSlice } = await import("../../mocks/product-detail");
+  return createWorkbenchSlice(new Set(modelIds));
 }

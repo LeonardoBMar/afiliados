@@ -60,7 +60,12 @@ test(
     await expect(
       navigation.getByRole("link", { name: "Modo Guiado" }),
     ).toHaveAttribute("href", "/modo-guiado");
-    await expect(main.getByRole("link", { name: /Bancada/ })).toHaveCount(0);
+    await expect(
+      main.getByRole("link", { name: /Modo Bancada.*Abrir bancada/ }),
+    ).toHaveAttribute("href", "/bancada");
+    await expect(
+      navigation.getByRole("link", { name: "Modo Bancada" }),
+    ).toHaveAttribute("href", "/bancada");
     await expect(main.getByRole("searchbox")).toHaveCount(0);
     await expect(
       footer.getByRole("heading", { name: "Plataforma" }),

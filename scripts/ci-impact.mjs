@@ -3,6 +3,7 @@ const areas = [
     name: "Busca",
     path: /^src\/(app\/\(dev\)\/busca\/|features\/search\/(offer-panel|comparison-table|filter-group|mobile-filters|results|sort-summary)\.tsx$)/,
     specs: [
+      "bancada",
       "busca",
       "comparacao",
       "selecao",
@@ -17,6 +18,7 @@ const areas = [
     name: "Produto",
     path: /^src\/(features\/product|app\/\(dev\)\/(api\/)?produto)\//,
     specs: [
+      "bancada",
       "produto",
       "minha-build",
       "busca",
@@ -30,6 +32,7 @@ const areas = [
     name: "Guiado",
     path: /^src\/(features\/guided-setup|app\/\(dev\)\/(api\/)?modo-guiado)\//,
     specs: [
+      "bancada",
       "modo-guiado",
       "modo-guiado-orcamento",
       "busca",

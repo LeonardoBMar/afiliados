@@ -15,7 +15,7 @@ export type OccurrenceInput = {
 type Status = OccurrenceInput["status"];
 type Occurrence = ReturnType<typeof normalizeOccurrence>;
 
-const severity: Record<Status, number> = {
+export const severity: Record<Status, number> = {
   satisfied: 0,
   unverified: 1,
   pending: 2,

@@ -139,6 +139,9 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
     drawer.getByRole("link", { name: "Modo Guiado" }),
   ).toHaveAttribute("aria-current", "page");
 
+  await expect(
+    drawer.getByRole("link", { name: "Modo Bancada" }),
+  ).toHaveAttribute("href", "/bancada");
   const theme = drawer.getByRole("button", { name: "Alabaster, tema claro" });
   await expect(theme).toBeEnabled();
   await expect(

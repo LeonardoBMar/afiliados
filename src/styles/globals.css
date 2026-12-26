@@ -72,6 +72,20 @@
     );
   }
 
+  [data-bench-cost] {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  [data-bench-cost][open] {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  @media (max-height: 600px) {
+    [data-bench-summary] {
+      position: static;
+    }
+  }
+
   [data-build-panel] {
     padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);

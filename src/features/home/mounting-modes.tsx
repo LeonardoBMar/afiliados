@@ -2,6 +2,7 @@
 import { ArrowRight, UserRound, Wrench } from "lucide-react";
 import { useId } from "react";
 import { Card, CardBody } from "@/components/ui/card";
+import { useBuildAccess } from "@/features/navigation/build-access";
 import { navigationLinkFor } from "@/features/navigation/navigation-link";
 const modes = [
   {
@@ -27,17 +28,25 @@ type ModeId = (typeof modes)[number]["id"];
 type ModeCardProps = {
   mode: (typeof modes)[number];
   enabled: boolean;
+  resume: boolean;
   ModeTitle: "p" | "h3";
 };
 type MountingModesProps = {
   demonstration?: Record<ModeId, `#${string}`>;
   guidedAvailable?: boolean;
+  benchAvailable?: boolean;
 };
 export function MountingModes({
   demonstration,
-  guidedAvailable = false,
+  guidedAvailable,
+  benchAvailable,
 }: MountingModesProps = {}) {
   const id = useId();
+  const build = useBuildAccess();
+  const destinations = demonstration ?? {
+    guided: guidedAvailable ? "/modo-guiado" : undefined,
+    bench: benchAvailable ? "/bancada" : undefined,
+  };
   const Heading = demonstration ? "h3" : "h2";
   const ModeTitle = demonstration ? "p" : "h3";
 
@@ -52,22 +61,21 @@ export function MountingModes({
         </Heading>
         {!demonstration && (
           <p className="text-body-md text-on-surface-variant">
-            {guidedAvailable
-              ? "O Modo Guiado está disponível para demonstração."
+            {guidedAvailable || benchAvailable
+              ? "Os modos disponíveis usam dados de demonstração."
               : "Os modos de montagem ainda estão em desenvolvimento."}
           </p>
         )}
       </div>
       <div className="grid gap-gutter-lg sm:grid-cols-2">
         {modes.map((mode) => {
-          const href =
-            demonstration?.[mode.id] ??
-            (guidedAvailable && mode.id === "guided"
-              ? "/modo-guiado"
-              : undefined);
+          const href = destinations[mode.id];
           const card = (
             <ModeCard
               mode={mode}
+              resume={
+                !demonstration && mode.id === "bench" && Boolean(build?.count)
+              }
               enabled={Boolean(href)}
               ModeTitle={ModeTitle}
             />
@@ -89,7 +97,7 @@ export function MountingModes({
     </section>
   );
 }
-function ModeCard({ mode, enabled, ModeTitle }: ModeCardProps) {
+function ModeCard({ mode, enabled, resume, ModeTitle }: ModeCardProps) {
   return (
     <Card
       tone={mode.id === "guided" ? "highlight" : "default"}
@@ -113,7 +121,7 @@ function ModeCard({ mode, enabled, ModeTitle }: ModeCardProps) {
       </CardBody>
       {enabled && (
         <p className="flex items-center gap-gutter-sm text-label-lg underline underline-offset-4">
-          {mode.action}
+          {resume ? "Continuar montagem" : mode.action}
           <ArrowRight aria-hidden="true" size={16} />
         </p>
       )}
