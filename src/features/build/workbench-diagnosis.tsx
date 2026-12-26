@@ -169,9 +169,13 @@ export function Findings({ report, modelId, names }: FindingsProps) {
     </ul>
   );
 }
-export function conflictDescriptions(report: Diagnosis) {
+export function conflictDescriptions(report: Diagnosis, modelId?: string) {
   return report.occurrences
-    .filter((check) => check.status === "conflict")
+    .filter(
+      (check) =>
+        check.status === "conflict" &&
+        (!modelId || check.modelIds.includes(modelId)),
+    )
     .map((check) =>
       [title(check), evidenceFor(check, report)?.value, advice(check)]
         .filter(Boolean)

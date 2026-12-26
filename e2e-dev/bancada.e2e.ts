@@ -481,3 +481,94 @@ test("Bancada permite trocas consecutivas na mesma posição sem recarregar", as
   await page.getByRole("link", { name: /Trocar Processador B/ }).press("Enter");
   await expect(page.getByText(/Peça atual · Processador B/)).toBeVisible();
 });
+const api = "/api/bancada/reconferencia";
+test("Bancada muda só o preço escolhido e volta ao menor", async ({ page }) => {
+  await restore(page, ["gpu-4060", "storage"]);
+  await page.goto("/bancada");
+  const row = page.locator("#linha-gpu-4060");
+  await expect(row).toContainText("1.849,00");
+  const graphics = page.locator("#posicao-graphics");
+  await graphics.getByText(/Outras ofertas/).click();
+  await graphics.getByRole("button", { name: "Usar este preço" }).click();
+  await expect(row).toContainText("1.899,00");
+  await expect(row).toBeFocused();
+  await page.getByRole("button", { name: "Voltar ao menor preço" }).click();
+  await expect(row).toContainText("1.849,00");
+  await expect(page.locator("#linha-storage")).toBeVisible();
+  await page.reload();
+  await expect(row).toContainText("1.849,00");
+  await expect(
+    graphics.getByText(/Remover preferência|Voltar ao menor/),
+  ).toHaveCount(0);
+});
+test("Bancada interrompe a troca de vendedor com preço igual", async ({
+  page,
+}) => {
+  await restore(page, ["quartz-g8"]);
+  await page.goto("/bancada?cenario=troca-vendedor");
+  await page
+    .locator("#linha-quartz-g8")
+    .getByRole("button", { name: /Comprar / })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Parceiro Orbital");
+  await dialog.getByText("Confirmar compra simulada").click();
+  await expect(dialog).toContainText("O vendedor mudou.");
+  await expect(dialog.getByText(/1\.699,90/)).toHaveCount(2);
+  await expect(dialog).toContainText(
+    "Vendido por Orbital Hardware. Entregue por Orbital Hardware",
+  );
+  await expect(dialog.getByText("Confirmar compra simulada")).toHaveCount(0);
+  expect(page.context().pages()).toHaveLength(1);
+});
+test("Bancada reconfere uma peça após falha mesmo com pendência alheia", async ({
+  page,
+}) => {
+  await restore(page, ["gpu-4060", "memory"]);
+  await page.goto("/bancada");
+  const trigger = page
+    .locator("#linha-gpu-4060")
+    .getByRole("button", { name: /Comprar / });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await page.route(api, (route) => route.fulfill({ status: 503 }));
+  const confirm = dialog.getByText("Confirmar compra simulada");
+  await confirm.click();
+  await expect(dialog).toContainText("Não foi possível conferir");
+  await page.unroute(api);
+  await dialog.getByText("Conferir novamente").click();
+  await expect(dialog).toContainText("Oferta conferida");
+  const popup = page.waitForEvent("popup");
+  await confirm.dblclick();
+  const tab = await popup;
+  await expect(tab).toHaveURL("/produto/saida-simulada");
+  await tab.close();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(page.context().pages()).toHaveLength(1);
+});
+test("Bancada exige confirmação só da peça em conflito e aceita cancelar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await restore(page, ["cpu-b", "motherboard", "gpu-4060"]);
+  await page.goto("/bancada");
+  const buy = page
+    .locator("#linha-cpu-b")
+    .getByRole("button", { name: /Comprar / });
+  await expect(buy).toBeEnabled();
+  await buy.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Comprar mesmo com conflito")).toBeVisible();
+  await expect(dialog).toContainText("AM5");
+  await page.keyboard.press("Escape");
+  await expect(buy).toBeFocused();
+  await page
+    .locator("#linha-gpu-4060")
+    .getByRole("button", { name: /Comprar / })
+    .click();
+  await expect(dialog.getByText("Confirmar compra simulada")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});

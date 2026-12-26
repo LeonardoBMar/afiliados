@@ -2,24 +2,28 @@
 import { useEffect, useRef } from "react";
 import { focusWithinViewport } from "@/lib/focus";
 import type { useBuildDemoEdits } from "./development-build";
+export type WorkbenchEditor = ReturnType<typeof useWorkbenchEditor>;
 export function useWorkbenchEditor({
   edit,
   open,
   snapshot,
   busy,
 }: NonNullable<ReturnType<typeof useBuildDemoEdits>>) {
-  const focusMode = useRef<string>(null);
+  const focusTarget = useRef<{ type: "offer" | "mode"; id: string }>(null);
   const blocked = busy || snapshot.prices.status === "loading";
   useEffect(() => {
-    if (blocked || !focusMode.current) return;
-    const id = focusMode.current;
-    focusMode.current = null;
+    if (blocked || !focusTarget.current) return;
+    const { id, type } = focusTarget.current;
+    focusTarget.current = null;
     if (document.activeElement !== document.body) return;
-    const control = Array.from(
-      document.querySelectorAll<HTMLButtonElement>(
-        "#workbench button[data-reuse]",
-      ),
-    ).find((button) => button.dataset.reuse === id);
+    const control =
+      type === "offer"
+        ? document.getElementById(`linha-${id}`)
+        : Array.from(
+            document.querySelectorAll<HTMLButtonElement>(
+              "#workbench button[data-reuse]",
+            ),
+          ).find((button) => button.dataset.reuse === id);
     focusWithinViewport(control ?? document.getElementById("workbench"));
   }, [blocked, snapshot]);
 
@@ -43,7 +47,8 @@ export function useWorkbenchEditor({
           if (trigger) open(trigger);
         },
         onApplied: () => {
-          if (command.type === "mode") focusMode.current = command.modelId;
+          if (command.type === "mode" || command.type === "offer")
+            focusTarget.current = { type: command.type, id: command.modelId };
           if (command.type === "remove")
             requestAnimationFrame(() =>
               focusWithinViewport(
