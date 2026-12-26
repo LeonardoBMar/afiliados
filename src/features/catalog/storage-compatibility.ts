@@ -56,7 +56,7 @@ type Selection = z.infer<typeof selection>;
 function connector(format?: string) {
   if (format) return format.startsWith("M.2") ? "m2" : "sata";
 }
-function powerSource(format?: string) {
+export function storagePowerSource(format?: string) {
   if (!format) return "unknown";
   return connector(format) === "m2" ? "slot" : "sata-power";
 }
@@ -73,7 +73,7 @@ function evidence({ motherboard, case: box, storage }: Selection) {
   const power = drives.map(({ modelId, quantity, connection }) => ({
     modelId,
     quantity,
-    via: powerSource(connection?.format),
+    via: storagePowerSource(connection?.format),
     source: connection?.source,
   }));
   return {

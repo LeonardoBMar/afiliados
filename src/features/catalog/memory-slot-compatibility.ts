@@ -2,10 +2,11 @@ import { z } from "zod";
 import { hasUniqueValues } from "@/lib/unique-values";
 import { catalogItemSchema, modelSchema } from "./schemas";
 import {
+  hasUnitQuantityEvidence,
+  kitSourceEvidenceSchema,
   memoryComposition,
   memorySpecsSchema,
   motherboardSpecsSchema,
-  technicalSourceSchema,
 } from "./specifications";
 
 const modelId = modelSchema.shape.id;
@@ -24,8 +25,7 @@ const memoryModel = z.object({
   role: z.literal("memory"),
   unitsPerKit: modelSchema.shape.unitsPerKit,
   technical: moduleEvidence.optional().catch(undefined),
-  // undefined indica fonte omitida. null impede tratar uma fonte inválida como módulo avulso.
-  kitSource: technicalSourceSchema.nullish().catch(null),
+  kitSource: kitSourceEvidenceSchema,
 });
 const memoryItem = z.object({
   model: memoryModel,
@@ -58,9 +58,7 @@ export const memorySelectionSchema = z
 
 function memoryEvidence({ model, quantity }: z.infer<typeof memoryItem>) {
   const { id: modelId, unitsPerKit, kitSource } = model;
-  const hasEvidence =
-    unitsPerKit === undefined ? kitSource === undefined : !!kitSource;
-  const composition = hasEvidence
+  const composition = hasUnitQuantityEvidence(model)
     ? memoryComposition(model, quantity)
     : undefined;
   return {
