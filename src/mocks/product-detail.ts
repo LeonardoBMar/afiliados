@@ -2,6 +2,7 @@ import { sourceScenario } from "@/features/catalog/detail-scenario";
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
+import { towerInclusions } from "./catalog-specifications";
 import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
@@ -30,6 +31,13 @@ function createDetailCatalog() {
   addStorageVariant(catalog);
   return catalog;
 }
+export function createWorkbenchSlice(ids: ReadonlySet<string>) {
+  return {
+    models: createDetailCatalog().models.filter((model) => ids.has(model.id)),
+    inclusions: towerInclusions(ids),
+  };
+}
+
 export function createBuildCatalog(modelIds: string[], detail?: BuildDetail) {
   const catalog = createDetailCatalog();
   for (const modelId of modelIds) addMarketplaceOffer(catalog.offers, modelId);

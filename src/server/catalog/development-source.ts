@@ -230,3 +230,10 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
     },
   };
 }
+
+export async function loadWorkbench(modelIds: string[]) {
+  if (!isDevelopment)
+    throw new Error("Simulações disponíveis apenas em desenvolvimento.");
+  const { createWorkbenchSlice } = await import("../../mocks/product-detail");
+  return createWorkbenchSlice(new Set(modelIds));
+}
