@@ -46,6 +46,18 @@ function replan(edit: Editor, current: Build, command: Command) {
   return edit(current, command, true);
 }
 
+function withUndo(
+  result: Applied,
+  transaction: Transaction,
+  command?: Command,
+): Response {
+  return {
+    ...result,
+    undo() {
+      return transaction(result.undo, command);
+    },
+  };
+}
 export function coordinatedEditor(
   transaction: Transaction,
   active: () => Build,
@@ -56,6 +68,7 @@ export function coordinatedEditor(
       input: Command,
       base = active(),
       resume = false,
+      valid?: () => boolean,
     ): Promise<Response> => {
       const command = structuredClone(input);
       const needsReview = "origin" in command;
@@ -63,18 +76,15 @@ export function coordinatedEditor(
       const resuming = resume ? input : undefined;
       function wrap(result: Result): Response {
         if (result.status === "applied")
-          return {
-            ...result,
-            undo() {
-              return transaction(result.undo, importCommand);
-            },
-          };
+          return withUndo(result, transaction, importCommand);
         if (result.status !== "confirmation") return result;
         return {
           ...result,
           async decide(decision) {
             return transaction(
               (current) => {
+                if (valid && !valid())
+                  return { status: "cancelled", build: current } as const;
                 const next = result.decide(current, decision);
                 if (next.status === "cancelled") return next;
                 if (next.status !== "stale") return wrap(next);
@@ -91,6 +101,8 @@ export function coordinatedEditor(
       }
       return transaction(
         (current) => {
+          if (valid && !valid())
+            return { status: "cancelled", build: current } as const;
           if (needsReview && !sameSnapshot(buildSchema.parse(base), current))
             return { status: "conflict", build: current } as const;
           return wrap(

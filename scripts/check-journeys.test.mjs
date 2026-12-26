@@ -3,7 +3,7 @@ import { checkJourneys, requiredJourneys } from "./check-journeys.mjs";
 
 const report = [
   "Execução: current",
-  ...["01", "02", "03", "04", "05", "09", "10", "11", "12"].map(
+  ...["01", "02", "03", "04", "05", "06", "08", "09", "10", "11", "12"].map(
     (id) => "## E2E-" + id,
   ),
 ].join("\r\n");

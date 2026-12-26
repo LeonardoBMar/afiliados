@@ -11,8 +11,14 @@ import {
 import { hasUniqueValues } from "@/lib/unique-values";
 import { sameSnapshot } from "./coordination";
 import { readBuildComparison } from "./pricing";
-import { recommendationChanges, recommendationSchema } from "./schemas";
+import {
+  buildSchema,
+  recommendationChanges,
+  recommendationSchema,
+} from "./schemas";
 import { recordSchema } from "./stored-record";
+import { conflictDescriptions } from "./workbench-diagnosis";
+import type { readWorkbenchCompatibility } from "./actions";
 import type { Context } from "./coordination";
 import type { openBuildStore } from "./local-store";
 import type { Build, BuildItem } from "./schemas";
@@ -132,7 +138,18 @@ async function resolveRecommendation(
     (t) => t.id === origin.id && t.revision === origin.revision,
   );
   if (!tower || tower.items.length !== items.length) return;
-  return resolveParts(tower, reference, base, indexOffers(catalog, now));
+  const parts = resolveParts(tower, reference, base, indexOffers(catalog, now));
+  if (!parts) return;
+  const { items: resolvedItems, total, expectedCost } = parts;
+  const previousCents = reference.confirmedTotalCents;
+  return {
+    items: resolvedItems,
+    expectedCost,
+    quoteChange:
+      total === previousCents
+        ? undefined
+        : { previousCents, currentCents: total },
+  };
 }
 
 export async function readRecommendationImport(
@@ -158,7 +175,7 @@ export async function readRecommendationImport(
   });
   const changes = recommendationChanges(base, resolved.items);
   const confirm =
-    resolved.total !== reference.confirmedTotalCents ||
+    resolved.quoteChange !== undefined ||
     (changes.hasComponents &&
       (changes.compositionChanged || changesPreferences(base, reference)));
   const proposed = { ...base, ...recommendation, items: changes.items };
@@ -174,9 +191,45 @@ export async function readRecommendationImport(
   } as const;
   return {
     command,
-    impact,
+    impact: { ...impact, quoteChange: resolved.quoteChange },
     removed: changes.removed,
     labels,
+  };
+}
+
+export async function reviewImport(
+  {
+    source,
+    prices,
+    diagnose,
+  }: {
+    source: CatalogSource;
+    prices: CatalogSource;
+    diagnose: typeof readWorkbenchCompatibility;
+  },
+  reference: unknown,
+  current: unknown,
+) {
+  const base = buildSchema.safeParse(current).data;
+  if (!base) return;
+  const result = await readRecommendationImport(
+    source,
+    reference,
+    base,
+    prices,
+  );
+  if (!result) return;
+  const { items } = recommendationChanges(base, result.command.items);
+  const report = await diagnose({ ...base, items });
+  if (!report) return;
+  if (!report.summary.conflicts) return result;
+  return {
+    ...result,
+    impact: {
+      ...result.impact,
+      compatibility: "conflict" as const,
+      conflicts: conflictDescriptions(report),
+    },
   };
 }
 
@@ -184,6 +237,7 @@ export async function importRecommendation(
   store: ReturnType<typeof openBuildStore>,
   context: Context,
   read: (base: Build) => ReturnType<typeof readRecommendationImport>,
+  valid?: () => boolean,
 ) {
   const base = store.getSnapshot().build;
   const prepared = await read(base).catch(() => undefined);
@@ -196,7 +250,7 @@ export async function importRecommendation(
       ...context.assess?.(before, after),
     }),
   });
-  const result = await edit(prepared.command, base);
+  const result = await edit(prepared.command, base, false, valid);
   if (result.status !== "confirmation") return result;
   return {
     ...result,

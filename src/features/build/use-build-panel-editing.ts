@@ -35,7 +35,7 @@ type ReadImpact = (
   proposed: Build,
 ) => ReturnType<typeof readBuildComparison>;
 
-function editContext(
+export function editContext(
   getStore: GetStore,
   modelId?: string,
   position?: BuildPosition,
@@ -62,18 +62,22 @@ function editContext(
   };
 }
 
-function noticeFor(result: Applied, command: Command) {
+function noticeFor(result: Applied, command: Command | { type: "import" }) {
   const messages = {
     add: "Item adicionado à Minha Build.",
     remove: "Item removido da Minha Build.",
     clear: "Montagem limpa.",
     edit: "Montagem atualizada.",
+    import: "Configuração importada para a Minha Build.",
   };
   const kind = command.type;
   return {
     build: result.build,
     message:
-      kind === "add" || kind === "remove" || kind === "clear"
+      kind === "import" ||
+      kind === "add" ||
+      kind === "remove" ||
+      kind === "clear"
         ? messages[kind]
         : messages.edit,
     undo: result.undo,
@@ -137,7 +141,7 @@ function useBuildOutcome(
       generation.current++;
       setConfirmation(undefined);
     },
-    record(result: Applied, command: Command) {
+    record(result: Applied, command: Command | { type: "import" }) {
       setNotice(noticeFor(result, command));
     },
     confirmation,

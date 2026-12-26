@@ -385,6 +385,10 @@ function comparePrices(
   else if (next.combined.status === "subtotal")
     impact.subtotalCents = next.combined.knownCents;
   impact.pc = next.pc;
+  if (next.peripherals.status !== "empty")
+    impact.peripherals = next.peripherals;
+  if (next.accessories.status !== "empty")
+    impact.accessories = next.accessories;
   impact.balanceCents = next.balanceCents;
   if (next.balanceCents !== undefined && next.balanceCents < 0)
     impact.overBudgetCents = -next.balanceCents;

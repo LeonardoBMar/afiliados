@@ -1,8 +1,11 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { gameLabels } from "@/features/catalog/profile-labels";
-import { guidedPriorities, workloadLabels } from "../profile-labels";
+import {
+  gameLabels,
+  guidedPriorities,
+} from "@/features/catalog/profile-labels";
+import { workloadLabels } from "../profile-labels";
 import {
   guidedExitDiagnosticSchema,
   guidedMetricsPeriodSchema,

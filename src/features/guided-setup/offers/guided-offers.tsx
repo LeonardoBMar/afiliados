@@ -1,5 +1,5 @@
 "use client";
-import { useId } from "react";
+import { createContext, useContext, useId } from "react";
 import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { selectedOffer } from "./offer-selection";
@@ -12,8 +12,24 @@ import {
   useOffers,
 } from "./use-offers";
 import type { Props } from "./use-offers";
+import type { ReactNode } from "react";
+type SelectionProps = {
+  configuration: Props["configuration"];
+  context: NonNullable<Props["exitContext"]>;
+  choices: ReturnType<typeof useOffers>["state"]["choices"];
+  total: number;
+};
+export type PersonalizationProps = {
+  reference: ReturnType<typeof recommendationReference>;
+  context: SelectionProps["context"];
+  disabled: boolean;
+};
+export const PersonalizationContext = createContext<
+  ((props: PersonalizationProps) => ReactNode) | null
+>(null);
 export function GuidedOffers(props: Props) {
   const model = useOffers(props);
+  const action = usePersonalization(props, model);
   const { visible, expanded, choices } = model.state;
   const { dispatch, frozen, pending, items, exitFor } = model;
   const { disabled: editing, budgetCents } = props;
@@ -25,7 +41,7 @@ export function GuidedOffers(props: Props) {
 
   return (
     <>
-      <div>
+      <div className="flex flex-wrap gap-gutter-sm">
         <Button
           tone="neutral"
           data-guided-focus="ofertas"
@@ -37,6 +53,7 @@ export function GuidedOffers(props: Props) {
         >
           Ver ofertas das peças
         </Button>
+        {action}
       </div>
       <section id={sectionId} aria-labelledby={heading.id} hidden={!visible}>
         {visible && (
@@ -160,4 +177,44 @@ function ExitFeedback({ model }: { model: ReturnType<typeof useOffers> }) {
       )}
     </div>
   );
+}
+function usePersonalization(
+  { configuration, exitContext }: Props,
+  model: ReturnType<typeof useOffers>,
+) {
+  const render = useContext(PersonalizationContext);
+  if (!exitContext || !render) return;
+  const reference = recommendationReference({
+    configuration,
+    context: exitContext,
+    choices: model.state.choices,
+    total: model.selectedTotal,
+  });
+  return render({
+    reference,
+    context: exitContext,
+    disabled: model.exitDisabled,
+  });
+}
+function recommendationReference({
+  configuration,
+  context,
+  choices,
+  total,
+}: SelectionProps) {
+  const { budgetCents, ...profile } = context.submission.request;
+  return {
+    origin: { id: configuration.id, revision: configuration.revision },
+    profile,
+    budgetCents,
+    confirmedTotalCents: total,
+    items: configuration.items.map((part) => ({
+      modelId: part.id,
+      quantity: part.quantity,
+      role: part.role,
+      included: part.included,
+      unitsPerKit: part.unitsPerKit,
+      offerId: selectedOffer(part, choices).id,
+    })),
+  };
 }

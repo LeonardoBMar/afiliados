@@ -162,7 +162,11 @@ function createTransaction(
     // Cancelar não grava a montagem. A leitura publica o estado atual e
     // descarta respostas antigas sem prender o diálogo à consulta de preços.
     const refresh = view.refresh();
-    if (result.status !== "cancelled") await refresh;
+    if (
+      result.status !== "cancelled" &&
+      !(command?.type === "import" && result.status === "applied")
+    )
+      await refresh;
     return result;
   }
   return transaction;
