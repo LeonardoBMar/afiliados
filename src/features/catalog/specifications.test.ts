@@ -3,7 +3,11 @@ import { ZodError } from "zod";
 import { createDetailedCompositionCatalog } from "../../mocks/catalog";
 import { productCatalogSchema } from "./products";
 import { catalogSchema } from "./schemas";
-import { memoryComposition, mouseSpecsSchema } from "./specifications";
+import {
+  headsetSpecsSchema,
+  memoryComposition,
+  mouseSpecsSchema,
+} from "./specifications";
 
 const source = { kind: "manual", reference: "Manual B, p. 5" };
 
@@ -331,5 +335,59 @@ it("valida peso, conexão e taxa de consulta de mouse com fonte e unidades", () 
     { resolution: { value: "4K", source } },
   ]) {
     expect(() => mouseSpecsSchema.parse(invalid)).toThrow(ZodError);
+  }
+});
+
+it("valida atributos de headset diferenciando ausente de desconhecido", () => {
+  const wireless = {
+    connection: { value: "Sem fio 2,4 GHz", source },
+    weight: { value: 265, unit: "g", source },
+    microphone: { value: "Destacável", source },
+    battery: { value: 40, unit: "h", source },
+  };
+  const wiredWithoutMic = {
+    connection: { value: "Com fio P2 3,5 mm", source },
+    weight: { value: 240, unit: "g", source },
+    microphone: { state: "absent", source },
+    battery: { state: "absent", source },
+  };
+  const unknown = {
+    connection: { state: "unknown" },
+    weight: { state: "unknown" },
+    microphone: { state: "unknown" },
+    battery: { state: "unknown" },
+  };
+  const headset = {
+    id: "headset-1",
+    familyId: "headset-f",
+    status: "published",
+    name: "Echo H7",
+    kind: "peripheral",
+    category: "headset",
+  };
+  expect(headsetSpecsSchema.parse(wireless)).toEqual(wireless);
+  expect(headsetSpecsSchema.parse(wiredWithoutMic)).toEqual(wiredWithoutMic);
+  expect(headsetSpecsSchema.parse(unknown)).toEqual(unknown);
+  expect(parseOtherProduct({ ...headset, technical: wireless })).toMatchObject({
+    technical: wireless,
+  });
+  expect(
+    parseOtherProduct({ ...headset, technical: wiredWithoutMic }),
+  ).toMatchObject({ technical: wiredWithoutMic });
+  expect(parseOtherProduct({ ...headset, technical: unknown })).toMatchObject({
+    technical: unknown,
+  });
+  for (const invalid of [
+    { microphone: { state: "absent" } },
+    { battery: { state: "absent" } },
+    { battery: { value: 40, unit: "min", source } },
+    { battery: { value: 0, unit: "h", source } },
+    { battery: { value: 40.5, unit: "h", source } },
+    { battery: { value: 40, unit: "h" } },
+    { weight: { value: 265, unit: "kg", source } },
+    { connection: { value: " ", source } },
+    { pollingRate: { value: 1000, unit: "Hz", source } },
+  ]) {
+    expect(() => headsetSpecsSchema.parse(invalid)).toThrow(ZodError);
   }
 });

@@ -77,3 +77,62 @@ it("exibe peso, conexão e taxa de consulta de mouse com fontes e estado desconh
     ]),
   );
 });
+
+it("diferencia microfone e bateria ausentes de desconhecidos na ficha de headset", () => {
+  const source = { kind: "manual" as const, reference: "Manual Echo H7" };
+  const base = {
+    id: "echo-h7",
+    familyId: "echo-h",
+    name: "Echo H7",
+    status: "published" as const,
+    kind: "peripheral" as const,
+    category: "headset" as const,
+  };
+  const wireless = productDisplaySchema.parse({
+    ...base,
+    technical: {
+      connection: { value: "Sem fio 2,4 GHz", source },
+      weight: { value: 265, unit: "g", source },
+      microphone: { value: "Destacável", source },
+      battery: { value: 40, unit: "h", source },
+    },
+  });
+  expect(specificationRows(wireless)).toEqual(
+    expect.arrayContaining([
+      { label: "Conexão", value: "Sem fio 2,4 GHz", sources: [source] },
+      { label: "Peso", value: "265 g", sources: [source] },
+      { label: "Microfone", value: "Destacável", sources: [source] },
+      { label: "Bateria", value: "40 h", sources: [source] },
+    ]),
+  );
+  const absent = productDisplaySchema.parse({
+    ...base,
+    id: "echo-h7-wired",
+    technical: {
+      connection: { value: "Com fio P2 3,5 mm", source },
+      weight: { value: 240, unit: "g", source },
+      microphone: { state: "absent", source },
+      battery: { state: "absent", source },
+    },
+  });
+  expect(specificationRows(absent)).toEqual(
+    expect.arrayContaining([
+      { label: "Microfone", value: "Ausente", sources: [source] },
+      { label: "Bateria", value: "Ausente", sources: [source] },
+    ]),
+  );
+  const unknown = productDisplaySchema.parse({
+    ...base,
+    id: "echo-sem-ficha",
+    technical: {
+      microphone: { state: "unknown" },
+      battery: { state: "unknown" },
+    },
+  });
+  expect(specificationRows(unknown)).toEqual(
+    expect.arrayContaining([
+      { label: "Microfone", value: "Não informado", sources: [undefined] },
+      { label: "Bateria", value: "Não informado", sources: [undefined] },
+    ]),
+  );
+});

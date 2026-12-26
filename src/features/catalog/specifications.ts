@@ -275,6 +275,13 @@ export const mouseSpecsSchema = z.strictObject({
   pollingRate: measurement("Hz").optional(),
 });
 
+export const headsetSpecsSchema = z.strictObject({
+  connection: textFact.optional(),
+  weight: measurement("g").optional(),
+  microphone: textFact.optional(),
+  battery: measurement("h").optional(),
+});
+
 export function memoryComposition(
   model: {
     role: "memory";

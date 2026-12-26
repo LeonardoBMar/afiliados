@@ -129,26 +129,36 @@ function memoryRows(model: Extract<Component, { role: "memory" }>): Row[] {
 
 function otherRows(model: Exclude<Model, Component>): Row[] {
   const spec = model.technical ?? {};
-  if (model.kind === "desktop")
-    return [
-      fact("Processador", spec.processor),
-      fact("Vídeo", spec.graphics),
-      fact("Memória", spec.memory),
-      fact("Armazenamento", spec.storage),
-    ];
-  if (model.category === "mouse")
-    return [
-      fact("Peso", spec.weight),
-      fact("Conexão", spec.connection),
-      fact("Taxa de consulta", spec.pollingRate),
-    ];
-  if (model.category === "keyboard")
-    return [fact("Layout", spec.layout), fact("Switch", spec.switchType)];
-  if (model.category === "monitor")
-    return [
-      fact("Resolução", spec.resolution),
-      fact("Painel", spec.panel),
-      fact("Taxa de atualização", spec.refreshRate),
-    ];
-  return [{ label: "Demais especificações" }];
+  switch (model.category) {
+    case "computador":
+      return [
+        fact("Processador", spec.processor),
+        fact("Vídeo", spec.graphics),
+        fact("Memória", spec.memory),
+        fact("Armazenamento", spec.storage),
+      ];
+    case "mouse":
+      return [
+        fact("Peso", spec.weight),
+        fact("Conexão", spec.connection),
+        fact("Taxa de consulta", spec.pollingRate),
+      ];
+    case "headset":
+      return [
+        fact("Conexão", spec.connection),
+        fact("Peso", spec.weight),
+        fact("Microfone", spec.microphone),
+        fact("Bateria", spec.battery),
+      ];
+    case "keyboard":
+      return [fact("Layout", spec.layout), fact("Switch", spec.switchType)];
+    case "monitor":
+      return [
+        fact("Resolução", spec.resolution),
+        fact("Painel", spec.panel),
+        fact("Taxa de atualização", spec.refreshRate),
+      ];
+    default:
+      return [{ label: "Demais especificações" }];
+  }
 }
