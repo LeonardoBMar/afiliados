@@ -18,6 +18,8 @@ test(
     await page
       .getByRole("link", { name: "Explorar todos os produtos" })
       .click();
+    await expect(page).toHaveURL("/busca");
+    await page.getByRole("link", { name: "Próxima página" }).click();
     await expect(page.getByText("Preço pendente").first()).toBeVisible();
   },
 );

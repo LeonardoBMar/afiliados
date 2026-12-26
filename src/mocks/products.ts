@@ -164,7 +164,7 @@ export function createProductCatalog() {
       ...base.offers,
       towerCoolerOffer(),
       offer("fan-120", 1, 4900),
-      offer("arc-24", 1, 79900),
+      offer("arc-24", 1, 79_900),
       ...radar.offers,
       offer("gpu-4060", 1, 184_900),
       storeB("gpu-4060", 189_900),
