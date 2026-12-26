@@ -19,17 +19,15 @@ export function presentedTower(
   catalog: Catalog,
 ) {
   const listings = new Map(catalog.offers.map((offer) => [offer.id, offer]));
-  const composition = JSON.stringify(
-    tower.items
-      .map(({ model, quantity }) => ({
-        modelId: model.id,
-        quantity,
-        role: model.role,
-        unitsPerKit: model.unitsPerKit,
-        included: [...model.included].sort(),
-      }))
-      .sort((a, b) => compareId(a.modelId, b.modelId)),
-  );
+  const composition = tower.items
+    .map(({ model, quantity }) => ({
+      modelId: model.id,
+      quantity,
+      role: model.role,
+      unitsPerKit: model.unitsPerKit,
+      included: [...model.included].sort(),
+    }))
+    .sort((a, b) => compareId(a.modelId, b.modelId));
   const offersByPart = new Map(
     tower.items.map(({ model, quantity, offers }) => [
       model.id,
@@ -138,7 +136,11 @@ function resolveReconfirmationOutcome({
   }
 
   const snapshot = presentedTower(recommendation.configuration, catalog);
-  if (!matched || snapshot.composition !== previous.composition)
+  if (
+    !matched ||
+    JSON.stringify(snapshot.composition) !==
+      JSON.stringify(previous.composition)
+  )
     return {
       status: "blocked",
       reason: "tower-replaced",

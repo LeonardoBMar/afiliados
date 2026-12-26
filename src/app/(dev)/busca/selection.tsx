@@ -3,17 +3,12 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BuildProductAction } from "@/features/build/build-product-action";
 import { useBuildDemoEdits } from "@/features/build/development-build";
-import { exclusive } from "@/features/build/operations";
 import {
   partChoiceSchema,
   simulatedAssessment,
 } from "@/features/build/part-selection";
 import { buildPosition } from "@/features/build/position";
-import {
-  positionsFor,
-  Preview,
-  Quantity,
-} from "@/features/build/selection-parts";
+import { Preview, Quantity } from "@/features/build/selection-parts";
 import {
   ReferenceCost,
   SelectionReview,
@@ -24,12 +19,16 @@ import {
   BuildActionContext,
   EvaluationContext,
 } from "@/features/search/part-evaluation";
-import { positions } from "@/features/search/selection";
 import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
+import { focusNotice } from "@/lib/focus";
 import { recordSearchEvent } from "@/lib/search-metrics";
 import { useCandidateAssessments } from "./use-candidate-assessments";
-import { useSelectionReference } from "./use-selection-reference";
+import {
+  positionDetails,
+  useSelectionReference,
+  validGuidedPosition,
+} from "./use-selection-reference";
 import type { BuildSnapshot } from "@/features/build/local-store";
 import type { Assess, Choice } from "@/features/build/part-selection";
 import type { Build } from "@/features/build/schemas";
@@ -79,7 +78,7 @@ export function Selection({ result, children }: SelectionProps) {
       !validGuidedPosition(snapshot, session.entry))
   )
     return (
-      <p role="alert">
+      <p role="alert" tabIndex={-1} ref={focusNotice}>
         Recomendação indisponível. Cancele a seleção e consulte novamente no
         Guiado.
       </p>
@@ -275,11 +274,11 @@ function ActiveSelection(props: ActiveProps) {
 
 function ReferenceDetails({ snapshot, entry, current }: ReferenceProps) {
   const { build } = snapshot;
-  const label = optionLabel("categoria", entry.category);
   return (
     <>
       <h2 className="text-title-lg">
-        {entry.origin === "guiado" ? "Guiado" : "Bancada"} · {label}
+        {entry.origin === "guiado" ? "Guiado" : "Bancada"} ·{" "}
+        {optionLabel("categoria", entry.category)}
       </h2>
       <p>Peça atual · {current ?? "Posição livre"}</p>
       {entry.guided && build.profile && (
@@ -346,43 +345,6 @@ function productAction(
     />
   );
 }
-function validGuidedPosition(snapshot: BuildSnapshot, entry: SelectionEntry) {
-  const { lines, target, current, role, quantity } = positionDetails(
-    snapshot,
-    entry,
-  );
-  if (target) return current?.quantity === Number(quantity);
-  return (
-    !lines.length &&
-    quantity === "1" &&
-    (role === "graphics" || role === "cooling")
-  );
-}
-function positionDetails(
-  { build, prices }: BuildSnapshot,
-  entry: SelectionEntry,
-) {
-  const role = positions[entry.category];
-  const multiple = !exclusive(role === "monitor" ? "peripheral" : role);
-  const lines = positionsFor(prices, role);
-  const draft = currentDraft(entry, build);
-  const target = draft ? (draft.target ?? undefined) : lines[0]?.modelId;
-  const current = lines.find((row) => row.modelId === target);
-  const quantity = draft?.quantity ?? String(current?.quantity ?? 1);
-  const returnToRow = multiple && lines.some((line) => line.modelId !== target);
-  return { role, multiple, lines, target, current, quantity, returnToRow };
-}
-
-function usePositionChange(revision: number) {
-  const session = useSelectionSession();
-  return function changePosition(id: string | undefined, quantity: string) {
-    session?.update({ draft: { target: id ?? null, quantity, revision } });
-  };
-}
-
-function currentDraft(entry: SelectionEntry, build: Build) {
-  return entry.draft?.revision === build.editRevision ? entry.draft : undefined;
-}
 function staleSelection(entry: SelectionEntry, snapshot: BuildSnapshot) {
   return (
     entry.revision !== undefined &&
@@ -404,4 +366,11 @@ function useSavedSelection(
       session?.finish();
   }, [saved, session, snapshot]);
   return saved !== undefined;
+}
+
+function usePositionChange(revision: number) {
+  const session = useSelectionSession();
+  return function changePosition(id: string | undefined, quantity: string) {
+    session?.update({ draft: { target: id ?? null, quantity, revision } });
+  };
 }

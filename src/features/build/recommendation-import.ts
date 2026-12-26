@@ -1,14 +1,8 @@
 import { z } from "zod";
 import { evaluateTowers, indexOffers } from "@/features/catalog/availability";
 import { readCatalog } from "@/features/catalog/read";
-import {
-  catalogItemSchema,
-  modelSchema,
-  offerSchema,
-  profileKey,
-} from "@/features/catalog/schemas";
-
-import { hasUniqueValues } from "@/lib/unique-values";
+import { recommendationReferenceSchema } from "@/features/catalog/recommendation-reference";
+import { profileKey } from "@/features/catalog/schemas";
 import { sameSnapshot } from "./coordination";
 import { readBuildComparison } from "./pricing";
 import {
@@ -24,20 +18,6 @@ import type { openBuildStore } from "./local-store";
 import type { Build, BuildItem } from "./schemas";
 import type { AvailableTower } from "@/features/catalog/availability";
 import type { CatalogSource } from "@/features/catalog/read";
-
-const referencePartSchema = catalogItemSchema.extend({
-  role: modelSchema.shape.role,
-  included: modelSchema.shape.included,
-  unitsPerKit: modelSchema.shape.unitsPerKit,
-  offerId: offerSchema.shape.id,
-});
-export const recommendationReferenceSchema = recommendationSchema.extend({
-  confirmedTotalCents: recommendationSchema.shape.budgetCents,
-  items: z
-    .array(referencePartSchema)
-    .min(1)
-    .refine((items) => hasUniqueValues(items.map((part) => part.modelId))),
-});
 
 const importInputSchema = z.strictObject({
   base: recordSchema.partial({ updatedAt: true }),

@@ -14,7 +14,14 @@ export type SelectionMode = z.infer<typeof selectionMode>;
 export const selectionEntrySchema = z.strictObject({
   origin: selectionOriginSchema,
   guided: z
-    .strictObject({ key: z.string().min(1), token: z.uuidv4() })
+    .strictObject({
+      key: z.string().min(1),
+      token: z.uuidv4(),
+      query: z
+        .string()
+        .regex(/^\?[^#]*$/)
+        .optional(),
+    })
     .optional(),
   laboratory: z.literal(true).optional(),
   revision: z.int().nonnegative().optional(),

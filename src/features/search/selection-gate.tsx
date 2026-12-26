@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { nativeEntryKey } from "@/lib/dialog-history";
+import { guidedHistoryKey } from "@/lib/guided-storage-keys";
 import { selectionKey } from "@/lib/search-storage-keys";
 import { searchUrl } from "./navigation";
 import { positions, returnId, selectionActive } from "./selection";
@@ -83,7 +84,7 @@ export function SelectionGate(props: SelectionGateProps) {
     setEntry(undefined);
     if (next) setPreview(next);
     else if (entry?.guided)
-      returnToGuided(entry.guided.key, () => router.replace("/modo-guiado"));
+      returnToGuided(entry.guided, () => router.replace("/modo-guiado"));
     else router.replace(destination);
   }
   function update(changes: Pick<SelectionEntry, "mode" | "draft">) {
@@ -149,7 +150,6 @@ function clearSelection() {
 }
 
 function recoveryDestination(query: string, filters: CommercialFilters) {
-  if (filters.origin === "guiado") return "/modo-guiado";
   const facets = { ...filters.facets };
   if (facets.categoria?.[0] === "peripheral") {
     delete facets.categoria;
@@ -177,10 +177,22 @@ function historyEntries() {
     )
     .safeParse(entries).data;
 }
-function returnToGuided(key: string, recover: () => void) {
-  const list = historyEntries();
-  const target = list?.find((item) => item.key === key);
-  const current = list?.find((item) => item.key === nativeEntryKey());
+function returnToGuided(
+  { key, query }: NonNullable<SelectionEntry["guided"]>,
+  recover: () => void,
+) {
+  if (query && !nativeEntryKey() && z.uuidv4().safeParse(key).success) {
+    history.replaceState(
+      { [guidedHistoryKey]: key },
+      "",
+      `/modo-guiado${query}`,
+    );
+    location.reload();
+    return;
+  }
+  const list = historyEntries() ?? [];
+  const target = list.find((item) => item.key === key);
+  const current = list.find((item) => item.key === nativeEntryKey());
   if (
     !current ||
     !target ||

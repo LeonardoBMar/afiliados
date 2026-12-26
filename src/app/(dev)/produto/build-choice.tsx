@@ -22,7 +22,7 @@ export function BuildChoice({ options, returnId, ...item }: BuildChoiceProps) {
       if (!returnId) return false;
       const saved = readPosition();
       return (
-        saved?.returnId === returnId &&
+        saved?.returnId !== returnId ||
         new URL(saved.url, location.origin).searchParams.get("origem") ===
           "guiado"
       );

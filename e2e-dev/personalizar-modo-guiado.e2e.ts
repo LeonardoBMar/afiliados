@@ -287,11 +287,35 @@ test("Uma referência perdida não ativa o laboratório nem a edição da montag
     sessionStorage.setItem(key, JSON.stringify(saved));
   });
   await page.reload();
-  await expect(page.getByText(/Recomendação indisponível/)).toBeVisible();
+  await expect(page.getByText(/Recomendação indisponível/)).toBeFocused();
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.getByRole("button", { name: /Cancelar seleção/ }).click();
   await expect(
     page.getByRole("button", { name: "Trocar Memória" }),
   ).toBeFocused();
   expect(await saved(page)).toBeNull();
+});
+
+test("Sem Navigation API o cancelamento após filtrar recupera a consulta", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "navigation", { value: undefined }),
+  );
+  await recommend(page);
+  const button = page.getByRole("button", { name: "Trocar Processador" });
+  await button.click();
+  await expect(
+    page.getByRole("region", { name: "Seleção de peça" }),
+  ).toContainText("4.420,00");
+  await page.getByText("Em estoque", { exact: false }).first().click();
+  await expect(page).toHaveURL(/estoque=1/);
+  await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+  await expect(button).toBeFocused();
+});
+test("Busca do Guiado sem vínculo conserva filtros públicos", async ({
+  page,
+}) => {
+  await page.goto("/busca?estoque=1&categoria=cpu&origem=guiado");
+  await expect(page).toHaveURL(/busca\?estoque=1&categoria=cpu$/);
 });
