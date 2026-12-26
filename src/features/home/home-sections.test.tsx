@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { FullFooter } from "../footer/footer";
+import { BuildAccessContext } from "../navigation/build-access";
 import { MountingModes } from "./mounting-modes";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
@@ -44,6 +45,22 @@ it("só ativa os modos disponíveis e prioriza destinos de demonstração", () =
   expect(screen.queryByRole("link")).toBeNull();
   rerender(<MountingModes guidedAvailable />);
   expect(screen.getByRole("link").getAttribute("href")).toBe("/modo-guiado");
+  rerender(<MountingModes guidedAvailable benchAvailable />);
+  expect(
+    screen
+      .getByRole("link", { name: /Modo Bancada.*Abrir bancada/ })
+      .getAttribute("href"),
+  ).toBe("/bancada");
+  rerender(
+    <BuildAccessContext value={{ count: 1, dialogId: "panel", open: vi.fn() }}>
+      <MountingModes guidedAvailable benchAvailable />
+    </BuildAccessContext>,
+  );
+  expect(
+    screen
+      .getByRole("link", { name: /Modo Bancada.*Continuar montagem/ })
+      .getAttribute("href"),
+  ).toBe("/bancada");
   rerender(
     <MountingModes
       guidedAvailable

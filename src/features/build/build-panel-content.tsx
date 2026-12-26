@@ -27,7 +27,7 @@ const groups = [
     Icon: Package,
   },
 ] as const;
-const statuses: Record<PricedItem["status"], string> = {
+export const lineStatus: Record<PricedItem["status"], string> = {
   priced: "Preço conferido",
   missing: "Modelo indisponível",
   archived: "Modelo arquivado",
@@ -108,6 +108,14 @@ export function BuildPanelContent({
           </Link>
         </div>
       )}
+      <Link
+        href="/bancada"
+        replace
+        onNavigate={onNavigateAway}
+        className="inline-flex min-h-11 items-center text-info underline"
+      >
+        {build.items.length > 0 ? "Abrir na Bancada" : "Montar peça por peça"}
+      </Link>
       {groups.map(({ kind, title, cost, Icon }) => {
         const items = build.items.filter((item) => item.kind === kind);
         if (!items.length) return null;
@@ -265,6 +273,6 @@ function lineDetail(item: BuildItem, price?: PricedItem) {
   if (price?.status === "priced" && price.offer) {
     return `${formatBrlFromCents(price.offer.pixCents)} no PIX · ${price.offer.store}`;
   }
-  if (price) return statuses[price.status];
+  if (price) return lineStatus[price.status];
   return item.mode === "reuse" ? "Já possuo" : "Preço pendente";
 }

@@ -71,7 +71,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         }}
       />
       <SkipLink />
-      <Header guidedAvailable={isDevelopment} />
+      <Header guidedAvailable={isDevelopment} benchAvailable={isDevelopment} />
       <main
         id="conteudo"
         data-home
@@ -82,7 +82,10 @@ export default function Home({ searchParams }: PageProps<"/">) {
           search={isDevelopment ? <HomeSearch /> : undefined}
           guidedAvailable={isDevelopment}
         />
-        <MountingModes guidedAvailable={isDevelopment} />
+        <MountingModes
+          guidedAvailable={isDevelopment}
+          benchAvailable={isDevelopment}
+        />
         <ShowcaseSection
           searchParams={searchParams}
           guidedAvailable={isDevelopment}

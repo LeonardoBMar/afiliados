@@ -7,11 +7,13 @@ type HeaderProps = {
   home?: boolean;
   destinations?: readonly NavigationLink[];
   guidedAvailable?: boolean;
+  benchAvailable?: boolean;
 };
 export function Header({
   home = true,
   destinations,
   guidedAvailable = false,
+  benchAvailable = false,
 }: HeaderProps) {
   return (
     <header className="sticky top-4 z-20 mx-auto mt-4 w-full max-w-7xl px-gutter-md sm:px-page-margin">
@@ -23,6 +25,7 @@ export function Header({
           home={home}
           destinations={destinations}
           guidedAvailable={guidedAvailable}
+          benchAvailable={benchAvailable}
         />
       </HeaderCapsule>
     </header>
