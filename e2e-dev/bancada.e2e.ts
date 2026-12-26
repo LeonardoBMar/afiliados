@@ -454,3 +454,30 @@ test("Busca recupera periféricos sem origem e devolve o foco ao segundo modelo"
   }
   await expect(page.locator("#linha-axis-k75")).toBeFocused();
 });
+test("Bancada permite trocas consecutivas na mesma posição sem recarregar", async ({
+  page,
+}) => {
+  await restore(page, ["cpu", "motherboard"]);
+  await page.goto("/bancada");
+  for (const [before, after] of [
+    ["A", "B"],
+    ["B", "A"],
+    ["A", "B"],
+  ] as const) {
+    await page
+      .getByRole("link", { name: new RegExp("Trocar Processador " + before) })
+      .press("Enter");
+    await page
+      .getByRole("article")
+      .filter({ hasText: "Processador " + after })
+      .getByRole("button", { name: "Substituir" })
+      .click();
+    await page.getByRole("button", { name: "Confirmar alteração" }).click();
+    await expect(page.locator("#posicao-cpu")).toBeFocused();
+    await expect(page.locator("#posicao-cpu")).toContainText(
+      "Processador " + after,
+    );
+  }
+  await page.getByRole("link", { name: /Trocar Processador B/ }).press("Enter");
+  await expect(page.getByText(/Peça atual · Processador B/)).toBeVisible();
+});
