@@ -4,6 +4,7 @@ import { categoryIcons } from "@/components/catalog/category-icons";
 import { CardFooter } from "@/components/ui/card";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { Alternatives } from "./alternatives";
 import type { GuidedConsultationResult } from "../schemas";
 type Composition = Extract<
   GuidedConsultationResult,
@@ -34,7 +35,17 @@ const inclusions = {
   graphics: "Vídeo integrado",
   cooling: "Cooler incluído",
 };
-type PartsProps = { configuration: Composition; budgetCents: number };
+type Part = Composition["items"][number];
+type PartDetailsProps = {
+  item: Part;
+  model: string;
+  functions: typeof gamingFunctions;
+};
+type PartsProps = {
+  configuration: Composition;
+  budgetCents: number;
+  disabled: boolean;
+};
 export function formatPartQuantity({
   quantity,
   role,
@@ -47,7 +58,11 @@ export function formatPartQuantity({
   }
   return quantity > 1 ? `${quantity} unidades` : undefined;
 }
-export function GuidedParts({ configuration, budgetCents }: PartsProps) {
+export function GuidedParts({
+  configuration,
+  budgetCents,
+  disabled,
+}: PartsProps) {
   const study = configuration.evidence.purpose === "study-work";
   const functions = study ? studyFunctions : gamingFunctions;
   const partsTitle = useId();
@@ -95,29 +110,20 @@ export function GuidedParts({ configuration, budgetCents }: PartsProps) {
                       <span key={role}>{inclusions[role]}</span>
                     ))}
                   </div>
-                  <details className="mt-2">
-                    <summary
-                      aria-describedby={model}
-                      className="min-h-11 w-fit cursor-pointer rounded-control py-3 text-label-md text-info hover:underline"
-                    >
-                      Para que serve?
-                    </summary>
-                    <div className="mt-2 grid gap-gutter-xs pb-gutter-xs text-body-sm text-on-surface-variant">
-                      <p>{functions[item.role]}</p>
-                      {item.included.map((role) => (
-                        <p key={role}>
-                          <strong>{inclusions[role]}.</strong> {functions[role]}
-                        </p>
-                      ))}
-                      {item.specifications?.detail && (
-                        <p>{item.specifications.detail}</p>
-                      )}
-                    </div>
-                  </details>
+                  <PartDetails
+                    item={item}
+                    model={model}
+                    functions={functions}
+                  />
                 </div>
                 <p className="max-w-full shrink-0 basis-full text-right font-mono text-mono-md wrap-anywhere tabular-nums @lg:basis-auto @lg:self-center">
                   {formatBrlFromCents(item.subtotalCents)}
                 </p>
+                <Alternatives
+                  item={item}
+                  configuration={configuration}
+                  disabled={disabled}
+                />
               </li>
             );
           })}
@@ -125,6 +131,27 @@ export function GuidedParts({ configuration, budgetCents }: PartsProps) {
       </div>
       <PartsTotal configuration={configuration} budgetCents={budgetCents} />
     </>
+  );
+}
+function PartDetails({ item, model, functions }: PartDetailsProps) {
+  return (
+    <details className="mt-2">
+      <summary
+        aria-describedby={model}
+        className="min-h-11 w-fit cursor-pointer rounded-control py-3 text-label-md text-info hover:underline"
+      >
+        Para que serve?
+      </summary>
+      <div className="mt-2 grid gap-gutter-xs pb-gutter-xs text-body-sm text-on-surface-variant">
+        <p>{functions[item.role]}</p>
+        {item.included.map((role) => (
+          <p key={role}>
+            <strong>{inclusions[role]}.</strong> {functions[role]}
+          </p>
+        ))}
+        {item.specifications?.detail && <p>{item.specifications.detail}</p>}
+      </div>
+    </details>
   );
 }
 function PartsTotal({

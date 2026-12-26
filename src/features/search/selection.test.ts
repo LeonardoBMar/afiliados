@@ -97,3 +97,30 @@ it.each(Object.keys(positions))(
       );
   },
 );
+
+it("a origem Guiado exige a referência da aba ou um cenário explícito do laboratório", () => {
+  const filters = readFilters(
+    new URLSearchParams("categoria=cpu&origem=guiado"),
+  ).data;
+  if (!filters) throw Error("Filtros inválidos");
+  const base = { origin: "guiado", category: "cpu", expires: 200 };
+  const guided = {
+    key: "origem",
+    token: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  };
+  const draft = { target: "cpu-b", quantity: "1", revision: 0 };
+  const selected = { ...base, guided, draft };
+  expect(restoreSelection(filters, JSON.stringify(selected), 100)).toEqual(
+    selected,
+  );
+  for (const invalid of [
+    base,
+    { ...base, guided },
+    { ...selected, laboratory: true },
+    { ...selected, guided: { ...guided, token: "x" } },
+    { ...selected, expires: 100 },
+  ])
+    expect(
+      restoreSelection(filters, JSON.stringify(invalid), 100),
+    ).toBeUndefined();
+});

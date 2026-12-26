@@ -6,7 +6,10 @@ import { recommendFromAvailability } from "@/features/recommendations/queries";
 import { GuidedReadError } from "../consultation/consultation";
 import { collectOfferChanges } from "./offer-changes";
 import { guidedReconfirmationSelectionSchema } from "./reconfirmation-schemas";
-import type { GuidedReconfirmationChange } from "./reconfirmation-schemas";
+import type {
+  GuidedReconfirmationChange,
+  GuidedReconfirmationInput,
+} from "./reconfirmation-schemas";
 import type { AvailableTower } from "@/features/catalog/availability";
 import type { CatalogSource } from "@/features/catalog/read";
 import type { Catalog } from "@/features/catalog/schemas";
@@ -16,17 +19,15 @@ export function presentedTower(
   catalog: Catalog,
 ) {
   const listings = new Map(catalog.offers.map((offer) => [offer.id, offer]));
-  const composition = JSON.stringify(
-    tower.items
-      .map(({ model, quantity }) => ({
-        modelId: model.id,
-        quantity,
-        role: model.role,
-        unitsPerKit: model.unitsPerKit,
-        included: [...model.included].sort(),
-      }))
-      .sort((a, b) => compareId(a.modelId, b.modelId)),
-  );
+  const composition = tower.items
+    .map(({ model, quantity }) => ({
+      modelId: model.id,
+      quantity,
+      role: model.role,
+      unitsPerKit: model.unitsPerKit,
+      included: [...model.included].sort(),
+    }))
+    .sort((a, b) => compareId(a.modelId, b.modelId));
   const offersByPart = new Map(
     tower.items.map(({ model, quantity, offers }) => [
       model.id,
@@ -48,8 +49,20 @@ export function presentedTower(
 
 type PresentedTower = ReturnType<typeof presentedTower>;
 function validateSelection(selection: unknown, previous: PresentedTower) {
-  const { choices, targetPartId, confirmedTotalCents } =
-    guidedReconfirmationSelectionSchema.parse(selection);
+  const input = guidedReconfirmationSelectionSchema.parse(selection);
+  const selected = validateGuidedChoices(input, previous);
+  const target = selected.find(({ partId }) => partId === input.targetPartId);
+  if (!target)
+    throw new GuidedReadError("rejected", "Peça ausente na seleção.");
+  return { selected, target };
+}
+export function validateGuidedChoices(
+  {
+    choices,
+    confirmedTotalCents,
+  }: Pick<GuidedReconfirmationInput, "choices" | "confirmedTotalCents">,
+  previous: PresentedTower,
+) {
   const selectedParts = new Set<string>();
   const selected = choices.map(({ partId, offerId }) => {
     const offer = previous.offersByPart.get(partId)?.get(offerId);
@@ -61,10 +74,8 @@ function validateSelection(selection: unknown, previous: PresentedTower) {
     selectedParts.add(partId);
     return { partId, offer };
   });
-  const target = selected.find(({ partId }) => partId === targetPartId);
   if (
     selectedParts.size !== previous.offersByPart.size ||
-    !target ||
     selected.reduce((sum, { offer }) => sum + offer.pixCents, 0) !==
       confirmedTotalCents
   )
@@ -73,7 +84,7 @@ function validateSelection(selection: unknown, previous: PresentedTower) {
       "Seleção incompleta ou total incompatível.",
     );
 
-  return { selected, target };
+  return selected;
 }
 
 function findMatchingTower(
@@ -125,7 +136,11 @@ function resolveReconfirmationOutcome({
   }
 
   const snapshot = presentedTower(recommendation.configuration, catalog);
-  if (!matched || snapshot.composition !== previous.composition)
+  if (
+    !matched ||
+    JSON.stringify(snapshot.composition) !==
+      JSON.stringify(previous.composition)
+  )
     return {
       status: "blocked",
       reason: "tower-replaced",

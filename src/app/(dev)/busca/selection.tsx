@@ -3,32 +3,32 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BuildProductAction } from "@/features/build/build-product-action";
 import { useBuildDemoEdits } from "@/features/build/development-build";
-import { exclusive } from "@/features/build/operations";
 import {
   partChoiceSchema,
   simulatedAssessment,
 } from "@/features/build/part-selection";
 import { buildPosition } from "@/features/build/position";
-import {
-  positionsFor,
-  Preview,
-  Quantity,
-} from "@/features/build/selection-parts";
+import { Preview, Quantity } from "@/features/build/selection-parts";
 import {
   ReferenceCost,
   SelectionReview,
 } from "@/features/build/selection-review";
-import { useSelectionReference } from "@/features/build/use-selection-reference";
+import { profileLabel } from "@/features/catalog/profile-labels";
 import { optionLabel } from "@/features/search/facet-labels";
 import {
   BuildActionContext,
   EvaluationContext,
 } from "@/features/search/part-evaluation";
-import { positions } from "@/features/search/selection";
 import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
+import { focusNotice } from "@/lib/focus";
 import { recordSearchEvent } from "@/lib/search-metrics";
 import { useCandidateAssessments } from "./use-candidate-assessments";
+import {
+  positionDetails,
+  useSelectionReference,
+  validGuidedPosition,
+} from "./use-selection-reference";
 import type { BuildSnapshot } from "@/features/build/local-store";
 import type { Assess, Choice } from "@/features/build/part-selection";
 import type { Build } from "@/features/build/schemas";
@@ -41,9 +41,9 @@ import type { ReactNode } from "react";
 
 type SelectionProps = {
   result: SearchResult;
-  tower: { modelId: string; quantity: number }[];
   children: ReactNode;
 };
+type ContentProps = SelectionProps & { snapshot?: BuildSnapshot };
 type SelectionActionProps = {
   item: ResultItem;
   position: ReturnType<typeof positionDetails>;
@@ -56,6 +56,9 @@ type FreeSelectionProps = {
   checking: boolean;
   assess: Assess;
 };
+type ReferenceProps = Pick<ActiveProps, "snapshot" | "entry"> & {
+  current?: string;
+};
 type ActiveProps = {
   snapshot: BuildSnapshot;
   result: SearchResult;
@@ -65,16 +68,33 @@ type ActiveProps = {
   conflict: boolean;
   onConflictChange: (value: boolean) => void;
 };
-export function Selection({ result, tower, children }: SelectionProps) {
-  const { snapshot, reference } = useSelectionReference(
-    tower,
-    result.filters.origin === "guiado",
+export function Selection({ result, children }: SelectionProps) {
+  const session = useSelectionSession();
+  const snapshot = useSelectionReference(session?.entry);
+  if (
+    snapshot === null ||
+    (snapshot &&
+      session?.entry.guided &&
+      !validGuidedPosition(snapshot, session.entry))
+  )
+    return (
+      <p role="alert" tabIndex={-1} ref={focusNotice}>
+        Recomendação indisponível. Cancele a seleção e consulte novamente no
+        Guiado.
+      </p>
+    );
+  return (
+    <SelectionContent snapshot={snapshot} result={result}>
+      {children}
+    </SelectionContent>
   );
+}
+function SelectionContent({ snapshot, result, children }: ContentProps) {
   const session = useSelectionSession();
   const { evaluation, retry } = useCandidateAssessments(result, snapshot);
   function assess(build: Build, id: string) {
-    if (result.filters.origin === "guiado")
-      return simulatedAssessment(build, id, reference.items);
+    if (session?.entry.laboratory && session.entry.origin === "guiado")
+      return simulatedAssessment(build, id, build.items);
     return (
       evaluation?.[id] ?? {
         status: "unknown" as const,
@@ -180,13 +200,12 @@ function ActiveSelection(props: ActiveProps) {
 
   const changePosition = usePositionChange(build.editRevision);
   const temporary = entry.origin === "guiado";
-  const label = optionLabel("categoria", entry.category);
   function complete(next: Build) {
     setChoice(undefined);
     session?.finish(
       <Preview
         preview={next}
-        label={label}
+        label={optionLabel("categoria", entry.category)}
         models={result.items}
         lines={prices.status === "available" ? prices.items : []}
       />,
@@ -197,6 +216,8 @@ function ActiveSelection(props: ActiveProps) {
       result={result}
       selection={{
         action(item) {
+          if (entry.guided)
+            return item.id === target ? <p>Peça atual</p> : null;
           return (
             <SelectionAction
               checking={props.checking}
@@ -216,12 +237,12 @@ function ActiveSelection(props: ActiveProps) {
       {props.conflict && (
         <p role="alert">A montagem mudou. Confira antes de repetir.</p>
       )}
-      <h2 className="text-title-lg">
-        {temporary ? "Guiado · Torre A simulada" : "Bancada"} · {label}
-      </h2>
-      <p>Peça atual · {current?.name ?? "Posição livre"}</p>
-      <ReferenceCost snapshot={snapshot} />
-      {multiple && (
+      <ReferenceDetails
+        snapshot={snapshot}
+        entry={entry}
+        current={current?.name}
+      />
+      {multiple && !entry.guided && (
         <Quantity
           lines={lines}
           target={target}
@@ -251,6 +272,25 @@ function ActiveSelection(props: ActiveProps) {
   );
 }
 
+function ReferenceDetails({ snapshot, entry, current }: ReferenceProps) {
+  const { build } = snapshot;
+  return (
+    <>
+      <h2 className="text-title-lg">
+        {entry.origin === "guiado" ? "Guiado" : "Bancada"} ·{" "}
+        {optionLabel("categoria", entry.category)}
+      </h2>
+      <p>Peça atual · {current ?? "Posição livre"}</p>
+      {entry.guided && build.profile && (
+        <p>
+          {profileLabel(build.profile)} · Recomendação temporária. A Minha Build
+          permanece inalterada.
+        </p>
+      )}
+      <ReferenceCost snapshot={snapshot} />
+    </>
+  );
+}
 function SelectionAction({
   checking,
   item,
@@ -305,31 +345,6 @@ function productAction(
     />
   );
 }
-function positionDetails(
-  { build, prices }: BuildSnapshot,
-  entry: SelectionEntry,
-) {
-  const role = positions[entry.category];
-  const multiple = !exclusive(role === "monitor" ? "peripheral" : role);
-  const lines = positionsFor(prices, role);
-  const draft = currentDraft(entry, build);
-  const target = draft ? (draft.target ?? undefined) : lines[0]?.modelId;
-  const current = lines.find((row) => row.modelId === target);
-  const quantity = draft?.quantity ?? String(current?.quantity ?? 1);
-  const returnToRow = multiple && lines.some((line) => line.modelId !== target);
-  return { role, multiple, lines, target, current, quantity, returnToRow };
-}
-
-function usePositionChange(revision: number) {
-  const session = useSelectionSession();
-  return function changePosition(id: string | undefined, quantity: string) {
-    session?.update({ draft: { target: id ?? null, quantity, revision } });
-  };
-}
-
-function currentDraft(entry: SelectionEntry, build: Build) {
-  return entry.draft?.revision === build.editRevision ? entry.draft : undefined;
-}
 function staleSelection(entry: SelectionEntry, snapshot: BuildSnapshot) {
   return (
     entry.revision !== undefined &&
@@ -351,4 +366,11 @@ function useSavedSelection(
       session?.finish();
   }, [saved, session, snapshot]);
   return saved !== undefined;
+}
+
+function usePositionChange(revision: number) {
+  const session = useSelectionSession();
+  return function changePosition(id: string | undefined, quantity: string) {
+    session?.update({ draft: { target: id ?? null, quantity, revision } });
+  };
 }

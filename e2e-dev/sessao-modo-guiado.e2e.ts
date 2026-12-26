@@ -465,3 +465,54 @@ test("ao retomar, atualiza o mínimo sem trocar a loja escolhida nem duplicar a 
   expect(new Set(attempts).size).toBe(1);
   expect(context.pages()).toHaveLength(1);
 });
+
+test("Comparação e detalhe mantêm a oferta escolhida ao explorar uma placa dedicada", async ({
+  page,
+}) => {
+  await submit(page);
+  const { choice } = await selectStore(page);
+  await page.getByRole("button", { name: "Confirmar escolha" }).click();
+  const button = page.getByRole("button", {
+    name: "Adicionar placa de vídeo dedicada",
+  });
+  await button.click();
+  const region = page.getByRole("region", { name: "Seleção de peça" });
+  await expect(region).toContainText("4.530,00");
+  const options = page.getByRole("checkbox", { name: /Comparar/ });
+  await options.first().check();
+  await options.nth(1).check();
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Comparar modelos" })
+    .getByRole("link")
+    .first()
+    .click();
+  const back = page.getByRole("link", { name: "Voltar à busca" });
+  await expect(back).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Adicionar à Minha Build/ }),
+  ).toHaveCount(0);
+  const prior = await page.evaluate(() => {
+    const key = "kurotech.search.return.v1";
+    const previous = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    return previous;
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Adicionar à Minha Build/ }),
+  ).toHaveCount(0);
+  await page.evaluate((saved) => {
+    if (saved) sessionStorage.setItem("kurotech.search.return.v1", saved);
+  }, prior);
+  await page.reload();
+  await back.click();
+  await expect(region).toContainText("4.530,00");
+  await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+  await expect(button).toBeFocused();
+  await expect(choice).toBeChecked();
+  await expect(
+    page.getByRole("status", { name: "Totais da comparação" }),
+  ).toContainText("4.530,00");
+});

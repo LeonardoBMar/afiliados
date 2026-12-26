@@ -1,15 +1,36 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { ImportRecommendationButton } from "@/features/build/import-recommendation-button";
 import { PersonalizationContext } from "@/features/guided-setup/offers/guided-offers";
+import { AlternativeContext } from "@/features/guided-setup/result/alternatives";
+import { alternativeOrigin } from "@/features/guided-setup/session/guided-session";
+import { listUrl } from "@/features/search/navigation";
+import { startSelection } from "@/features/search/selection";
 import { readImport } from "./actions";
 import type { PersonalizationProps } from "@/features/guided-setup/offers/guided-offers";
 import type { ReactNode } from "react";
 type ProviderProps = { children: ReactNode };
 export function PersonalizationProvider({ children }: ProviderProps) {
+  const router = useRouter();
   return (
-    <PersonalizationContext value={renderPersonalization}>
-      {children}
-    </PersonalizationContext>
+    <AlternativeContext
+      value={(role, target, quantity, token) => {
+        const category = role === "graphics" ? "placa-de-video" : role;
+        startSelection(
+          "guiado",
+          category,
+          { target, quantity: String(quantity), revision: 0 },
+          { guided: alternativeOrigin(token) },
+        );
+        router.push(
+          listUrl("", { origin: "guiado", facets: { categoria: [category] } }),
+        );
+      }}
+    >
+      <PersonalizationContext value={renderPersonalization}>
+        {children}
+      </PersonalizationContext>
+    </AlternativeContext>
   );
 }
 function renderPersonalization({

@@ -80,7 +80,9 @@ Permitir construir o PC por adições sucessivas na Busca, atualizando contador,
 
 Em `/bancada`, escolha ou troque uma peça na posição desejada. A Busca usa o diagnóstico da Bancada para avaliar a montagem proposta. Um resultado parcial não comprova compatibilidade. O vínculo por aba guarda a revisão da montagem e a confirmação retorna à posição de origem. A Busca livre conserva a ordem por relevância.
 
-O laboratório em `/design-system/minha-build` mantém os cenários do BUS08. O Guiado usa a Torre A, revisão 1, com orçamento fictício de R$ 6.500,00 e pareceres simulados. A troca confirmada gera uma prévia temporária sem importar a recomendação.
+O Guiado usa a revisão e as ofertas da consulta nesta aba. A Busca guarda a posição e as chaves de recuperação em `sessionStorage`, recupera a composição apresentada e aplica a avaliação da Bancada sobre essa cópia. Até GUI09, a seleção permite explorar alternativas sem confirmar ou gravar a troca. Cancelar recupera a entrada original do histórico quando disponível. Sem uma referência válida, ofereça recuperação pelo Guiado.
+
+Somente o laboratório em `/design-system/minha-build` inicia os cenários do BUS08 com a Torre A, revisão 1, orçamento fictício de R$ 6.500,00 e pareceres simulados. A troca no laboratório gera uma prévia temporária sem importar a recomendação.
 
 A referência de seleção e a preferência de compatibilidade duram até 30 minutos na aba. Filtrar ou recarregar não renova o prazo. Sem referência válida, a Busca remove a origem e mantém os filtros públicos. Veja as [capturas de seleção e confirmação](design-references/qa/bus08/) nos dois temas.
 

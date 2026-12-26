@@ -44,7 +44,7 @@ async function Content(props: Props) {
     await lookup(props);
   return product ? (
     <ProductDetail returnId={returnId} product={product} scenario={scenario}>
-      {buildChoice(product)}
+      {buildChoice(product, returnId)}
     </ProductDetail>
   ) : (
     <ProductNotice
@@ -56,7 +56,7 @@ async function Content(props: Props) {
   );
 }
 
-function buildChoice({ model, offers }: PublishedProduct) {
+function buildChoice({ model, offers }: PublishedProduct, returnId?: string) {
   const kind = "role" in model ? "component" : model.kind;
   if (kind === "desktop") return null;
   const position = buildPosition(
@@ -72,6 +72,7 @@ function buildChoice({ model, offers }: PublishedProduct) {
   }));
   return (
     <BuildChoice
+      returnId={returnId}
       id={model.id}
       name={model.name}
       kind={kind}

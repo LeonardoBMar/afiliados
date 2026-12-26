@@ -1,12 +1,20 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { z } from "zod";
+import { nativeEntryKey } from "@/lib/dialog-history";
+import { guidedHistoryKey } from "@/lib/guided-storage-keys";
 import { selectionKey } from "@/lib/search-storage-keys";
 import { searchUrl } from "./navigation";
 import { positions, returnId, selectionActive } from "./selection";
 import type { CommercialFilters } from "./result-schemas";
 import type { SelectionEntry } from "./selection";
 import type { ReactNode } from "react";
+type CancelProps = {
+  disabled: boolean;
+  origin: SelectionEntry["origin"];
+  onCancel: () => void;
+};
 type SelectionGateProps = {
   filters: CommercialFilters;
   query: string;
@@ -33,7 +41,7 @@ export function SelectionGate(props: SelectionGateProps) {
   const [savedFrom, setSavedFrom] = useState<SavedSelection>();
   const router = useRouter();
   const live = useRef(false);
-  const free = freeSearch(query, filters);
+  const free = recoveryDestination(query, filters);
   useEffect(() => {
     if (!filters.origin || preview) return;
     const next = selectionActive(filters);
@@ -75,6 +83,8 @@ export function SelectionGate(props: SelectionGateProps) {
     setSavedFrom(undefined);
     setEntry(undefined);
     if (next) setPreview(next);
+    else if (entry?.guided)
+      returnToGuided(entry.guided, () => router.replace("/modo-guiado"));
     else router.replace(destination);
   }
   function update(changes: Pick<SelectionEntry, "mode" | "draft">) {
@@ -93,20 +103,29 @@ export function SelectionGate(props: SelectionGateProps) {
         savedFrom,
       }}
     >
-      <button
-        type="button"
-        disabled={savedFrom !== undefined}
-        className="min-h-11 underline"
-        onClick={() => finish()}
-      >
-        Cancelar seleção · Voltar{" "}
-        {entry.origin === "guiado" ? "ao Guiado" : "à Bancada"}
-      </button>
+      <CancelSelection
+        disabled={!!savedFrom}
+        origin={entry.origin}
+        onCancel={() => finish()}
+      />
       {children}
     </SessionContext>
   );
 }
 
+function CancelSelection({ disabled, origin, onCancel }: CancelProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      className="min-h-11 underline"
+      onClick={onCancel}
+    >
+      Cancelar seleção · Voltar{" "}
+      {origin === "guiado" ? "ao Guiado" : "à Bancada"}
+    </button>
+  );
+}
 function updateSelection(
   filters: CommercialFilters,
   expires: number,
@@ -130,7 +149,7 @@ function clearSelection() {
   }
 }
 
-function freeSearch(query: string, filters: CommercialFilters) {
+function recoveryDestination(query: string, filters: CommercialFilters) {
   const facets = { ...filters.facets };
   if (facets.categoria?.[0] === "peripheral") {
     delete facets.categoria;
@@ -141,6 +160,48 @@ function freeSearch(query: string, filters: CommercialFilters) {
     facets,
     origin: undefined,
   });
+}
+function historyEntries() {
+  const navigation: unknown = Reflect.get(window, "navigation");
+  if (
+    !navigation ||
+    typeof navigation !== "object" ||
+    !("entries" in navigation) ||
+    typeof navigation.entries !== "function"
+  )
+    return;
+  const entries: unknown = navigation.entries();
+  return z
+    .array(
+      z.object({ key: z.string(), url: z.string().nullable(), index: z.int() }),
+    )
+    .safeParse(entries).data;
+}
+function returnToGuided(
+  { key, query }: NonNullable<SelectionEntry["guided"]>,
+  recover: () => void,
+) {
+  if (query && !nativeEntryKey() && z.uuidv4().safeParse(key).success) {
+    history.replaceState(
+      { [guidedHistoryKey]: key },
+      "",
+      `/modo-guiado${query}`,
+    );
+    location.reload();
+    return;
+  }
+  const list = historyEntries() ?? [];
+  const target = list.find((item) => item.key === key);
+  const current = list.find((item) => item.key === nativeEntryKey());
+  if (
+    !current ||
+    !target ||
+    target.index >= current.index ||
+    !target.url ||
+    new URL(target.url).pathname !== "/modo-guiado"
+  )
+    return recover();
+  history.go(target.index - current.index);
 }
 function selectionDestination(entry: SelectionEntry, row?: string) {
   if (entry.origin !== "bancada" || entry.revision === undefined)

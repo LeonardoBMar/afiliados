@@ -2,7 +2,10 @@ import { z } from "zod";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
 import { formatDecimalBudget } from "@/lib/brl-budget";
 import { dialogEntry, nativeEntryKey } from "@/lib/dialog-history";
-import { guidedSessionPrefix as prefix } from "@/lib/guided-storage-keys";
+import {
+  guidedHistoryKey as historyKey,
+  guidedSessionPrefix as prefix,
+} from "@/lib/guided-storage-keys";
 import { guidedReconfirmationSelectionSchema } from "../reconfirmation/reconfirmation-schemas";
 import {
   guidedDemoReadSchema,
@@ -52,7 +55,6 @@ export type GuidedSession = Omit<SavedSession, "selection" | "position"> & {
   position?: GuidedPosition;
 };
 
-const historyKey = "guidedAttempt";
 const expiredEntry = "expired";
 const memoryLimit = 256;
 
@@ -130,6 +132,38 @@ export function readGuidedEntry(
   return { answers, session };
 }
 
+export function alternativeSession(key: string, token: string, now: number) {
+  const saved = readSession(key);
+  if (!saved || saved === expiredEntry || guidedSessionExpired(saved, now))
+    return;
+  const { selection, demo, submission } = saved;
+  if (
+    !demo ||
+    !selection ||
+    selection.revisionToken !== token ||
+    selection.needsReview ||
+    selection.confirmation === "pending"
+  )
+    return;
+  const { choices, confirmedTotalCents } = selection;
+  return {
+    ...demo,
+    submission,
+    choices,
+    confirmedTotalCents,
+    revisionToken: token,
+  };
+}
+export function alternativeOrigin(token: string) {
+  const key = entryKey();
+  if (!key || !alternativeSession(key, token, Date.now()))
+    throw new Error("Consulta indisponível");
+  return {
+    key,
+    token,
+    query: nativeEntryKey() ? undefined : window.location.search,
+  };
+}
 function readSession(
   key: string,
 ): GuidedSession | typeof expiredEntry | undefined {

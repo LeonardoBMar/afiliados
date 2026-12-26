@@ -2,6 +2,7 @@
 import { createContext, useContext, useId } from "react";
 import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
+import { GuidedParts } from "../result/guided-parts";
 import { selectedOffer } from "./offer-selection";
 import { OfferTotals } from "./offer-totals";
 import { PartOffers } from "./part-offers";
@@ -13,6 +14,12 @@ import {
 } from "./use-offers";
 import type { Props } from "./use-offers";
 import type { ReactNode } from "react";
+type OfferActionsProps = {
+  sectionId: string;
+  visible: boolean;
+  action: ReactNode;
+  onShow: () => void;
+};
 type SelectionProps = {
   configuration: Props["configuration"];
   context: NonNullable<Props["exitContext"]>;
@@ -41,20 +48,17 @@ export function GuidedOffers(props: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap gap-gutter-sm">
-        <Button
-          tone="neutral"
-          data-guided-focus="ofertas"
-          aria-controls={sectionId}
-          aria-expanded={visible}
-          onClick={() =>
-            heading.updateAndReveal(() => dispatch({ type: "show" }))
-          }
-        >
-          Ver ofertas das peças
-        </Button>
-        {action}
-      </div>
+      <GuidedParts
+        configuration={props.configuration}
+        budgetCents={budgetCents}
+        disabled={model.exitDisabled}
+      />
+      <OfferActions
+        sectionId={sectionId}
+        visible={visible}
+        action={action}
+        onShow={() => heading.updateAndReveal(() => dispatch({ type: "show" }))}
+      />
       <section id={sectionId} aria-labelledby={heading.id} hidden={!visible}>
         {visible && (
           <div className="grid gap-gutter-md border-t border-outline-variant pt-gutter-md wrap-anywhere">
@@ -105,6 +109,27 @@ export function GuidedOffers(props: Props) {
         )}
       </section>
     </>
+  );
+}
+function OfferActions({
+  sectionId,
+  visible,
+  action,
+  onShow,
+}: OfferActionsProps) {
+  return (
+    <div className="flex flex-wrap gap-gutter-sm">
+      <Button
+        tone="neutral"
+        data-guided-focus="ofertas"
+        aria-controls={sectionId}
+        aria-expanded={visible}
+        onClick={onShow}
+      >
+        Ver ofertas das peças
+      </Button>
+      {action}
+    </div>
   );
 }
 function ExitFeedback({ model }: { model: ReturnType<typeof useOffers> }) {
