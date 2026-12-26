@@ -13,7 +13,6 @@ import {
   offerSchema,
   offerSelectionSchema,
 } from "./schemas";
-import { formatTechnicalValue } from "./specifications";
 import type { CatalogSource } from "./read";
 
 export const productChoiceSchema = z.strictObject({
@@ -134,7 +133,9 @@ function factIdentity(
   fact?: { value: string | number; unit?: string } | { state: string },
 ) {
   if (!fact) return undefined;
-  return "value" in fact ? formatTechnicalValue(fact) : fact.state;
+  return "value" in fact
+    ? { value: fact.value, unit: fact.unit }
+    : { state: fact.state };
 }
 
 type Product = z.infer<typeof productDisplaySchema>;

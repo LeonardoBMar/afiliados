@@ -27,6 +27,21 @@ const productFact = z.strictObject({
   value: text,
   source: technicalSourceSchema,
 });
+const desktopSpecs = {
+  processor: productFact.optional(),
+  graphics: productFact.optional(),
+  memory: productFact.optional(),
+  storage: productFact.optional(),
+};
+const categoryFields = {
+  computador: desktopSpecs,
+  keyboard: keyboardSpecsSchema.shape,
+  monitor: monitorSpecsSchema.shape,
+  mouse: mouseSpecsSchema.shape,
+  headset: headsetSpecsSchema.shape,
+  mousepad: {},
+  suporte: {},
+} satisfies Record<z.infer<typeof otherCategorySchema>, z.ZodRawShape>;
 const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   familyId: text,
   brand: text.optional(),
@@ -35,10 +50,7 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   terms: z.array(text).optional(),
   technical: z
     .strictObject({
-      processor: productFact.optional(),
-      graphics: productFact.optional(),
-      memory: productFact.optional(),
-      storage: productFact.optional(),
+      ...desktopSpecs,
       ...keyboardSpecsSchema.shape,
       ...monitorSpecsSchema.shape,
       ...mouseSpecsSchema.shape,
@@ -49,7 +61,18 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   profiles: z.array(evidenceSchema).optional(),
 });
 
-function matchesCategory({ kind, category }: z.infer<typeof otherProduct>) {
+function matchesCategory({
+  kind,
+  category,
+  technical,
+}: z.infer<typeof otherProduct>) {
+  if (
+    technical &&
+    !Object.keys(technical).every((key) =>
+      Object.hasOwn(categoryFields[category], key),
+    )
+  )
+    return false;
   if (kind === "desktop") return category === "computador";
   if (kind === "accessory") return category === "suporte";
   return category !== "computador" && category !== "suporte";

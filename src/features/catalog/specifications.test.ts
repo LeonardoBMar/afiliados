@@ -309,6 +309,12 @@ it("valida peso, conexão e taxa de consulta de mouse com fonte e unidades", () 
     kind: "peripheral",
     category: "mouse",
   };
+  expect(() =>
+    parseOtherProduct({
+      ...mouse,
+      technical: { ...technical, layout: { value: "ABNT2", source } },
+    }),
+  ).toThrow(ZodError);
   expect(mouseSpecsSchema.parse(technical)).toEqual(technical);
   expect(parseOtherProduct({ ...mouse, technical })).toMatchObject({
     technical,

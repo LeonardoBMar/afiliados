@@ -225,3 +225,20 @@ it("bloqueia mudança de switch sem confundir atualização da fonte com altera�
     reason: "variant",
   });
 });
+it("distingue um layout textual de um estado sem evidência", async () => {
+  const { data, check, choice, reference } = await setup("axis-k75");
+  const model = data.models.find((item) => item.id === choice.modelId);
+  if (!model || "role" in model || "role" in reference.model)
+    throw new Error("Teclado ausente");
+  reference.model.technical = {
+    layout: {
+      value: "unknown",
+      source: { kind: "manual", reference: "Ficha" },
+    },
+  };
+  model.technical = { layout: { state: "unknown" } };
+  expect(await check(choice, reference)).toMatchObject({
+    status: "changed",
+    reason: "variant",
+  });
+});
