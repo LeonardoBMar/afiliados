@@ -383,6 +383,7 @@ it("publica uma justificativa e uma fonte editorial específicas para cada torre
 it.each([
   [{ gameVersion: "outra-versão" }, { gameVersion: "outra-versão" }],
   [{}, { revision: 2 }],
+  [{}, { protocolId: "outro-protocolo" }],
   [{}, { methodology: undefined }],
   [{}, { upscaling: "not-applicable" }],
   [{}, { frameGeneration: "disabled" }],
@@ -462,6 +463,8 @@ it("omite FPS quando a versão do jogo é desconhecida em todas as medições", 
 });
 
 it.each([
+  ["protocolId", undefined],
+  ["protocolId", "unknown"],
   ["methodology", "unknown"],
   ["gameVersion", "unknown"],
   ["preset", "unknown"],

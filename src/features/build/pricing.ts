@@ -246,11 +246,7 @@ function currentEvidence(
     id: tower.id,
     revision: tower.revision,
     hasProfile: !!profile,
-    hasBenchmark: !!(
-      profile &&
-      profile.purpose !== "study-work" &&
-      comparableBenchmark(tower, profile)
-    ),
+    hasBenchmark: Boolean(comparableBenchmark(tower, profile)),
   };
 }
 

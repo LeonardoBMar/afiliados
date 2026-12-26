@@ -5,6 +5,12 @@ import {
   validateCatalogReferences,
 } from "./catalog-integrity";
 import {
+  measurementSchema,
+  measurementSourceSchema,
+  referenceSchema,
+  referenceUrlSchema,
+} from "./references";
+import {
   sellerIdSchema,
   storeIdSchema,
   storeSchema,
@@ -21,17 +27,11 @@ import {
   storageSpecsSchema,
   technicalSourceSchema,
 } from "./specifications";
-
+export { isSimulatedReference, referenceUrlSchema } from "./references";
 export { centsSchema };
 
 const text = z.string().trim().min(1);
 const positive = z.int().positive();
-export const referenceUrlSchema = z
-  .url({ protocol: /^https?$/ })
-  .refine((address) => {
-    const url = URL.parse(address);
-    return url !== null && !url.username && !url.password;
-  });
 export const offerDestinationSchema = referenceUrlSchema;
 export const overBudgetSchema = z.strictObject({
   status: z.literal("over-budget"),
@@ -231,50 +231,31 @@ export const catalogItemSchema = z.strictObject({
   modelId: text,
   quantity: positive,
 });
-const referenceSchema = z.strictObject({
-  source: referenceUrlSchema,
-  simulated: z.boolean().optional(),
-  date: z.iso.date().optional(),
-  methodology: text.optional(),
-});
-export function isSimulatedReference(
-  reference: Pick<z.infer<typeof referenceSchema>, "source" | "simulated">,
-) {
-  const host = new URL(reference.source).hostname
-    .toLowerCase()
-    .replace(/\.$/, "");
-  return (
-    reference.simulated === true ||
-    host === "example" ||
-    host.endsWith(".example")
-  );
-}
-
-const measurementSchema = referenceSchema.extend({
-  fps: z.number().positive(),
-  preset: text,
-  gameVersion: text.optional(),
-  // Use the technology mode when enabled. Reserved states: disabled,
-  // not-applicable and unknown. Omitted legacy values are also unknown.
-  upscaling: text.optional(),
-  frameGeneration: text.optional(),
-});
 const measurementContextSchema = profileSchema.extend({
   configurationId: text,
   revision: positive,
 });
 const catalogMeasurementSchema = measurementSchema.extend({
+  scope: z.enum(["complete-system", "component"]).optional(),
+  reviewStatus: z
+    .enum(["pending", "validated", "needs-review", "invalidated", "superseded"])
+    .optional(),
+  sourceKind: measurementSourceSchema.optional(),
   ...measurementContextSchema.partial().shape,
   resolution: text.optional(),
   metric: z
     .enum(["average-fps", "1-percent-low", "minimum-fps", "maximum-fps"])
     .optional(),
 });
-const averageFpsSchema = measurementSchema.extend({
+export const averageFpsSchema = measurementSchema.extend({
+  scope: z.literal("complete-system"),
+  reviewStatus: z.literal("validated"),
+  sourceKind: measurementSourceSchema.exclude(["unverified"]),
   ...measurementContextSchema.shape,
   metric: z.literal("average-fps"),
 });
 
+export type AverageFps = z.infer<typeof averageFpsSchema>;
 const editorialEvidenceSchema = referenceSchema.extend({
   rank: positive,
   rationale: text,

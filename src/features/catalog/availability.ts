@@ -1,6 +1,12 @@
-import { offerDestinationSchema, profileKey } from "./schemas";
+import {
+  averageFpsSchema,
+  isSimulatedReference,
+  offerDestinationSchema,
+  profileKey,
+} from "./schemas";
 import { sellerDirectory } from "./sellers";
 import type {
+  AverageFps,
   Catalog,
   Configuration,
   Model,
@@ -52,33 +58,66 @@ export function isOfferDestinationValid(offer: Offer) {
   );
 }
 
+const datedAverageSchema = averageFpsSchema.required({ date: true });
 const benchmarkFields = ["game", "priority", "resolution", "preset"] as const;
 
 export function comparableBenchmark(
   tower: Configuration,
-  profile: Extract<Configuration["profiles"][number], { game: string }>,
+  profile: Configuration["profiles"][number] | undefined,
 ) {
-  const { benchmark } = profile;
   if (
-    benchmark?.metric !== "average-fps" ||
+    !profile ||
+    tower.status !== "published" ||
+    profile.purpose === "study-work"
+  )
+    return;
+  const benchmark = datedAverageSchema.safeParse(profile.benchmark).data;
+  if (
+    !benchmark ||
     benchmark.configurationId !== tower.id ||
     benchmark.revision !== tower.revision ||
-    benchmark.preset === "unknown" ||
-    benchmarkFields.some((field) => benchmark[field] !== profile[field]) ||
-    (profile.gameVersion !== undefined &&
-      benchmark.gameVersion !== profile.gameVersion)
+    !matchesGamingProfile(benchmark, profile)
   )
-    return undefined;
+    return;
 
-  return {
-    ...benchmark,
-    configurationId: tower.id,
-    revision: tower.revision,
-    game: profile.game,
-    priority: profile.priority,
-    resolution: profile.resolution,
-    metric: benchmark.metric,
-  };
+  return { ...benchmark, simulated: isSimulatedReference(benchmark) };
+}
+
+function matchesGamingProfile(
+  benchmark: AverageFps,
+  profile: Extract<Configuration["profiles"][number], { game: string }>,
+) {
+  return (
+    benchmark.preset !== "unknown" &&
+    benchmarkFields.every((field) => benchmark[field] === profile[field]) &&
+    (profile.gameVersion === undefined ||
+      benchmark.gameVersion === profile.gameVersion)
+  );
+}
+
+const protocolFields = [
+  ...benchmarkFields,
+  "protocolId",
+  "methodology",
+  "gameVersion",
+  "upscaling",
+  "frameGeneration",
+] as const;
+
+export function shareBenchmarkProtocol(
+  left: AverageFps | undefined,
+  right: AverageFps | undefined,
+) {
+  if (
+    !left ||
+    !right ||
+    isSimulatedReference(left) !== isSimulatedReference(right)
+  )
+    return false;
+  return protocolFields.every((field) => {
+    const value = left[field];
+    return value !== undefined && value !== "unknown" && value === right[field];
+  });
 }
 
 export function evaluateTowers(
