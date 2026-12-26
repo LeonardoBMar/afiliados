@@ -269,6 +269,12 @@ export const memorySpecsSchema = z.strictObject({
   transferRate: measurement("MT/s").optional(),
 });
 
+export const mouseSpecsSchema = z.strictObject({
+  weight: measurement("g").optional(),
+  connection: textFact.optional(),
+  pollingRate: measurement("Hz").optional(),
+});
+
 export function memoryComposition(
   model: {
     role: "memory";

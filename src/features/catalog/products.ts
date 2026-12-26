@@ -9,7 +9,7 @@ import {
   validateConfigurations,
 } from "./schemas";
 import { validateSellers } from "./sellers";
-import { technicalSourceSchema } from "./specifications";
+import { mouseSpecsSchema, technicalSourceSchema } from "./specifications";
 
 const text = modelSchema.shape.id;
 export function productThumbnail(category: string) {
@@ -38,6 +38,7 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
       resolution: productFact.optional(),
       panel: productFact.optional(),
       refreshRate: productFact.optional(),
+      ...mouseSpecsSchema.shape,
     })
     .optional(),
   kind: z.enum(["peripheral", "accessory", "desktop"]),

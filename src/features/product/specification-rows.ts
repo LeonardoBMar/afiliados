@@ -136,6 +136,12 @@ function otherRows(model: Exclude<Model, Component>): Row[] {
       fact("Memória", spec.memory),
       fact("Armazenamento", spec.storage),
     ];
+  if (model.category === "mouse")
+    return [
+      fact("Peso", spec.weight),
+      fact("Conexão", spec.connection),
+      fact("Taxa de consulta", spec.pollingRate),
+    ];
   if (model.category === "keyboard")
     return [fact("Layout", spec.layout), fact("Switch", spec.switchType)];
   if (model.category === "monitor")

@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
 import { ZodError } from "zod";
 import { createDetailedCompositionCatalog } from "../../mocks/catalog";
+import { productCatalogSchema } from "./products";
 import { catalogSchema } from "./schemas";
-import { memoryComposition } from "./specifications";
+import { memoryComposition, mouseSpecsSchema } from "./specifications";
 
 const source = { kind: "manual", reference: "Manual B, p. 5" };
 
@@ -276,5 +277,59 @@ it("registra a contagem de slots da placa-mãe com evidência", () => {
         technical: { socket, memorySlots: invalid },
       }),
     ).toThrow(ZodError);
+  }
+});
+
+function parseOtherProduct(model: unknown) {
+  return productCatalogSchema.parse({
+    models: [model],
+    configurations: [],
+    offers: [],
+    stores: [],
+  }).models[0];
+}
+
+it("valida peso, conexão e taxa de consulta de mouse com fonte e unidades", () => {
+  const technical = {
+    weight: { value: 58, unit: "g", source },
+    connection: { value: "Sem fio 2,4 GHz", source },
+    pollingRate: { value: 4000, unit: "Hz", source },
+  };
+  const mouse = {
+    id: "mouse-1",
+    familyId: "mouse-f",
+    status: "published",
+    name: "Mouse Leve",
+    kind: "peripheral",
+    category: "mouse",
+  };
+  expect(mouseSpecsSchema.parse(technical)).toEqual(technical);
+  expect(parseOtherProduct({ ...mouse, technical })).toMatchObject({
+    technical,
+  });
+  expect(
+    mouseSpecsSchema.parse({
+      weight: { state: "unknown" },
+      connection: { state: "unknown", source },
+      pollingRate: { state: "absent", source },
+    }),
+  ).toEqual({
+    weight: { state: "unknown" },
+    connection: { state: "unknown", source },
+    pollingRate: { state: "absent", source },
+  });
+  for (const invalid of [
+    { weight: { value: 58, unit: "kg", source } },
+    { weight: { value: 58, unit: "g" } },
+    { weight: { value: 0, unit: "g", source } },
+    { weight: { value: 58.5, unit: "g", source } },
+    { connection: { value: " ", source } },
+    { connection: { value: "USB" } },
+    { pollingRate: { value: 4, unit: "kHz", source } },
+    { pollingRate: { value: 1000, unit: "Hz" } },
+    { pollingRate: { state: "absent" } },
+    { resolution: { value: "4K", source } },
+  ]) {
+    expect(() => mouseSpecsSchema.parse(invalid)).toThrow(ZodError);
   }
 });
