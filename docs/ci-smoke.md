@@ -2,7 +2,7 @@
 
 A seleção inicial de [CI04](https://github.com/LeonardoBMar/afiliados/issues/204) corresponde aos 38 casos de referência em `5204fc1`. As 19 jornadas obrigatórias receberam as chaves estáveis de CI01. Os demais 19 cobrem riscos nas fronteiras entre páginas, navegação e decisões comerciais. A seleção por linha incluía seis parametrizações extras.
 
-Com BAN09, o inventário passou a 39 casos essenciais, incluindo 20 jornadas obrigatórias.
+Com BAN12, o inventário reúne 40 casos essenciais, incluindo 21 jornadas obrigatórias.
 
 Use `npm run test:e2e:dev -- --list --grep=@smoke` para comparar os nomes após uma mudança. A listagem serve para revisão. O aceite depende do relatório de execução. Preserve as duas variantes com e sem Web Locks, apenas o vendedor entre as mudanças parametrizadas de Produto e apenas o vencimento entre as interrupções E11 do Guiado.
 
@@ -27,6 +27,7 @@ Use `npm run test:e2e:dev -- --list --grep=@smoke` para comparar os nomes após 
 | minha-build.e2e.ts · E2E-12 @concurrent-fallback preserva adições, reconcilia quantidades e reabre sem Web Locks                                                                           | Perder adições em navegadores sem Web Locks                            |
 | minha-build.e2e.ts · E2E-12 @write-failure falha de gravação mantém a intenção em memória e o original na outra aba                                                                        | Perder a intenção após erro de persistência                            |
 | montagem-busca.e2e.ts · E2E-03 @search-undo adiciona uma vez, mantém a busca e desfaz pelo painel                                                                                          | Duplicar a peça ou falhar ao desfazer                                  |
+| bancada.e2e.ts · E2E-04 @bench-complete Minha Build só mostra total com composição e preços completos                                                                                      | Apresentar um subtotal como total ou perder a edição ao recarregar     |
 | bancada.e2e.ts · E2E-05 @bench-replace cancela e confirma troca incompatível com retorno à posição                                                                                         | Gravar sem confirmação, ocultar o conflito ou perder o foco no retorno |
 | montagem-produto.e2e.ts · guarda a alternativa do marketplace e a saída avulsa mantém a montagem                                                                                           | Misturar a compra avulsa e a alternativa da montagem                   |
 | ofertas-busca.e2e.ts · Ofertas abre a lista válida e permite retornar ao catálogo sem preço                                                                                                | Inventar preço para modelo sem oferta                                  |
