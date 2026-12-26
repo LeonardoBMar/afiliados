@@ -63,13 +63,13 @@ export function unpriced(
   const models = new Map(
     report?.identities?.map((model) => [model.modelId, model]),
   );
-  return build.items.map((item, index) => {
+  return build.items.map((item) => {
     const model = models.get(item.modelId);
     return {
       ...item,
       ...model,
-      name: model?.name ?? `Item ${index + 1}`,
-      status: model ? "unpriced" : "missing",
+      name: model?.name,
+      status: item.mode === "reuse" ? "owned" : "unpriced",
     };
   });
 }
@@ -185,7 +185,7 @@ function ProductName({
           {name}
         </button>
       ) : (
-        (name ?? "Modelo indisponível")
+        (name ?? "Item da montagem")
       )}
     </>
   );

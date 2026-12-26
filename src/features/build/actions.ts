@@ -4,6 +4,7 @@ import { z } from "zod";
 import { evaluateBuildCompatibility } from "@/features/catalog/build-evaluation";
 import { inclusionSchema } from "@/features/catalog/composition";
 import { productDisplaySchema } from "@/features/catalog/products";
+import { peripheralCategorySchema } from "@/features/catalog/schemas";
 import { isDevelopment } from "@/lib/env/server";
 import {
   developmentCatalog,
@@ -37,7 +38,11 @@ function selectedComponents(
             "subcategory" in model ? model.subcategory : undefined,
           )
         : buildPosition(kind);
-    identities.push({ modelId, name: model.name, position });
+    const category =
+      "category" in model
+        ? peripheralCategorySchema.safeParse(model.category).data
+        : undefined;
+    identities.push({ modelId, name: model.name, position, category });
     if ("role" in model) {
       if (kind !== "component") return null;
       items.push({ model, quantity });

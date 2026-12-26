@@ -89,7 +89,9 @@ test("Bancada mantém a peça e recupera os preços após falha de rede", async 
   );
   await page.goto("/bancada");
   await expect(page.getByText(/Preços indisponíveis/)).toBeVisible();
-  await expect(page.getByRole("table").getByText("Item 1")).toBeVisible();
+  await expect(
+    page.getByRole("table").getByText("Item da montagem"),
+  ).toBeVisible();
   await page.unroute("**/bancada");
   await page.getByRole("button", { name: "Conferir novamente" }).click();
   await expect(

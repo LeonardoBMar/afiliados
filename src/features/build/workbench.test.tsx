@@ -63,7 +63,8 @@ it("mantém o item ao falhar a consulta e permite recuperar o diagnóstico", asy
   expect(
     await screen.findByRole("button", { name: /Diagnóstico da montagem/ }),
   ).toBeTruthy();
-  expect(screen.getByRole("table")).toBeTruthy();
+  expect(screen.getByRole("table").textContent).toContain("Já possuo");
+  expect(screen.queryByText("Modelo indisponível")).toBeNull();
   expect(screen.queryByText(/0 preços pendentes/)).toBeNull();
   expect(read).toHaveBeenCalledTimes(2);
 });
@@ -156,4 +157,34 @@ it("identifica as funções incluídas também nos atalhos para posições", asy
   expect(
     screen.getByRole("link", { name: "Placa de vídeo · Integrada" }),
   ).toBeTruthy();
+});
+it("mantém monitor reaproveitado na posição técnica sem cotação", async () => {
+  const current = {
+    ...build,
+    items: [
+      {
+        modelId: "display",
+        quantity: 1,
+        kind: "peripheral",
+        mode: "reuse",
+      } as const,
+    ],
+  };
+  read.mockResolvedValue({
+    ...evaluateBuildCompatibility({ items: [] }),
+    identities: [
+      {
+        modelId: "display",
+        name: "Tela A",
+        category: "monitor",
+        position: { kind: "peripheral" },
+      },
+    ],
+  });
+  show({ build: current, prices: { status: "unavailable" } });
+  const row = (
+    await screen.findByRole("button", { name: "Visão rápida de Tela A" })
+  ).closest("tbody");
+  expect(row?.id).toBe("posicao-monitor");
+  expect(row?.textContent).toContain("Já possuo");
 });
