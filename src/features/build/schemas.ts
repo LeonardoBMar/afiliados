@@ -37,7 +37,30 @@ export const buildSchema = z.strictObject({
     ),
 });
 
+export const recommendationSchema = buildSchema
+  .pick({ origin: true, profile: true, budgetCents: true, items: true })
+  .required()
+  .extend({ items: buildSchema.shape.items.min(1) });
 export type Build = z.infer<typeof buildSchema>;
+
+export function recommendationChanges(build: Build, parts: BuildItem[]) {
+  const components = build.items.filter((item) => item.kind === "component");
+  const optional = build.items.filter((item) => item.kind !== "component");
+  const removed = components.filter(
+    (item) =>
+      !parts.some(
+        (part) =>
+          part.modelId === item.modelId && part.quantity === item.quantity,
+      ),
+  );
+  return {
+    items: [...parts, ...optional],
+    removed,
+    hasComponents: components.length > 0,
+    compositionChanged:
+      removed.length > 0 || components.length !== parts.length,
+  };
+}
 
 export function countBuildModels(build: Build) {
   return build.items.length;

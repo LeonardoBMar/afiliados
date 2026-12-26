@@ -55,17 +55,18 @@ export function coordinatedEditor(
     return async (
       input: Command,
       base = active(),
-      forceConfirmation = false,
+      resume = false,
     ): Promise<Response> => {
       const command = structuredClone(input);
-      const restoring = command.type === "restore";
-      const resuming = forceConfirmation ? input : undefined;
+      const needsReview = "origin" in command;
+      const importCommand = command.type === "import" ? command : undefined;
+      const resuming = resume ? input : undefined;
       function wrap(result: Result): Response {
         if (result.status === "applied")
           return {
             ...result,
             undo() {
-              return transaction(result.undo);
+              return transaction(result.undo, importCommand);
             },
           };
         if (result.status !== "confirmation") return result;
@@ -76,16 +77,13 @@ export function coordinatedEditor(
               (current) => {
                 const next = result.decide(current, decision);
                 if (next.status === "cancelled") return next;
-                if (restoring && next.status === "stale")
+                if (next.status !== "stale") return wrap(next);
+                if (needsReview)
                   return { status: "conflict", build: current } as const;
-                return wrap(
-                  next.status === "stale"
-                    ? replan(edit, current, command)
-                    : next,
-                );
+                return wrap(replan(edit, current, command));
               },
-              // Uma nova tentativa de restauração exige reconferir a publicação e as ofertas.
-              restoring ? undefined : command,
+              // Restauração e importação exigem reconferência antes de uma nova tentativa.
+              command.type === "restore" ? undefined : command,
               resuming,
             );
           },
@@ -93,10 +91,10 @@ export function coordinatedEditor(
       }
       return transaction(
         (current) => {
-          if (restoring && !sameSnapshot(buildSchema.parse(base), current))
+          if (needsReview && !sameSnapshot(buildSchema.parse(base), current))
             return { status: "conflict", build: current } as const;
           return wrap(
-            forceConfirmation || changedTarget(base, current, command)
+            resume || changedTarget(base, current, command)
               ? replan(edit, current, command)
               : edit(current, command),
           );

@@ -50,7 +50,12 @@ function collided(last: Write, build: Build, notice?: string | null) {
 function nextRecord(input: Build, command?: Command) {
   const build = recordSchema.parse(input);
   const raw = JSON.stringify(build);
-  return { build, write: { raw, revision: build.editRevision, command } };
+  // A importação só pode ser repetida após nova consulta.
+  const pending = command?.type === "import" ? undefined : command;
+  return {
+    build,
+    write: { raw, revision: build.editRevision, command: pending },
+  };
 }
 function persist(disk: Disk | undefined, raw: string | null, next: Write) {
   if (!disk) return { status: "memory" } as const;
@@ -93,13 +98,14 @@ export function connect(access: () => Disk) {
     const result = persist(disk, raw, next);
     if (result.status === "conflict") {
       accept(result.actual);
-      pending = command;
+      pending = next.command;
       return false;
     }
     if (result.status === "written") {
       last = next;
       raw = next.raw;
-    } else disk = undefined;
+    } else if (command?.type === "import") return false;
+    else disk = undefined;
     record = { ...record, build };
     pending = undefined;
     return true;
