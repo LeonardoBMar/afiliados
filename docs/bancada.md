@@ -164,3 +164,36 @@ Usar TDD com Vitest para domínio e contratos, Testing Library para interações
 | CPU sem vídeo integrado e sem GPU ou cooler incluído adequado            | Falta vídeo no primeiro caso e refrigeração preenchida no segundo                                                                |
 | Peça já possuída ou oferta vencida                                       | Preservar avaliação técnica, excluir a primeira do custo e indicar pendência de preço na segunda se não houver substituta válida |
 | Mesmas peças em ordens diferentes ou troca cancelada                     | Resultado técnico idêntico entre ordens e montagem intacta ao cancelar                                                           |
+
+### Experimento de sequências de edição (BAN10)
+
+O [teste de sequências](../src/features/build/workbench-sequences.test.ts) cobre 24 combinações determinísticas. Cada caso parte de uma montagem vazia e usa o catálogo simulado e o relógio fixo do projeto. A ordem em que o Vitest executa os casos pode mudar sem alterar as ações de cada um.
+
+| Escolha                                             | Variações                                                             |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| Primeira inclusão                                   | CPU A ou placa-mãe B, depois a outra peça                             |
+| Após incluir dois módulos e cancelar a troca de CPU | Confirmar a troca antes ou depois de aumentar a quantidade para cinco |
+| Após marcar a placa como já possuída                | Remover a memória ou a placa                                          |
+| Desfazer                                            | Imediato, após outra edição ou com outra edição de mesma revisão      |
+
+Cada sequência tem nove ou dez passos. A cada passo, o teste confere modelos, modo de compra, quantidades, custo conhecido, pendência por modelo e conflitos por requisito. As expectativas usam valores fixos do cenário. CPU A, placa B e a oferta de dois módulos custam R$ 2.400 juntos. A CPU B reduz o total para R$ 1.880 e introduz o conflito AM5 × AM4. Cinco módulos excedem quatro slots e ficam sem oferta para essa quantidade. Com a placa reaproveitada, restam R$ 500 conhecidos, uma pendência e os dois conflitos.
+
+O cancelamento deve preservar a montagem inteira. Para testar a reversão obsoleta, uma segunda edição define o teto de R$ 4.500 a partir da montagem anterior ou posterior à remoção. O conteúdo concorrente precisa permanecer intacto mesmo quando os números de revisão coincidem.
+
+#### Reprodução
+
+Na raiz do projeto, com o ambiente local configurado conforme o README, execute em PowerShell:
+
+```powershell
+npm test -- src/features/build/workbench-sequences.test.ts
+npm test -- src/features/build/workbench-sequences.test.ts --sequence.shuffle --sequence.seed=225
+npm run test:e2e:dev -- bancada.e2e.ts --grep "E2E-05|confirma o impacto dos kits|invalida desfazer obsoleto|rejeita uma revisão antiga|trocas consecutivas" --workers=3 --fully-parallel --repeat-each=2
+```
+
+Para reproduzir um caso, acrescente `-t "início cpu · troca primeiro · remover memory · desfazer mesma revisão"` ao primeiro comando. Se surgir um defeito, retire passos dispensáveis até isolar a menor sequência que ainda falha e mantenha essa sequência como regressão.
+
+#### Resultado e limites
+
+Na execução inicial sobre `66cd48e`, passaram as 24 sequências na ordem padrão e as mesmas 24 com a semente 225. Os cinco [percursos existentes](../e2e-dev/bancada.e2e.ts) passaram duas vezes cada. Nenhuma falha funcional exigiu uma regressão adicional.
+
+O Vitest verifica as operações de domínio e suas leituras de preços e diagnóstico. Representa concorrência com duas versões da montagem em memória. O Playwright exercita navegação, foco, confirmações, persistência e abas reais em contextos isolados. O recorte mantém a matriz de jornadas existente e não cobre todas as ordens possíveis, expiração de ofertas ou todos os intercalamentos entre abas.
