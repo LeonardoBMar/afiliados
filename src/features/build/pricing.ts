@@ -120,6 +120,7 @@ type Line = BuildItem & {
     | "priced";
   reference?: DisplayOffer;
   offer?: DisplayOffer;
+  alternatives: DisplayOffer[];
 };
 
 function describeModel(
@@ -156,26 +157,31 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
       const { offer, selection } = presentOffer(model, entry, store);
       return { ...offer, selection };
     }
-    const best = ranked[0];
-    const reference = best && visible(best);
+    const choices = ranked.map(visible);
+    const reference = choices[0];
     if (previous === null)
-      return { ...row, status: "selection-unavailable", reference };
-    const selected = row.offerId
-      ? ranked.find((entry) => entry.id === row.offerId)
-      : best;
-    if (!selected)
+      return {
+        ...row,
+        status: "selection-unavailable",
+        reference,
+        alternatives: choices,
+      };
+    const offer = row.offerId
+      ? choices.find((entry) => entry.id === row.offerId)
+      : reference;
+    if (!offer)
       return {
         ...row,
         status: row.offerId ? "selection-unavailable" : "no-offer",
         reference,
+        alternatives: choices,
       };
-    const offer =
-      selected === best && reference ? reference : visible(selected);
 
     return {
       ...row,
       reference,
       offer,
+      alternatives: choices.filter((entry) => entry !== offer),
       status: previous && previous !== offer.selection ? "changed" : "priced",
     };
   }
@@ -183,11 +189,13 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     const roles: string[] = [];
     const items = build.items.map((item): Line => {
       const model = byId.get(item.modelId);
-      if (!model) return { ...item, status: "missing" };
+      if (!model) return { ...item, status: "missing", alternatives: [] };
       if (model.kind === "component") roles.push(...providedRoles(model));
       const row = { ...item, ...describeModel(model) };
-      if (model.status === "archived") return { ...row, status: "archived" };
-      if (row.mode === "reuse") return { ...row, status: "owned" };
+      if (model.status === "archived")
+        return { ...row, status: "archived", alternatives: [] };
+      if (row.mode === "reuse")
+        return { ...row, status: "owned", alternatives: [] };
       return buy(row, model, prior?.get(item.modelId));
     });
     return summarize(items, coversRequiredRoles(roles), build.budgetCents);
