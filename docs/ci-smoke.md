@@ -44,3 +44,7 @@ Use `npm run test:e2e:dev -- --list --grep=@smoke` para comparar os nomes após 
 | sessao-modo-guiado.e2e.ts · E2E-11 @session-theme a montagem sobrevive à mudança de tema, edição e expiração da tentativa em 24 h                                                          | Apagar a montagem ao expirar a tentativa             |
 | showcase-filters.e2e.ts · restaura filtros por URL, com histórico, recarga, foco e rolagem                                                                                                 | Restaurar filtros sem recuperar foco e rolagem       |
 | showcase-results.e2e.ts · compara torres únicas por peças, medição e total no PIX                                                                                                          | Comparar peças ou preços em condições distintas      |
+
+## Bancada
+
+A regressão integral cobre restauração, conflitos, retorno da visão rápida e posições vazias em `bancada.e2e.ts`. No feedback rápido, incluir esses casos nas mudanças locais da Busca, Produto e Guiado. A rota e o estado compartilhado da montagem continuam acionando a regressão integral.

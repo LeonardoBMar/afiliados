@@ -172,7 +172,12 @@ async function loadBuild(input: unknown, detail?: unknown) {
                 subcategory:
                   model.role === "cooling" ? model.subcategory : undefined,
               }
-            : { kind: model.kind }),
+            : {
+                kind: model.kind,
+                ...(model.kind === "peripheral"
+                  ? { category: model.category }
+                  : {}),
+              }),
         };
       }),
   };

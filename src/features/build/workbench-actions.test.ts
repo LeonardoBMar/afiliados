@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { readWorkbenchCompatibility } from "./workbench-actions";
+import { readWorkbenchCompatibility } from "./actions";
 
 vi.mock("server-only", () => ({}));
 const runtime = vi.hoisted(() => ({ isDevelopment: true }));

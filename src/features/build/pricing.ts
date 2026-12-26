@@ -12,6 +12,7 @@ import {
   modelSchema,
   offerSchema,
   offerSelectionSchema,
+  peripheralCategorySchema,
   profileKey,
   providedRoles,
   validateConfigurations,
@@ -49,7 +50,11 @@ const sliceSchema = z
             (model) =>
               (model.role === "cooling") === (model.subcategory !== undefined),
           ),
-        identity.extend({ kind: z.enum(["peripheral", "accessory"]) }),
+        identity.extend({
+          kind: z.literal("peripheral"),
+          category: peripheralCategorySchema.optional(),
+        }),
+        identity.extend({ kind: z.literal("accessory") }),
       ]),
     ),
     stores: z.array(storeSchema),
@@ -100,6 +105,7 @@ type DisplayOffer = ReturnType<typeof presentOffer>["offer"] & {
   selection: string;
 };
 type Line = BuildItem & {
+  category?: z.infer<typeof peripheralCategorySchema>;
   name?: string;
   thumbnail?: string;
   position?: ReturnType<Context["modelFor"]>;
@@ -117,13 +123,20 @@ type Line = BuildItem & {
 
 function describeModel(
   model: Slice["models"][number],
-): Pick<Line, "name" | "thumbnail" | "position"> {
+): Pick<Line, "name" | "thumbnail" | "position" | "category"> {
   const { name, thumbnail, kind } = model;
   const position =
     kind === "component"
       ? buildPosition(kind, model.role, model.subcategory)
       : buildPosition(kind);
-  return { name, thumbnail, position };
+  return {
+    name,
+    thumbnail,
+    position,
+    ...(model.kind === "peripheral" && model.category
+      ? { category: model.category }
+      : {}),
+  };
 }
 
 function createPricing({ models, offers, stores }: Slice, now: number) {
