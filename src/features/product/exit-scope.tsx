@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useRef } from "react";
+import { changes, feedback } from "@/components/catalog/exit-feedback";
 import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { focusNotice } from "@/lib/focus";
@@ -25,27 +26,6 @@ type ExitButtonProps = {
 type ExitWarningProps = { reviewHref: string; message: string };
 type ExitControls = ReturnType<typeof useProductExit> & { reviewHref: string };
 const ExitContext = createContext<ExitControls | null>(null);
-const changes = {
-  "price-increased": "O preço aumentou.",
-  "price-decreased": "O preço diminuiu.",
-  seller: "O vendedor mudou.",
-  store: "A loja mudou.",
-  delivery: "O responsável pela entrega mudou.",
-  affiliate: "O vínculo de afiliado mudou.",
-  destination: "O destino mudou.",
-  variant: "A variante mudou.",
-  conditions: "As condições da oferta mudaram.",
-};
-const feedback = {
-  failed: "Não foi possível conferir a oferta. Tente novamente.",
-  blocked:
-    "O navegador bloqueou a nova aba. Permita a abertura e confira novamente.",
-  verified:
-    "Oferta conferida. Escolha a compra novamente para abrir a simulação.",
-  opened: "Saída simulada aberta em outra aba. Nenhuma compra foi realizada.",
-  pending: "Conferindo a oferta…",
-};
-
 export function ExitScope({
   children,
   modelId,
