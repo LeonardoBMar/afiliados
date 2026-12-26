@@ -149,3 +149,16 @@ test("Diagnóstico mantém título e foco se outra aba remover o modelo", async 
   await expect(page.locator("#workbench")).toBeFocused();
   await other.close();
 });
+test("Bancada permite recolher o resumo com pouca altura", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 360 });
+  await restore(page, ["cpu", "motherboard", "storage"]);
+  await page.goto("/bancada");
+  await expect(
+    page.getByRole("button", { name: /Diagnóstico da montagem/ }),
+  ).toBeVisible();
+  const summary = page.locator("[data-bench-cost] summary");
+  await summary.press("Space");
+  await expect(summary).toBeFocused();
+  await summary.click({ timeout: 2500 });
+  await expect(page.locator("[data-bench-cost]")).not.toHaveAttribute("open");
+});
