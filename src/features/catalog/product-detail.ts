@@ -101,6 +101,7 @@ function presentDetail(
   data: z.infer<typeof detailSliceSchema>,
   model: Product,
   now: number,
+  quantity: number,
 ) {
   const images = data.images;
   if (
@@ -111,7 +112,7 @@ function presentDetail(
     )
   )
     return { status: "invalid-response" } as const;
-  const ranked = indexOffers(data, now)(model.id, 1);
+  const ranked = indexOffers(data, now)(model.id, quantity);
   const offers = z
     .array(detailOfferSchema)
     .parse(presentRankedOffers(data, model, now, ranked));
@@ -130,7 +131,10 @@ function presentDetail(
   };
 }
 
-export function createProductDetailQuery({ load, clock }: CatalogSource) {
+export function createProductDetailQuery(
+  { load, clock }: CatalogSource,
+  quantity = 1,
+) {
   return async (input: unknown) => {
     const request = detailInputSchema.safeParse(input);
     if (!request.success) return { status: "invalid-input" } as const;
@@ -151,6 +155,6 @@ export function createProductDetailQuery({ load, clock }: CatalogSource) {
     if (model?.status !== "published") return { status: "not-found" } as const;
     const now = z.date().safeParse(clock());
     if (!now.success) return { status: "invalid-response" } as const;
-    return presentDetail(data, model, now.data.getTime());
+    return presentDetail(data, model, now.data.getTime(), quantity);
   };
 }

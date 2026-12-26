@@ -54,7 +54,10 @@ const response = z.discriminatedUnion("status", [
 type DisplayOffer = z.infer<typeof displayOfferSchema>;
 export type ProductOfferResult = z.infer<typeof response>;
 
-export function createProductOfferCheck({ load, clock }: CatalogSource) {
+export function createProductOfferCheck(
+  { load, clock }: CatalogSource,
+  quantity = 1,
+) {
   return async (
     input: unknown,
     reference: unknown,
@@ -75,6 +78,7 @@ export function createProductOfferCheck({ load, clock }: CatalogSource) {
       const now = z.date().parse(clock()).getTime();
       const result = checkUnitOffer(data, model, now, {
         offerId,
+        quantity,
         selection: row.selection,
       });
       if (!model || !result.chosen)
