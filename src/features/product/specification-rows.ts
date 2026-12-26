@@ -154,9 +154,11 @@ function otherRows(model: Exclude<Model, Component>): Row[] {
       return [fact("Layout", spec.layout), fact("Switch", spec.switchType)];
     case "monitor":
       return [
+        fact("Diagonal", spec.diagonal),
         fact("Resolução", spec.resolution),
         fact("Painel", spec.panel),
         fact("Taxa de atualização", spec.refreshRate),
+        fact("Sincronização", spec.sync),
       ];
     default:
       return [{ label: "Demais especificações" }];

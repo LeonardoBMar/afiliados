@@ -136,3 +136,31 @@ it("diferencia microfone e bateria ausentes de desconhecidos na ficha de headset
     ]),
   );
 });
+
+it("exibe diagonal e sincronização de monitor junto de resolução, painel e frequência", () => {
+  const source = { kind: "manufacturer" as const, reference: "Ficha Horizon" };
+  const model = productDisplaySchema.parse({
+    id: "horizon-27q",
+    familyId: "horizon",
+    name: "Horizon 27Q",
+    status: "published",
+    kind: "peripheral",
+    category: "monitor",
+    technical: {
+      diagonal: { value: 27, unit: "polegadas", source },
+      resolution: { value: "2560x1440", source },
+      panel: { value: "IPS", source },
+      refreshRate: { value: 180, unit: "Hz", source },
+      sync: { value: "FreeSync Premium", source },
+    },
+  });
+  expect(specificationRows(model)).toEqual(
+    expect.arrayContaining([
+      { label: "Diagonal", value: "27 polegadas", sources: [source] },
+      { label: "Resolução", value: "2560x1440", sources: [source] },
+      { label: "Painel", value: "IPS", sources: [source] },
+      { label: "Taxa de atualização", value: "180 Hz", sources: [source] },
+      { label: "Sincronização", value: "FreeSync Premium", sources: [source] },
+    ]),
+  );
+});

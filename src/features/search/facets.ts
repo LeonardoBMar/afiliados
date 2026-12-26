@@ -45,9 +45,9 @@ function peripheralAttributes(
     return { layout: t.layout?.value, switch: t.switchType?.value };
   if (category === "monitor")
     return {
-      resolucao: t.resolution?.value,
-      painel: t.panel?.value,
-      taxa: t.refreshRate?.value,
+      resolucao: formatTechnicalValue(t.resolution),
+      painel: formatTechnicalValue(t.panel),
+      taxa: formatTechnicalValue(t.refreshRate),
     };
   return {};
 }

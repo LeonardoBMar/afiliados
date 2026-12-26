@@ -282,6 +282,14 @@ export const headsetSpecsSchema = z.strictObject({
   battery: measurement("h").optional(),
 });
 
+export const monitorSpecsSchema = z.strictObject({
+  diagonal: measurement("polegadas", z.number().positive().finite()).optional(),
+  resolution: textFact.optional(),
+  panel: textFact.optional(),
+  refreshRate: measurement("Hz").optional(),
+  sync: textFact.optional(),
+});
+
 export function memoryComposition(
   model: {
     role: "memory";

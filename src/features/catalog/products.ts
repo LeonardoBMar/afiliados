@@ -11,6 +11,7 @@ import {
 import { validateSellers } from "./sellers";
 import {
   headsetSpecsSchema,
+  monitorSpecsSchema,
   mouseSpecsSchema,
   technicalSourceSchema,
 } from "./specifications";
@@ -39,9 +40,7 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
       graphics: productFact.optional(),
       memory: productFact.optional(),
       storage: productFact.optional(),
-      resolution: productFact.optional(),
-      panel: productFact.optional(),
-      refreshRate: productFact.optional(),
+      ...monitorSpecsSchema.shape,
       ...mouseSpecsSchema.shape,
       ...headsetSpecsSchema.shape,
     })

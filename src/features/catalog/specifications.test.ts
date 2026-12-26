@@ -6,6 +6,7 @@ import { catalogSchema } from "./schemas";
 import {
   headsetSpecsSchema,
   memoryComposition,
+  monitorSpecsSchema,
   mouseSpecsSchema,
 } from "./specifications";
 
@@ -389,5 +390,56 @@ it("valida atributos de headset diferenciando ausente de desconhecido", () => {
     { pollingRate: { value: 1000, unit: "Hz", source } },
   ]) {
     expect(() => headsetSpecsSchema.parse(invalid)).toThrow(ZodError);
+  }
+});
+
+it("valida diagonal e sincronização de monitor reutilizando resolução, painel e frequência", () => {
+  const technical = {
+    diagonal: { value: 24.5, unit: "polegadas", source },
+    resolution: { value: "1920x1080", source },
+    panel: { value: "IPS", source },
+    refreshRate: { value: 240, unit: "Hz", source },
+    sync: { value: "FreeSync Premium", source },
+  };
+  const monitor = {
+    id: "monitor-1",
+    familyId: "monitor-f",
+    status: "published",
+    name: "Horizon 24F",
+    kind: "peripheral",
+    category: "monitor",
+  };
+  expect(monitorSpecsSchema.parse(technical)).toEqual(technical);
+  expect(parseOtherProduct({ ...monitor, technical })).toMatchObject({
+    technical,
+  });
+  expect(
+    monitorSpecsSchema.parse({
+      diagonal: { state: "unknown" },
+      resolution: { state: "unknown" },
+      panel: { state: "unknown" },
+      refreshRate: { state: "unknown" },
+      sync: { state: "absent", source },
+    }),
+  ).toEqual({
+    diagonal: { state: "unknown" },
+    resolution: { state: "unknown" },
+    panel: { state: "unknown" },
+    refreshRate: { state: "unknown" },
+    sync: { state: "absent", source },
+  });
+  for (const invalid of [
+    { diagonal: { value: 27, unit: "cm", source } },
+    { diagonal: { value: 0, unit: "polegadas", source } },
+    { diagonal: { value: -24, unit: "polegadas", source } },
+    { diagonal: { value: 27, unit: "polegadas" } },
+    { refreshRate: { value: 180, unit: "MHz", source } },
+    { refreshRate: { value: 144.5, unit: "Hz", source } },
+    { refreshRate: { value: 0, unit: "Hz", source } },
+    { sync: { value: " ", source } },
+    { sync: { state: "absent" } },
+    { weight: { value: 58, unit: "g", source } },
+  ]) {
+    expect(() => monitorSpecsSchema.parse(invalid)).toThrow(ZodError);
   }
 });
