@@ -13,16 +13,13 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   const { run, pending, invalidate } = useOfferTransition();
   const [failed, setFailed] = useState(false);
   const {
-    snapshot: { build, prices },
+    snapshot: { build },
     busy,
     open,
     edit,
   } = edits;
   const { origin } = build;
   if (!origin) return null;
-  const evidence = prices.status === "available" ? prices.evidence : undefined;
-  const original =
-    evidence?.id === origin.id && evidence.revision === origin.revision;
   function restore(trigger: HTMLButtonElement) {
     if (!origin) return;
     const group = trigger.closest("details");
@@ -50,10 +47,7 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   }
   return (
     <div className="grid gap-2">
-      <p>
-        Recomendação de origem · Revisão {origin.revision}
-        {prices.status === "available" && !original && " · Personalizada"}
-      </p>
+      <p>Recomendação de origem · Revisão {origin.revision}</p>
       <Button
         tone="neutral"
         disabled={busy || pending}

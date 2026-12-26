@@ -73,6 +73,12 @@ it("separa a revisão técnica da medição de FPS", async () => {
   expect(screen.getByText(/PC revisado.*Torre A.*Revisão 2/)).toBeTruthy();
   expect(screen.getByText(/FPS indisponível/)).toBeTruthy();
   cleanup();
+  await show(
+    { ...build, profile: undefined },
+    { ...evidence, hasProfile: false },
+  );
+  expect(screen.queryByText(/PC revisado/)).toBeNull();
+  cleanup();
   await show(build, evidence);
   expect(screen.queryByText(/FPS/)).toBeNull();
 });

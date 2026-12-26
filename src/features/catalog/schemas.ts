@@ -392,7 +392,10 @@ export function validateConfigurations(
     for (const item of tower.items) {
       const model = byModel.get(item.modelId);
       if (!model) invalid(path, "Modelo inexistente");
-      else roles.push(...providedRoles(model));
+      else {
+        const part = { ...model, ...tower.conditions?.[model.id] };
+        roles.push(...providedRoles(part));
+      }
     }
     if (tower.status !== "published") return;
     if (published.has(tower.id)) invalid(path, "Mais de uma versão publicada");

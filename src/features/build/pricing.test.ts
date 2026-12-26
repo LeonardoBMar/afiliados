@@ -436,6 +436,19 @@ it("confere evidências nos quatro perfis de jogo e nos dois sem jogo", async ()
   };
   const gaming = { game: "cs2", priority: "fluidez", resolution: "1080p" };
   const request = { ...build, items, profile: gaming };
+  const withoutGraphics = models.map((model) =>
+    model.role === "cpu" ? { ...model, included: ["cooling"] } : model,
+  );
+  expect(
+    await readBuildPrices(
+      source({ ...response, models: withoutGraphics }),
+      request,
+    ),
+  ).toMatchObject({
+    status: "available",
+    pc: { status: "subtotal", knownCents: 442000 },
+    evidence: undefined,
+  });
   for (const change of [{ unitsPerKit: 2 }, { hardwareRevision: "B" }]) {
     const revised = models.map((model) =>
       model.role === "memory" ? { ...model, ...change } : model,
@@ -446,7 +459,14 @@ it("confere evidências nos quatro perfis de jogo e nos dois sem jogo", async ()
   }
   for (const configurations of [
     [{ ...tower, status: "archived" }],
-    [{ ...tower, conditions: { cpu: { included: ["graphics"] } } }],
+    [
+      {
+        ...tower,
+        conditions: {
+          cpu: { included: ["graphics", "cooling"], hardwareRevision: "B" },
+        },
+      },
+    ],
     [tower, { ...tower, id: "outra" }],
     [{ ...tower, profiles: work }],
   ]) {

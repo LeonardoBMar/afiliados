@@ -177,14 +177,14 @@ function CopyList({ prices }: { prices: Prices }) {
   );
 }
 function CurrentReview({ review, profile }: CurrentReviewProps) {
-  if (!review) return null;
+  if (!review?.hasProfile || !profile) return null;
   const { benchmark } = review;
   return (
     <>
       <p>
         PC revisado · {review.name} · Revisão {review.revision}
       </p>
-      {profile && profile.purpose !== "study-work" && (
+      {profile.purpose !== "study-work" && (
         <p>
           {benchmark
             ? `${benchmark.fps} FPS médios · ${benchmark.preset}${benchmark.simulated ? " · Simulação" : ""}`
