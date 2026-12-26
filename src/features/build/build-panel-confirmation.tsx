@@ -5,7 +5,14 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import type { BuildConfirmationRequest } from "./use-build-panel-editing";
 type ConfirmationDetails = Pick<
   BuildConfirmationRequest,
-  "previous" | "proposed" | "impact" | "count" | "labels"
+  | "operation"
+  | "build"
+  | "proposedBuild"
+  | "previous"
+  | "proposed"
+  | "impact"
+  | "count"
+  | "labels"
 >;
 type BuildPanelConfirmationProps = {
   request: ConfirmationDetails;
@@ -20,8 +27,9 @@ export function BuildPanelConfirmation({
   onDecide,
 }: BuildPanelConfirmationProps) {
   const title = useRef<HTMLHeadingElement>(null);
-  const { count, impact, previous, proposed } = request;
-  const clearing = !previous && !proposed;
+  const { count, impact, operation } = request;
+  const clearing = operation === "clear";
+  const [heading, action] = confirmationText(operation);
   useEffect(() => {
     title.current?.focus();
   }, [request]);
@@ -32,14 +40,14 @@ export function BuildPanelConfirmation({
       aria-label="Confirmação da alteração"
     >
       <h3 ref={title} tabIndex={-1} className="text-title-md">
-        {clearing ? "Limpar a montagem?" : "Confirmar alteração?"}
+        {heading}
       </h3>
       {clearing ? (
         <p>
           Remover {count} {count === 1 ? "modelo" : "modelos"} da Minha Build.
         </p>
       ) : (
-        <p>{describeChange(request)}</p>
+        <ChangeDetails request={request} />
       )}
       {refreshing ? (
         <p role="status">Atualizando a montagem…</p>
@@ -62,10 +70,56 @@ export function BuildPanelConfirmation({
             if (!refreshing) onDecide("confirm");
           }}
         >
-          {clearing ? "Confirmar limpeza" : "Confirmar alteração"}
+          {action}
         </Button>
       </div>
     </section>
+  );
+}
+function ChangeDetails({ request }: { request: ConfirmationDetails }) {
+  const { operation, build, proposedBuild, labels } = request;
+  if (operation === "budget") {
+    const budget = proposedBuild.budgetCents;
+    return (
+      <p>
+        {budget === undefined
+          ? "Remover o teto do PC?"
+          : `Definir o teto em ${formatBrlFromCents(budget)}?`}
+      </p>
+    );
+  }
+  if (operation !== "restore") return <p>{describeChange(request)}</p>;
+  function differences(before: typeof build, after: typeof build) {
+    return before.items
+      .filter(
+        (row) =>
+          row.kind === "component" &&
+          !after.items.some(
+            (other) =>
+              row.modelId === other.modelId &&
+              row.quantity === other.quantity &&
+              row.mode === other.mode,
+          ),
+      )
+      .map((row) => {
+        const name =
+          labels?.find((model) => model.id === row.modelId)?.name ??
+          row.modelId;
+        return `${row.quantity} × ${name}${row.mode === "reuse" ? " (Já possuo)" : ""}`;
+      })
+      .join(", ");
+  }
+  const removed = differences(build, proposedBuild);
+  const added = differences(proposedBuild, build);
+  return (
+    <>
+      {removed && <p>Saem da montagem · {removed}</p>}
+      {added && <p>Entram na montagem · {added}</p>}
+      {!added && !removed && (
+        <p>As peças e quantidades permanecem as mesmas.</p>
+      )}
+      <p>Periféricos e acessórios serão preservados.</p>
+    </>
   );
 }
 function ImpactDetails({
@@ -89,11 +143,28 @@ function ImpactDetails({
           Saldo em relação ao teto: {formatBrlFromCents(impact.balanceCents)}
         </p>
       )}
+      {!!impact.pc?.pending && (
+        <p>Preços pendentes no PC · {impact.pc.pending}</p>
+      )}
       {impact.compatibility === "conflict" && (
         <p>{impact.conflicts.join(" · ")}</p>
       )}
     </>
   );
+}
+function confirmationText(operation: ConfirmationDetails["operation"]) {
+  switch (operation) {
+    case "clear":
+      return ["Limpar a montagem?", "Confirmar limpeza"];
+    case "restore":
+      return ["Restaurar configuração recomendada?", "Confirmar restauração"];
+    case "budget":
+      return ["Alterar o teto do PC?", "Confirmar teto"];
+    case "quantity":
+      return ["Alterar a quantidade?", "Confirmar quantidade"];
+    default:
+      return ["Confirmar alteração?", "Confirmar alteração"];
+  }
 }
 function describeChange({ previous, proposed, labels }: ConfirmationDetails) {
   function name(id: string) {

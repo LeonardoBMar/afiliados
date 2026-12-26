@@ -262,3 +262,34 @@ it("permite cancelar uma troca enquanto a leitura de preços continua", async ()
     store.close();
   }
 });
+it("exige nova consulta da recomendação se a montagem mudou em outra aba", async () => {
+  const origin = { id: "torre-a", revision: 2 };
+  const current = { ...saved, origin, budgetCents: 50000 };
+  const disk = storage(JSON.stringify(current));
+  const store = openBuildStore(offline, () => disk);
+  const edit = store.editor({
+    clock: () => new Date(updatedAt),
+    modelFor: () => ({ role: "storage" }),
+  });
+  const command = {
+    type: "restore" as const,
+    origin,
+    items: [{ ...item, quantity: 2 }],
+  };
+  const result = await edit(command, current);
+  if (result.status !== "confirmation") throw Error(result.status);
+  disk.setItem(
+    "build",
+    JSON.stringify({ ...current, editRevision: 2, budgetCents: 70000 }),
+  );
+  expect((await result.decide("confirm")).status).toBe("conflict");
+  expect((await edit(command, current)).status).toBe("conflict");
+  const budget = await edit({ type: "budget", budgetCents: 60000 }, current);
+  expect(budget).toMatchObject({
+    status: "confirmation",
+    operation: "budget",
+    build: { budgetCents: 70000 },
+  });
+  expect(disk.setItem).toHaveBeenCalledTimes(1);
+  store.close();
+});

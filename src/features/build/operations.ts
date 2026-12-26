@@ -8,6 +8,15 @@ const target = catalogItemSchema.pick({ modelId: true });
 const commandSchema = z.discriminatedUnion("type", [
   target.extend({ type: z.literal("remove") }),
   z.strictObject({ type: z.literal("clear") }),
+  z.strictObject({
+    type: z.literal("restore"),
+    origin: buildSchema.shape.origin.unwrap(),
+    items: buildSchema.shape.items.min(1),
+  }),
+  z.strictObject({
+    type: z.literal("budget"),
+    budgetCents: buildSchema.shape.budgetCents,
+  }),
   z.strictObject({ type: z.enum(["add", "select"]), item: buildItemSchema }),
   target.extend({ type: z.literal("replace"), item: buildItemSchema }),
   catalogItemSchema.extend({ type: z.literal("quantity") }),
@@ -44,6 +53,7 @@ export type BuildImpact = {
 type Context = {
   clock: () => Date;
   modelFor: PositionSource;
+  confirmQuantity?: boolean;
   assess?: (before: Build, after: Build) => BuildImpact;
 };
 
@@ -149,7 +159,71 @@ function chooseTarget(
   return change(build, undefined, item);
 }
 
+function validComponents(items: BuildItem[], modelFor: PositionSource) {
+  const occupied = new Set<ReturnType<typeof slotFor>>();
+  for (const item of items) {
+    if (item.kind !== "component") return false;
+    const model = modelFor(modelIdSchema.parse(item.modelId));
+    // O catálogo reconfere a recomendação. O editor local conhece só os modelos atuais.
+    if (!model) continue;
+    if ("kind" in model) return false;
+    const slot = slotFor(model);
+    if (exclusive(slot) && (item.quantity !== 1 || occupied.has(slot)))
+      return false;
+    occupied.add(slot);
+  }
+  return true;
+}
+
+function restoreRecommendation(
+  build: Build,
+  command: Extract<Command, { type: "restore" }>,
+  modelFor: PositionSource,
+) {
+  const invalid = { status: "invalid", build } as const;
+  if (
+    build.origin?.id !== command.origin.id ||
+    build.origin.revision !== command.origin.revision
+  )
+    return invalid;
+  if (!validComponents(command.items, modelFor)) return invalid;
+  const components = build.items.filter((row) => row.kind === "component");
+  const items = [
+    ...command.items,
+    ...build.items.filter((row) => row.kind !== "component"),
+  ];
+  if (!buildSchema.shape.items.safeParse(items).success) return invalid;
+  const compositionChanged =
+    components.length !== command.items.length ||
+    components.some((row) =>
+      changesComposition(
+        row,
+        command.items.find((next) => next.modelId === row.modelId),
+      ),
+    );
+  return {
+    status: "ready",
+    next: { ...build, items },
+    previous: undefined,
+    proposed: undefined,
+    compositionChanged,
+  } as const;
+}
+
 function plan(build: Build, command: Command, modelFor: PositionSource) {
+  if (command.type === "restore")
+    return restoreRecommendation(build, command, modelFor);
+  if (command.type === "budget") {
+    if (command.budgetCents === build.budgetCents)
+      return { status: "unchanged", build } as const;
+    return {
+      status: "ready" as const,
+      previous: undefined,
+      proposed: undefined,
+      compositionChanged: false,
+      next: { ...build, budgetCents: command.budgetCents },
+    };
+  }
   if (command.type === "clear")
     return {
       status: "ready",
@@ -247,7 +321,14 @@ function apply(
   } as const;
 }
 
-function needsConfirmation(result: Change, impact: BuildImpact) {
+function needsConfirmation(
+  result: Change,
+  impact: BuildImpact,
+  operation: Command["type"],
+  confirmQuantity?: boolean,
+) {
+  if (operation === "quantity" && confirmQuantity) return true;
+  if (operation === "budget") return false;
   const { previous, proposed } = result;
   if (!proposed) return !previous;
   return (
@@ -256,7 +337,12 @@ function needsConfirmation(result: Change, impact: BuildImpact) {
   );
 }
 
-export function createBuildEditor({ clock, modelFor, assess }: Context) {
+export function createBuildEditor({
+  clock,
+  modelFor,
+  assess,
+  confirmQuantity,
+}: Context) {
   return (current: Build, input: Command, forceConfirmation = false) => {
     const build = buildSchema.parse(current);
     const command = commandSchema.safeParse(input);
@@ -270,11 +356,15 @@ export function createBuildEditor({ clock, modelFor, assess }: Context) {
     const impact: BuildImpact = clearing
       ? { compatibility: "unknown" }
       : (assess?.(build, result.next) ?? { compatibility: "unknown" });
-    if (!forceConfirmation && !needsConfirmation(result, impact))
+    if (
+      !forceConfirmation &&
+      !needsConfirmation(result, impact, command.data.type, confirmQuantity)
+    )
       return apply(build, result, impact, clock);
     const snapshot = JSON.stringify(build);
     return {
       status: "confirmation",
+      operation: command.data.type,
       ...structuredClone({
         build,
         previous,
