@@ -81,6 +81,7 @@ export function WorkbenchTable({
   onCheck,
 }: TableProps) {
   const grouped = Map.groupBy(items, slotOf);
+  const assessed = new Set(report?.occurrences.flatMap((c) => c.modelIds));
   const conflicts = new Set(
     report?.occurrences
       .filter((c) => c.status === "conflict")
@@ -133,7 +134,7 @@ export function WorkbenchTable({
                   lines.map((line) => (
                     <SelectedRow
                       key={line.modelId}
-                      canCheck={!!report}
+                      canCheck={assessed.has(line.modelId)}
                       line={line}
                       slot={slot}
                       conflict={conflicts.has(line.modelId)}

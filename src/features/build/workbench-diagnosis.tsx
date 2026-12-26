@@ -146,6 +146,8 @@ export function Findings({ report, modelId, names }: FindingsProps) {
   const checks = report.occurrences
     .filter((check) => !modelId || check.modelIds.includes(modelId))
     .sort((a, b) => severity[b.status] - severity[a.status]);
+  if (!checks.length)
+    return <p>Não há verificações disponíveis para este item.</p>;
   return (
     <ul className="divide-y divide-outline-variant">
       {checks.map((check) => (

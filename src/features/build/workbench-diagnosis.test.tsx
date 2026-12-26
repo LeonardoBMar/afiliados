@@ -83,3 +83,13 @@ it("distingue a memória da placa-mãe e o controlador do processador", () => {
   ).toBeTruthy();
   expect(screen.getAllByText(/8 GB.*Confira os limites/)).toHaveLength(2);
 });
+it("explica a ausência de verificações para um item removido do catálogo", () => {
+  render(
+    <Findings
+      report={evaluateBuildCompatibility({ items: [] })}
+      names={new Map()}
+      modelId="ausente"
+    />,
+  );
+  expect(screen.getByText(/Não há verificações disponíveis/)).toBeTruthy();
+});
