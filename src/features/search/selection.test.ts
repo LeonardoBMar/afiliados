@@ -1,9 +1,15 @@
 import { createCatalogSample } from "../../mocks/catalog-sample";
+import { createProductCatalog } from "../../mocks/products";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { createSearchQuery } from "./queries";
 import { expect, it } from "vitest";
 import { readFilters, listUrl } from "./navigation";
-import { selectionPage, restoreSelection, clearFilters } from "./selection";
+import {
+  positions,
+  selectionPage,
+  restoreSelection,
+  clearFilters,
+} from "./selection";
 
 it("só conserva a posição com uma referência válida da mesma origem nesta aba", () => {
   const url = "categoria=placa-de-video&origem=bancada&precoMax=3000";
@@ -51,3 +57,43 @@ it("inclui candidatos além da primeira página antes de priorizar compatibilida
     result.items.slice(0, 24),
   );
 });
+it("vincula a linha da Bancada à revisão sem publicar a montagem", () => {
+  const entry = {
+    origin: "bancada",
+    category: "motherboard",
+    expires: 200,
+    revision: 4,
+    draft: { revision: 4, target: "motherboard", quantity: "1" },
+  };
+  const filters = {
+    origin: "bancada" as const,
+    facets: { categoria: ["motherboard"] },
+  };
+  expect(restoreSelection(filters, JSON.stringify(entry), 100)).toEqual(entry);
+  expect(
+    restoreSelection(filters, JSON.stringify({ ...entry, revision: -1 }), 100),
+  ).toBeUndefined();
+});
+it.each(Object.keys(positions))(
+  "oferece modelos da posição %s no catálogo da Bancada",
+  async (category) => {
+    const read = createSearchQuery({
+      load: async () => createProductCatalog(),
+      clock: catalogClock,
+    });
+    const filters = readFilters(
+      new URLSearchParams({ categoria: category, origem: "bancada" }),
+    ).data;
+    expect(filters?.origin).toBe("bancada");
+    const result = await read("", undefined, filters);
+    expect(result.items.length).toBeGreaterThan(0);
+    if (category === "cooling")
+      expect(result.items.some((item) => item.subcategory === "fan")).toBe(
+        false,
+      );
+    if (category === "peripheral")
+      expect(result.items.some((item) => item.category === "monitor")).toBe(
+        false,
+      );
+  },
+);

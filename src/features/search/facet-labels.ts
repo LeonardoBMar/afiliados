@@ -37,6 +37,7 @@ const types: Record<string, string> = {
 export function optionLabel(key: FacetKey, value: string) {
   if (key === "beneficio") return benefitLabel(value);
   if (key === "tipo") return types[value] ?? value;
+  if (key === "categoria" && value === "peripheral") return "Periféricos";
   if (key === "categoria" && isCategory(value)) return categoryLabels[value];
   return value;
 }

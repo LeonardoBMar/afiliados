@@ -45,14 +45,15 @@ export function PartEvaluation({ item }: PartEvaluationProps) {
         )}
       </>
     );
-  if (!evaluation) return null;
+  const action = selection?.action?.(item);
+  if (!evaluation) return action;
   return (
     <div className="space-y-1 p-2 text-label-sm">
       <strong>{labels[evaluation.status]}</strong>
       <p className="text-on-surface-variant">
         Simulação · {evaluation.evidence}
       </p>
-      {selection?.action?.(item)}
+      {action}
     </div>
   );
 }

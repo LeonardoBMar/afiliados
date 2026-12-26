@@ -40,3 +40,20 @@ it("avisa também ao adicionar a placa depois da CPU", () => {
   expect(simulatedAssessment(reference, "motherboard").status).toBe("conflict");
   expect(simulatedAssessment(reference, "storage").status).toBe("unknown");
 });
+it("seleciona o cooler adicional sem substituir a CPU", () => {
+  const next = planSelection(
+    build,
+    { id: "cooling", role: "cooling", subcategory: "air-cooler", quantity: 1 },
+    (id) => ({ role: id === "cpu" ? "cpu" : "motherboard" }),
+    {
+      assessment: { status: "unknown", evidence: "Sem avaliação" },
+      clock: () => new Date(),
+    },
+  );
+  expect(next.status).toBe("applied");
+  expect(next.build.items.map((i) => i.modelId)).toEqual([
+    "cpu",
+    "motherboard",
+    "cooling",
+  ]);
+});

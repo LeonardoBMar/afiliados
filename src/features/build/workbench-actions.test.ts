@@ -1,5 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { readWorkbenchCompatibility } from "./actions";
+import {
+  readCandidateAssessments,
+  readWorkbenchCompatibility,
+} from "./actions";
 
 vi.mock("server-only", () => ({}));
 const runtime = vi.hoisted(() => ({ isDevelopment: true }));
@@ -100,4 +103,25 @@ it("mantém as simulações fora de produção", async () => {
   } finally {
     runtime.isDevelopment = true;
   }
+});
+it("prioriza apenas evidência completa e relata o soquete nos dois sentidos", async () => {
+  const result = await readCandidateAssessments(
+    build("motherboard"),
+    ["cpu-b", "cpu-c"],
+    1,
+  );
+  expect(result?.["cpu-b"]).toMatchObject({
+    status: "conflict",
+    evidence: expect.stringMatching(/AM5.*AM4/),
+  });
+  expect(result?.["cpu-c"]?.status).not.toBe("compatible");
+  expect(
+    (await readCandidateAssessments(build("cpu-b"), ["motherboard"], 1))
+      ?.motherboard?.status,
+  ).toBe("conflict");
+  expect(
+    (await readCandidateAssessments(build("motherboard"), ["flux-d32"], 3))?.[
+      "flux-d32"
+    ]?.status,
+  ).toBe("conflict");
 });

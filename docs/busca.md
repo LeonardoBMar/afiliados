@@ -76,9 +76,11 @@ Compartilhar com a [Bancada](bancada.md) as verificações de compatibilidade. D
 
 Permitir construir o PC por adições sucessivas na Busca, atualizando contador, subtotal e compatibilidade. Oferecer sugestão discreta da próxima peça quando pertinente, junto de “Ver montagem” e “Desfazer”, sem navegar automaticamente. Reservar a edição completa à Bancada.
 
-### Simulação do BUS08
+### Seleção em desenvolvimento
 
-Em desenvolvimento, abra `/design-system/minha-build` e escolha GPU, processador, memória ou armazenamento. A Bancada usa a montagem ativa. O Guiado parte da Torre A, revisão 1, com orçamento fictício de R$ 6.500,00. A troca confirmada no Guiado mostra uma prévia temporária, sem importar a recomendação. Os pareceres são simulados e não substituem as regras do M06.
+Em `/bancada`, escolha ou troque uma peça na posição desejada. A Busca usa o diagnóstico da Bancada para avaliar a montagem proposta. Um resultado parcial não comprova compatibilidade. O vínculo por aba guarda a revisão da montagem e a confirmação retorna à posição de origem. A Busca livre conserva a ordem por relevância.
+
+O laboratório em `/design-system/minha-build` mantém os cenários do BUS08. O Guiado usa a Torre A, revisão 1, com orçamento fictício de R$ 6.500,00 e pareceres simulados. A troca confirmada gera uma prévia temporária sem importar a recomendação.
 
 A referência de seleção e a preferência de compatibilidade duram até 30 minutos na aba. Filtrar ou recarregar não renova o prazo. Sem referência válida, a Busca remove a origem e mantém os filtros públicos. Veja as [capturas de seleção e confirmação](design-references/qa/bus08/) nos dois temas.
 

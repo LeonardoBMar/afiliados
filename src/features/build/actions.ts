@@ -5,6 +5,7 @@ import { evaluateBuildCompatibility } from "@/features/catalog/build-evaluation"
 import { inclusionSchema } from "@/features/catalog/composition";
 import { productDisplaySchema } from "@/features/catalog/products";
 import {
+  catalogItemSchema,
   configurationSchema,
   peripheralCategorySchema,
 } from "@/features/catalog/schemas";
@@ -14,19 +15,27 @@ import {
   loadPublishedConfiguration,
   loadWorkbench,
 } from "@/server/catalog/development-source";
+import { planSelection } from "./part-selection";
 import { buildPosition } from "./position";
 import { readBuildComparison, readBuildPrices } from "./pricing";
 import { buildSchema } from "./schemas";
+import { evidenceFor } from "./workbench-evidence";
 import type { BuildItem } from "./schemas";
+import type { PartAssessment } from "@/features/catalog/part-assessment";
 
-const sliceSchema = z.strictObject({
-  models: z.array(productDisplaySchema),
-  inclusions: inclusionSchema,
-});
+const modelsSchema = z.array(productDisplaySchema);
+type WorkbenchData = {
+  models: z.infer<typeof modelsSchema>;
+  inclusions: Awaited<ReturnType<typeof loadWorkbench>>["inclusions"];
+};
+async function workbenchData(ids: string[]): Promise<WorkbenchData> {
+  const { models, inclusions } = await loadWorkbench(ids);
+  return { models: modelsSchema.parse(models), inclusions };
+}
 
 function selectedComponents(
   selection: BuildItem[],
-  models: z.infer<typeof sliceSchema>["models"],
+  models: WorkbenchData["models"],
 ) {
   const byId = new Map(models.map((model) => [model.id, model]));
   const items = [];
@@ -66,25 +75,32 @@ export async function readWorkbenchCompatibility(
   const selection = build.data.items;
 
   try {
-    const { models, inclusions } = sliceSchema.parse(
-      await loadWorkbench(selection.map(({ modelId }) => modelId)),
+    return diagnose(
+      selection,
+      await workbenchData(selection.map(({ modelId }) => modelId)),
     );
-    const resolved = selectedComponents(selection, models);
-    if (!resolved || (selection.length && !resolved.identities.length))
-      return null;
-    const { identities, items } = resolved;
-    const result = evaluateBuildCompatibility({ items, inclusions });
-    if (identities.length !== selection.length) {
-      result.summary.partial = true;
-      if (result.summary.status === "satisfied")
-        result.summary.status = "unverified";
-    }
-    return { ...result, identities };
   } catch {
     return null;
   }
 }
 
+function diagnose(selection: BuildItem[], data: WorkbenchData) {
+  const { models } = data;
+  const inclusions = inclusionSchema.parse(
+    data.inclusions(new Set(selection.map((item) => item.modelId))),
+  );
+  const resolved = selectedComponents(selection, models);
+  if (!resolved || (selection.length && !resolved.identities.length))
+    return null;
+  const { identities, items } = resolved;
+  const result = evaluateBuildCompatibility({ items, inclusions });
+  if (identities.length !== selection.length) {
+    result.summary.partial = true;
+    if (result.summary.status === "satisfied")
+      result.summary.status = "unverified";
+  }
+  return { ...result, identities };
+}
 export async function readDevelopmentBuild(
   input: unknown,
   previous: unknown,
@@ -154,4 +170,95 @@ export async function readRecommendedBuild(
   } catch {
     return unavailable;
   }
+}
+const candidatesSchema = z.object({
+  build: buildSchema,
+  ids: z.array(catalogItemSchema.shape.modelId).max(128),
+  quantity: catalogItemSchema.shape.quantity,
+  target: catalogItemSchema.shape.modelId.optional(),
+});
+export async function readCandidateAssessments(
+  build: unknown,
+  ids: unknown,
+  quantity: unknown,
+  target?: unknown,
+): Promise<Record<string, PartAssessment> | null> {
+  if (!isDevelopment) return null;
+  const parsed = candidatesSchema.safeParse({ build, ids, quantity, target });
+  if (!parsed.success) return null;
+  const request = parsed.data;
+  try {
+    const selected = request.build.items;
+    const all = [
+      ...new Set([...request.ids, ...selected.map((item) => item.modelId)]),
+    ];
+    const data = await workbenchData(all);
+    const { models } = data;
+    const resolved = selectedComponents(selected, models);
+    if (!resolved) return null;
+    const positions = new Map(
+      resolved.identities.map((i) => [i.modelId, i.position]),
+    );
+    const candidates = new Set(request.ids);
+    const results: Record<string, PartAssessment> = {};
+    for (const model of models.filter(
+      (item) => item.status === "published" && candidates.has(item.id),
+    )) {
+      if (!("role" in model)) continue;
+      const proposal = planSelection(
+        request.build,
+        {
+          id: model.id,
+          role: model.role,
+          subcategory: model.role === "cooling" ? model.subcategory : undefined,
+          quantity: request.quantity,
+          target: request.target,
+        },
+        (id) => positions.get(id),
+        { clock: () => new Date(), assessment: unknownAssessment },
+      );
+      const next =
+        proposal.status === "confirmation"
+          ? proposal.proposedBuild
+          : proposal.build;
+      results[model.id] = assessCandidate(diagnose(next.items, data), model.id);
+    }
+    return results;
+  } catch {
+    return null;
+  }
+}
+const unknownAssessment: PartAssessment = {
+  status: "unknown",
+  evidence: "Sem avaliação completa para este conjunto.",
+};
+function assessCandidate(report: Diagnosis | null, id: string): PartAssessment {
+  if (!report) return unknownAssessment;
+  const checks = report.occurrences.filter((c) => c.modelIds.includes(id));
+  const conflict = checks.find((c) => c.status === "conflict");
+  if (conflict) {
+    const { value, source } = evidenceFor(conflict, report) ?? {};
+    return {
+      status: "conflict",
+      evidence:
+        [value, source].filter(Boolean).join(" ") ||
+        "Conflito comprovado na montagem proposta. Confira o diagnóstico da Bancada.",
+    };
+  }
+  if (checks.some((c) => c.status === "attention"))
+    return {
+      status: "attention",
+      evidence: "Há condições a conferir na montagem proposta.",
+    };
+  if (
+    !report.summary.partial &&
+    report.composition.complete &&
+    report.summary.status === "satisfied" &&
+    checks.length
+  )
+    return {
+      status: "compatible",
+      evidence: "Requisitos aplicáveis atendidos na montagem proposta.",
+    };
+  return unknownAssessment;
 }

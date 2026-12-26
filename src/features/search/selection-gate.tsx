@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { selectionKey } from "@/lib/search-storage-keys";
 import { searchUrl } from "./navigation";
-import { returnId, selectionActive } from "./selection";
+import { positions, returnId, selectionActive } from "./selection";
 import type { CommercialFilters } from "./result-schemas";
 import type { SelectionEntry } from "./selection";
 import type { ReactNode } from "react";
@@ -61,7 +61,7 @@ export function SelectionGate({
   if (!filters.origin) return children;
   if (preview) return preview;
   if (!entry) return <p role="status">Conferindo a origem da seleção…</p>;
-  const id = returnId(entry);
+  const destination = selectionDestination(entry);
   const { expires } = entry;
   function valid() {
     if (!live.current) return false;
@@ -75,7 +75,7 @@ export function SelectionGate({
     live.current = false;
     clearSelection();
     if (next) setPreview(next);
-    else router.replace(`/design-system/minha-build#${id}`);
+    else router.replace(destination);
   }
   function update(changes: Pick<SelectionEntry, "mode" | "draft">) {
     const next = updateSelection(filters, expires, changes);
@@ -135,4 +135,9 @@ function freeSearch(query: string, filters: CommercialFilters) {
     ...filters,
     origin: undefined,
   });
+}
+function selectionDestination(entry: SelectionEntry) {
+  return entry.origin === "bancada" && entry.revision !== undefined
+    ? `/bancada#posicao-${positions[entry.category]}`
+    : `/design-system/minha-build#${returnId(entry)}`;
 }

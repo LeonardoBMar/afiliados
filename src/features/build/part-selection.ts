@@ -1,24 +1,24 @@
+import { z } from "zod";
 import {
   catalogItemSchema,
+  coolingTypeSchema,
   modelSchema,
   offerSchema,
 } from "@/features/catalog/schemas";
 import { createBuildEditor } from "./operations";
+import { buildPosition } from "./position";
 import type { Context } from "./coordination";
 import type { BuildImpact } from "./operations";
 import type { Build } from "./schemas";
 import type { PartAssessment } from "@/features/catalog/part-assessment";
-import type { z } from "zod";
 
 export const partChoiceSchema = catalogItemSchema
   .omit({ modelId: true })
   .extend({
-    role: modelSchema.shape.role.extract([
-      "graphics",
-      "cpu",
-      "memory",
-      "storage",
-    ]),
+    role: modelSchema.shape.role.or(
+      z.enum(["monitor", "peripheral", "accessory", "fan"]),
+    ),
+    subcategory: coolingTypeSchema.optional(),
     id: catalogItemSchema.shape.modelId,
     target: catalogItemSchema.shape.modelId.optional(),
     offerId: offerSchema.shape.id.optional(),
@@ -89,19 +89,25 @@ export function planSelection(
     temporary?: boolean;
   },
 ) {
-  const { role, id, quantity, target, offerId } =
+  const { role, id, quantity, target, offerId, subcategory } =
     partChoiceSchema.parse(choice);
+  const kind = choiceKind(role);
+  const position = buildPosition(
+    kind,
+    role === "fan" ? "cooling" : role,
+    subcategory,
+  );
   const edit = createBuildEditor({
     clock,
     modelFor(model) {
-      return model === id ? { role } : lookup(model);
+      return model === id ? position : lookup(model);
     },
     assess() {
       return assessmentImpact(assessment);
     },
   });
   const item = {
-    kind: "component",
+    kind,
     mode: "buy",
     modelId: id,
     quantity,
@@ -112,4 +118,9 @@ export function planSelection(
   if (target)
     return edit(build, { type: "replace", modelId: target, item }, true);
   return edit(build, { type: "add", item }, temporary);
+}
+function choiceKind(role: Choice["role"]) {
+  if (role === "peripheral" || role === "monitor") return "peripheral";
+  if (role === "accessory") return "accessory";
+  return "component";
 }

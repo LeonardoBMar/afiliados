@@ -131,12 +131,8 @@ export function matchesFacets(
     const group = filters.facets?.[key];
     if (key === except || !group?.length) return true;
     if (key === "beneficio") return matchesBenefits(item.benefits, filters);
-    if (
-      key === "categoria" &&
-      item.subcategory &&
-      group.includes(item.subcategory)
-    )
-      return true;
+    if (key === "categoria")
+      return matchesCategory(item, group, filters.origin);
     return group.includes(row[key] ?? "");
   });
 }
@@ -281,4 +277,22 @@ function initialCounts(filters: CommercialFilters, key: FacetKey) {
   const counts = new Map<string, number>();
   for (const value of filters.facets?.[key] ?? []) counts.set(value, 0);
   return counts;
+}
+function selectionCategory(item: ResultItem) {
+  if (item.kind === "peripheral")
+    return item.category === "monitor" ? "monitor" : "peripheral";
+  if (item.kind === "accessory") return "accessory";
+  if (item.subcategory === "fan") return "fan";
+  return categorySlug(item.category ?? item.kind);
+}
+function matchesCategory(
+  item: ResultItem,
+  group: string[],
+  origin: CommercialFilters["origin"],
+) {
+  if (origin === "bancada") return group.includes(selectionCategory(item));
+  return (
+    (!!item.subcategory && group.includes(item.subcategory)) ||
+    group.includes(categorySlug(item.category ?? item.kind))
+  );
 }

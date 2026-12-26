@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
+import { slotFor } from "./operations";
 import { partChoiceSchema } from "./part-selection";
 import type { BuildSnapshot } from "./local-store";
 import type { Choice } from "./part-selection";
@@ -93,8 +94,9 @@ export function positionsFor(
   role: Choice["role"],
 ) {
   if (prices.status !== "available") return [];
-  return prices.items.filter(
-    (row) =>
-      row.position && "role" in row.position && row.position.role === role,
+  return prices.items.filter((row) =>
+    row.category === "monitor"
+      ? role === "monitor"
+      : row.position && slotFor(row.position) === role,
   );
 }

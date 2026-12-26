@@ -4,6 +4,7 @@ import { test } from "./local-commerce";
 import type { Page } from "@playwright/test";
 function restore(page: Page, models: string[]) {
   return page.addInitScript((ids) => {
+    if (localStorage.getItem("kurotech:minha-build")) return;
     localStorage.setItem(
       "kurotech:minha-build",
       JSON.stringify({
@@ -321,3 +322,88 @@ test("Bancada mantém o foco visível sob aviso de remoção e barra móvel", as
       .toBe(true);
   }
 });
+test(
+  "E2E-05 @bench-replace cancela e confirma troca incompatível com retorno à posição",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await restore(page, ["cpu", "motherboard"]);
+    await page.goto("/bancada");
+    const read = () =>
+      page.evaluate(() => localStorage.getItem("kurotech:minha-build"));
+    const before = await read();
+    await page.getByRole("link", { name: /Trocar Processador A/ }).click();
+    await expect(page).toHaveURL(/categoria=cpu&origem=bancada/);
+    const option = page
+      .getByRole("article")
+      .filter({ hasText: /Processador B/ });
+    await expect(option).toContainText(/CPU usa AM5.*AM4/);
+    const change = option.getByRole("button", { name: "Substituir" });
+    await change.click();
+    const dialog = page.getByRole("dialog", { name: "Revisar seleção" });
+    await expect(dialog).toContainText(/CPU usa AM5.*AM4/);
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    expect(await read()).toEqual(before);
+    await change.click();
+    await dialog.getByRole("button", { name: "Confirmar alteração" }).click();
+    await expect(page).toHaveURL(/bancada#posicao-cpu/);
+    await expect(page.locator("#posicao-cpu")).toBeFocused();
+    await expect(
+      page.getByRole("link", { name: /Trocar Processador B/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/1 conflito ·/)).toBeVisible();
+    await page.goto("/busca?q=placa+mãe");
+    const board = page.getByRole("article").filter({ hasText: /Placa-mãe B/ });
+    await expect(board).toContainText(/CPU usa AM5.*AM4/);
+  },
+);
+test("Seleção da Bancada só restringe após confirmação e rejeita uma revisão antiga", async ({
+  page,
+  context,
+}) => {
+  await restore(page, ["cpu", "motherboard"]);
+  await page.goto("/bancada");
+  await page.getByRole("link", { name: /Trocar Processador A/ }).click();
+  const only = page.getByRole("button", {
+    name: "Mostrar somente compatíveis",
+  });
+  await only.click();
+  await expect(
+    page.getByRole("article").filter({ hasText: /Processador B/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar filtro" }).click();
+  await expect(only).toHaveAttribute("aria-pressed", "true");
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other).not.toHaveURL(/origem=bancada/);
+  await other.goto("/bancada");
+  await other
+    .getByRole("main")
+    .getByRole("button", { name: /Marcar como já possuo Processador/ })
+    .click();
+  await expect(page.getByText(/A montagem mudou em outra aba/)).toBeVisible();
+  await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+  await expect(page.locator("#posicao-cpu")).toBeFocused();
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("button", { name: /Voltar a comprar Processador/ }),
+  ).toBeVisible();
+});
+for (const [slot, label, model] of [
+  ["monitor", "Monitor", "Monitor Arc 24"],
+  ["fan", "Ventoinha", "Ventoinha Flux 120 mm"],
+] as const) {
+  test(
+    "Bancada seleciona " + label + " na posição correta",
+    async ({ page }) => {
+      await page.goto("/bancada");
+      await page
+        .getByRole("link", { name: "Escolher " + label })
+        .press("Enter");
+      const card = page.getByRole("article").filter({ hasText: model });
+      await card.getByRole("button", { name: "Selecionar" }).click();
+      await expect(page.locator("#posicao-" + slot)).toBeFocused();
+      await expect(page.locator("#posicao-" + slot)).toContainText(model);
+    },
+  );
+}
