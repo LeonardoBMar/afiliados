@@ -2,12 +2,13 @@
 import { Zap } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { cycleDialogFocus } from "@/lib/focus";
+import { FragmentFocus } from "@/components/fragment-focus";
+import { cycleDialogFocus, focusWithinViewport } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { useBuildDemoEdits } from "./development-build";
 import { useDiagnosis } from "./use-diagnosis";
 import { Findings, states } from "./workbench-diagnosis";
-import { WorkbenchTable } from "./workbench-table";
+import { unpriced, WorkbenchTable } from "./workbench-table";
 import type { BuildSnapshot } from "./local-store";
 import type { Diagnosis } from "./workbench-diagnosis";
 import type { Prices } from "./workbench-table";
@@ -20,6 +21,7 @@ type WorkbenchProps = {
   }>;
 };
 type SummaryProps = {
+  full: boolean;
   prices?: Prices;
   report?: Diagnosis;
   budget?: number;
@@ -33,15 +35,15 @@ type PanelProps = {
 };
 type BoardProps = WorkbenchProps & {
   snapshot: BuildSnapshot;
-  refresh: () => void;
+  onRefresh: () => void;
 };
 const secondary =
   "inline-flex min-h-11 items-center justify-center rounded-control border border-outline bg-surface-container-low px-4 text-label-md hover:border-primary";
 type MessagesProps = {
   snapshot: BuildSnapshot;
   report: Diagnosis | null | undefined;
-  retry: () => void;
-  refresh: () => void;
+  onRetry: () => void;
+  onRefresh: () => void;
 };
 export function Workbench({ QuickView }: WorkbenchProps) {
   const edits = useBuildDemoEdits();
@@ -50,7 +52,7 @@ export function Workbench({ QuickView }: WorkbenchProps) {
     <Board
       snapshot={edits.snapshot}
       QuickView={QuickView}
-      refresh={() => void edits.getStore()?.refresh()}
+      onRefresh={() => void edits.getStore()?.refresh()}
     />
   );
 }
@@ -72,9 +74,9 @@ function Consumption({ report }: Pick<SummaryProps, "report">) {
     </div>
   );
 }
-function Summary({ prices, report, budget, onCheck }: SummaryProps) {
+function Summary({ prices, report, budget, onCheck, full }: SummaryProps) {
   const total = prices?.combined;
-  const full = total?.status === "total" && report?.composition.complete;
+
   return (
     <section
       data-bench-summary
@@ -117,15 +119,10 @@ function Summary({ prices, report, budget, onCheck }: SummaryProps) {
     </section>
   );
 }
-function Costs({ prices, report, budget, onCheck }: SummaryProps) {
-  const pending = prices?.combined.pending ?? 0;
+function Amounts({ prices, full }: Pick<SummaryProps, "prices" | "full">) {
   return (
-    <section
-      id="custos"
-      aria-label="Resumo financeiro"
-      className="ml-auto w-full max-w-md scroll-mt-60 space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-5 text-body-sm"
-    >
-      <h2 className="text-title-md">Resumo financeiro</h2>
+    <>
+      {" "}
       {(["pc", "peripherals", "accessories", "combined"] as const).map(
         (key) => {
           const total = prices?.[key];
@@ -133,10 +130,7 @@ function Costs({ prices, report, budget, onCheck }: SummaryProps) {
             pc: "PC",
             peripherals: "Periféricos",
             accessories: "Acessórios",
-            combined:
-              report?.composition.complete && total?.status === "total"
-                ? "Total no PIX"
-                : "Subtotal conhecido",
+            combined: full ? "Total no PIX" : "Subtotal conhecido",
           };
           return (
             <div
@@ -153,6 +147,21 @@ function Costs({ prices, report, budget, onCheck }: SummaryProps) {
           );
         },
       )}
+    </>
+  );
+}
+function Costs({ prices, report, budget, onCheck, full }: SummaryProps) {
+  const pending = prices?.combined.pending ?? 0;
+  return (
+    <section
+      id="custos"
+      tabIndex={-1}
+      aria-label="Resumo financeiro"
+      className="ml-auto w-full max-w-md scroll-mt-60 space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-5 text-body-sm"
+    >
+      <FragmentFocus sectionIds={["custos"]} />
+      <h2 className="text-title-md">Resumo financeiro</h2>
+      <Amounts prices={prices} full={full} />
       {budget !== undefined && (
         <p>Orçamento do PC · {formatBrlFromCents(budget)}</p>
       )}
@@ -162,35 +171,50 @@ function Costs({ prices, report, budget, onCheck }: SummaryProps) {
           Compatibilidade · {states[report.summary.status]}
         </button>
       )}
-      <details
-        data-bench-cost
-        className="fixed inset-x-0 bottom-0 z-10 max-h-dvh overflow-auto border-t border-outline-variant bg-surface-container px-4 pb-3 open:pb-16 md:hidden"
-      >
-        <summary className="cursor-pointer py-4 pl-12 text-label-md">
-          Subtotal{" "}
-          {prices ? formatBrlFromCents(prices.combined.knownCents) : "—"} ·{" "}
-          {pending} {pending === 1 ? "preço pendente" : "preços pendentes"}
-        </summary>
-        <Consumption report={report} />
-        {budget !== undefined && (
-          <p>Orçamento do PC · {formatBrlFromCents(budget)}</p>
-        )}
-        <a
-          href="#custos"
-          onClick={(event) =>
-            event.currentTarget.closest("details")?.removeAttribute("open")
-          }
-          className={secondary}
-        >
-          Ver custos e orçamento
-        </a>
-        {report && (
-          <button type="button" className={secondary} onClick={onCheck}>
-            Diagnóstico · {states[report.summary.status]}
-          </button>
-        )}
-      </details>
+      <MobileCosts
+        prices={prices}
+        report={report}
+        budget={budget}
+        full={full}
+        onCheck={onCheck}
+      />
     </section>
+  );
+}
+function MobileCosts({ prices, report, budget, full, onCheck }: SummaryProps) {
+  const pending = prices?.combined.pending;
+  return (
+    <details
+      data-bench-cost
+      className="fixed inset-x-0 bottom-0 z-10 max-h-dvh overflow-auto border-t border-outline-variant bg-surface-container px-4 pb-3 open:pb-16 md:hidden"
+    >
+      <summary className="cursor-pointer py-4 pl-12 text-label-md">
+        {full ? "Total" : "Subtotal"}{" "}
+        {prices ? formatBrlFromCents(prices.combined.knownCents) : "—"} ·{" "}
+        {prices
+          ? `${pending} ${pending === 1 ? "preço pendente" : "preços pendentes"}`
+          : "Sem cotação"}
+      </summary>
+      <Amounts prices={prices} full={full} />
+      <Consumption report={report} />
+      {budget !== undefined && (
+        <p>Orçamento do PC · {formatBrlFromCents(budget)}</p>
+      )}
+      <a
+        href="#custos"
+        onClick={(event) =>
+          event.currentTarget.closest("details")?.removeAttribute("open")
+        }
+        className={secondary}
+      >
+        Ver custos e orçamento
+      </a>
+      {report && (
+        <button type="button" className={secondary} onClick={onCheck}>
+          Diagnóstico · {states[report.summary.status]}
+        </button>
+      )}
+    </details>
   );
 }
 function CheckPanel({ id, report, names, onClose }: PanelProps) {
@@ -214,7 +238,9 @@ function CheckPanel({ id, report, names, onClose }: PanelProps) {
         Fechar diagnóstico
       </button>
       <h2 id="checks-title" className="my-4 text-title-lg">
-        {id ? names.get(id) : "Diagnóstico da montagem"}
+        {id
+          ? (names.get(id) ?? "Componente da montagem")
+          : "Diagnóstico da montagem"}
       </h2>
       {report ? (
         <Findings report={report} modelId={id} names={names} />
@@ -224,7 +250,7 @@ function CheckPanel({ id, report, names, onClose }: PanelProps) {
     </dialog>
   );
 }
-function Messages({ snapshot, report, retry, refresh }: MessagesProps) {
+function Messages({ snapshot, report, onRetry, onRefresh }: MessagesProps) {
   const { build, prices, warning, recovery } = snapshot;
   return (
     <div className="space-y-2 text-body-sm text-on-surface-variant">
@@ -243,13 +269,13 @@ function Messages({ snapshot, report, retry, refresh }: MessagesProps) {
       {prices.status === "unavailable" && (
         <p role="alert">
           Preços indisponíveis.{" "}
-          <button type="button" className="underline" onClick={refresh}>
+          <button type="button" className="underline" onClick={onRefresh}>
             Conferir novamente
           </button>
         </p>
       )}
       {report === null && (
-        <button className={secondary} type="button" onClick={retry}>
+        <button className={secondary} type="button" onClick={onRetry}>
           Tentar diagnóstico novamente
         </button>
       )}
@@ -275,61 +301,54 @@ function Coverage({ report }: { report: Diagnosis }) {
     </p>
   );
 }
-function Board({ snapshot, QuickView, refresh }: BoardProps) {
+function Board({ snapshot, QuickView, onRefresh }: BoardProps) {
   const { build, prices } = snapshot;
-  const { report, retry } = useDiagnosis(build);
+  const { report, retry: onRetry } = useDiagnosis(build);
   const [preview, setPreview] = useState<{
     id: string;
     trigger: HTMLButtonElement;
   }>();
   const [panel, setPanel] = useState<{ id?: string }>();
   const available = prices.status === "available" ? prices : undefined;
+  const items = available ? available.items : unpriced(snapshot, report);
   const names = new Map(
-    available?.items.map((item) => [
-      item.modelId,
-      item.name ?? "Modelo indisponível",
-    ]),
+    items.map((item) => [item.modelId, item.name ?? "Modelo indisponível"]),
   );
   const summary = {
+    full:
+      available?.combined.status === "total" &&
+      report?.composition.complete === true,
     prices: available,
-    report: report ?? undefined,
+    report: report || undefined,
     budget: build.budgetCents,
     onCheck: () => setPanel({}),
   };
   return (
-    <div className="space-y-6">
+    <div tabIndex={-1} id="workbench" className="scroll-mt-28 space-y-6">
       <Summary {...summary} />
 
       <Messages
         snapshot={snapshot}
         report={report}
-        refresh={refresh}
-        retry={retry}
+        onRefresh={onRefresh}
+        onRetry={onRetry}
       />
-      {!available && build.items.length > 0 ? (
-        <ul className="divide-y divide-outline-variant">
-          {build.items.map((entry, index) => (
-            <li key={entry.modelId} className="py-3">
-              Item {index + 1} · Qtd. {entry.quantity} ·{" "}
-              {entry.mode === "reuse" ? "Já possuo" : "Comprar"}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <WorkbenchTable
-          prices={available}
-          report={summary.report}
-          onPreview={(id, trigger) => setPreview({ id, trigger })}
-          onCheck={(id) => setPanel({ id })}
-        />
-      )}
+      <WorkbenchTable
+        items={items}
+        report={summary.report}
+        onPreview={(id, trigger) => setPreview({ id, trigger })}
+        onCheck={(id) => setPanel({ id })}
+      />
       <Costs {...summary} />
       {panel && (
         <CheckPanel
           id={panel.id}
           report={summary.report}
           names={names}
-          onClose={() => setPanel(undefined)}
+          onClose={() => {
+            setPanel(undefined);
+            restoreFocus();
+          }}
         />
       )}
       {preview && (
@@ -337,7 +356,7 @@ function Board({ snapshot, QuickView, refresh }: BoardProps) {
           modelId={preview.id}
           onClose={() => {
             setPreview(undefined);
-            preview.trigger.focus({ preventScroll: true });
+            restoreFocus(preview.id, preview.trigger);
           }}
         >
           {report && (
@@ -352,4 +371,19 @@ function Board({ snapshot, QuickView, refresh }: BoardProps) {
       )}
     </div>
   );
+}
+function restoreFocus(id?: string, trigger?: HTMLButtonElement) {
+  const active = document.activeElement;
+  if (
+    active &&
+    active !== document.body &&
+    active.getClientRects().length &&
+    !active.closest("dialog:not([open])")
+  )
+    return;
+  const replacement = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("button[data-preview]"),
+  ).find((button) => button.dataset.preview === id);
+  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  else focusWithinViewport(replacement ?? document.getElementById("workbench"));
 }

@@ -63,6 +63,8 @@ it("mantém o item ao falhar a consulta e permite recuperar o diagnóstico", asy
   expect(
     await screen.findByRole("button", { name: /Diagnóstico da montagem/ }),
   ).toBeTruthy();
+  expect(screen.getByRole("table")).toBeTruthy();
+  expect(screen.queryByText(/0 preços pendentes/)).toBeNull();
   expect(read).toHaveBeenCalledTimes(2);
 });
 it("ignora a consulta atrasada após limpar a montagem", async () => {

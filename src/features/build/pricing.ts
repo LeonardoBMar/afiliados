@@ -110,6 +110,7 @@ type Line = BuildItem & {
   thumbnail?: string;
   position?: ReturnType<Context["modelFor"]>;
   status:
+    | "unpriced"
     | "missing"
     | "archived"
     | "owned"

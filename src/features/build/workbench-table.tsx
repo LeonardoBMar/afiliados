@@ -2,9 +2,11 @@
 import { Box, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { FragmentFocus } from "@/components/fragment-focus";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { lineStatus } from "./build-panel-content";
+import { slotFor } from "./operations";
 import type { BuildSnapshot } from "./local-store";
 import type { Diagnosis } from "./workbench-diagnosis";
 export type Prices = Extract<BuildSnapshot["prices"], { status: "available" }>;
@@ -33,7 +35,7 @@ const labels = {
   unknown: "Sem categoria",
 };
 type TableProps = {
-  prices?: Prices;
+  items: Line[];
   report?: Diagnosis;
   onPreview: (id: string, trigger: HTMLButtonElement) => void;
   onCheck: (id: string) => void;
@@ -54,13 +56,31 @@ const columns = [
   "Ações",
 ];
 type PositionLinksProps = { grouped: Map<Slot, Line[]>; report?: Diagnosis };
+export function unpriced(
+  { build }: BuildSnapshot,
+  report?: Diagnosis | null,
+): Prices["items"] {
+  const models = new Map(
+    report?.identities?.map((model) => [model.modelId, model]),
+  );
+  return build.items.map((item, index) => {
+    const model = models.get(item.modelId);
+    return {
+      ...item,
+      ...model,
+      name: model?.name ?? `Item ${index + 1}`,
+      status: model ? "unpriced" : "missing",
+    };
+  });
+}
+
 export function WorkbenchTable({
-  prices,
+  items,
   report,
   onPreview,
   onCheck,
 }: TableProps) {
-  const grouped = Map.groupBy(prices?.items ?? [], slotOf);
+  const grouped = Map.groupBy(items, slotOf);
   const conflicts = new Set(
     report?.occurrences
       .filter((c) => c.status === "conflict")
@@ -68,6 +88,7 @@ export function WorkbenchTable({
   );
   return (
     <>
+      <FragmentFocus sectionIds={order.map((slot) => `posicao-${slot}`)} />
       <PositionLinks grouped={grouped} report={report} />
       <div className="overflow-clip rounded-lg border border-outline-variant bg-surface-container-low">
         <table
@@ -136,13 +157,14 @@ function ProductName({
   onPreview,
 }: Pick<RowProps, "line" | "onPreview">) {
   const { name, status, thumbnail, modelId } = line;
-  const available = name && status !== "archived";
+  const available = name && status !== "archived" && status !== "missing";
   return (
     <>
       {" "}
       {available ? (
         <button
           type="button"
+          data-preview={modelId}
           aria-label={`Visão rápida de ${name}`}
           className="flex w-full items-center gap-3 text-left text-label-lg hover:underline"
           onClick={(event) => onPreview(modelId, event.currentTarget)}
@@ -281,12 +303,7 @@ function PositionLinks({ grouped, report }: PositionLinksProps) {
 }
 function slotOf(line: Line): Slot {
   if (line.category === "monitor") return "monitor";
-  const position = line.position;
-  if (!position) return "unknown";
-  if ("kind" in position) return position.kind;
-  if (position.role === "cooling" && position.subcategory === "fan")
-    return "fan";
-  return position.role;
+  return line.position ? slotFor(line.position) : "unknown";
 }
 function search(slot: Slot) {
   if (slot === "peripheral" || slot === "accessory") return "/busca";

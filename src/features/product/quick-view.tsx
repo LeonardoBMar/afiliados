@@ -1,7 +1,14 @@
 "use client";
 import { X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { cycleDialogFocus } from "@/lib/focus";
 import { productUrl } from "@/lib/product-navigation";
@@ -23,6 +30,7 @@ export function ProductQuickView({
   onClose,
   children,
 }: ProductQuickViewProps) {
+  const title = useId();
   const close = useRef<HTMLButtonElement>(null);
   const [attempt, setAttempt] = useState(0);
   function retry() {
@@ -39,7 +47,7 @@ export function ProductQuickView({
   return (
     <dialog
       ref={ref}
-      aria-label="Visão rápida"
+      aria-labelledby={title}
       className="fixed inset-0 m-0 ml-auto h-dvh max-h-dvh w-full max-w-none bg-surface text-on-surface md:max-w-lg"
       closedby="any"
       {...backdrop}
@@ -51,7 +59,9 @@ export function ProductQuickView({
     >
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant px-4 py-2">
-          <span className="text-title-md">Visão rápida</span>
+          <span id={title} className="text-title-md">
+            Visão rápida
+          </span>
           <Button
             ref={close}
             tone="neutral"
@@ -96,7 +106,7 @@ function Preview({
       }));
       if (!cancelled) setContent(result);
     }
-    void load();
+    startTransition(load);
     return () => {
       cancelled = true;
     };

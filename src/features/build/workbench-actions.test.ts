@@ -45,6 +45,16 @@ it("conta um conflito para seis módulos em quatro slots da placa reaproveitada"
     quantity: 3,
   });
   const result = await readWorkbenchCompatibility(selection);
+  selection.items.push({
+    modelId: "removed-accessory",
+    kind: "accessory",
+    quantity: 1,
+    mode: "buy",
+  });
+  expect((await readWorkbenchCompatibility(selection))?.summary).toMatchObject({
+    conflicts: 1,
+    partial: true,
+  });
   expect(result?.summary.conflicts).toBe(1);
   expect(result?.evidence.slots).toMatchObject({ status: "conflict" });
 });

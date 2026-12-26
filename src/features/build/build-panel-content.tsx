@@ -29,6 +29,7 @@ const groups = [
 ] as const;
 export const lineStatus: Record<PricedItem["status"], string> = {
   priced: "Preço conferido",
+  unpriced: "Sem cotação",
   missing: "Modelo indisponível",
   archived: "Modelo arquivado",
   owned: "Já possuo",

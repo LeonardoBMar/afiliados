@@ -9,6 +9,7 @@ import {
   developmentCatalog,
   loadWorkbench,
 } from "@/server/catalog/development-source";
+import { buildPosition } from "./position";
 import { readBuildComparison, readBuildPrices } from "./pricing";
 import { buildSchema } from "./schemas";
 import type { BuildItem } from "./schemas";
@@ -24,32 +25,52 @@ function selectedComponents(
 ) {
   const byId = new Map(models.map((model) => [model.id, model]));
   const items = [];
+  const identities = [];
   for (const { modelId, kind, quantity } of selection) {
     const model = byId.get(modelId);
-    if (!model || model.status !== "published") return null;
+    if (!model || model.status !== "published") continue;
+    const position =
+      "role" in model
+        ? buildPosition(
+            kind,
+            model.role,
+            "subcategory" in model ? model.subcategory : undefined,
+          )
+        : buildPosition(kind);
+    identities.push({ modelId, name: model.name, position });
     if ("role" in model) {
       if (kind !== "component") return null;
       items.push({ model, quantity });
     } else if (kind !== model.kind) return null;
   }
-  return items;
+  return { items, identities };
 }
 
+type Diagnosis = ReturnType<typeof evaluateBuildCompatibility> &
+  Pick<NonNullable<ReturnType<typeof selectedComponents>>, "identities">;
 export async function readWorkbenchCompatibility(
   input: unknown,
-): Promise<ReturnType<typeof evaluateBuildCompatibility> | null> {
+): Promise<Diagnosis | null> {
   if (!isDevelopment) return null;
   const build = buildSchema.safeParse(input);
   if (!build.success) return null;
   const selection = build.data.items;
-  if (!selection.length) return evaluateBuildCompatibility({ items: [] });
+
   try {
     const { models, inclusions } = sliceSchema.parse(
       await loadWorkbench(selection.map(({ modelId }) => modelId)),
     );
-    const items = selectedComponents(selection, models);
-    if (!items) return null;
-    return evaluateBuildCompatibility({ items, inclusions });
+    const resolved = selectedComponents(selection, models);
+    if (!resolved || (selection.length && !resolved.identities.length))
+      return null;
+    const { identities, items } = resolved;
+    const result = evaluateBuildCompatibility({ items, inclusions });
+    if (identities.length !== selection.length) {
+      result.summary.partial = true;
+      if (result.summary.status === "satisfied")
+        result.summary.status = "unverified";
+    }
+    return { ...result, identities };
   } catch {
     return null;
   }

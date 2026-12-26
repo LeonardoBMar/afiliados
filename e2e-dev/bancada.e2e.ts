@@ -89,10 +89,61 @@ test("Bancada mantém a peça e recupera os preços após falha de rede", async 
   );
   await page.goto("/bancada");
   await expect(page.getByText(/Preços indisponíveis/)).toBeVisible();
-  await expect(page.getByText(/Item 1 · Qtd. 1/)).toBeVisible();
+  await expect(page.getByRole("table").getByText("Item 1")).toBeVisible();
   await page.unroute("**/bancada");
   await page.getByRole("button", { name: "Conferir novamente" }).click();
   await expect(
     page.getByRole("button", { name: /Visão rápida de SSD/ }),
   ).toBeVisible();
+});
+test("Bancada recupera foco se outra aba retirar a peça durante a visão rápida", async ({
+  page,
+  context,
+}) => {
+  await restore(page, ["cpu", "storage"]);
+  await page.goto("/bancada");
+  const trigger = page.getByRole("button", { name: /Visão rápida de SSD/ });
+  await trigger.click();
+  await expect(
+    page.getByRole("dialog", { name: "Visão rápida" }),
+  ).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/bancada");
+  await other.evaluate(() => {
+    const key = "kurotech:minha-build";
+    const record = JSON.parse(localStorage.getItem(key) ?? "{}");
+    record.items = record.items.slice(0, 1);
+    record.editRevision++;
+    localStorage.setItem(key, JSON.stringify(record));
+  });
+  await expect(page.locator("#posicao-storage")).toContainText(
+    "Escolher Armazenamento",
+  );
+  await page.bringToFront();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#workbench")).toBeFocused();
+  await other.close();
+});
+test("Diagnóstico mantém título e foco se outra aba remover o modelo", async ({
+  page,
+  context,
+}) => {
+  await restore(page, ["storage"]);
+  await page.goto("/bancada");
+  await page
+    .locator("#posicao-storage")
+    .getByRole("button", { name: "Verificar" })
+    .click();
+  const panel = page.getByRole("dialog", { name: /SSD/ });
+  await expect(panel).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/bancada");
+  await other.evaluate(() => localStorage.removeItem("kurotech:minha-build"));
+  await expect(
+    page.getByRole("dialog", { name: "Componente da montagem" }),
+  ).toBeVisible();
+  await page.bringToFront();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#workbench")).toBeFocused();
+  await other.close();
 });

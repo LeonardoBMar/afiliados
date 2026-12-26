@@ -1,8 +1,10 @@
 import { severity } from "@/features/catalog/compatibility-report";
 import type { readWorkbenchCompatibility } from "./actions";
-export type Diagnosis = NonNullable<
+type Response = NonNullable<
   Awaited<ReturnType<typeof readWorkbenchCompatibility>>
 >;
+export type Diagnosis = Omit<Response, "identities"> &
+  Partial<Pick<Response, "identities">>;
 type Check = Diagnosis["occurrences"][number];
 export const states = {
   pending: "Pendente",
