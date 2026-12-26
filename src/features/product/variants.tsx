@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FragmentFocus } from "@/components/fragment-focus";
 import { formatCapacity } from "@/features/catalog/capacity";
+import { formatTechnicalValue } from "@/features/catalog/specifications";
 import { productUrl } from "@/lib/product-navigation";
 import type { PublishedProduct } from "./dal";
 
@@ -56,6 +57,7 @@ function label(item: Variant) {
     "hardwareRevision" in item && item.hardwareRevision
       ? `Rev. ${item.hardwareRevision}`
       : undefined;
-  const layout = "layout" in item ? item.layout?.value : undefined;
+  const layout =
+    "layout" in item ? formatTechnicalValue(item.layout) : undefined;
   return [capacity ?? item.name, revision, layout].filter(Boolean).join(" · ");
 }

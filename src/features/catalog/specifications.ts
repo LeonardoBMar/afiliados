@@ -29,6 +29,13 @@ const textFact = z
   })
   .or(unavailableFact);
 
+const presenceFact = z
+  .strictObject({
+    state: z.literal("present"),
+    source: technicalSourceSchema,
+  })
+  .or(unavailableFact);
+
 const positiveInteger = z.int().positive();
 const supportedValues = z.array(z.string().trim().min(1)).min(1);
 export const memorySupportSchema = z.strictObject({
@@ -47,13 +54,7 @@ export const memorySupportSchema = z.strictObject({
 export const processorSpecsSchema = z.strictObject({
   memorySupport: memorySupportSchema.optional(),
   socket: textFact.optional(),
-  cooler: z
-    .strictObject({
-      state: z.literal("present"),
-      source: technicalSourceSchema,
-    })
-    .or(unavailableFact)
-    .default({ state: "unknown" }),
+  cooler: presenceFact.default({ state: "unknown" }),
 });
 
 function measurement<const Unit extends string>(
@@ -272,6 +273,35 @@ export const memorySpecsSchema = z.strictObject({
   generation: textFact.optional(),
   moduleCapacity: measurement("GB").optional(),
   transferRate: measurement("MT/s").optional(),
+});
+
+export const mouseSpecsSchema = z.strictObject({
+  weight: measurement("g").optional(),
+  connection: textFact.optional(),
+  pollingRate: measurement("Hz").optional(),
+});
+
+export const headsetSpecsSchema = z.strictObject({
+  connection: textFact.optional(),
+  weight: measurement("g").optional(),
+  microphone: textFact.optional(),
+  battery: measurement("h").optional(),
+});
+
+export const monitorSpecsSchema = z.strictObject({
+  diagonal: measurement("polegadas", z.number().positive().finite()).optional(),
+  resolution: textFact.optional(),
+  panel: textFact.optional(),
+  refreshRate: measurement("Hz").optional(),
+  sync: textFact.optional(),
+});
+
+export const keyboardSpecsSchema = z.strictObject({
+  layout: textFact.optional(),
+  switchType: textFact.optional(),
+  size: textFact.optional(),
+  connection: textFact.optional(),
+  rapidTrigger: presenceFact.optional(),
 });
 
 export function hasUnitQuantityEvidence(model: {

@@ -9,7 +9,13 @@ import {
   validateConfigurations,
 } from "./schemas";
 import { validateSellers } from "./sellers";
-import { technicalSourceSchema } from "./specifications";
+import {
+  headsetSpecsSchema,
+  keyboardSpecsSchema,
+  monitorSpecsSchema,
+  mouseSpecsSchema,
+  technicalSourceSchema,
+} from "./specifications";
 
 const text = modelSchema.shape.id;
 export function productThumbnail(category: string) {
@@ -29,15 +35,14 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   terms: z.array(text).optional(),
   technical: z
     .strictObject({
-      layout: productFact.optional(),
-      switchType: productFact.optional(),
       processor: productFact.optional(),
       graphics: productFact.optional(),
       memory: productFact.optional(),
       storage: productFact.optional(),
-      resolution: productFact.optional(),
-      panel: productFact.optional(),
-      refreshRate: productFact.optional(),
+      ...keyboardSpecsSchema.shape,
+      ...monitorSpecsSchema.shape,
+      ...mouseSpecsSchema.shape,
+      ...headsetSpecsSchema.shape,
     })
     .optional(),
   kind: z.enum(["peripheral", "accessory", "desktop"]),
