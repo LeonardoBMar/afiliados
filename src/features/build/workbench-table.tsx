@@ -95,7 +95,12 @@ export function WorkbenchTable({
   );
   return (
     <>
-      <FragmentFocus sectionIds={order.map((slot) => `posicao-${slot}`)} />
+      <FragmentFocus
+        sectionIds={[
+          ...order.map((slot) => `posicao-${slot}`),
+          ...items.map(({ modelId }) => `linha-${modelId}`),
+        ]}
+      />
       <PositionLinks grouped={grouped} report={report} />
       <div className="overflow-clip rounded-lg border border-outline-variant bg-surface-container-low">
         <table
@@ -206,7 +211,11 @@ function SelectedRow({
   const offer = status === "priced" ? line.offer : undefined;
 
   return (
-    <tr className="grid grid-cols-2 items-center border-t border-outline-variant bg-surface-container-low md:table-row">
+    <tr
+      id={`linha-${modelId}`}
+      tabIndex={-1}
+      className="grid scroll-mt-48 grid-cols-2 items-center border-t border-outline-variant bg-surface-container-low md:table-row"
+    >
       <th
         scope="row"
         className={`${cell} col-span-2 text-left text-label-md text-info`}

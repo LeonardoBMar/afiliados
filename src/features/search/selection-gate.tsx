@@ -12,27 +12,25 @@ type SelectionGateProps = {
   query: string;
   children: ReactNode;
 };
+type SavedSelection = { snapshot: object; row?: string };
 type Session = {
   update: (changes: Pick<SelectionEntry, "mode" | "draft">) => void;
   entry: SelectionEntry;
   valid: () => boolean;
   // A Busca só compara a identidade da referência anterior à gravação.
-  committed: (reference: object) => void;
-  savedFrom?: object;
+  committed: (reference: SavedSelection) => void;
+  savedFrom?: SavedSelection;
   finish: (preview?: ReactNode) => void;
 };
 const SessionContext = createContext<Session | null>(null);
 export function useSelectionSession() {
   return useContext(SessionContext);
 }
-export function SelectionGate({
-  filters,
-  query,
-  children,
-}: SelectionGateProps) {
+export function SelectionGate(props: SelectionGateProps) {
+  const { filters, query, children } = props;
   const [entry, setEntry] = useState<SelectionEntry>();
   const [preview, setPreview] = useState<ReactNode>();
-  const [savedFrom, setSavedFrom] = useState<object>();
+  const [savedFrom, setSavedFrom] = useState<SavedSelection>();
   const router = useRouter();
   const live = useRef(false);
   const free = freeSearch(query, filters);
@@ -61,7 +59,7 @@ export function SelectionGate({
   if (!filters.origin) return children;
   if (preview) return preview;
   if (!entry) return <p role="status">Conferindo a origem da seleção…</p>;
-  const destination = selectionDestination(entry);
+  const destination = selectionDestination(entry, savedFrom?.row);
   const { expires } = entry;
   function valid() {
     if (!live.current) return false;
@@ -74,6 +72,8 @@ export function SelectionGate({
     if (!valid()) return;
     live.current = false;
     clearSelection();
+    setSavedFrom(undefined);
+    setEntry(undefined);
     if (next) setPreview(next);
     else router.replace(destination);
   }
@@ -131,13 +131,21 @@ function clearSelection() {
 }
 
 function freeSearch(query: string, filters: CommercialFilters) {
+  const facets = { ...filters.facets };
+  if (facets.categoria?.[0] === "peripheral") {
+    delete facets.categoria;
+    facets.tipo = ["peripheral"];
+  }
   return searchUrl(query, undefined, undefined, {
     ...filters,
+    facets,
     origin: undefined,
   });
 }
-function selectionDestination(entry: SelectionEntry) {
-  return entry.origin === "bancada" && entry.revision !== undefined
-    ? `/bancada#posicao-${positions[entry.category]}`
-    : `/design-system/minha-build#${returnId(entry)}`;
+function selectionDestination(entry: SelectionEntry, row?: string) {
+  if (entry.origin !== "bancada" || entry.revision === undefined)
+    return `/design-system/minha-build#${returnId(entry)}`;
+  return row
+    ? `/bancada#linha-${row}`
+    : `/bancada#posicao-${positions[entry.category]}`;
 }

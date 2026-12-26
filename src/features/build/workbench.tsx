@@ -289,7 +289,7 @@ function restoreFocus(id?: string, trigger?: HTMLButtonElement) {
 }
 function revealControl(target: HTMLElement) {
   if (
-    !target.matches("button,input,a,summary,select,tbody") ||
+    !target.matches("button,input,a,summary,select,tbody,tr") ||
     target.closest(
       "dialog,[data-bench-feedback],[data-bench-cost],[data-bench-summary]",
     )

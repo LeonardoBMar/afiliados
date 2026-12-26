@@ -407,3 +407,50 @@ for (const [slot, label, model] of [
     },
   );
 }
+test("Busca livre exige reavaliação após falha e mantém a consulta", async ({
+  page,
+}) => {
+  await restore(page, ["motherboard"]);
+  await page.route("**/busca?*", (route) =>
+    route.request().method() === "POST" &&
+    route.request().postData()?.includes("cpu-b")
+      ? route.abort("failed")
+      : route.continue(),
+  );
+  await page.goto("/busca?q=processador");
+  const action = page.locator("article [data-build-product=cpu-b]").first();
+  await expect(page.getByText(/Falha ao conferir alternativas/)).toBeVisible();
+  await expect(action).toBeDisabled();
+  await page.unroute("**/busca?*");
+  await page.getByRole("button", { name: "Reavaliar alternativas" }).click();
+  await expect(action).toBeEnabled();
+  await action.click();
+  await expect(page.getByRole("dialog", { name: "Minha Build" })).toContainText(
+    /CPU usa AM5.*AM4/,
+  );
+  await expect(page).toHaveURL(/q=processador/);
+});
+test("Busca recupera periféricos sem origem e devolve o foco ao segundo modelo", async ({
+  page,
+}) => {
+  await page.goto("/busca?categoria=peripheral&origem=bancada");
+  await expect(page).toHaveURL(/tipo=peripheral/);
+  await expect(
+    page.getByRole("article").filter({ hasText: "Vector M2" }),
+  ).toBeVisible();
+  await page.goto("/bancada");
+  for (const name of ["Vector M2", "Axis K75"]) {
+    await page
+      .getByRole("link", { name: /(Escolher|Adicionar outro ·) Periféricos/ })
+      .click();
+    await page
+      .getByRole("article")
+      .filter({ hasText: name })
+      .getByRole("button", { name: "Selecionar" })
+      .click();
+    await expect(
+      page.getByRole("link", { name: "Trocar " + name, exact: false }),
+    ).toBeVisible();
+  }
+  await expect(page.locator("#linha-axis-k75")).toBeFocused();
+});
