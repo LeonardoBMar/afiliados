@@ -15,7 +15,7 @@ import { readFilters } from "./navigation";
 import { createOfferCheck } from "./offers";
 import { createSearchQuery } from "./queries";
 import type { ProductCatalog } from "@/features/catalog/products";
-import type { CatalogRequest } from "@/features/catalog/read";
+import type { CatalogSource } from "@/features/catalog/read";
 
 vi.mock("./actions", () => ({ checkSearchOffer: vi.fn() }));
 afterEach(cleanup);
@@ -48,7 +48,7 @@ function createDetailSliceFromCatalog(
 function createCatalogEndpoints(catalog: ProductCatalog) {
   const source = {
     clock: catalogClock,
-    load: async (request?: CatalogRequest) => {
+    load: async (request?: Parameters<CatalogSource["load"]>[0]) => {
       if (request?.kind === "detail")
         return createDetailSliceFromCatalog(catalog, request.modelId);
       return catalog;
