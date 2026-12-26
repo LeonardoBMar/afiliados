@@ -353,15 +353,24 @@ it("preserva escolhas distintas ocultas pelo agrupamento do vendedor", async () 
   store.close();
 });
 it("recusa entrada inválida antes da consulta sem propagar erro bruto", async () => {
-  const { source, prices, store } = setup();
-  expect(
-    await readRecommendationImport(
-      source,
-      {},
-      store.getSnapshot().build,
-      prices,
-    ),
-  ).toBeUndefined();
+  const { source, prices, store, reference } = setup();
+  const [first] = reference.items;
+  if (!first) throw Error();
+  for (const input of [
+    {},
+    { ...reference, items: [] },
+    { ...reference, items: [...reference.items, first] },
+    { ...reference, items: [{ ...first, offerId: undefined }] },
+  ]) {
+    expect(
+      await readRecommendationImport(
+        source,
+        input,
+        store.getSnapshot().build,
+        prices,
+      ),
+    ).toBeUndefined();
+  }
   expect(source.load).not.toHaveBeenCalled();
   store.close();
 });
