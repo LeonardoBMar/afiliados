@@ -205,7 +205,8 @@ test("Bancada mantém opcionais e teto na restauração confirmada", async ({
   await page.goto("/bancada");
   await page.getByText("Mais opções", { exact: true }).click();
   await expect(page.getByText(/Recomendação de origem/)).toBeVisible();
-  await expect(page.getByText(/PC revisado|Personalizada/)).toHaveCount(0);
+  await expect(page.getByText(/Personalizada/)).toBeVisible();
+  await expect(page.getByText(/PC revisado/)).toHaveCount(0);
   await page.getByLabel(/Teto do PC/).fill("2500");
   const save = page.getByRole("button", { name: "Salvar teto" });
   await save.press("Enter");
@@ -230,6 +231,7 @@ test("Bancada mantém opcionais e teto na restauração confirmada", async ({
         expect.objectContaining({ modelId: "memory", quantity: 2 }),
       ]),
     });
+  await expect(page.getByText(/Personalizada/)).toHaveCount(0);
   await expect(page.getByText(/PC revisado.*Torre A/)).toBeVisible();
   await expect(page.getByText(/100 FPS médios.*baixo/)).toBeVisible();
 });

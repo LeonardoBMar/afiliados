@@ -39,6 +39,7 @@ const identity = modelSchema.pick({ id: true, name: true }).extend({
 const sliceSchema = z
   .strictObject({
     configurations: z.array(configurationSchema).default([]),
+    originalItems: configurationSchema.shape.items.optional(),
     models: z.array(
       z.discriminatedUnion("kind", [
         identity
@@ -75,9 +76,14 @@ const sliceSchema = z
   );
 type Slice = z.infer<typeof sliceSchema>;
 
-async function fetchModels(source: CatalogSource, items: BuildItem[]) {
+async function fetchModels(
+  source: CatalogSource,
+  items: BuildItem[],
+  origin?: Build["origin"],
+) {
   const request = modelsRequestSchema.parse({
     kind: "models",
+    ...(origin && { origin }),
     modelIds: items.map((item) => item.modelId),
   });
   let response: unknown;
@@ -217,22 +223,39 @@ function subtotal(items: Line[], complete = true) {
   return { status, knownCents, pending } as const;
 }
 
-function currentEvidence(build: Build, slice: Slice) {
+function reviewBuild(build: Build, slice: Slice) {
   const quantities = new Map(
     build.items
       .filter((part) => part.kind === "component")
       .map((part) => [part.modelId, part.quantity]),
   );
+  function sameParts(items: NonNullable<Slice["originalItems"]>) {
+    return (
+      items.length === quantities.size &&
+      items.every((part) => quantities.get(part.modelId) === part.quantity)
+    );
+  }
   const key = build.profile && profileKey(build.profile);
   const matches = reviewedConfigurations(slice).filter(
     (tower) =>
-      tower.items.length === quantities.size &&
-      tower.items.every(
-        (part) => quantities.get(part.modelId) === part.quantity,
-      ) &&
+      sameParts(tower.items) &&
       (!key || tower.profiles.some((entry) => profileKey(entry) === key)),
   );
-  const tower = matches.length === 1 ? matches[0] : undefined;
+  return {
+    personalized: Boolean(
+      build.origin && slice.originalItems && !sameParts(slice.originalItems),
+    ),
+    evidence: currentEvidence(
+      matches.length === 1 ? matches[0] : undefined,
+      key,
+    ),
+  };
+}
+
+function currentEvidence(
+  tower: Slice["configurations"][number] | undefined,
+  key?: string,
+) {
   if (!tower) return;
   const profile = tower.profiles.find((entry) => profileKey(entry) === key);
   const benchmark = comparableBenchmark(tower, profile);
@@ -264,13 +287,13 @@ export async function readBuildPrices(
     priorInput.data.map((row) => [row.modelId, row.selection]),
   );
   if (!build.items.length) return { status: "empty" } as const;
-  const slice = await fetchModels(source, build.items);
+  const slice = await fetchModels(source, build.items, build.origin);
   if (!slice) return { status: "unavailable" } as const;
   const result = createPricing(slice.catalog, slice.now)(build, prior);
   if (result.status !== "available") return result;
   return {
     ...result,
-    evidence: currentEvidence(build, slice.catalog),
+    ...reviewBuild(build, slice.catalog),
   };
 }
 

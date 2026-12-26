@@ -388,15 +388,15 @@ export function validateConfigurations(
     const key = JSON.stringify([tower.id, tower.revision]);
     if (revisions.has(key)) invalid(path, "Versão duplicada");
     revisions.add(key);
-    const roles: string[] = [];
-    for (const item of tower.items) {
-      const model = byModel.get(item.modelId);
-      if (!model) invalid(path, "Modelo inexistente");
-      else {
-        const part = { ...model, ...tower.conditions?.[model.id] };
-        roles.push(...providedRoles(part));
+    const roles = tower.items.flatMap(({ modelId }) => {
+      const model = byModel.get(modelId);
+      if (!model) {
+        invalid(path, "Modelo inexistente");
+        return [];
       }
-    }
+      const included = tower.conditions?.[modelId]?.included ?? [];
+      return providedRoles({ ...model, included });
+    });
     if (tower.status !== "published") return;
     if (published.has(tower.id)) invalid(path, "Mais de uma versão publicada");
     published.add(tower.id);

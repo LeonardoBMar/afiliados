@@ -330,6 +330,15 @@ it("reconhece apenas evidência publicada para as peças, quantidades e perfil a
       hasBenchmark: true,
     },
   });
+  expect(prices).toMatchObject({ personalized: false });
+  const partial = {
+    ...build,
+    origin: { id: tower.id, revision: tower.revision },
+    items: build.items.slice(0, 1),
+  };
+  expect(await readBuildPrices(source, partial)).toMatchObject({
+    personalized: true,
+  });
   const benchmark = { fps: 100, preset: "baixo" };
   expect(prices).toMatchObject({ evidence: { benchmark } });
   expect(JSON.stringify(prices)).not.toContain("https:");

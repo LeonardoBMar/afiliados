@@ -436,6 +436,13 @@ it("confere evidências nos quatro perfis de jogo e nos dois sem jogo", async ()
   };
   const gaming = { game: "cs2", priority: "fluidez", resolution: "1080p" };
   const request = { ...build, items, profile: gaming };
+  const noConditions = { ...tower, conditions: undefined };
+  expect(
+    await readBuildPrices(
+      source({ ...response, configurations: [noConditions] }),
+      request,
+    ),
+  ).toEqual({ status: "unavailable" });
   const withoutGraphics = models.map((model) =>
     model.role === "cpu" ? { ...model, included: ["cooling"] } : model,
   );

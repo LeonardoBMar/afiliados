@@ -13,7 +13,7 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   const { run, pending, invalidate } = useOfferTransition();
   const [failed, setFailed] = useState(false);
   const {
-    snapshot: { build },
+    snapshot: { build, prices },
     busy,
     open,
     edit,
@@ -47,7 +47,12 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   }
   return (
     <div className="grid gap-2">
-      <p>Recomendação de origem · Revisão {origin.revision}</p>
+      <p>
+        Recomendação de origem · Revisão {origin.revision}
+        {prices.status === "available" &&
+          prices.personalized &&
+          " · Personalizada"}
+      </p>
       <Button
         tone="neutral"
         disabled={busy || pending}
