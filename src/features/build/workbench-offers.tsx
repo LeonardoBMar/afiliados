@@ -1,5 +1,4 @@
 "use client";
-
 import { useId, useState } from "react";
 import { changes, feedback } from "@/components/catalog/exit-feedback";
 import { offerActivation } from "@/components/catalog/offer-activation";
@@ -10,9 +9,12 @@ import {
   detailScenarioSchema,
   reviewedScenario,
 } from "@/features/catalog/detail-scenario";
-import { cycleDialogFocus, focusNotice } from "@/lib/focus";
+import {
+  cycleDialogFocus,
+  focusNotice,
+  restoreDialogTrigger,
+} from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
-
 import { useWorkbenchExit } from "./use-workbench-exit";
 import { conflictDescriptions } from "./workbench-diagnosis";
 import type { BuildSnapshot } from "./local-store";
@@ -37,6 +39,7 @@ type PurchaseProps = {
   termsId?: string;
 };
 type ReviewProps = {
+  dialogId: string;
   line: Line;
   offer: Offer;
   report: Diagnosis;
@@ -126,6 +129,7 @@ export function Purchase({
   busy,
   termsId,
 }: PurchaseProps) {
+  const dialogId = useId();
   const [trigger, setTrigger] = useState<HTMLButtonElement>();
   return (
     <>
@@ -133,6 +137,7 @@ export function Purchase({
         type="button"
         disabled={busy || !report}
         aria-haspopup="dialog"
+        aria-controls={trigger ? dialogId : undefined}
         aria-describedby={termsId}
         className="min-h-10 rounded-control bg-success px-4 text-label-lg text-on-success disabled:bg-disabled disabled:text-on-disabled"
         onClick={(event) => setTrigger(event.currentTarget)}
@@ -145,19 +150,27 @@ export function Purchase({
       </button>
       {trigger && report && (
         <Review
+          dialogId={dialogId}
           line={line}
           offer={offer}
           report={report}
           onClose={() => {
             setTrigger(undefined);
-            if (document.activeElement === document.body) trigger.focus();
+            if (document.activeElement === document.body)
+              restoreDialogTrigger(trigger, dialogId);
           }}
         />
       )}
     </>
   );
 }
-function Review({ line, offer: original, report, onClose }: ReviewProps) {
+function Review({
+  dialogId,
+  line,
+  offer: original,
+  report,
+  onClose,
+}: ReviewProps) {
   const [updated, setUpdated] = useState<Offer>();
   const offer = updated ?? original;
   const { state, confirm, cancel } = useWorkbenchExit();
@@ -172,6 +185,7 @@ function Review({ line, offer: original, report, onClose }: ReviewProps) {
     : "Confirmar compra simulada";
   return (
     <dialog
+      id={dialogId}
       ref={showReview}
       onKeyDown={cycleDialogFocus}
       onCancel={cancel}
