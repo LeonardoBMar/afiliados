@@ -6,6 +6,25 @@ import {
   readShowcaseFilters,
   writeShowcaseFilters,
 } from "./filters";
+import { showcaseFiltersSchema } from "./schemas";
+
+it.each(["uso=estudo", "uso=estudo&perfil=cotidiano"])(
+  "mantém o teto na vitrine de jogos ao receber %s",
+  (query) => {
+    const params = new URLSearchParams(query + "&orcamento=4420&origem=menu");
+    const filters = showcaseFiltersSchema.parse(readShowcaseFilters(params));
+    expect(filters).toEqual({
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 442000,
+    });
+    const selected = { ...filters, game: "valorant" as const };
+    const next = writeShowcaseFilters(selected, params);
+    expect(next.get("origem")).toBe("menu");
+    expect(readShowcaseFilters(next)).toEqual(selected);
+  },
+);
 
 it("normaliza os filtros válidos de uma entrada direta e preserva os parâmetros restantes", () => {
   const input = new URLSearchParams(
