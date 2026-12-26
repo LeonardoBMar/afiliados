@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { productCatalogSchema } from "@/features/catalog/products";
-import { createPeripheralCatalog, createProductCatalog } from "./products";
+import { createPeripheralCatalog } from "./peripheral-catalog";
+import { createProductCatalog } from "./products";
 
 it("cobre valores distintos, ausentes e desconhecidos nas quatro categorias de periféricos", () => {
   const catalog = productCatalogSchema.parse(createPeripheralCatalog());

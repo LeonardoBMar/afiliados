@@ -1,10 +1,8 @@
 import { expect, it } from "vitest";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { createCatalogSample } from "../../mocks/catalog-sample";
-import {
-  createPeripheralCatalog,
-  createProductCatalog,
-} from "../../mocks/products";
+import { createPeripheralCatalog } from "../../mocks/peripheral-catalog";
+import { createProductCatalog } from "../../mocks/products";
 import { facetLink } from "./facet-links";
 import { listUrl, readFilters, searchUrl } from "./navigation";
 import { createSearchQuery } from "./queries";

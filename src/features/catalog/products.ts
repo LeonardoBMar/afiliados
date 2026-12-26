@@ -61,18 +61,20 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   profiles: z.array(evidenceSchema).optional(),
 });
 
-function matchesCategory({
-  kind,
+// O catálogo valida a ficha na origem. A projeção de exibição tolera atributos extras
+// de outras categorias e mostra apenas os campos aplicáveis.
+function matchesTechnicalFields({
   category,
   technical,
 }: z.infer<typeof otherProduct>) {
-  if (
-    technical &&
-    !Object.keys(technical).every((key) =>
+  return (
+    !technical ||
+    Object.keys(technical).every((key) =>
       Object.hasOwn(categoryFields[category], key),
     )
-  )
-    return false;
+  );
+}
+function matchesCategory({ kind, category }: z.infer<typeof otherProduct>) {
   if (kind === "desktop") return category === "computador";
   if (kind === "accessory") return category === "suporte";
   return category !== "computador" && category !== "suporte";
@@ -92,7 +94,7 @@ export const productCatalogSchema = z
     models: z.array(
       z.union([
         catalogSchema.shape.models.element,
-        otherProduct.refine(matchesCategory),
+        otherProduct.refine(matchesCategory).refine(matchesTechnicalFields),
       ]),
     ),
   })
