@@ -15,15 +15,15 @@ const profile = {
 } as const;
 const origin = { id: "torre-a", revision: 1 };
 const context = { clock: catalogClock, modelFor: () => undefined };
-function setup(saved?: Build) {
-  const catalog = createCatalog("single");
-  const tower = catalog.configurations[0];
+function setup(saved?: Build, second = false) {
+  const catalog = createCatalog(second ? "two" : "single");
+  const tower = catalog.configurations[second ? 1 : 0];
   if (!tower) throw Error("Torre ausente");
   const reference = {
-    origin,
+    origin: { id: tower.id, revision: tower.revision },
     profile,
     budgetCents: 500000,
-    confirmedTotalCents: 442000,
+    confirmedTotalCents: second ? 462000 : 442000,
     items: tower.items.map((part) => {
       const model = catalog.models.find((m) => m.id === part.modelId);
       return {
@@ -41,14 +41,19 @@ function setup(saved?: Build) {
     load: async () => ({
       ...catalog,
       configurations: [],
-      models: catalog.models.map(({ id, name, status, role, included }) => ({
-        id,
-        name,
-        status,
-        role,
-        included,
-        kind: "component",
-      })),
+      offers: catalog.offers.filter((o) =>
+        tower.items.some((i) => i.modelId === o.modelId),
+      ),
+      models: catalog.models
+        .filter((m) => tower.items.some((i) => i.modelId === m.id))
+        .map(({ id, name, status, role, included }) => ({
+          id,
+          name,
+          status,
+          role,
+          included,
+          kind: "component",
+        })),
     }),
   };
   const read = (current: Build) =>
@@ -297,5 +302,82 @@ it("mostra a prévia se a cotação da montagem já diverge da consulta do Guiad
     impact: { pc: { knownCents: 442100 } },
   });
   expect(disk.setItem).not.toHaveBeenCalled();
+  store.close();
+});
+
+it("protege a edição durante a leitura sem mudanças e a falha ao desfazer", async () => {
+  const { store, read, disk } = setup();
+  const first = await importRecommendation(store, context, read);
+  if (first.status !== "applied") throw Error();
+  disk.setItem.mockImplementationOnce(() => {
+    throw Error();
+  });
+  expect((await first.undo()).status).toBe("conflict");
+  expect(store.getSnapshot().build).toEqual(first.build);
+  const concurrent = await importRecommendation(
+    store,
+    context,
+    async (base) => {
+      const result = await read(base);
+      disk.setItem(
+        "",
+        JSON.stringify({ ...first.build, editRevision: 2, items: [] }),
+      );
+      return result;
+    },
+  );
+  expect(concurrent.status).toBe("conflict");
+  store.close();
+});
+it("preserva escolhas distintas ocultas pelo agrupamento do vendedor", async () => {
+  const { store, read, reference, catalog } = setup();
+  const offer = catalog.offers.find((o) => o.id === "oferta-cpu");
+  const part = reference.items.find((i) => i.modelId === "cpu");
+  if (!offer || !part) throw Error();
+  catalog.offers.push(
+    { ...offer, id: "outra", pixCents: 103000 },
+    { ...offer, id: "terceira", pixCents: 104000 },
+  );
+  part.offerId = "outra";
+  reference.confirmedTotalCents = 443000;
+  const result = await importRecommendation(store, context, read);
+  if (result.status !== "applied") throw Error(result.status);
+  part.offerId = "terceira";
+  reference.confirmedTotalCents = 444000;
+  expect((await importRecommendation(store, context, read)).status).toBe(
+    "unchanged",
+  );
+  expect(store.getSnapshot().build.items).toContainEqual(
+    expect.objectContaining({ offerId: "outra" }),
+  );
+  store.close();
+});
+it("recusa entrada inválida antes da consulta sem propagar erro bruto", async () => {
+  const { source, prices, store } = setup();
+  expect(
+    await readRecommendationImport(
+      source,
+      {},
+      store.getSnapshot().build,
+      prices,
+    ),
+  ).toBeUndefined();
+  expect(source.load).not.toHaveBeenCalled();
+  store.close();
+});
+
+it.each([
+  { ...profile, priority: "qualidade" },
+  { ...profile, game: "valorant" },
+  { ...profile, game: "valorant", priority: "qualidade" },
+  { purpose: "study-work", workload: "multitarefa" },
+])("preserva o perfil %o", async (usage) => {
+  const { reference, store, read } = setup(undefined, "workload" in usage);
+  Object.assign(reference, { profile: usage });
+  const result = await importRecommendation(store, context, read);
+  expect(result).toMatchObject({
+    status: "applied",
+    build: { profile: usage },
+  });
   store.close();
 });

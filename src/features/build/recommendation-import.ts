@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { evaluateTowers } from "@/features/catalog/availability";
+import { evaluateTowers, indexOffers } from "@/features/catalog/availability";
 import { readCatalog } from "@/features/catalog/read";
 import {
   catalogItemSchema,
@@ -19,7 +19,6 @@ import type { Build, BuildItem } from "./schemas";
 import type { AvailableTower } from "@/features/catalog/availability";
 import type { CatalogSource } from "@/features/catalog/read";
 
-const importBaseSchema = recordSchema.partial({ updatedAt: true });
 const referencePartSchema = catalogItemSchema.extend({
   role: modelSchema.shape.role,
   included: modelSchema.shape.included,
@@ -34,6 +33,10 @@ export const recommendationReferenceSchema = recommendationSchema.extend({
     .refine((items) => hasUniqueValues(items.map((part) => part.modelId))),
 });
 
+const importInputSchema = z.strictObject({
+  base: recordSchema.partial({ updatedAt: true }),
+  reference: recommendationReferenceSchema,
+});
 type Reference = z.infer<typeof recommendationReferenceSchema>;
 function samePart(
   { model, quantity }: AvailableTower["items"][number],
@@ -48,7 +51,11 @@ function samePart(
   );
 }
 
-function retainedChoice(base: Build, part: AvailableTower["items"][number]) {
+function retainedChoice(
+  base: Build,
+  part: AvailableTower["items"][number],
+  select: ReturnType<typeof indexOffers>,
+) {
   const prior = base.items.find(
     (item) =>
       item.modelId === part.model.id &&
@@ -57,7 +64,12 @@ function retainedChoice(base: Build, part: AvailableTower["items"][number]) {
   );
   if (!prior) return;
   if (prior.mode === "reuse") return { item: prior, cost: 0 };
-  const offer = part.offers.find((o) => o.id === prior.offerId);
+  if (!prior.offerId) return;
+  const offer = select(
+    prior.modelId,
+    prior.quantity,
+    prior.offerId,
+  ).offers.find((o) => o.id === prior.offerId);
   if (offer) return { item: prior, cost: offer.pixCents };
 }
 
@@ -65,6 +77,7 @@ function resolveParts(
   tower: AvailableTower,
   reference: Reference,
   base: Build,
+  select: ReturnType<typeof indexOffers>,
 ) {
   const items: BuildItem[] = [];
   let total = 0;
@@ -76,7 +89,7 @@ function resolveParts(
     const selected = offers.find((offer) => offer.id === expected.offerId);
     if (!selected) return;
     total += selected.pixCents;
-    const retained = retainedChoice(base, part);
+    const retained = retainedChoice(base, part, select);
     expectedCost += retained?.cost ?? selected.pixCents;
     items.push(
       retained?.item ?? {
@@ -112,13 +125,14 @@ async function resolveRecommendation(
     profile,
     modelIds: items.map((i) => i.modelId),
   });
-  const result = evaluateTowers(catalog, profile, now);
+  const choices = new Map(items.map((i) => [i.modelId, i.offerId]));
+  const result = evaluateTowers(catalog, profile, now, { ...origin, choices });
   if (result.status !== "available") return;
   const tower = result.towers.find(
     (t) => t.id === origin.id && t.revision === origin.revision,
   );
   if (!tower || tower.items.length !== items.length) return;
-  return resolveParts(tower, reference, base);
+  return resolveParts(tower, reference, base, indexOffers(catalog, now));
 }
 
 export async function readRecommendationImport(
@@ -127,8 +141,12 @@ export async function readRecommendationImport(
   current: unknown,
   prices: CatalogSource,
 ) {
-  const base = importBaseSchema.parse(current);
-  const reference = recommendationReferenceSchema.parse(input);
+  const parsed = importInputSchema.safeParse({
+    base: current,
+    reference: input,
+  });
+  if (!parsed.success) return;
+  const { base, reference } = parsed.data;
   const { origin, profile, budgetCents } = reference;
   const resolved = await resolveRecommendation(source, reference, base);
   if (!resolved) return;
@@ -159,7 +177,6 @@ export async function readRecommendationImport(
     impact,
     removed: changes.removed,
     labels,
-    unchanged: sameSnapshot(base, importBaseSchema.parse(proposed)),
   };
 }
 
@@ -171,7 +188,7 @@ export async function importRecommendation(
   const base = store.getSnapshot().build;
   const prepared = await read(base).catch(() => undefined);
   if (!prepared) return { status: "unavailable" } as const;
-  if (prepared.unchanged) return { status: "unchanged", build: base } as const;
+
   const edit = store.editor({
     ...context,
     assess: (before, after) => ({

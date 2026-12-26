@@ -211,6 +211,8 @@ function applyRecommendation(
     next.origin = command.origin;
     next.profile = command.profile;
     next.budgetCents = command.budgetCents;
+    if (matches(next, JSON.stringify(build)))
+      return { status: "unchanged", build } as const;
   }
   return {
     status: "ready",

@@ -55,17 +55,18 @@ export function coordinatedEditor(
     return async (
       input: Command,
       base = active(),
-      forceConfirmation = false,
+      resume = false,
     ): Promise<Response> => {
       const command = structuredClone(input);
       const needsReview = "origin" in command;
-      const resuming = forceConfirmation ? input : undefined;
+      const importCommand = command.type === "import" ? command : undefined;
+      const resuming = resume ? input : undefined;
       function wrap(result: Result): Response {
         if (result.status === "applied")
           return {
             ...result,
             undo() {
-              return transaction(result.undo);
+              return transaction(result.undo, importCommand);
             },
           };
         if (result.status !== "confirmation") return result;
@@ -75,7 +76,7 @@ export function coordinatedEditor(
             return transaction(
               (current) => {
                 const next = result.decide(current, decision);
-                if (next.status === "cancelled") return next;
+
                 if (needsReview && next.status === "stale")
                   return { status: "conflict", build: current } as const;
                 return wrap(
@@ -96,7 +97,7 @@ export function coordinatedEditor(
           if (needsReview && !sameSnapshot(buildSchema.parse(base), current))
             return { status: "conflict", build: current } as const;
           return wrap(
-            forceConfirmation || changedTarget(base, current, command)
+            resume || changedTarget(base, current, command)
               ? replan(edit, current, command)
               : edit(current, command),
           );
