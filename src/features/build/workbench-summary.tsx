@@ -150,7 +150,7 @@ function MobileCosts({ prices, report, budget, full, onCheck }: SummaryProps) {
   return (
     <details
       data-bench-cost
-      className="fixed inset-x-0 bottom-0 z-30 max-h-dvh overflow-auto border-t border-outline-variant bg-surface-container px-4 pb-3 open:pb-16 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 max-h-dvh overflow-auto border-t border-outline-variant bg-surface-container px-4 md:hidden"
     >
       <summary className="cursor-pointer py-4 pl-12 text-label-md">
         {full ? "Total" : "Subtotal"}{" "}

@@ -50,11 +50,12 @@ export function useWorkbenchEditor({
           if (command.type === "mode" || command.type === "offer")
             focusTarget.current = { type: command.type, id: command.modelId };
           if (command.type === "remove")
-            requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (document.activeElement !== document.body) return;
               focusWithinViewport(
                 row?.isConnected ? row : document.getElementById("workbench"),
-              ),
-            );
+              );
+            });
         },
       });
     }) satisfies typeof edit,

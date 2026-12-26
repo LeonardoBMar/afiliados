@@ -323,6 +323,94 @@ test("Bancada mantém o foco visível sob aviso de remoção e barra móvel", as
   }
 });
 test(
+  "E2E-04 @bench-complete Minha Build só mostra total com composição e preços completos",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await restore(page, [
+      "cpu",
+      "motherboard",
+      "storage",
+      "powerSupply",
+      "case",
+      "memory",
+    ]);
+    await page.goto("/busca");
+    await page.getByRole("button", { name: /Minha Build 6/ }).click();
+    await page.getByRole("link", { name: "Abrir na Bancada" }).click();
+    await expect(page).toHaveURL(/\/bancada$/);
+    const summary = page.getByRole("region", { name: "Resumo da montagem" });
+    await expect(page.getByText(/Composição completa/)).toBeVisible();
+    await expect(page.locator("#linha-memory")).toContainText("Sem oferta");
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*3\.040,00/);
+    await page
+      .getByRole("spinbutton", { name: /Quantidade de Módulo/ })
+      .fill("2");
+    await page
+      .getByRole("button", { name: /Atualizar quantidade de Módulo/ })
+      .click();
+    await page.getByRole("button", { name: "Confirmar quantidade" }).click();
+    await page.keyboard.press("Escape");
+    await expect(summary).toContainText(/Total da Bancada\s*R\$\s*3\.600,00/);
+    await page.reload();
+    await expect(summary).toContainText(/Total da Bancada\s*R\$\s*3\.600,00/);
+    await page.getByRole("button", { name: /Remover Gabinete F/ }).click();
+    await expect(page.getByText(/Composição incompleta/)).toBeVisible();
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*2\.990,00/);
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect(summary).toContainText(/Total da Bancada\s*R\$\s*3\.600,00/);
+  },
+);
+test.describe("Barra de custos da Bancada", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 320, height: 640 },
+    reducedMotion: "reduce",
+  });
+  test("a última posição fica acessível ao toque com o resumo recolhido", async ({
+    page,
+  }) => {
+    await restore(page, ["memory"]);
+    await page.goto("/bancada");
+    const cost = page.locator("[data-bench-cost]");
+    const toggle = cost.locator("summary");
+    await expect(toggle).toContainText("1 preço pendente");
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setSafeAreaInsetsOverride", {
+      insets: { bottom: 24, bottomMax: 24 },
+    });
+    await expect(cost).toHaveCSS("padding-bottom", "36px");
+    await toggle.tap();
+    await expect(cost).toHaveCSS("padding-bottom", "88px");
+    await expect(cost.getByText("Consumo estimado")).toBeVisible();
+    await expect(cost.getByText(/Orçamento do PC/)).toBeVisible();
+    await toggle.tap();
+    const last = page.getByRole("link", { name: "Escolher Acessórios" });
+    await last.focus();
+    await expect
+      .poll(() =>
+        last.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          const top = document
+            .querySelector("[data-bench-cost]")
+            ?.getBoundingClientRect().top;
+          return (
+            top !== undefined &&
+            r.bottom <= top &&
+            node.contains(
+              document.elementFromPoint(
+                r.left + r.width / 2,
+                r.top + r.height / 2,
+              ),
+            )
+          );
+        }),
+      )
+      .toBe(true);
+    await last.tap({ timeout: 3000 });
+    await expect(page).toHaveURL(/\/busca/);
+  });
+});
+test(
   "E2E-05 @bench-replace cancela e confirma troca incompatível com retorno à posição",
   { tag: "@smoke" },
   async ({ page }) => {
@@ -331,6 +419,8 @@ test(
     const read = () =>
       page.evaluate(() => localStorage.getItem("kurotech:minha-build"));
     const before = await read();
+    const summary = page.getByRole("region", { name: "Resumo da montagem" });
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*1\.020,00/);
     await page.getByRole("link", { name: /Trocar Processador A/ }).click();
     await expect(page).toHaveURL(/categoria=cpu&origem=bancada/);
     const option = page
@@ -351,6 +441,7 @@ test(
       page.getByRole("link", { name: /Trocar Processador B/ }),
     ).toBeVisible();
     await expect(page.getByText(/1 conflito ·/)).toBeVisible();
+    await expect(summary).toContainText(/Subtotal no PIX\s*R\$\s*500,00/);
     await page.goto("/busca?q=placa+mãe");
     const board = page.getByRole("article").filter({ hasText: /Placa-mãe B/ });
     await expect(board).toContainText(/CPU usa AM5.*AM4/);
