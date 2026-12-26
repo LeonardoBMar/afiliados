@@ -10,6 +10,7 @@ import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
 import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
 import { brlBudgetShortcuts } from "@/lib/brl-budget";
 import { focusWithinViewport } from "@/lib/focus";
+import { useHydrated } from "@/lib/use-hydrated";
 import { CustomBudget } from "./custom-budget";
 import {
   defaultShowcaseFilters,
@@ -100,6 +101,7 @@ export function ShowcaseControls({
   );
 }
 function GamePicker({ filters, onApply, otherGame }: GamePickerProps) {
+  const hydrated = useHydrated();
   return (
     <div
       role="group"
@@ -111,9 +113,10 @@ function GamePicker({ filters, onApply, otherGame }: GamePickerProps) {
         return (
           <button
             key={game}
+            disabled={!hydrated}
             ref={selected ? undefined : otherGame}
             type="button"
-            className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface hover:border-on-surface aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
+            className="group overflow-hidden rounded-lg border border-outline-control bg-surface-container-low text-left text-label-lg text-on-surface enabled:hover:border-on-surface disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled enabled:aria-pressed:border-primary motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
             aria-pressed={selected}
             onClick={() => onApply({ game })}
           >

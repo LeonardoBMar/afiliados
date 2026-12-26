@@ -29,9 +29,11 @@ export function readGuidedAnswers(params: URLSearchParams): GuidedAnswers {
     const workload = studyWorkProfileSchema.shape.workload.safeParse(
       singleValue(params, "perfil"),
     );
-    return workload.success
-      ? { purpose: "study-work", workload: workload.data, ...budget }
-      : budget;
+    return {
+      purpose: "study-work",
+      ...(workload.success && { workload: workload.data }),
+      ...budget,
+    };
   }
   const game = gameSchema.safeParse(singleValue(params, "jogo")).data;
   const priority = prioritySchema.safeParse(

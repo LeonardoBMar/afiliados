@@ -9,9 +9,12 @@ export const defaultShowcaseFilters: ShowcaseFilters = {
 };
 
 export function readShowcaseFilters(params: URLSearchParams): ShowcaseFilters {
+  const { game, priority, budgetCents } = readGuidedAnswers(params);
   return {
     ...defaultShowcaseFilters,
-    ...readGuidedAnswers(params),
+    ...(game && { game }),
+    ...(priority && { priority }),
+    ...(budgetCents !== undefined && { budgetCents }),
   };
 }
 
@@ -25,6 +28,8 @@ export function writeShowcaseFilters(
   current = new URLSearchParams(),
 ) {
   const params = new URLSearchParams(current);
+  params.delete("uso");
+  params.delete("perfil");
   params.delete("jogo");
   params.delete("prioridade");
   params.delete("orcamento");

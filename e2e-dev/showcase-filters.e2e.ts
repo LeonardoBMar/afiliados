@@ -312,3 +312,31 @@ test("cola o teto com o prefixo R$ e confirma os centavos exatos na Home", async
   await custom.press("Enter");
   await expect(input).toHaveValue("4500,50");
 });
+
+test("a primeira troca de jogo aguarda a hidratação e preserva o teto de estudo", async ({
+  page,
+}) => {
+  const ready = Promise.withResolvers<void>();
+  await page.route("**/_next/**/*.js*", async (route) => {
+    await ready.promise;
+    await route.continue();
+  });
+  const game = page.getByRole("button", { name: "Valorant", exact: true });
+  try {
+    await page.goto("/?uso=estudo&perfil=cotidiano&orcamento=4420", {
+      waitUntil: "commit",
+    });
+    await expect(game).toBeDisabled();
+  } finally {
+    ready.resolve();
+  }
+  await game.click();
+  await expect(game).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL("/?jogo=valorant&orcamento=4420");
+  await expect(
+    page.getByRole("link", { name: "Revisar no Modo Guiado" }),
+  ).toHaveAttribute(
+    "href",
+    "/modo-guiado?jogo=valorant&prioridade=fluidez&orcamento=4420",
+  );
+});
