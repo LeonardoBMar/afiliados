@@ -6,7 +6,7 @@ import { createBuildEditor } from "./operations";
 import { buildPosition } from "./position";
 import { readBuildPrices } from "./pricing";
 import type { Build, BuildItem } from "./schemas";
-import type { CatalogRequest } from "@/features/catalog/read";
+import type { CatalogSource } from "@/features/catalog/read";
 
 function assembleInOrder(
   models: ReturnType<typeof pcAndPeripheralScenario>["slice"]["models"],
@@ -57,7 +57,7 @@ function createSliceSource(
 ) {
   return {
     clock: catalogClock,
-    load: async (request?: CatalogRequest) => {
+    load: async (request?: Parameters<CatalogSource["load"]>[0]) => {
       if (request?.kind !== "models") return slice;
       return recordsForModels(slice, new Set(request.modelIds));
     },
