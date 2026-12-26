@@ -1,10 +1,13 @@
-import { facetLink } from "./facet-links";
-import { it, expect } from "vitest";
-import { createProductCatalog } from "../../mocks/products";
+import { expect, it } from "vitest";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { createCatalogSample } from "../../mocks/catalog-sample";
+import {
+  createPeripheralCatalog,
+  createProductCatalog,
+} from "../../mocks/products";
+import { facetLink } from "./facet-links";
+import { listUrl, readFilters, searchUrl } from "./navigation";
 import { createSearchQuery } from "./queries";
-import { readFilters, searchUrl, listUrl } from "./navigation";
 
 function from(text: string) {
   const parsed = readFilters(new URLSearchParams(text));
@@ -194,4 +197,96 @@ it("mantém capacidade e remove geração implícita sem RAM explícita", () => 
   expect(link.href).toContain("#criterios-atualizados");
   expect(link.href).not.toContain("ddr5");
   expect(link.href).toContain("capacidade=32+GB");
+});
+
+const peripheralSearch = createSearchQuery({
+  load: async () => createPeripheralCatalog(),
+  clock: catalogClock,
+});
+
+it("filtra periféricos das quatro categorias pelos atributos existentes sem aceitar desconhecidos", async () => {
+  const mouse = await peripheralSearch(
+    "",
+    undefined,
+    from(
+      "categoria=mouse&peso=58+g&conexao=Sem+fio+2%2C4+GHz&taxa-consulta=4000+Hz",
+    ),
+  );
+  expect(mouse.items.map((item) => item.id)).toEqual(["vector-m2"]);
+  expect(mouse.counts.peso).toMatchObject({ "58 g": 1 });
+  expect(
+    (
+      await peripheralSearch(
+        "",
+        undefined,
+        from("categoria=mouse&taxa-consulta=1000+Hz"),
+      )
+    ).items.map((item) => item.id),
+  ).toEqual(["vector-m2-wired"]);
+
+  const headsetWireless = await peripheralSearch(
+    "",
+    undefined,
+    from(
+      "categoria=headset&conexao=Sem+fio+2%2C4+GHz&peso=265+g&microfone=Destac%C3%A1vel&bateria=40+h",
+    ),
+  );
+  expect(headsetWireless.items.map((item) => item.id)).toEqual(["echo-h7"]);
+  const headsetAbsent = await peripheralSearch(
+    "",
+    undefined,
+    from("categoria=headset&microfone=Ausente&bateria=Ausente"),
+  );
+  expect(headsetAbsent.items.map((item) => item.id)).toEqual(["echo-h7-wired"]);
+
+  const monitor = await peripheralSearch(
+    "",
+    undefined,
+    from(
+      "categoria=monitor&diagonal=27+polegadas&resolucao=2560x1440&painel=IPS&taxa=180+Hz&sincronizacao=FreeSync+Premium",
+    ),
+  );
+  expect(monitor.items.map((item) => item.id)).toEqual(["horizon-27q"]);
+  expect(
+    (
+      await peripheralSearch(
+        "",
+        undefined,
+        from(
+          "categoria=monitor&diagonal=24.5+polegadas&resolucao=1920x1080&painel=VA&taxa=240+Hz&sincronizacao=G-Sync+Compatible",
+        ),
+      )
+    ).items.map((item) => item.id),
+  ).toEqual(["horizon-24f"]);
+
+  const keyboard = await peripheralSearch(
+    "",
+    undefined,
+    from(
+      "categoria=keyboard&layout=ABNT2&switch=Magn%C3%A9tico&tamanho=75%25&conexao=Com+fio+USB-C&rapid-trigger=Presente",
+    ),
+  );
+  expect(keyboard.items.map((item) => item.id)).toEqual(["axis-k75"]);
+  expect(
+    (
+      await peripheralSearch(
+        "",
+        undefined,
+        from("categoria=keyboard&rapid-trigger=Ausente"),
+      )
+    ).items.map((item) => item.id),
+  ).toEqual(["axis-k75-tkl"]);
+
+  const shared = await peripheralSearch(
+    "",
+    undefined,
+    from("conexao=Sem+fio+2%2C4+GHz"),
+  );
+  expect(shared.items.map((item) => item.id).sort()).toEqual([
+    "axis-k75-tkl",
+    "echo-h7",
+    "vector-m2",
+  ]);
+  const serialized = listUrl("", shared.filters);
+  expect(from(serialized.split("?")[1] ?? "")).toEqual(shared.filters);
 });
