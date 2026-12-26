@@ -59,6 +59,8 @@ Ao abrir o Guiado pela vitrine, transmitir explicitamente o perfil de uso. Para 
 | `/modo-guiado?jogo=valorant`                                        | Só Valorant preenchido                                   |
 | `/modo-guiado?jogo=valorant&prioridade=ultra&orcamento=4500`        | Valorant e R$ 4.500,00 preenchidos, prioridade em aberto |
 
+Para estudo, usar `/modo-guiado?uso=estudo&perfil=cotidiano&orcamento=4420` ou `/modo-guiado?uso=estudo&perfil=multitarefa`. Com `uso=estudo` único e perfil ausente, inválido ou repetido, manter a finalidade e pedir o perfil. Um perfil sem finalidade, uma finalidade ambígua ou a mistura de parâmetros de estudo e jogo preserva apenas o teto válido.
+
 Validar cada parâmetro com Zod. Se estiver ausente, repetido ou inválido, deixar só essa escolha em aberto. Manter os demais valores válidos. Na URL, expressar o teto em reais, sem separador de milhar e com ponto para decimais. Na interface, seguir o padrão brasileiro. No envio, validar novamente o conjunto completo.
 
 ## Confirmação e resultado

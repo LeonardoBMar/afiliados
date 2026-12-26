@@ -3,7 +3,7 @@ import { checkJourneys, requiredJourneys } from "./check-journeys.mjs";
 
 const report = [
   "Execução: current",
-  ...["01", "03", "04", "05", "09", "10", "11", "12"].map(
+  ...["01", "02", "03", "04", "05", "09", "10", "11", "12"].map(
     (id) => "## E2E-" + id,
   ),
 ].join("\r\n");
@@ -17,6 +17,15 @@ it("aceita o relatório completo no Windows e no Linux", () => {
   for (const text of [report, report.replaceAll("\r", "")])
     expect(() => checkJourneys(text, run, "current")).not.toThrow();
 });
+it("exige os dois perfis de estudo no inventário", () => {
+  expect(requiredJourneys).toEqual(
+    expect.arrayContaining([
+      "E2E-02 @home-cotidiano",
+      "E2E-02 @home-multitarefa",
+    ]),
+  );
+});
+
 it("exige cabeçalhos completos mesmo com referências no corpo", () => {
   expect(() =>
     checkJourneys(
