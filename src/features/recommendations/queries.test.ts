@@ -7,7 +7,11 @@ import {
   guidedRequestSchema,
   type Catalog,
 } from "../catalog/schemas";
-import { createCatalog, referenceTime } from "../../mocks/catalog";
+import {
+  createCatalog,
+  isGamingProfile,
+  referenceTime,
+} from "../../mocks/catalog";
 import { createMockQuery } from "../../mocks/recommendations";
 import { createRecommendationQuery } from "./queries";
 import { createShowcaseQuery } from "../showcase/queries";
@@ -48,7 +52,7 @@ describe("Modo Guiado", () => {
           {
             ...tower,
             profiles: [
-              ...tower.profiles,
+              ...tower.profiles.filter(isGamingProfile),
               {
                 purpose,
                 workload,
@@ -103,7 +107,7 @@ describe("Modo Guiado", () => {
         { priority: "fluidez" },
         { resolution: "1080p" },
         { fps: 120 },
-        { benchmark: tower.profiles[0]?.benchmark },
+        { benchmark: tower.profiles.find(isGamingProfile)?.benchmark },
       ]) {
         const profile = { ...recommendation.configuration.profile, ...change };
         const evidence = { ...result.configuration.evidence, ...change };
@@ -156,7 +160,9 @@ describe("Modo Guiado", () => {
   it("distingue a revisão técnica e a identidade de torres com o mesmo nome", async () => {
     const catalog = createCatalog("single");
     const original = required(catalog.configurations[0]);
-    original.profiles.forEach((profile) => delete profile.benchmark);
+    original.profiles
+      .filter(isGamingProfile)
+      .forEach((profile) => delete profile.benchmark);
     const recommendation = query(catalog);
 
     for (const [id, revision] of [
@@ -317,7 +323,7 @@ describe("Modo Guiado", () => {
     second.id = "torre-b";
     second.revision = 2;
     catalog.configurations.unshift(second);
-    const rank = required(tower.profiles[0]);
+    const rank = required(tower.profiles.find(isGamingProfile));
     async function winner(budgetCents = 450000) {
       const result = await query(catalog)({ ...input, budgetCents });
       return result.status === "recommended" && result.configuration.id;
@@ -381,7 +387,7 @@ describe("Modo Guiado", () => {
   it("rejeita o mesmo perfil publicado duas vezes com preferências diferentes", () => {
     const catalog = createCatalog("single");
     const tower = required(catalog.configurations[0]);
-    const profile = required(tower.profiles[0]);
+    const profile = required(tower.profiles.find(isGamingProfile));
     tower.profiles.push({ ...profile, rank: profile.rank + 1 });
     expect(catalogSchema.safeParse(catalog).success).toBe(false);
   });
@@ -390,8 +396,12 @@ describe("Modo Guiado", () => {
     const tower = required(catalog.configurations[0]);
     for (const change of [
       { items: tower.items.slice(1) },
-      { profiles: [{ ...tower.profiles[0], source: "" }] },
-      { profiles: [{ ...tower.profiles[0], benchmark: { fps: 90 } }] },
+      { profiles: [{ ...tower.profiles.find(isGamingProfile), source: "" }] },
+      {
+        profiles: [
+          { ...tower.profiles.find(isGamingProfile), benchmark: { fps: 90 } },
+        ],
+      },
     ]) {
       expect(
         catalogSchema.safeParse({
@@ -414,7 +424,7 @@ describe("Modo Guiado", () => {
 
 it("mantém a avaliação técnica e omite FPS sem tipo de métrica", async () => {
   const catalog = createCatalog("single");
-  const evidence = catalog.configurations[0]?.profiles[0];
+  const evidence = catalog.configurations[0]?.profiles.find(isGamingProfile);
   if (!evidence?.benchmark) throw new Error("Medição ausente");
   evidence.benchmark = {
     fps: 140,
@@ -447,7 +457,10 @@ it("exclui apenas a candidata sem avaliação para o perfil solicitado", async (
     catalog.configurations.find(({ id }) => id === "torre-b"),
   );
   preferred.profiles = preferred.profiles.filter(
-    ({ game, priority }) => game !== "cs2" || priority !== "fluidez",
+    (profile) =>
+      !isGamingProfile(profile) ||
+      profile.game !== "cs2" ||
+      profile.priority !== "fluidez",
   );
   const recommend = query(catalog);
   const request = { ...input, budgetCents: 500000 };
@@ -524,7 +537,9 @@ it.each([
   ["fonte de medição inválida", { source: "sem endereço" }],
 ])("rejeita %s como erro estrutural", async (_, change) => {
   const catalog = createCatalog("single");
-  const evidence = required(required(catalog.configurations[0]).profiles[0]);
+  const evidence = required(
+    required(catalog.configurations[0]).profiles.find(isGamingProfile),
+  );
   Object.assign(required(evidence.benchmark), change);
 
   await expect(query(catalog)(input)).rejects.toBeInstanceOf(ZodError);
@@ -556,7 +571,9 @@ it.each([
   "preserva a avaliação técnica e não publica a medição %s",
   async (_, change) => {
     const catalog = createCatalog("single");
-    const evidence = required(required(catalog.configurations[0]).profiles[0]);
+    const evidence = required(
+      required(catalog.configurations[0]).profiles.find(isGamingProfile),
+    );
     Object.assign(evidence, { gameVersion: "2.0" });
     Object.assign(required(evidence.benchmark), { gameVersion: "2.0" }, change);
     const result = await query(catalog)(input);
@@ -572,9 +589,11 @@ it.each([
 
 it("publica uma medição individual mesmo quando a vitrine não pode comparar as candidatas", async () => {
   const catalog = createCatalog();
-  delete required(required(catalog.configurations[0]).profiles[0]).benchmark;
+  delete required(
+    required(catalog.configurations[0]).profiles.find(isGamingProfile),
+  ).benchmark;
   const selectedEvidence = required(
-    required(catalog.configurations[1]).profiles[0],
+    required(catalog.configurations[1]).profiles.find(isGamingProfile),
   );
   delete required(selectedEvidence.benchmark).methodology;
   const request = { ...input, budgetCents: 500000 };
@@ -605,7 +624,9 @@ it.each(["avaliação", "medição"])(
   "impede credenciais na fonte de %s",
   async (kind) => {
     const catalog = createCatalog("single");
-    const profile = required(required(catalog.configurations[0]).profiles[0]);
+    const profile = required(
+      required(catalog.configurations[0]).profiles.find(isGamingProfile),
+    );
     const source = kind === "avaliação" ? profile : required(profile.benchmark);
     source.source = "https://teste:exemplo@fonte.invalid/";
     await expect(
@@ -616,7 +637,9 @@ it.each(["avaliação", "medição"])(
 
 it("omite a média quando o ajuste da medição e da avaliação é desconhecido", async () => {
   const catalog = createCatalog("single");
-  const evidence = required(required(catalog.configurations[0]).profiles[0]);
+  const evidence = required(
+    required(catalog.configurations[0]).profiles.find(isGamingProfile),
+  );
   evidence.preset = "unknown";
   required(evidence.benchmark).preset = "unknown";
   const result = await query(catalog)(input);

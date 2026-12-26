@@ -5,6 +5,7 @@ import {
   createGuidedConsultationAction,
 } from "./consultation.server";
 import { createGuidedQuoteStore } from "../reconfirmation/reconfirmation.server";
+import { validateConsultationResponse } from "./consultation-response";
 import {
   guidedConsultationResultSchema,
   type GuidedDemoScenario,
@@ -13,6 +14,84 @@ import {
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
+
+it.each([
+  ["cotidiano", "torre-a", 442_000],
+  ["multitarefa", "torre-b", 462_000],
+] as const)(
+  "recomenda por peças para %s no teto exato e rejeita a resposta para outro perfil",
+  async (workload, id, budgetCents) => {
+    const request = { purpose: "study-work", workload, budgetCents } as const;
+    const result = await consultGuidedSetup(crypto.randomUUID(), {
+      attemptId: crypto.randomUUID(),
+      request,
+    });
+    expect(result).toMatchObject({
+      status: "recommended",
+      configuration: {
+        id,
+        revision: 1,
+        totalCents: budgetCents,
+        evidence: {
+          purpose: "study-work",
+          workload,
+          reference: { simulated: true },
+        },
+      },
+    });
+    if (result.status !== "recommended")
+      throw new Error("Recomendação ausente");
+    const { evidence, items } = result.configuration;
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "memory", quantity: 2 }),
+        expect.objectContaining({ id: "storage", quantity: 1 }),
+      ]),
+    );
+    expect(evidence.rationale).toMatch(/16 GB/);
+    expect(evidence.rationale).toMatch(/1 TB/);
+    expect(validateConsultationResponse(result, request)).toEqual(result);
+    const otherRequest = {
+      ...request,
+      workload: workload === "cotidiano" ? "multitarefa" : "cotidiano",
+    } as const;
+    expect(validateConsultationResponse(result, otherRequest)).toEqual({
+      status: "error",
+      reason: "invalid-response",
+    });
+  },
+);
+
+it.each([
+  [
+    "available",
+    { status: "over-budget", minimumCents: 462_000, missingCents: 1 },
+  ],
+  ["single-build", { status: "unavailable", reason: "no-profile-evidence" }],
+  [
+    "composicao-detalhada",
+    { status: "unavailable", reason: "no-profile-evidence" },
+  ],
+  ["out-of-stock", { status: "unavailable", reason: "no-complete-offers" }],
+  ["servico-indisponivel", { status: "error", reason: "service-unavailable" }],
+] as const)(
+  "distingue o limite de Multitarefa, a falta de cobertura e as falhas · %s",
+  async (scenario, expected) => {
+    const result = await consultGuidedSetup(
+      crypto.randomUUID(),
+      {
+        attemptId: crypto.randomUUID(),
+        request: {
+          purpose: "study-work",
+          workload: "multitarefa",
+          budgetCents: 461_999,
+        },
+      },
+      scenario,
+    );
+    expect(result).toEqual(expected);
+  },
+);
 
 it("devolve a composição, os valores no PIX e as referências editoriais públicas", async () => {
   const result = await consultGuidedSetup("escopo-privado", {
