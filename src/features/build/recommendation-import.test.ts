@@ -381,3 +381,11 @@ it.each([
   });
   store.close();
 });
+
+it("confere a origem dentro da transação antes de gravar", async () => {
+  const { store, read, disk } = setup();
+  const result = await importRecommendation(store, context, read, () => false);
+  expect(result.status).toBe("cancelled");
+  expect(disk.setItem).not.toHaveBeenCalled();
+  store.close();
+});

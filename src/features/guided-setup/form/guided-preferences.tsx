@@ -10,9 +10,12 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 import { GameScenery } from "@/components/games/game-scenery";
-import { gameLabels } from "@/features/catalog/profile-labels";
+import {
+  gameLabels,
+  guidedPriorities,
+} from "@/features/catalog/profile-labels";
 import { gameSchema } from "@/features/catalog/schemas";
-import { guidedPriorities, workloadLabels } from "../profile-labels";
+import { workloadLabels } from "../profile-labels";
 import { ChoiceGroup, radioProps } from "./choice-group";
 import type { useGuidedDraft } from "./use-guided-draft";
 const games = {

@@ -15,7 +15,7 @@ async function recommend(page: Page, study = false) {
   await expect(
     page.getByRole("region", { name: "Configuração recomendada" }),
   ).toBeVisible();
-  return page.getByRole("button", { name: "Personalizar na Bancada" });
+  return page.getByRole("button", { name: "Personalizar meu PC" });
 }
 function saved(page: Page) {
   return page.evaluate(() =>
@@ -33,7 +33,7 @@ for (const study of [false, true]) {
       await action.press("Enter");
       if (study) {
         const dialog = page.getByRole("dialog", {
-          name: "Personalizar na Bancada",
+          name: "Personalizar meu PC",
         });
         await expect(dialog).toContainText("AM5");
         await expect(dialog).toContainText("AM4");
@@ -98,17 +98,19 @@ test.describe("Toque", () => {
       const scroll = await page.evaluate(() => scrollY);
       await action.tap();
       const dialog = page.getByRole("dialog", {
-        name: "Personalizar na Bancada",
+        name: "Personalizar meu PC",
       });
       await expect(dialog).toContainText("Já possuo");
       await expect(dialog).toContainText("teto do PC");
+      await expect(dialog).toContainText(/Periféricos.*249,90/);
+      await expect(dialog).toContainText("Mais FPS");
       await dialog.getByRole("button", { name: "Cancelar" }).click();
       await expect(action).toBeFocused();
       expect(await page.evaluate(() => scrollY)).toBe(scroll);
       expect(await saved(page)).toEqual(initial);
       await action.tap();
       await dialog
-        .getByRole("button", { name: "Confirmar importação" })
+        .getByRole("button", { name: "Substituir configuração" })
         .click();
       await expect(page).toHaveURL(/\/bancada$/);
       expect((await saved(page)).items).toContainEqual(initial.items[1]);
@@ -129,9 +131,9 @@ test("Preço alterado exige nova prévia se outra aba editar a montagem", async 
   context,
 }) => {
   await compare(page, "price-increases-on-exit");
-  const action = page.getByRole("button", { name: "Personalizar na Bancada" });
+  const action = page.getByRole("button", { name: "Personalizar meu PC" });
   await action.click();
-  const dialog = page.getByRole("dialog", { name: "Personalizar na Bancada" });
+  const dialog = page.getByRole("dialog", { name: "Personalizar meu PC" });
   await expect(dialog).toContainText(/4\.420,00.*4\.430,00/);
   const other = await context.newPage();
   await other.goto("/bancada");
@@ -171,5 +173,46 @@ test("Falha de escrita mantém a recomendação aberta sem indicar sucesso", asy
   await action.click();
   await expect(page.getByText(/gravação falhou/)).toBeVisible();
   await expect(page).toHaveURL(/modo-guiado/);
+  expect(await saved(page)).toBeNull();
+});
+
+test("Sair do Guiado enquanto a gravação aguarda a trava abandona a importação", async ({
+  page,
+}) => {
+  const action = await recommend(page);
+  await page.evaluate(
+    () =>
+      new Promise<void>((ready) => {
+        void navigator.locks.request(
+          "kurotech:minha-build",
+          () =>
+            new Promise<void>((resolve) => {
+              window.addEventListener("release-import", () => resolve(), {
+                once: true,
+              });
+              ready();
+            }),
+        );
+      }),
+  );
+  await action.click();
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await navigator.locks.query()).pending?.some(
+          (lock) => lock.name === "kurotech:minha-build",
+        ),
+      ),
+    )
+    .toBe(true);
+  await page
+    .getByRole("link", { name: "Modo Bancada", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/bancada$/);
+  await page.evaluate(() => window.dispatchEvent(new Event("release-import")));
+  await page.evaluate(() =>
+    navigator.locks.request("kurotech:minha-build", () => undefined),
+  );
   expect(await saved(page)).toBeNull();
 });

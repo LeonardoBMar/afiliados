@@ -10,8 +10,13 @@ export const priorityLabels = {
   qualidade: "Qualidade de imagem",
 } satisfies Record<Priority, string>;
 
+export const guidedPriorities = {
+  fluidez: "Mais FPS",
+  qualidade: "Melhor imagem",
+} satisfies Record<Priority, string>;
+
 export function profileLabel(profile: UsageProfile) {
   return profile.purpose === "study-work"
     ? `Estudo e trabalho · ${profile.workload}`
-    : `${gameLabels[profile.game]} · ${profile.resolution} · ${priorityLabels[profile.priority]}`;
+    : `${gameLabels[profile.game]} · ${profile.resolution} · ${guidedPriorities[profile.priority]}`;
 }

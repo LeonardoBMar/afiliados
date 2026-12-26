@@ -18,12 +18,14 @@ type ConfirmationDetails = Pick<
 >;
 type BuildPanelConfirmationProps = {
   request: ConfirmationDetails;
+  titleId?: string;
   refreshing?: boolean;
   busy: boolean;
   onDecide: (decision: "confirm" | "cancel") => void;
 };
 export function BuildPanelConfirmation({
   request,
+  titleId,
   refreshing,
   busy,
   onDecide,
@@ -41,7 +43,7 @@ export function BuildPanelConfirmation({
       className="space-y-gutter-sm"
       aria-label="Confirmação da alteração"
     >
-      <h3 ref={title} tabIndex={-1} className="text-title-md">
+      <h3 id={titleId} ref={title} tabIndex={-1} className="text-title-md">
         {heading}
       </h3>
       {clearing ? (
@@ -77,7 +79,10 @@ export function BuildPanelConfirmation({
             if (!refreshing) onDecide("confirm");
           }}
         >
-          {action}
+          {operation === "import" &&
+          request.build.items.some((item) => item.kind === "component")
+            ? "Substituir configuração"
+            : action}
         </Button>
       </div>
     </section>
@@ -129,8 +134,7 @@ function CompositionDetails({ request }: { request: ConfirmationDetails }) {
   }
   const removed = differences(build, proposedBuild);
   const added = differences(proposedBuild, build);
-  const kept =
-    operation === "import" ? differences(build, proposedBuild, true) : "";
+  const kept = differences(build, proposedBuild, true);
   function preferences({ profile, budgetCents }: typeof build) {
     return [
       profile ? profileLabel(profile) : "Sem perfil",
@@ -162,9 +166,31 @@ function CompositionDetails({ request }: { request: ConfirmationDetails }) {
       {!added && !removed && (
         <p>As peças e quantidades permanecem as mesmas.</p>
       )}
-      <p>Periféricos e acessórios serão preservados.</p>
+      {operation === "import" ? (
+        <RetainedExtras request={request} />
+      ) : (
+        <p>Periféricos e acessórios serão preservados.</p>
+      )}
     </>
   );
+}
+function RetainedExtras({ request }: { request: ConfirmationDetails }) {
+  const { build, labels, impact } = request;
+  return (["peripheral", "accessory"] as const).map((kind) => {
+    const names = build.items
+      .filter((item) => item.kind === kind)
+      .map((item) => `${item.quantity} × ${modelLabel(labels, item.modelId)}`);
+    if (!names.length) return null;
+    const total =
+      kind === "peripheral" ? impact.peripherals : impact.accessories;
+    return (
+      <p key={kind}>
+        {kind === "peripheral" ? "Periféricos mantidos" : "Acessórios mantidos"}{" "}
+        · {names.join(", ")} · {total && formatBrlFromCents(total.knownCents)}
+        {total?.status !== "total" && " (preços pendentes)"}
+      </p>
+    );
+  });
 }
 function ImpactDetails({
   impact,
@@ -202,7 +228,7 @@ function confirmationText(operation: ConfirmationDetails["operation"]) {
     case "clear":
       return ["Limpar a montagem?", "Confirmar limpeza"];
     case "import":
-      return ["Personalizar na Bancada?", "Confirmar importação"];
+      return ["Personalizar meu PC?", "Confirmar importação"];
     case "restore":
       return ["Restaurar configuração recomendada?", "Confirmar restauração"];
     case "budget":

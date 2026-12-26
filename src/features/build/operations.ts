@@ -47,16 +47,19 @@ type PositionSource = (
   | { role: Exclude<Component["role"], "cooling"> }
   | Pick<Extract<Component, { role: "cooling" }>, "role" | "subcategory">
   | undefined;
+type CostSummary = {
+  status: "empty" | "subtotal" | "total";
+  knownCents: number;
+  pending: number;
+};
 export type BuildImpact = {
+  peripherals?: CostSummary;
+  accessories?: CostSummary;
   quoteChange?: { previousCents: number; currentCents: number };
   differenceCents?: number;
   totalCents?: number;
   subtotalCents?: number;
-  pc?: {
-    status: "empty" | "subtotal" | "total";
-    knownCents: number;
-    pending: number;
-  };
+  pc?: CostSummary;
   balanceCents?: number;
   overBudgetCents?: number;
 } & (

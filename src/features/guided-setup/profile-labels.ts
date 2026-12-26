@@ -1,10 +1,8 @@
-import { gameLabels } from "@/features/catalog/profile-labels";
-import type { GuidedRequest, Priority } from "@/features/catalog/schemas";
-
-export const guidedPriorities = {
-  fluidez: "Mais FPS",
-  qualidade: "Melhor imagem",
-} satisfies Record<Priority, string>;
+import {
+  gameLabels,
+  guidedPriorities,
+} from "@/features/catalog/profile-labels";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 
 export const workloadLabels = {
   cotidiano: "Uso cotidiano",

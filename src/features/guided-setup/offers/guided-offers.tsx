@@ -13,12 +13,16 @@ import {
 } from "./use-offers";
 import type { Props } from "./use-offers";
 import type { ReactNode } from "react";
-export type PersonalizationProps = {
+type SelectionProps = {
   configuration: Props["configuration"];
   context: NonNullable<Props["exitContext"]>;
   choices: ReturnType<typeof useOffers>["state"]["choices"];
-  disabled: boolean;
   total: number;
+};
+export type PersonalizationProps = {
+  reference: ReturnType<typeof recommendationReference>;
+  context: SelectionProps["context"];
+  disabled: boolean;
 };
 export const PersonalizationContext = createContext<
   ((props: PersonalizationProps) => ReactNode) | null
@@ -179,12 +183,38 @@ function usePersonalization(
   model: ReturnType<typeof useOffers>,
 ) {
   const render = useContext(PersonalizationContext);
-  if (exitContext)
-    return render?.({
-      configuration,
-      context: exitContext,
-      choices: model.state.choices,
-      disabled: model.exitDisabled,
-      total: model.selectedTotal,
-    });
+  if (!exitContext || !render) return;
+  const reference = recommendationReference({
+    configuration,
+    context: exitContext,
+    choices: model.state.choices,
+    total: model.selectedTotal,
+  });
+  return render({
+    reference,
+    context: exitContext,
+    disabled: model.exitDisabled,
+  });
+}
+function recommendationReference({
+  configuration,
+  context,
+  choices,
+  total,
+}: SelectionProps) {
+  const { budgetCents, ...profile } = context.submission.request;
+  return {
+    origin: { id: configuration.id, revision: configuration.revision },
+    profile,
+    budgetCents,
+    confirmedTotalCents: total,
+    items: configuration.items.map((part) => ({
+      modelId: part.id,
+      quantity: part.quantity,
+      role: part.role,
+      included: part.included,
+      unitsPerKit: part.unitsPerKit,
+      offerId: selectedOffer(part, choices).id,
+    })),
+  };
 }

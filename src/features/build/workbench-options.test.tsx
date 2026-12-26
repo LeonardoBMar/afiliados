@@ -148,24 +148,28 @@ it.each([
   ],
   [
     { game: "cs2", resolution: "1080p", priority: "fluidez" },
-    "CS2 · 1080p · Fluidez",
+    "CS2 · 1080p · Mais FPS",
   ],
   [
     { game: "cs2", resolution: "1080p", priority: "qualidade" },
-    "CS2 · 1080p · Qualidade de imagem",
+    "CS2 · 1080p · Melhor imagem",
   ],
   [
     { game: "valorant", resolution: "1080p", priority: "fluidez" },
-    "Valorant · 1080p · Fluidez",
+    "Valorant · 1080p · Mais FPS",
   ],
   [
     { game: "valorant", resolution: "1080p", priority: "qualidade" },
-    "Valorant · 1080p · Qualidade de imagem",
+    "Valorant · 1080p · Melhor imagem",
   ],
 ] as const)("preserva o perfil %o sem estimar FPS", async (profile, label) => {
   await show({ ...build, profile });
   expect(screen.getByText(label)).toBeTruthy();
-  expect(screen.queryByText(/FPS/)).toBeNull();
+  expect(
+    screen.queryByText(
+      "workload" in profile ? /FPS/ : /\d+\s*FPS|FPS\s*[:·]?\s*\d+/i,
+    ),
+  ).toBeNull();
 });
 it("não recupera o rascunho anterior ao remover o teto salvo", () => {
   const actions = { onBudget: vi.fn(), onClear: vi.fn(), busy: false };
