@@ -248,3 +248,91 @@ it("aceita modelos publicados do catálogo sem inventar evidências para os incl
   expect(result.lines).toHaveLength(rows.length);
   expect(result.summary.partial).toBe(true);
 });
+it("rejeita nome incorreto de evidência na entrada", () => {
+  expect(() =>
+    evaluateBuildCompatibility({ items, inclusion: inclusions }),
+  ).toThrow();
+});
+it("marca apenas o módulo DDR5 e seu perfil na placa DDR4", () => {
+  const compatible = item("memory", {
+    id: "ddr4",
+    technical: { generation: { value: "DDR4", source } },
+  });
+  const other = item("memory", {
+    id: "ddr5",
+    technical: {
+      generation: { value: "DDR5", source },
+      profile: { value: "XMP", source },
+    },
+  });
+  const target = item("motherboard", {
+    technical: {
+      socket: { state: "unknown" },
+      memorySupport: { source, generations: ["DDR4"] },
+    },
+  });
+  const rows = [target, compatible, other];
+  const result = evaluateBuildCompatibility({ items: rows });
+  expect(
+    result.occurrences.find((o) => o.reason === "generation")?.modelIds,
+  ).toEqual(["ddr5", "motherboard"]);
+  expect(
+    result.occurrences.find((o) => o.reason === "profile-unverified")?.modelIds,
+  ).toEqual(["ddr5"]);
+  expect(evaluateBuildCompatibility({ items: rows.reverse() })).toEqual(result);
+});
+it.each([
+  [280, "unverified"],
+  [340, "conflict"],
+  [undefined, "unverified"],
+] as const)(
+  "preserva a medição de %s mm com posição de ventoinha desconhecida",
+  (lengthMm, status) => {
+    const rows = [
+      item("case", {
+        technical: {
+          boardFormat: { state: "unknown" },
+          fit: { source, gpuLengthMm: 320 },
+        },
+      }),
+      item("graphics", {
+        technical: {
+          videoMemory: { state: "unknown" },
+          fit: { source, lengthMm },
+        },
+      }),
+      item("cooling", { subcategory: "fan" }),
+    ];
+    const result = evaluateBuildCompatibility({ items: rows });
+    expect(
+      result.evidence.physical.checks.find(
+        (c) => c.requirement === "gpu-length",
+      ),
+    ).toMatchObject({ status, value: lengthMm, limit: 320 });
+    if (lengthMm === 280)
+      expect(
+        result.occurrences.find((c) => c.requirement === "gpu-length")
+          ?.modelIds,
+      ).toEqual(["case", "cooling", "graphics"]);
+    expect(evaluateBuildCompatibility({ items: rows.reverse() })).toEqual(
+      result,
+    );
+  },
+);
+it("associa falta de porta à placa e ao disco", () => {
+  const rows = [
+    item("motherboard", {
+      technical: {
+        socket: { state: "unknown" },
+        storagePorts: { source, ports: [] },
+      },
+    }),
+    item("storage", { subcategory: "ssd" }),
+    item("case"),
+  ];
+  const result = evaluateBuildCompatibility({ items: rows });
+  expect(
+    result.occurrences.find((c) => c.requirement === "storage-allocation"),
+  ).toMatchObject({ status: "conflict", modelIds: ["motherboard", "storage"] });
+  expect(evaluateBuildCompatibility({ items: rows.reverse() })).toEqual(result);
+});

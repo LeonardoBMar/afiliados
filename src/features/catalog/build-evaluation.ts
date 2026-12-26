@@ -38,7 +38,7 @@ const item = powerItem
       (quantity === 1 || model.role === "memory" || model.role === "storage")
     );
   });
-const selection = z.object({
+const selection = z.strictObject({
   items: z
     .array(item)
     .refine((rows) => hasUniqueValues(rows.map((row) => row.model.id))),
@@ -77,17 +77,35 @@ function evaluateSpace(
       unresolved.push(model.id);
   }
   const fit = checkPhysicalFit({ parts, position, fans });
-  const checks = fit.checks.filter((check) => {
-    if (composition.integratedGraphics && check.requirement.startsWith("gpu-"))
-      return false;
-    if (composition.includedCooling && check.requirement === "thermal-support")
-      return false;
-    return !(
-      unresolved.length &&
-      check.requirement === "gpu-length" &&
-      check.status === "satisfied"
-    );
-  });
+  const checks = fit.checks
+    .filter((check) => {
+      if (
+        composition.integratedGraphics &&
+        check.requirement.startsWith("gpu-")
+      )
+        return false;
+      if (
+        composition.includedCooling &&
+        check.requirement === "thermal-support"
+      )
+        return false;
+      return true;
+    })
+    .map((check) => {
+      if (
+        !unresolved.length ||
+        check.requirement !== "gpu-length" ||
+        check.status !== "satisfied"
+      )
+        return check;
+      return {
+        ...check,
+        status: "unverified" as const,
+        reason: "unknown-fan-layout",
+        action: "verify-fan-positions",
+        modelIds: [...check.modelIds, ...unresolved],
+      };
+    });
   return {
     ...fit,
     checks,
@@ -109,7 +127,10 @@ function memoryOccurrences(
       reason,
       action: check.action,
       status: check.status,
-      modelIds: [check.modelId, ...ids],
+      modelIds: [
+        check.modelId,
+        ...(("affected" in check && check.affected?.[reason]) || ids),
+      ],
       partial: check.status === "conflict" && check.unverified.length > 0,
     })),
   );
@@ -120,7 +141,10 @@ function memoryOccurrences(
       version,
       ...warning,
       requirement: warning.reason,
-      modelIds: ["modelId" in warning ? warning.modelId : undefined, ...ids],
+      modelIds: [
+        "modelId" in warning ? warning.modelId : undefined,
+        ...("modelIds" in warning ? warning.modelIds : ids),
+      ],
     })),
   ];
 }
@@ -149,13 +173,7 @@ function physicalOccurrences(
 }
 
 function storageModels(storage: ReturnType<typeof checkStorageCompatibility>) {
-  const bays = [
-    "missing-case",
-    "missing-bays",
-    "unknown-bay",
-    "insufficient-bays",
-    "incompatible-bay",
-  ].includes(storage.reason);
+  const bays = "resource" in storage && storage.resource === "bay";
   const drives = storage.power.filter(
     (row) => !bays || row.via === "sata-power",
   );
