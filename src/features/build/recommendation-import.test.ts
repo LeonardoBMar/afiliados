@@ -398,3 +398,113 @@ it("confere a origem dentro da transação antes de gravar", async () => {
   expect(disk.setItem).not.toHaveBeenCalled();
   store.close();
 });
+
+function swapSetup() {
+  const { store, disk, reference, source, catalog, prices } = setup();
+  const selected = catalog.offers.find((o) => o.modelId === "cpu");
+  const cpu = reference.items.find((i) => i.modelId === "cpu");
+  if (!selected || !cpu) throw Error();
+  catalog.offers.push({ ...selected, id: "escolhida", pixCents: 113000 });
+  cpu.offerId = "escolhida";
+  reference.confirmedTotalCents = 453000;
+  const offer = {
+    ...selected,
+    modelId: "outra-cpu",
+    id: "alternativa",
+    pixCents: 64900,
+  };
+  const choice = {
+    id: offer.modelId,
+    target: "cpu",
+    role: "cpu",
+    quantity: 1,
+    offerId: offer.id,
+  };
+  const load = async () => {
+    const slice = await prices.load();
+    const original = slice.models.find((m) => m.id === "cpu");
+    if (!original) throw Error();
+    return {
+      ...slice,
+      models: [
+        ...slice.models.filter((m) => m.id !== "cpu"),
+        { ...original, id: offer.modelId, name: "Outro processador" },
+      ],
+      offers: [...slice.offers.filter((o) => o.modelId !== "cpu"), offer],
+    };
+  };
+  const read = (build: Build) =>
+    readRecommendationImport(source, { ...reference, choice }, build, {
+      ...prices,
+      load,
+    });
+  return { store, disk, read, offer, choice };
+}
+it("compara com a oferta escolhida e exige uma confirmação mesmo sem PC", async () => {
+  const { store, disk, read } = swapSetup();
+  const preview = await importRecommendation(store, context, read);
+  expect(preview).toMatchObject({
+    status: "confirmation",
+    impact: {
+      differenceCents: -48100,
+      pc: { knownCents: 404900 },
+      balanceCents: 95100,
+    },
+  });
+  expect(disk.setItem).not.toHaveBeenCalled();
+  if (preview.status !== "confirmation") throw Error();
+  expect(await preview.decide("confirm")).toMatchObject({
+    status: "applied",
+    build: {
+      editRevision: 1,
+      items: expect.arrayContaining([
+        expect.objectContaining({ modelId: "outra-cpu" }),
+      ]),
+    },
+  });
+  expect(disk.setItem).toHaveBeenCalledTimes(1);
+  store.close();
+});
+
+it("reconfere a troca mais cara, cancela e invalida a prévia quando o preço muda", async () => {
+  const { store, read, disk, offer } = swapSetup();
+  offer.pixCents = 184900;
+  const preview = await importRecommendation(store, context, read);
+  expect(preview).toMatchObject({
+    status: "confirmation",
+    impact: { differenceCents: 71900, overBudgetCents: 24900 },
+  });
+  if (preview.status !== "confirmation") throw Error();
+  expect((await preview.decide("cancel")).status).toBe("cancelled");
+  const second = await importRecommendation(store, context, read);
+  if (second.status !== "confirmation") throw Error();
+  offer.pixCents++;
+  expect((await second.decide("confirm")).status).toBe("stale");
+  expect(disk.setItem).not.toHaveBeenCalled();
+  store.close();
+});
+it("não usa a loja mais barata se a oferta escolhida estiver indisponível", async () => {
+  const { store, read, choice } = swapSetup();
+  choice.offerId = "indisponivel";
+  const preview = await importRecommendation(store, context, read);
+  expect(preview).toMatchObject({
+    status: "confirmation",
+    impact: {
+      pc: { status: "subtotal", pending: 1, knownCents: 340000 },
+      differenceCents: undefined,
+    },
+  });
+  store.close();
+});
+it("a troca que coincide com a montagem atual também pede confirmação sem duplicar a escrita", async () => {
+  const { store, read, disk } = swapSetup();
+  const first = await importRecommendation(store, context, read);
+  if (first.status !== "confirmation") throw Error();
+  await first.decide("confirm");
+  const second = await importRecommendation(store, context, read);
+  expect(second.status).toBe("confirmation");
+  if (second.status !== "confirmation") throw Error();
+  expect((await second.decide("confirm")).status).toBe("unchanged");
+  expect(disk.setItem).toHaveBeenCalledTimes(1);
+  store.close();
+});

@@ -4,24 +4,33 @@ import { readCatalog } from "@/features/catalog/read";
 import { recommendationReferenceSchema } from "@/features/catalog/recommendation-reference";
 import { profileKey } from "@/features/catalog/schemas";
 import { sameSnapshot } from "./coordination";
-import { readBuildComparison } from "./pricing";
+import { slotFor } from "./operations";
+import { partChoiceSchema } from "./part-selection";
+import { priceComparison } from "./pricing";
 import {
   buildSchema,
   recommendationChanges,
   recommendationSchema,
 } from "./schemas";
 import { recordSchema } from "./stored-record";
-import { conflictDescriptions } from "./workbench-diagnosis";
+import {
+  conflictDescriptions,
+  uncertainRequirements,
+} from "./workbench-diagnosis";
 import type { readWorkbenchCompatibility } from "./actions";
+import type { PartExchange } from "./build-impact";
 import type { Context } from "./coordination";
 import type { openBuildStore } from "./local-store";
+import type { Choice } from "./part-selection";
 import type { Build, BuildItem } from "./schemas";
 import type { AvailableTower } from "@/features/catalog/availability";
 import type { CatalogSource } from "@/features/catalog/read";
 
 const importInputSchema = z.strictObject({
   base: recordSchema.partial({ updatedAt: true }),
-  reference: recommendationReferenceSchema,
+  reference: recommendationReferenceSchema.extend({
+    choice: partChoiceSchema.optional(),
+  }),
 });
 type Reference = z.infer<typeof recommendationReferenceSchema>;
 function samePart(
@@ -103,6 +112,7 @@ async function resolveRecommendation(
   source: CatalogSource,
   reference: Reference,
   base: Build,
+  choice?: Choice,
 ) {
   const { origin, profile, items } = reference;
   const { catalog, now } = await readCatalog(source, {
@@ -121,9 +131,13 @@ async function resolveRecommendation(
   const parts = resolveParts(tower, reference, base, indexOffers(catalog, now));
   if (!parts) return;
   const { items: resolvedItems, total, expectedCost } = parts;
+  const replacement =
+    choice && exchangePart(tower, reference, choice, resolvedItems);
+  if (choice && !replacement) return;
   const previousCents = reference.confirmedTotalCents;
   return {
     items: resolvedItems,
+    replacement,
     expectedCost,
     quoteChange:
       total === previousCents
@@ -132,6 +146,89 @@ async function resolveRecommendation(
   };
 }
 
+function includedPosition(reference: Reference, { role, quantity }: Choice) {
+  if (quantity !== 1 || (role !== "graphics" && role !== "cooling"))
+    return false;
+  return (
+    reference.items.some((part) => part.included.includes(role)) &&
+    !reference.items.some((part) => part.role === role)
+  );
+}
+function exchangePart(
+  tower: AvailableTower,
+  reference: Reference,
+  choice: Choice,
+  items: BuildItem[],
+) {
+  const { target, id, quantity, role, offerId } = choice;
+  if (items.some((item) => item.modelId === id)) return;
+  const next = {
+    modelId: id,
+    quantity,
+    kind: "component",
+    mode: "buy",
+    offerId,
+  } as const;
+  if (!target) {
+    if (!includedPosition(reference, choice)) return;
+    items.push(next);
+    return { previousCents: 0 };
+  }
+  const index = items.findIndex((row) => row.modelId === target);
+  const part = tower.items.find((row) => row.model.id === target);
+  if (
+    !part ||
+    index < 0 ||
+    part.model.role !== role ||
+    part.quantity !== quantity
+  )
+    return;
+  const selected = reference.items.find((row) => row.modelId === target);
+  const offer = part.offers.find((row) => row.id === selected?.offerId);
+  if (!offer) return;
+  items[index] = next;
+  return { from: part.model.name, previousCents: offer.pixCents };
+}
+function exchangeCost(
+  lines: NonNullable<Awaited<ReturnType<typeof priceComparison>>["lines"]>,
+  choice: Choice,
+  replacement: NonNullable<ReturnType<typeof exchangePart>>,
+): PartExchange | undefined {
+  const row = lines.find((line) => line.modelId === choice.id);
+  if (
+    !row?.position ||
+    !row.name ||
+    slotFor(row.position) !== choice.role ||
+    row.status === "archived"
+  )
+    return;
+  return { ...replacement, to: row.name, nextCents: row.offer?.pixCents };
+}
+function importPreview(
+  { impact, lines, labels }: Awaited<ReturnType<typeof priceComparison>>,
+  choice: Choice | undefined,
+  replacement: ReturnType<typeof exchangePart>,
+) {
+  if (!impact.pc || !lines) return;
+  const cost = impact.pc.knownCents;
+  if (!choice) {
+    if (impact.pc.status !== "total") return;
+    return { impact, labels, cost };
+  }
+  if (!replacement) return;
+  const exchange = exchangeCost(lines, choice, replacement);
+  if (!exchange) return;
+  const differenceCents =
+    exchange.nextCents === undefined
+      ? undefined
+      : exchange.nextCents - exchange.previousCents;
+  return {
+    impact: { ...impact, exchange, differenceCents },
+    labels,
+    cost,
+    selections: lines.map((line) => line.offer?.selection),
+  };
+}
 export async function readRecommendationImport(
   source: CatalogSource,
   input: unknown,
@@ -144,8 +241,9 @@ export async function readRecommendationImport(
   });
   if (!parsed.success) return;
   const { base, reference } = parsed.data;
+  const { choice } = reference;
   const { origin, profile, budgetCents } = reference;
-  const resolved = await resolveRecommendation(source, reference, base);
+  const resolved = await resolveRecommendation(source, reference, base, choice);
   if (!resolved) return;
   const recommendation = recommendationSchema.parse({
     origin,
@@ -159,21 +257,21 @@ export async function readRecommendationImport(
     (changes.hasComponents &&
       (changes.compositionChanged || changesPreferences(base, reference)));
   const proposed = { ...base, ...recommendation, items: changes.items };
-  const { impact, labels } = await readBuildComparison(prices, base, proposed);
-  if (impact.pc?.status !== "total") return;
+  const comparison = await priceComparison(prices, base, proposed);
+  const preview = importPreview(comparison, choice, resolved.replacement);
+  if (!preview) return;
+  const { cost, impact, ...details } = preview;
   const command = {
     type: "import",
+    ...(choice && { exchange: true as const }),
     ...recommendation,
-    confirm:
-      confirm ||
-      impact.pc.knownCents > budgetCents ||
-      impact.pc.knownCents !== resolved.expectedCost,
+    confirm: confirm || cost > budgetCents || cost !== resolved.expectedCost,
   } as const;
   return {
     command,
     impact: { ...impact, quoteChange: resolved.quoteChange },
+    ...details,
     removed: changes.removed,
-    labels,
   };
 }
 
@@ -202,6 +300,8 @@ export async function reviewImport(
   const { items } = recommendationChanges(base, result.command.items);
   const report = await diagnose({ ...base, items });
   if (!report) return;
+  if (result.impact.exchange)
+    result.impact.exchange.uncertainties = uncertainRequirements(report);
   if (!report.summary.conflicts) return result;
   return {
     ...result,

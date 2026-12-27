@@ -359,6 +359,14 @@ export async function readBuildComparison(
   current: unknown,
   proposed: unknown,
 ) {
+  const { impact, labels } = await priceComparison(source, current, proposed);
+  return labels ? { impact, labels } : { impact };
+}
+export async function priceComparison(
+  source: CatalogSource,
+  current: unknown,
+  proposed: unknown,
+) {
   const before = buildSchema.safeParse(current).data;
   const after = buildSchema.safeParse(proposed).data;
   if (!before || !after) throw new Error("Montagem inválida.");
@@ -368,8 +376,10 @@ export async function readBuildComparison(
   const slice = await fetchModels(source, [...models.values()]);
   if (!slice) return { impact };
   const price = createPricing(slice.catalog, slice.now);
+  const next = price(after);
   return {
-    impact: comparePrices(price(before), price(after)),
+    lines: next.status === "available" ? next.items : undefined,
+    impact: comparePrices(price(before), next),
     labels: slice.catalog.models.map(({ id, name }) => ({ id, name })),
   };
 }

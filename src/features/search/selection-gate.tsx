@@ -28,7 +28,7 @@ type Session = {
   // A Busca só compara a identidade da referência anterior à gravação.
   committed: (reference: SavedSelection) => void;
   savedFrom?: SavedSelection;
-  finish: (preview?: ReactNode) => void;
+  finish: (preview?: ReactNode, row?: string) => void;
 };
 const SessionContext = createContext<Session | null>(null);
 export function useSelectionSession() {
@@ -76,13 +76,14 @@ export function SelectionGate(props: SelectionGateProps) {
     router.replace(free);
     return false;
   }
-  function finish(next?: ReactNode) {
+  function finish(next?: ReactNode, row?: string) {
     if (!valid()) return;
     live.current = false;
     clearSelection();
     setSavedFrom(undefined);
     setEntry(undefined);
     if (next) setPreview(next);
+    else if (entry?.guided && row) router.replace(`/bancada#linha-${row}`);
     else if (entry?.guided)
       returnToGuided(entry.guided, () => router.replace("/modo-guiado"));
     else router.replace(destination);

@@ -1,6 +1,7 @@
 "use server";
 import { readWorkbenchCompatibility } from "@/features/build/actions";
 import { reviewImport } from "@/features/build/recommendation-import";
+import { readGuidedParts } from "@/features/guided-setup/actions";
 import { guidedDemoScenarioSchema } from "@/features/guided-setup/schemas";
 import { isDevelopment } from "@/lib/env/server";
 import { developmentCatalog } from "@/server/catalog/development-source";
@@ -26,4 +27,22 @@ export async function readImport(
     reference,
     current,
   );
+}
+
+export async function readExchange(
+  input: unknown,
+  current: unknown,
+  choice: unknown,
+): ReturnType<typeof reviewImport> {
+  if (
+    !isDevelopment ||
+    !input ||
+    typeof input !== "object" ||
+    !("scenario" in input) ||
+    !choice
+  )
+    return;
+  const reference = await readGuidedParts(input);
+  if (!reference) return;
+  return readImport(input.scenario, { ...reference, choice }, current);
 }

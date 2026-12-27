@@ -26,6 +26,11 @@ it("exige os dois perfis de estudo no inventário", () => {
   );
 });
 
+it("exige confirmação e concorrência nas trocas do Guiado", () => {
+  expect(requiredJourneys).toEqual(
+    expect.arrayContaining(["E2E-06 @guided-swap", "E2E-08 @guided-stale"]),
+  );
+});
 it("exige cabeçalhos completos mesmo com referências no corpo", () => {
   expect(() =>
     checkJourneys(
