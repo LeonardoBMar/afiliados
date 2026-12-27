@@ -185,7 +185,8 @@ function readSession(
 }
 
 export function guidedSessionExpired(session: GuidedSession, now: number) {
-  return now - session.startedAt >= guidedRecoveryMs;
+  const age = now - session.startedAt;
+  return age < 0 || age >= guidedRecoveryMs;
 }
 
 export function saveGuidedSession(

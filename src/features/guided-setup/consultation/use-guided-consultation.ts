@@ -91,6 +91,7 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
     session: GuidedSession,
     restoring: boolean,
     read: GuidedConsultationAction,
+    expire: (session: GuidedSession) => void,
   ) {
     stopRunner();
     const runId = ++runCount.current;
@@ -98,7 +99,7 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
     const runner: ActiveRunner = { runId, shouldFocus: !restoring };
     runnerRef.current = runner;
     send({ type: "started", attempt });
-    runner.stop = execute(attempt, runner, read, { send, onInterrupt });
+    runner.stop = execute(attempt, runner, read, { send, onInterrupt, expire });
   }
 
   return {
@@ -217,7 +218,7 @@ export function useGuidedConsultation({
     const read = readerFor(session, restoring, consultAction);
     if (!read) return;
     history.save(session);
-    machine.start(session, restoring, read);
+    machine.start(session, restoring, read, history.expire);
   }
 
   function persistSession(runId: number, session: GuidedSession) {

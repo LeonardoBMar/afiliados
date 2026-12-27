@@ -147,6 +147,38 @@ test("recuperar no limite de 24 horas expira a tentativa sem consultar de novo",
   expect(consultAction).toHaveBeenCalledTimes(1);
 });
 
+test.each(["recommended", "service-unavailable"])(
+  "não apresenta nem repete a recuperação concluída no limite de 24 horas (%s)",
+  async (status) => {
+    const { result, consultAction, recommended } = await setup();
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    consultAction.mockResolvedValueOnce({ status: "error", reason: "offline" });
+    await act(async () => result.current.confirm(request));
+    const pending = Promise.withResolvers<unknown>();
+    consultAction.mockReturnValueOnce(pending.promise);
+    clock.mockReturnValue(now + 86_399_999);
+    act(() => result.current.recover());
+    expect(consultAction).toHaveBeenCalledTimes(2);
+    clock.mockReturnValue(now + 86_400_000);
+    await act(async () =>
+      pending.resolve(
+        status === "recommended"
+          ? recommended
+          : { status: "error", reason: "service-unavailable" },
+      ),
+    );
+    expect(consultAction).toHaveBeenCalledTimes(2);
+    expect(result.current.expired).toBe(true);
+    expect(result.current.outcome).toBeUndefined();
+    await act(async () => result.current.confirm(request));
+    expect(result.current.outcome?.result.status).toBe("recommended");
+    expect(consultAction.mock.calls[2]?.[0].attemptId).not.toBe(
+      consultAction.mock.calls[0]?.[0].attemptId,
+    );
+  },
+);
+
 test("preserva o foco de edição quando a leitura pendente termina", async () => {
   const { result, consultAction, recommended } = await setup();
   const pending = Promise.withResolvers<unknown>();

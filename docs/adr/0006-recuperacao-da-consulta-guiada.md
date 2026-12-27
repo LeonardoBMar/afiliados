@@ -11,11 +11,42 @@ Consultas do [Modo Guiado](../modo-guiado.md#espera-e-recuperação-de-erros) po
 
 ## Histórico da aba
 
-Cada envio confirmado cria uma entrada com jogo, prioridade e orçamento na URL. A chave da entrada da Navigation API identifica a consulta mesmo quando o App Router substitui o estado. Sem essa API, usamos o identificador opaco em `history.state`. Se o navegador perder a chave, só preenchemos o formulário, como ao abrir o link em outra aba.
+Cada envio confirmado cria uma entrada com orçamento e respostas públicas na URL. Para jogos, inclui jogo e prioridade. Para estudo e trabalho, inclui uso e perfil. A chave da entrada da Navigation API identifica a consulta mesmo quando o App Router substitui o estado. Sem essa API, usamos o identificador opaco em `history.state`. Se o navegador perder a chave, só preenchemos o formulário, como ao abrir o link em outra aba.
 
 Guardamos a tentativa, referências das ofertas escolhidas, confirmação e posição em `sessionStorage` sob o prefixo `kurotech:guided:v1:`. Se o armazenamento falhar, a memória da página ainda serve à navegação. A validade de 24 horas conta desde o envio e a restauração não a renova. O tema e Minha Build ficam fora desse ciclo.
 
 O servidor conserva o primeiro desfecho da tentativa e a tela consulta as condições atuais. Uma recomendação restaurada passa pela reconferência do [ADR 0005](0005-reconferir-as-ofertas-selecionadas.md) antes de liberar ações. A recuperação não abre uma loja nem confirma mudanças pendentes.
+
+## Ciclo da tentativa
+
+O diagrama descreve as decisões de [ciclo de vida](../../src/features/guided-setup/consultation/attempt-lifecycle.ts), o [redutor](../../src/features/guided-setup/consultation/consultation-reducer.ts) e a [execução](../../src/features/guided-setup/consultation/consultation-runner.ts). Sucesso inclui recomendação, orçamento insuficiente e indisponibilidade comercial. Sucesso e falha técnica são resultados de `settled`. A desistência durante a leitura marca `pending` como interrompido.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Formulario
+    Formulario --> Espera: confirmação
+    Formulario --> Espera: restauração válida na mesma aba
+    Formulario --> Expirada: entrada vencida
+    Espera --> Espera: substituição por novas respostas
+    Espera --> Espera: uma repetição transitória dentro dos 10 s
+    Espera --> Interrompida: desistência ou saída
+    Interrompida --> Espera: restauração válida
+    Espera --> Sucesso: resultado comercial
+    Espera --> Falha: falha técnica ou tempo esgotado
+    Falha --> Espera: repetição manual válida
+    Falha --> Expirada: recuperação fora do prazo
+    Espera --> Expirada: prazo atingido durante a leitura
+    Sucesso --> Espera: nova consulta
+    Falha --> Espera: novas respostas
+    Sucesso --> Limpa: limpar respostas
+    Limpa --> Espera: desfazer válido
+    Limpa --> Expirada: desfazer fora do prazo
+    Expirada --> Espera: nova confirmação
+```
+
+Restaurar, repetir e desfazer conservam a identificação e a confirmação original. A substituição inicia outra tentativa. Só a execução vigente pode apresentar um resultado, registrar sua apresentação ou mover o foco. Um link sem entrada correspondente preenche o formulário, mesmo se outra aba herdar uma cópia do armazenamento.
+
+O prazo de recuperação é exclusivo no limite de 24 horas. Uma data inicial futura é inválida. A validade de cada oferta pode terminar antes, conforme o [ADR 0012](0012-renovar-ofertas-por-observacao-comercial.md). Voltar da Busca recupera a seleção para conferência e mantém a montagem já importada.
 
 ## Verificação em desenvolvimento
 

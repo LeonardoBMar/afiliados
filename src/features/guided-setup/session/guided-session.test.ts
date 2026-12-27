@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { metricProfiles } from "../metrics/metrics-schemas";
 import {
   expireGuidedSession,
   forgetGuidedSession,
@@ -104,6 +105,9 @@ describe("limpeza da memória", () => {
 
     const now = baseNow + oneDayMs;
     expect(guidedSessionExpired(almostExpired, now)).toBe(false);
+    expect(
+      guidedSessionExpired(makeSession(5, { startedAt: now + 1 }), now),
+    ).toBe(true);
     expect(guidedSessionExpired(exactExpired, now)).toBe(true);
     expect(guidedSessionExpired(pastExpired, now)).toBe(true);
 
@@ -359,6 +363,28 @@ describe("limpeza do armazenamento da aba", () => {
 });
 
 describe("leitura, identidade, recuperação e ciclo de vida", () => {
+  test.each(metricProfiles)(
+    "restaura %j sem renovar a confirmação original",
+    (profile) => {
+      const session = makeSession(1);
+      session.submission.request =
+        "game" in profile
+          ? { ...profile, resolution: "1080p", budgetCents: 462_000 }
+          : { ...profile, budgetCents: 462_000 };
+      session.entryKey = writeGuidedEntry("pushState", session.submission);
+      saveGuidedSession(new Map(), session, baseNow);
+      const deadline = baseNow + oneDayMs;
+      const restored = readGuidedEntry(new Map(), deadline - 1);
+      expect(restored.session).toEqual(session);
+      expect(window.location.search).not.toContain(
+        session.submission.attemptId,
+      );
+      const expired = readGuidedEntry(new Map(), deadline);
+      expect(expired.expired).toBe(true);
+      expect(expired.session).toBeUndefined();
+    },
+  );
+
   test("prioriza Navigation API sobre history.state e faz fallback para UUID v4 válido", () => {
     const attempt = makeSession(1);
     setNavigationKey("nav-entry-1");
