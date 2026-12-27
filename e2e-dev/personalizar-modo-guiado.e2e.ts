@@ -250,8 +250,9 @@ test("Troca no Guiado usa a Torre B, mantém filtros contextuais e retorna à pe
   await page.getByText("Em estoque", { exact: false }).first().click();
   await expect(region).toContainText("Processador B");
   await expect(
-    page.getByRole("button", { name: "Trocar", exact: true }),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: "Trocar peça", exact: true }).first(),
+  ).toBeEnabled();
+  expect(await saved(page)).toEqual(original);
   await page.getByRole("button", { name: /Cancelar seleção/ }).click();
   await expect(button).toBeFocused();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
@@ -269,6 +270,18 @@ test("Guiado permite procurar placa dedicada e cooler sem criar montagem", async
     .click();
   await expect(page).toHaveURL(/categoria=placa-de-video&origem=guiado$/);
   await expect(page.getByText(/Peça atual · Posição livre/)).toBeVisible();
+  await page
+    .getByRole("article")
+    .filter({ hasText: "RTX 4060" })
+    .first()
+    .getByRole("button", { name: "Adicionar peça" })
+    .click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Confirmar adição?" })
+      .getByRole("button", { name: "Confirmar adição" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(await saved(page)).toBeNull();
 });
 
@@ -319,3 +332,93 @@ test("Busca do Guiado sem vínculo conserva filtros públicos", async ({
   await page.goto("/busca?estoque=1&categoria=cpu&origem=guiado");
   await expect(page).toHaveURL(/busca\?estoque=1&categoria=cpu$/);
 });
+
+test(
+  "E2E-06 @guided-swap a troca específica pede confirmação, abre a linha e permite desfazer",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await recommend(page);
+    await page.getByRole("button", { name: "Trocar Processador" }).click();
+    const button = page
+      .getByRole("article")
+      .filter({ hasText: "Ryzen 5 5600" })
+      .getByRole("button", { name: /Trocar/ });
+    await button.click();
+    const dialog = page.getByRole("dialog", { name: "Confirmar troca?" });
+    await expect(dialog).toContainText("371,00");
+    await expect(dialog).toContainText("4.049,00");
+    await expect(dialog).toContainText("Subtotal");
+    await expect(dialog).not.toContainText("ganho de FPS");
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+    expect(await saved(page)).toBeNull();
+    await button.click();
+    await dialog.getByRole("button", { name: "Confirmar troca" }).click();
+    await expect(page).toHaveURL(/bancada#linha-cpu-5600$/);
+    await expect(page.locator("#linha-cpu-5600")).toBeFocused();
+    expect(await saved(page)).toMatchObject({
+      editRevision: 1,
+      items: expect.arrayContaining([
+        expect.objectContaining({ modelId: "cpu-5600" }),
+      ]),
+    });
+    await page.getByRole("button", { name: "Desfazer", exact: true }).click();
+    expect(await saved(page)).toMatchObject({ editRevision: 2, items: [] });
+  },
+);
+
+test(
+  "E2E-08 @guided-stale outra aba invalida a troca incompatível antes de gravar",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    await recommend(page);
+    await page.getByRole("button", { name: "Trocar Processador" }).click();
+    const choose = page
+      .getByRole("article")
+      .filter({ hasText: "Processador B" })
+      .getByRole("button", { name: "Trocar peça" });
+    await choose.click();
+    const dialog = page.getByRole("dialog", { name: "Confirmar troca?" });
+    await expect(dialog).toContainText(/AM5.*AM4/);
+    await expect(dialog).toContainText("Não verificado");
+    const requirements = dialog.locator("summary");
+    const confirm = dialog.getByRole("button", { name: "Confirmar troca" });
+    await confirm.focus();
+    await page.keyboard.press("Tab");
+    await expect(requirements).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(confirm).toBeFocused();
+    const other = await context.newPage();
+    await other.goto("/bancada");
+    const concurrent = {
+      formatVersion: 1,
+      editRevision: 1,
+      updatedAt: "2026-12-01T00:00:00Z",
+      items: [
+        { kind: "peripheral", modelId: "vector-m2", quantity: 1, mode: "buy" },
+      ],
+    };
+    await other.evaluate(
+      (value) =>
+        localStorage.setItem("kurotech:minha-build", JSON.stringify(value)),
+      concurrent,
+    );
+    await other.close();
+    await dialog.getByRole("button", { name: "Confirmar troca" }).click();
+    await expect(
+      page.getByText(/montagem ou as condições mudaram/),
+    ).toBeVisible();
+    expect(await saved(page)).toEqual(concurrent);
+    await choose.click();
+    await expect(dialog).toContainText("Periféricos mantidos");
+    await dialog.getByRole("button", { name: "Confirmar troca" }).click();
+    await expect(page.locator("#linha-cpu-b")).toBeFocused();
+    const build = await saved(page);
+    expect(build).toMatchObject({
+      editRevision: 2,
+      items: expect.arrayContaining(concurrent.items),
+    });
+    await page.goBack();
+    expect(await saved(page)).toEqual(build);
+  },
+);

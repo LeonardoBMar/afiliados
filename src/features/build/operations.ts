@@ -7,6 +7,8 @@ import {
   recommendationChanges,
   recommendationSchema,
 } from "./schemas";
+import type { BuildImpact } from "./build-impact";
+export type { BuildImpact } from "./build-impact";
 import type { Build, BuildItem } from "./schemas";
 import type { Catalog } from "@/features/catalog/schemas";
 
@@ -15,6 +17,7 @@ const commandSchema = z.discriminatedUnion("type", [
   recommendationSchema.extend({
     type: z.literal("import"),
     confirm: z.boolean(),
+    exchange: z.literal(true).optional(),
   }),
   target.extend({ type: z.literal("remove") }),
   z.strictObject({ type: z.literal("clear") }),
@@ -47,26 +50,6 @@ type PositionSource = (
   | { role: Exclude<Component["role"], "cooling"> }
   | Pick<Extract<Component, { role: "cooling" }>, "role" | "subcategory">
   | undefined;
-type CostSummary = {
-  status: "empty" | "subtotal" | "total";
-  knownCents: number;
-  pending: number;
-};
-export type BuildImpact = {
-  peripherals?: CostSummary;
-  accessories?: CostSummary;
-  quoteChange?: { previousCents: number; currentCents: number };
-  differenceCents?: number;
-  totalCents?: number;
-  subtotalCents?: number;
-  pc?: CostSummary;
-  balanceCents?: number;
-  overBudgetCents?: number;
-} & (
-  | { compatibility: "unknown" | "compatible" }
-  | { compatibility: "conflict"; conflicts: readonly string[] }
-);
-
 type Context = {
   clock: () => Date;
   modelFor: PositionSource;
@@ -215,7 +198,7 @@ function applyRecommendation(
     next.origin = command.origin;
     next.profile = command.profile;
     next.budgetCents = command.budgetCents;
-    if (matches(next, JSON.stringify(build)))
+    if (!command.exchange && matches(next, JSON.stringify(build)))
       return { status: "unchanged", build } as const;
   }
   return {
@@ -358,7 +341,9 @@ function needsConfirmation(
   const operation = command.type;
   if (operation === "quantity" && confirmQuantity) return true;
   if (operation === "import")
-    return command.confirm || impact.compatibility === "conflict";
+    return (
+      command.exchange || command.confirm || impact.compatibility === "conflict"
+    );
   if (operation === "budget") return false;
   const { previous, proposed } = result;
   if (!proposed) return !previous;
@@ -410,6 +395,8 @@ export function createBuildEditor({
           return { status: "cancelled", build: current } as const;
         if (!matches(current, snapshot))
           return { status: "stale", build: current } as const;
+        if (impact.exchange && matches(result.next, snapshot))
+          return { status: "unchanged", build: current } as const;
         return apply(build, result, impact, clock);
       },
     } as const;

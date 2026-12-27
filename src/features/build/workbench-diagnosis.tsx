@@ -169,6 +169,16 @@ export function Findings({ report, modelId, names }: FindingsProps) {
     </ul>
   );
 }
+export function uncertainRequirements(report: Diagnosis) {
+  const issues = report.occurrences.filter(
+    (check) => check.status !== "satisfied" && check.status !== "conflict",
+  );
+  return [
+    ...new Set(
+      issues.map((check) => `${states[check.status]} · ${title(check)}`),
+    ),
+  ];
+}
 export function conflictDescriptions(report: Diagnosis, modelId?: string) {
   return report.occurrences
     .filter(

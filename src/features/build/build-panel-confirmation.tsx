@@ -33,7 +33,7 @@ export function BuildPanelConfirmation({
   const title = useRef<HTMLHeadingElement>(null);
   const { count, impact, operation } = request;
   const clearing = operation === "clear";
-  const [heading, action] = confirmationText(operation);
+  const [heading, action] = confirmationText(request);
   useEffect(() => {
     title.current?.focus();
   }, [request]);
@@ -46,6 +46,7 @@ export function BuildPanelConfirmation({
       <h3 id={titleId} ref={title} tabIndex={-1} className="text-title-md">
         {heading}
       </h3>
+      {impact.exchange && <ExchangeSummary exchange={impact.exchange} />}
       {clearing ? (
         <p>
           Remover {count} {count === 1 ? "modelo" : "modelos"} da Minha Build.
@@ -61,7 +62,7 @@ export function BuildPanelConfirmation({
       {refreshing ? (
         <p role="status">Atualizando a montagem…</p>
       ) : (
-        <ImpactDetails impact={impact} />
+        <ImpactDetails request={request} />
       )}
       <div className="flex flex-wrap gap-gutter-xs">
         <Button
@@ -79,13 +80,58 @@ export function BuildPanelConfirmation({
             if (!refreshing) onDecide("confirm");
           }}
         >
-          {operation === "import" &&
-          request.build.items.some((item) => item.kind === "component")
-            ? "Substituir configuração"
-            : action}
+          {action}
         </Button>
       </div>
     </section>
+  );
+}
+function ExchangeSummary({
+  exchange,
+}: {
+  exchange: NonNullable<ConfirmationDetails["impact"]["exchange"]>;
+}) {
+  const { from, to, previousCents, nextCents } = exchange;
+  return (
+    <div className="space-y-gutter-xs">
+      {from && (
+        <p>
+          Na recomendação · {from} ·{" "}
+          {previousCents === undefined
+            ? "Preço pendente"
+            : formatBrlFromCents(previousCents)}
+        </p>
+      )}
+      <p>
+        Nova peça · {to} ·{" "}
+        {nextCents === undefined
+          ? "Preço pendente"
+          : formatBrlFromCents(nextCents)}
+      </p>
+      {exchange.retained && <p>Escolha da Minha Build preservada.</p>}
+      {exchange.differenceCents !== undefined && (
+        <p>
+          Diferença da peça no PIX:{" "}
+          {formatBrlFromCents(exchange.differenceCents)}
+        </p>
+      )}
+      {!!exchange.uncertainties?.length && (
+        <details>
+          <summary className="cursor-pointer text-info">
+            Requisitos a conferir ({exchange.uncertainties.length})
+          </summary>
+          <ul>
+            {exchange.uncertainties.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p>
+        Confira os requisitos na Bancada. A ausência de conflitos não garante
+        compatibilidade.
+      </p>
+    </div>
   );
 }
 function ChangeDetails({ request }: { request: ConfirmationDetails }) {
@@ -156,9 +202,6 @@ function CompositionDetails({ request }: { request: ConfirmationDetails }) {
           <p>Atual · {preferences(build)}</p>
           <p>Recomendação · {preferences(proposedBuild)}</p>
           {kept && <p>Permanecem na montagem · {kept}</p>}
-          {request.impact.pc && (
-            <p>PC · {formatBrlFromCents(request.impact.pc.knownCents)}</p>
-          )}
         </>
       )}
       {removed && <p>Saem da montagem · {removed}</p>}
@@ -192,21 +235,40 @@ function RetainedExtras({ request }: { request: ConfirmationDetails }) {
     );
   });
 }
-function ImpactDetails({
-  impact,
-}: {
-  impact: BuildConfirmationRequest["impact"];
-}) {
+function ConfirmationCosts({ request }: { request: ConfirmationDetails }) {
+  const { impact, operation } = request;
+  const { pc, totalCents, subtotalCents } = impact;
+  const separate = operation === "import" && pc;
+  const combined = !separate || impact.peripherals || impact.accessories;
   return (
     <>
-      {impact.totalCents !== undefined && (
-        <p>Total estimado: {formatBrlFromCents(impact.totalCents)}</p>
+      {separate && (
+        <p>
+          {pc.status === "subtotal" ? "Subtotal do PC" : "PC"} ·{" "}
+          {formatBrlFromCents(pc.knownCents)}
+        </p>
       )}
-      {impact.subtotalCents !== undefined && (
-        <p>Subtotal conhecido: {formatBrlFromCents(impact.subtotalCents)}</p>
+      {combined && totalCents !== undefined && (
+        <p>Total estimado: {formatBrlFromCents(totalCents)}</p>
       )}
+      {combined && subtotalCents !== undefined && (
+        <p>Subtotal conhecido: {formatBrlFromCents(subtotalCents)}</p>
+      )}
+    </>
+  );
+}
+function ImpactDetails({ request }: { request: ConfirmationDetails }) {
+  const { impact } = request;
+  return (
+    <>
+      <ConfirmationCosts request={request} />
       {impact.differenceCents !== undefined && (
-        <p>Diferença estimada: {formatBrlFromCents(impact.differenceCents)}</p>
+        <p>
+          {impact.exchange
+            ? "Variação sobre a Minha Build"
+            : "Diferença estimada"}
+          : {formatBrlFromCents(impact.differenceCents)}
+        </p>
       )}
       {impact.balanceCents !== undefined && (
         <p>
@@ -223,12 +285,22 @@ function ImpactDetails({
     </>
   );
 }
-function confirmationText(operation: ConfirmationDetails["operation"]) {
+function confirmationText({ operation, impact, build }: ConfirmationDetails) {
+  const replacing = build.items.some((item) => item.kind === "component");
+  if (impact.exchange) {
+    const action = impact.exchange.from
+      ? "Confirmar troca"
+      : "Confirmar adição";
+    return [`${action}?`, replacing ? "Substituir configuração" : action];
+  }
   switch (operation) {
     case "clear":
       return ["Limpar a montagem?", "Confirmar limpeza"];
     case "import":
-      return ["Personalizar meu PC?", "Confirmar importação"];
+      return [
+        "Personalizar meu PC?",
+        replacing ? "Substituir configuração" : "Confirmar importação",
+      ];
     case "restore":
       return ["Restaurar configuração recomendada?", "Confirmar restauração"];
     case "budget":

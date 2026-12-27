@@ -23,6 +23,7 @@ import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
 import { focusNotice } from "@/lib/focus";
 import { recordSearchEvent } from "@/lib/search-metrics";
+import { GuidedChoice } from "./guided-choice";
 import { useCandidateAssessments } from "./use-candidate-assessments";
 import {
   positionDetails,
@@ -216,8 +217,6 @@ function ActiveSelection(props: ActiveProps) {
       result={result}
       selection={{
         action(item) {
-          if (entry.guided)
-            return item.id === target ? <p>Peça atual</p> : null;
           return (
             <SelectionAction
               checking={props.checking}
@@ -298,18 +297,14 @@ function SelectionAction({
   temporary,
   onChoose,
 }: SelectionActionProps) {
-  const { role, target, multiple, quantity } = position;
-  if (item.kind === "configuration" || item.kind === "desktop") return null;
-  if (item.id === target && !multiple) return <p>Peça atual</p>;
+  const guided = useSelectionSession()?.entry.guided;
+  const { target, multiple } = position;
+  if (["configuration", "desktop"].includes(item.kind)) return null;
+  if (item.id === target && (!multiple || guided)) return <p>Peça atual</p>;
   const operation = target ? "Substituir" : "Selecionar";
-  const candidate = partChoiceSchema.safeParse({
-    role,
-    subcategory: item.category === "cooling" ? item.subcategory : undefined,
-    id: item.id,
-    target,
-    quantity: Number(quantity),
-    offerId: quantity === "1" ? item.offerId : undefined,
-  });
+  const candidate = selectionCandidate(item, position, !!guided);
+  if (guided)
+    return <GuidedChoice candidate={candidate.data} checking={checking} />;
   return (
     <Button
       size="sm"
@@ -324,6 +319,20 @@ function SelectionAction({
   );
 }
 
+function selectionCandidate(
+  item: ResultItem,
+  { role, target, quantity }: SelectionActionProps["position"],
+  guided: boolean,
+) {
+  return partChoiceSchema.safeParse({
+    role,
+    subcategory: item.category === "cooling" ? item.subcategory : undefined,
+    id: item.id,
+    target,
+    quantity: Number(quantity),
+    offerId: guided || quantity === "1" ? item.offerId : undefined,
+  });
+}
 function productAction(
   { id, name, kind, category, subcategory, offerId }: ResultItem,
   placement: "card" | "table",

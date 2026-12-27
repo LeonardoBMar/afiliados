@@ -10,11 +10,15 @@ import { editContext } from "./use-build-panel-editing";
 
 type ImportProps = {
   disabled: boolean;
+  exchange?: { label: string; valid: () => boolean; complete: () => void };
   read: Parameters<typeof importRecommendation>[2];
 };
 type Preview = Extract<
   Awaited<ReturnType<typeof importRecommendation>>,
   { status: "confirmation" }
+>;
+type ImportResult = Awaited<
+  ReturnType<typeof importRecommendation> | ReturnType<Preview["decide"]>
 >;
 export function ImportRecommendationButton(props: ImportProps) {
   const titleId = useId();
@@ -28,7 +32,7 @@ export function ImportRecommendationButton(props: ImportProps) {
         aria-disabled={pending}
         onClick={submit}
       >
-        Personalizar meu PC
+        {props.exchange?.label ?? "Personalizar meu PC"}
       </Button>
       {pending && !preview && <p role="status">Conferindo a recomendação…</p>}
       {error && <p role="alert">{error}</p>}
@@ -56,7 +60,7 @@ export function ImportRecommendationButton(props: ImportProps) {
     </>
   );
 }
-function useRecommendationImport({ disabled, read }: ImportProps) {
+function useRecommendationImport({ disabled, read, exchange }: ImportProps) {
   const router = useRouter();
   const edits = useBuildDemoEdits();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -74,18 +78,10 @@ function useRecommendationImport({ disabled, read }: ImportProps) {
     return (
       !!trigger.current?.isConnected &&
       !trigger.current.disabled &&
-      window.location.pathname === "/modo-guiado"
+      window.location.pathname === (exchange ? "/busca" : "/modo-guiado")
     );
   }
-  function fail() {
-    close();
-    setError("Não foi possível importar a configuração. Tente novamente.");
-  }
-  function finish(
-    result: Awaited<
-      ReturnType<typeof importRecommendation> | ReturnType<Preview["decide"]>
-    >,
-  ) {
+  function finish(result: ImportResult) {
     if (!active()) return;
     if (result.status === "confirmation" && "labels" in result) {
       setPreview(result);
@@ -94,7 +90,8 @@ function useRecommendationImport({ disabled, read }: ImportProps) {
     close();
     if (result.status === "applied") edits?.record(result, { type: "import" });
     if (result.status === "applied" || result.status === "unchanged") {
-      router.push("/bancada");
+      if (exchange) exchange.complete();
+      else router.push("/bancada");
       return;
     }
     setError(
@@ -113,14 +110,20 @@ function useRecommendationImport({ disabled, read }: ImportProps) {
     writing.current = true;
     setPending(true);
     setError("");
+    function valid() {
+      return active() && (!exchange || exchange.valid());
+    }
     const { clock, modelFor } = editContext(edits.getStore);
     try {
       const result = preview
         ? await preview.decide("confirm")
-        : await importRecommendation(store, { clock, modelFor }, read, active);
+        : await importRecommendation(store, { clock, modelFor }, read, valid);
       finish(result);
     } catch {
-      if (active()) fail();
+      if (active()) {
+        close();
+        setError("Não foi possível importar a configuração. Tente novamente.");
+      }
     } finally {
       writing.current = false;
       setPending(false);
