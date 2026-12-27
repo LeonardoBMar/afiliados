@@ -81,7 +81,9 @@ Separar “Comprar PC”, “Personalizar na loja” quando o configurador e o d
 
 Especializar `/produto/[slug]`. Apresentar nome, imagens, preço, compra, montagem e sistema, adequação ao perfil, desempenho aplicável, principais componentes, comparação entre vendedores e com peças, personalização, especificações e garantia. Usar galeria comercial quadrada com fotos autorizadas do modelo, frente, lateral, interior, conexões e embalagem quando disponíveis. Identificar ilustrações. Basear possibilidades de expansão nas mesmas regras da [Bancada](bancada.md).
 
-Incluir “PCs montados” em “Montar PC” e entrada pela [Busca](busca.md). Usar `/pcs-montados` para seleção editorial com catálogo e filtros compartilhados. Indexar a página própria quando houver cobertura e conteúdo suficientes. Manter buscas parametrizadas fora da indexação.
+No M08, “PCs montados” em “Montar PC” abre a [Busca](busca.md) em `/busca?categoria=computador`. O mesmo filtro de categoria está disponível na pesquisa geral. Usar a mesma consulta, grade, ordenação, paginação e comparação. Preservar a finalidade, o perfil e o teto aplicáveis nas entradas contextuais. Manter a Busca e seus filtros fora da indexação e do sitemap.
+
+Adiar a rota `/pcs-montados` e dispensar redirecionamento no M08. Reavaliar uma página editorial indexável quando houver cobertura real e conteúdo próprio, como seleções por perfil com critérios documentados.
 
 Filtrar finalidade, preço, CPU, vídeo, RAM, armazenamento, montagem, sistema, composição, conectividade, lojas, vendedores, disponibilidade e desempenho comprovado. Comparar até quatro PCs com opção de destacar diferenças e marcar campos desconhecidos. Tratar o PC inteiro como indivisível. Apenas a conversão confirmada importa componentes para a montagem. Adiar favoritos.
 
@@ -111,7 +113,7 @@ Esta sequência descreve a jornada do produto. O [roadmap integrado](roadmap.md)
 2. Fluxo de estudo e trabalho com simulações.
 3. Produto montado, composição, revisão e oferta.
 4. Busca e detalhes do computador.
-5. Seleção editorial de PCs montados.
+5. Seleção de PCs montados elegíveis para recomendação por perfil.
 6. Preferência de compra no Guiado.
 7. Comparação comercial entre modalidades.
 8. Personalização na Bancada.
