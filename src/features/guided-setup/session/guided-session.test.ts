@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { metricProfiles } from "../metrics/metrics-schemas";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { metricProfiles } from "../metrics/metrics-schemas";
 import {
   expireGuidedSession,
   forgetGuidedSession,
@@ -369,8 +369,8 @@ describe("leitura, identidade, recuperação e ciclo de vida", () => {
       const session = makeSession(1);
       session.submission.request =
         "game" in profile
-          ? { ...profile, resolution: "1080p", budgetCents: 462000 }
-          : { ...profile, budgetCents: 462000 };
+          ? { ...profile, resolution: "1080p", budgetCents: 462_000 }
+          : { ...profile, budgetCents: 462_000 };
       session.entryKey = writeGuidedEntry("pushState", session.submission);
       saveGuidedSession(new Map(), session, baseNow);
       const deadline = baseNow + oneDayMs;
