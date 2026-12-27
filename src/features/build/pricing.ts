@@ -110,7 +110,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     const ranked = select(row.modelId, row.quantity, row.offerId).offers;
     function visible(entry: (typeof ranked)[number]) {
       const store = names.get(entry.storeId);
-      if (!store) throw new Error("Loja ausente no catÃƒÂ¡logo.");
+      if (!store) throw new Error("Loja ausente no catálogo.");
       const { offer, selection } = presentOffer(model, entry, store);
       return { ...offer, selection };
     }
@@ -230,7 +230,7 @@ export async function readBuildPrices(
   const parsed = buildSchema.safeParse(input);
   const priorInput = priorSchema.safeParse(previous);
   if (!parsed.success || !priorInput.success)
-    throw new Error("Dados invÃƒÂ¡lidos para a consulta de preÃƒÂ§os.");
+    throw new Error("Dados inválidos para a consulta de preços.");
   const build = parsed.data;
   const prior = new Map(
     priorInput.data.map((row) => [row.modelId, row.selection]),
@@ -294,7 +294,7 @@ function samePending(before: Line[], after: Line[]) {
   );
 }
 
-// As duas composiÃƒÂ§ÃƒÂµes usam o mesmo instante e o mesmo conjunto de ofertas.
+// As duas composições usam o mesmo instante e o mesmo conjunto de ofertas.
 export async function readBuildImpact(
   source: CatalogSource,
   current: unknown,
@@ -320,7 +320,7 @@ export async function priceComparison(
   const impact: BuildImpact = { compatibility: "unknown" };
   const before = buildSchema.safeParse(current).data;
   const after = buildSchema.safeParse(proposed).data;
-  if (!before || !after) throw new Error("Montagem invÃƒÂ¡lida.");
+  if (!before || !after) throw new Error("Montagem inválida.");
   const models = collectModels(before, after);
   if (!models?.size) return { impact };
   const slice = await fetchModels(source, [...models.values()]);
@@ -378,7 +378,8 @@ function retainedSelection(
   const saved =
     previous.status === "available" &&
     previous.items.find((row) => row.modelId === retainId);
-  return saved && (saved.status === "owned" || saved.status === "priced")
+  return saved &&
+    (saved.status === "owned" || (saved.status === "priced" && saved.offerId))
     ? before.items.find((row) => row.modelId === retainId)
     : undefined;
 }

@@ -567,3 +567,17 @@ it("preserva a oferta válida na montagem idêntica e distingue os dois impactos
   });
   store.close();
 });
+
+it("respeita a loja da Busca quando a montagem usa oferta automática", async () => {
+  const { read, store } = swapSetup();
+  const base = store.getSnapshot().build;
+  const result = await read(base);
+  if (!result) throw Error();
+  const items = result.command.items.map((item) =>
+    item.modelId === "outra-cpu" ? { ...item, offerId: undefined } : item,
+  );
+  const next = await read({ ...base, items });
+  expect(next?.impact.exchange?.retained).toBe(false);
+  expect(next?.command.items).toEqual(result.command.items);
+  store.close();
+});
