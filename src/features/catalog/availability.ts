@@ -76,13 +76,19 @@ export function reviewedConfigurations({
   configurations: Configuration[];
 }) {
   const parts = new Map(models.map((m) => [m.id, m]));
-  return configurations.filter(
-    (tower) =>
-      tower.status === "published" &&
-      tower.items.every(({ modelId }) => {
-        const part = parts.get(modelId);
-        return part && "included" in part && matchesReviewedPart(tower, part);
-      }),
+  return configurations.filter((tower) => isReviewed(tower, parts));
+}
+
+function isReviewed(
+  tower: Configuration,
+  parts: ReadonlyMap<string, ReviewedPart | { id: string }>,
+) {
+  return (
+    tower.status === "published" &&
+    tower.items.every(({ modelId }) => {
+      const part = parts.get(modelId);
+      return part && "included" in part && matchesReviewedPart(tower, part);
+    })
   );
 }
 
@@ -174,8 +180,9 @@ export function evaluateTowers(
     } as const;
 
   const requestedKey = profileKey(request);
+  const pricing = towerPricing(catalog, now);
   const reviewed = catalog.configurations.flatMap((tower) => {
-    if (tower.status !== "published") return [];
+    if (!isReviewed(tower, pricing.models)) return [];
     const profile = tower.profiles.find(
       (candidate) => profileKey(candidate) === requestedKey,
     );
@@ -184,7 +191,6 @@ export function evaluateTowers(
   if (!reviewed.length)
     return { status: "unavailable", reason: "no-profile-evidence" } as const;
 
-  const pricing = towerPricing(catalog, now);
   const candidates = reviewed.flatMap(({ tower, profile }) =>
     buildTowerCandidate(
       tower,
@@ -315,7 +321,7 @@ function buildTowerCandidate(
   let totalCents = 0;
   for (const item of tower.items) {
     const model = models.get(item.modelId);
-    if (!model || !matchesReviewedPart(tower, model)) return [];
+    if (!model) return [];
     const offers = select(
       item.modelId,
       item.quantity,

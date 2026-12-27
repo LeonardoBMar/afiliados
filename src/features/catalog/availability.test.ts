@@ -232,6 +232,23 @@ it("aceita a versão da medição se o perfil não exigir uma versão", () => {
   });
 });
 
+it("distingue revisão física sem evidência de falta de oferta", () => {
+  const { catalog } = singleTower();
+  const memory = catalog.models.find((model) => model.id === "memory");
+  if (!memory) throw new Error("Memória ausente");
+  memory.hardwareRevision = "B";
+  expect(
+    evaluateTowers(
+      catalogSchema.parse(catalog),
+      request,
+      Date.parse(referenceTime),
+    ),
+  ).toEqual({
+    status: "unavailable",
+    reason: "no-profile-evidence",
+  });
+});
+
 it("soma a menor oferta válida por item e descarta a torre se faltar a quantidade exata", () => {
   const { catalog } = singleTower();
   catalog.offers.reverse();
