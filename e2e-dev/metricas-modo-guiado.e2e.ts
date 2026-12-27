@@ -134,24 +134,26 @@ test("a substituição antes da resposta conta uma interrupção sem derrubar a 
   await expectCount(metrics, "Cobertura comercial", "100%");
 });
 
-test("uma falha de reconferência aparece no diagnóstico, sem contar uma saída", async ({
-  page,
-}) => {
-  await submit(page);
-  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
-  await page.route("**/api/modo-guiado/reconferencia", (r) => r.abort());
-  await page
-    .getByRole("article", { name: /SSD NVMe/ })
-    .getByRole("button", { name: /Ir para Loja A/ })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Saída interrompida" }),
-  ).toBeVisible();
-  const metrics = await openMetrics(page);
-  await expectCount(metrics, "Falha de reconferência", "1");
-  await expectCount(metrics, "Saídas únicas", "0");
-  await expectCount(metrics, "Falhas definitivas", "0");
-});
+test(
+  "E2E-10 @metrics-failure /modo-guiado [available] · falha de rede sem saída",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await submit(page);
+    await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+    await page.route("**/api/modo-guiado/reconferencia", (r) => r.abort());
+    await page
+      .getByRole("article", { name: /SSD NVMe/ })
+      .getByRole("button", { name: /Ir para Loja A/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Saída interrompida" }),
+    ).toBeVisible();
+    const metrics = await openMetrics(page);
+    await expectCount(metrics, "Falha de reconferência", "1");
+    await expectCount(metrics, "Saídas únicas", "0");
+    await expectCount(metrics, "Falhas definitivas", "0");
+  },
+);
 test("resumo indisponível pode ser atualizado sem repetir a consulta", async ({
   page,
 }) => {
@@ -276,26 +278,27 @@ test("o filtro das métricas acompanha a finalidade sem iniciar uma tentativa", 
   await expectCount(metrics, "Tentativas", "0");
 });
 
-for (const [scenario, reason] of [
-  ["promotion-ends-on-exit", "Oferta vencida"],
-  ["stock-lost-on-exit", "Sem estoque"],
-  ["price-decreases-on-exit", "Preço alterado"],
+for (const [key, scenario, reason] of [
+  ["promotion", "promotion-ends-on-exit", "Oferta vencida"],
+  ["stock", "stock-lost-on-exit", "Sem estoque"],
+  ["price", "price-decreases-on-exit", "Preço alterado"],
 ] as const) {
-  test(`E15 · ${scenario} bloqueia a saída sem alterar o resultado inicial`, async ({
-    page,
-    context,
-  }) => {
-    await submit(page, scenario);
-    await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
-    const exit = page
-      .getByRole("article", { name: /SSD NVMe/ })
-      .getByRole("button", { name: /Ir para Loja A/ });
-    await exit.click();
-    await expect(exit).not.toBeEnabled();
-    const metrics = await openMetrics(page);
-    await expectCount(metrics, reason, "1");
-    await expectCount(metrics, "Recomendações", "1");
-    await expectCount(metrics, "Saídas únicas", "0");
-    expect(context.pages()).toHaveLength(1);
-  });
+  test(
+    `E2E-10 @metrics-${key} /modo-guiado [${scenario}] · bloqueio preserva o resultado inicial`,
+    { tag: "@smoke" },
+    async ({ page, context }) => {
+      await submit(page, scenario);
+      await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+      const exit = page
+        .getByRole("article", { name: /SSD NVMe/ })
+        .getByRole("button", { name: /Ir para Loja A/ });
+      await exit.click();
+      await expect(exit).not.toBeEnabled();
+      const metrics = await openMetrics(page);
+      await expectCount(metrics, reason, "1");
+      await expectCount(metrics, "Recomendações", "1");
+      await expectCount(metrics, "Saídas únicas", "0");
+      expect(context.pages()).toHaveLength(1);
+    },
+  );
 }

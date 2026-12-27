@@ -1,4 +1,5 @@
 import { recordMetric } from "../metrics/metrics-client";
+import { priceBand } from "../metrics/metrics-schemas";
 import { guidedSessionExpired } from "../session/guided-session";
 import { requestGuidedConsultation } from "./consultation-client";
 import { startConsultation } from "./consultation-runner";
@@ -103,10 +104,4 @@ function presentationMetrics(result: GuidedConsultationResult) {
     band: priceBand(totalCents),
     measured: evidence.benchmark ? (true as const) : undefined,
   };
-}
-function priceBand(totalCents: number) {
-  if (totalCents <= 300_000) return "up-to-3k" as const;
-  if (totalCents <= 400_000) return "up-to-4k" as const;
-  if (totalCents <= 500_000) return "up-to-5k" as const;
-  return "above-5k" as const;
 }

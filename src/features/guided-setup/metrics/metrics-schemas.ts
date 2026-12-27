@@ -138,3 +138,16 @@ export type ProfileKey =
   | z.infer<typeof studyWorkProfileSchema>["workload"];
 
 export const countKeys = numericCountsSchema.keyof().options;
+
+export function costChange(difference?: number) {
+  if (difference === undefined) return;
+  if (difference === 0) return "equal";
+  return difference > 0 ? "higher" : "lower";
+}
+
+export function priceBand(totalCents: number) {
+  if (totalCents <= 300_000) return "up-to-3k" as const;
+  if (totalCents <= 400_000) return "up-to-4k" as const;
+  if (totalCents <= 500_000) return "up-to-5k" as const;
+  return "above-5k" as const;
+}

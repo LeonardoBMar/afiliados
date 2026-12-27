@@ -2,6 +2,7 @@
 import { ImportRecommendationButton } from "@/features/build/import-recommendation-button";
 import { modelSchema } from "@/features/catalog/schemas";
 import { recordMetric } from "@/features/guided-setup/metrics/metrics-client";
+import { costChange } from "@/features/guided-setup/metrics/metrics-schemas";
 import { alternativeSession } from "@/features/guided-setup/session/guided-session";
 import {
   SelectionGate,
@@ -12,7 +13,11 @@ import { readExchange } from "../modo-guiado/actions";
 import type { Choice } from "@/features/build/part-selection";
 import type { ComponentProps } from "react";
 type GuidedChoiceProps = { candidate?: Choice; checking: boolean };
-export function SearchSelection(props: ComponentProps<typeof SelectionGate>) {
+type SearchSelectionProps = Omit<
+  ComponentProps<typeof SelectionGate>,
+  "onCancelGuided"
+>;
+export function SearchSelection(props: SearchSelectionProps) {
   return <SelectionGate {...props} onCancelGuided={cancelGuidedSelection} />;
 }
 export function GuidedChoice({ candidate, checking }: GuidedChoiceProps) {
@@ -56,11 +61,6 @@ export function GuidedChoice({ candidate, checking }: GuidedChoiceProps) {
   );
 }
 
-function costChange(difference?: number) {
-  if (difference === undefined) return;
-  if (difference === 0) return "equal";
-  return difference > 0 ? "higher" : "lower";
-}
 function cancelGuidedSelection({ key, token }: { key: string; token: string }) {
   const saved = alternativeSession(key, token, Date.now());
   if (saved)

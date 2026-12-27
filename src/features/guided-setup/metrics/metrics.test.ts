@@ -4,6 +4,7 @@ import {
   guidedMetricsSummarySchema,
   type GuidedMetricsEvent,
 } from "./metrics";
+import { costChange, priceBand } from "./metrics-schemas";
 
 const initialTime = "2026-06-15T15:00:00.000Z";
 const dayMs = 24 * 60 * 60 * 1000;
@@ -710,3 +711,22 @@ it("mede personalização por tentativa, sem registrar preços ou atribuir a sa�
     roles: { cpu: 1, memory: 1 },
   });
 });
+
+it.each([
+  [300_000, "up-to-3k"],
+  [300_001, "up-to-4k"],
+  [400_000, "up-to-4k"],
+  [400_001, "up-to-5k"],
+  [500_000, "up-to-5k"],
+  [500_001, "above-5k"],
+] as const)("classifica a faixa para %i centavos", (amount, band) =>
+  expect(priceBand(amount)).toBe(band),
+);
+it.each([
+  [-1, "lower"],
+  [0, "equal"],
+  [1, "higher"],
+  [undefined, undefined],
+] as const)("classifica a diferença de %s centavos", (amount, direction) =>
+  expect(costChange(amount)).toBe(direction),
+);
