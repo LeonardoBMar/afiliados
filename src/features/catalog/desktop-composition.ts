@@ -376,8 +376,11 @@ export function validateDesktopRevision(
   return revisionValidator(catalog).safeParse(input);
 }
 
-export function parseDesktopRevision(catalog: ProductCatalog, input: unknown) {
-  return revisionValidator(catalog).parse(input);
+export function revisionKey({
+  desktopId,
+  revision,
+}: Pick<DesktopRevision, "desktopId" | "revision">) {
+  return JSON.stringify([desktopId, revision]);
 }
 
 export function validateDesktopRevisions(
@@ -390,7 +393,7 @@ export function validateDesktopRevisions(
       const seen = new Set<string>();
       const published = new Set<string>();
       revisions.forEach((revision, index) => {
-        const key = JSON.stringify([revision.desktopId, revision.revision]);
+        const key = revisionKey(revision);
         if (seen.has(key)) {
           addIssue(
             ctx,

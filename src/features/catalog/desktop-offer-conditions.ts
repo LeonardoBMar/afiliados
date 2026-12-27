@@ -3,6 +3,7 @@ import { hasUniqueValues } from "@/lib/unique-values";
 import {
   desktopSourceSchema,
   isDesktopModel,
+  revisionKey,
   validateDesktopRevision,
 } from "./desktop-composition";
 import { catalogItemSchema, modelSchema, offerSchema } from "./schemas";
@@ -90,7 +91,9 @@ export const desktopOfferConditionSchema = z
     assembly: desktopAssemblySchema,
     operatingSystem: desktopOperatingSystemSchema,
     bundle: desktopBundleContentsSchema,
-    source: desktopSourceSchema.optional(),
+    source: desktopSourceSchema
+      .extend({ kind: z.literal("seller") })
+      .optional(),
   })
   .superRefine(validateOfferConditionCoherence);
 
@@ -134,13 +137,6 @@ function indexUnique<T>(items: readonly T[], key: (item: T) => string) {
     index.set(id, index.has(id) ? undefined : item);
   }
   return index;
-}
-
-function revisionKey({
-  desktopId,
-  revision,
-}: Pick<DesktopRevision, "desktopId" | "revision">) {
-  return JSON.stringify([desktopId, revision]);
 }
 
 function validateOfferConditionCoherence(

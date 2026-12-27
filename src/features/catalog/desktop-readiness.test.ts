@@ -63,6 +63,23 @@ describe("Pronto para usar", () => {
     expect(result.reasons).toContain("essential-components-unverified");
   });
 
+  it.each(["manual", "manufacturer"])(
+    "rejeita %s como prova da entrega do vendedor",
+    (kind) => {
+      const condition = { ...baseCondition, source: { ...manualSource, kind } };
+      expect(desktopOfferConditionSchema.safeParse(condition).success).toBe(
+        false,
+      );
+      expect(() =>
+        evaluateDesktopReadiness(
+          createProductCatalog(),
+          atlasRevision,
+          condition,
+        ),
+      ).toThrow();
+    },
+  );
+
   it("exige evidência da condição da oferta mesmo quando todos os campos parecem suficientes", () => {
     const result = evaluateDesktopReadiness(
       createProductCatalog(),
