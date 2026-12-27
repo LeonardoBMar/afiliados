@@ -42,6 +42,8 @@ it("inclui a Busca local e suas integrações", () => {
     "pesquisa-global",
     "produto",
     "radar",
+    "personalizar-modo-guiado",
+    "sessao-modo-guiado",
   ])
     expect(file + ".e2e.ts").toMatch(new RegExp(grep));
 });

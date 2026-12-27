@@ -10,6 +10,8 @@ const areas = [
       "pesquisa-global",
       "produto",
       "radar",
+      "personalizar-modo-guiado",
+      "sessao-modo-guiado",
       "seo",
       "minha-build",
     ],
