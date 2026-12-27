@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { evaluateTowers, indexOffers } from "@/features/catalog/availability";
+import {
+  indexOffers,
+  reviewedConfigurations,
+} from "@/features/catalog/availability";
 import { readCatalog } from "@/features/catalog/read";
 import { recommendationReferenceSchema } from "@/features/catalog/recommendation-reference";
 import { profileKey } from "@/features/catalog/schemas";
@@ -23,8 +26,8 @@ import type { Context } from "./coordination";
 import type { openBuildStore } from "./local-store";
 import type { Choice } from "./part-selection";
 import type { Build, BuildItem } from "./schemas";
-import type { AvailableTower } from "@/features/catalog/availability";
 import type { CatalogSource } from "@/features/catalog/read";
+import type { Catalog, Model } from "@/features/catalog/schemas";
 
 const importInputSchema = z.strictObject({
   base: recordSchema.partial({ updatedAt: true }),
@@ -33,12 +36,8 @@ const importInputSchema = z.strictObject({
   }),
 });
 type Reference = z.infer<typeof recommendationReferenceSchema>;
-function samePart(
-  { model, quantity }: AvailableTower["items"][number],
-  expected: Reference["items"][number],
-) {
+function samePart(model: Model, expected: Reference["items"][number]) {
   return (
-    expected.quantity === quantity &&
     expected.role === model.role &&
     expected.unitsPerKit === model.unitsPerKit &&
     expected.included.length === model.included.length &&
@@ -48,12 +47,12 @@ function samePart(
 
 function retainedChoice(
   base: Build,
-  part: AvailableTower["items"][number],
+  part: Reference["items"][number],
   select: ReturnType<typeof indexOffers>,
 ) {
   const prior = base.items.find(
     (item) =>
-      item.modelId === part.model.id &&
+      item.modelId === part.modelId &&
       item.quantity === part.quantity &&
       item.kind === "component",
   );
@@ -68,36 +67,58 @@ function retainedChoice(
   if (offer) return { item: prior, cost: offer.pixCents };
 }
 
+function reviewedTower(catalog: Catalog, reference: Reference) {
+  const { origin, profile, items } = reference;
+  const tower = reviewedConfigurations(catalog).find(
+    (t) => t.id === origin.id && t.revision === origin.revision,
+  );
+  if (
+    !tower ||
+    tower.items.length !== items.length ||
+    !tower.profiles.some((entry) => profileKey(entry) === profileKey(profile))
+  )
+    return;
+  return tower;
+}
 function resolveParts(
-  tower: AvailableTower,
+  catalog: Catalog,
   reference: Reference,
   base: Build,
-  select: ReturnType<typeof indexOffers>,
+  now: number,
 ) {
-  const items: BuildItem[] = [];
-  let total = 0;
-  let expectedCost = 0;
-  for (const part of tower.items) {
-    const { model, quantity, offers } = part;
-    const expected = reference.items.find((item) => item.modelId === model.id);
-    if (!expected || !samePart(part, expected)) return;
-    const selected = offers.find((offer) => offer.id === expected.offerId);
-    if (!selected) return;
-    total += selected.pixCents;
-    const retained = retainedChoice(base, part, select);
-    expectedCost += retained?.cost ?? selected.pixCents;
-    items.push(
-      retained?.item ?? {
-        modelId: model.id,
-        quantity,
-        kind: "component",
-        mode: "buy",
-        offerId: selected.id,
-      },
+  const tower = reviewedTower(catalog, reference);
+  if (!tower) return;
+  const { items } = reference;
+  const select = indexOffers(catalog, now);
+  const parts = [];
+  for (const { modelId, quantity } of tower.items) {
+    const expected = items.find(
+      (item) => item.modelId === modelId && item.quantity === quantity,
     );
+    if (!expected) return;
+    const model = catalog.models.find(
+      (m) => m.id === modelId && samePart(m, expected),
+    );
+    if (!model) return;
+    const selected = select(modelId, quantity, expected.offerId).offers.find(
+      (o) => o.id === expected.offerId,
+    );
+    const retained = retainedChoice(base, expected, select);
+    const item: BuildItem = retained?.item ?? {
+      modelId,
+      quantity,
+      mode: "buy",
+      kind: "component",
+      offerId: expected.offerId,
+    };
+    parts.push({
+      model,
+      selected,
+      item,
+      cost: retained?.cost ?? selected?.pixCents,
+    });
   }
-  if (!Number.isSafeInteger(total)) return;
-  return { items, total, expectedCost };
+  return parts;
 }
 
 function changesPreferences(base: Build, reference: Reference) {
@@ -121,28 +142,31 @@ async function resolveRecommendation(
     profile,
     modelIds: items.map((i) => i.modelId),
   });
-  const choices = new Map(items.map((i) => [i.modelId, i.offerId]));
-  const result = evaluateTowers(catalog, profile, now, { ...origin, choices });
-  if (result.status !== "available") return;
-  const tower = result.towers.find(
-    (t) => t.id === origin.id && t.revision === origin.revision,
+  const parts = resolveParts(catalog, reference, base, now);
+  if (
+    !parts ||
+    parts.some((part) => !part.selected && part.model.id !== choice?.target)
+  )
+    return;
+  const total = parts.reduce(
+    (sum, part) => sum + (part.selected?.pixCents ?? 0),
+    0,
   );
-  if (!tower || tower.items.length !== items.length) return;
-  const parts = resolveParts(tower, reference, base, indexOffers(catalog, now));
-  if (!parts) return;
-  const { items: resolvedItems, total, expectedCost } = parts;
+  const expectedCost = parts.reduce((sum, part) => sum + (part.cost ?? 0), 0);
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(expectedCost))
+    return;
+  const resolvedItems = parts.map((part) => part.item);
   const replacement =
-    choice && exchangePart(tower, reference, choice, resolvedItems);
+    choice && exchangePart(parts, reference, choice, resolvedItems);
   if (choice && !replacement) return;
   const previousCents = reference.confirmedTotalCents;
+  const changed =
+    total !== previousCents && parts.every((part) => part.selected);
   return {
     items: resolvedItems,
     replacement,
     expectedCost,
-    quoteChange:
-      total === previousCents
-        ? undefined
-        : { previousCents, currentCents: total },
+    quoteChange: changed ? { previousCents, currentCents: total } : undefined,
   };
 }
 
@@ -155,7 +179,7 @@ function includedPosition(reference: Reference, { role, quantity }: Choice) {
   );
 }
 function exchangePart(
-  tower: AvailableTower,
+  parts: NonNullable<ReturnType<typeof resolveParts>>,
   reference: Reference,
   choice: Choice,
   items: BuildItem[],
@@ -175,22 +199,15 @@ function exchangePart(
     return { previousCents: 0 };
   }
   const index = items.findIndex((row) => row.modelId === target);
-  const part = tower.items.find((row) => row.model.id === target);
-  if (
-    !part ||
-    index < 0 ||
-    part.model.role !== role ||
-    part.quantity !== quantity
-  )
+  const part = parts[index];
+  if (!part || part.model.role !== role || part.item.quantity !== quantity)
     return;
-  const selected = reference.items.find((row) => row.modelId === target);
-  const offer = part.offers.find((row) => row.id === selected?.offerId);
-  if (!offer) return;
   items[index] = next;
-  return { from: part.model.name, previousCents: offer.pixCents };
+  return { from: part.model.name, previousCents: part.selected?.pixCents };
 }
+type Comparison = Awaited<ReturnType<typeof priceComparison>>;
 function exchangeCost(
-  lines: NonNullable<Awaited<ReturnType<typeof priceComparison>>["lines"]>,
+  lines: NonNullable<Comparison["lines"]>,
   choice: Choice,
   replacement: NonNullable<ReturnType<typeof exchangePart>>,
 ): PartExchange | undefined {
@@ -202,10 +219,14 @@ function exchangeCost(
     row.status === "archived"
   )
     return;
-  return { ...replacement, to: row.name, nextCents: row.offer?.pixCents };
+  return {
+    ...replacement,
+    to: row.name,
+    nextCents: row.mode === "reuse" ? 0 : row.offer?.pixCents,
+  };
 }
 function importPreview(
-  { impact, lines, labels }: Awaited<ReturnType<typeof priceComparison>>,
+  { impact, lines, labels, retained }: Comparison,
   choice: Choice | undefined,
   replacement: ReturnType<typeof exchangePart>,
 ) {
@@ -218,16 +239,28 @@ function importPreview(
   if (!replacement) return;
   const exchange = exchangeCost(lines, choice, replacement);
   if (!exchange) return;
-  const differenceCents =
-    exchange.nextCents === undefined
+  exchange.retained = !!retained;
+  exchange.differenceCents =
+    exchange.nextCents === undefined || exchange.previousCents === undefined
       ? undefined
       : exchange.nextCents - exchange.previousCents;
   return {
-    impact: { ...impact, exchange, differenceCents },
+    impact: { ...impact, exchange },
     labels,
     cost,
+    flags: { exchange: true as const },
     selections: lines.map((line) => line.offer?.selection),
   };
+}
+function requiresConfirmation(
+  base: Build,
+  reference: Reference,
+  changes: ReturnType<typeof recommendationChanges>,
+) {
+  return (
+    changes.hasComponents &&
+    (changes.compositionChanged || changesPreferences(base, reference))
+  );
 }
 export async function readRecommendationImport(
   source: CatalogSource,
@@ -254,16 +287,25 @@ export async function readRecommendationImport(
   const changes = recommendationChanges(base, resolved.items);
   const confirm =
     resolved.quoteChange !== undefined ||
-    (changes.hasComponents &&
-      (changes.compositionChanged || changesPreferences(base, reference)));
+    requiresConfirmation(base, reference, changes);
   const proposed = { ...base, ...recommendation, items: changes.items };
-  const comparison = await priceComparison(prices, base, proposed);
+  const comparison = await priceComparison(
+    prices,
+    base,
+    proposed,
+    changes.compositionChanged ? undefined : choice?.id,
+  );
+  const retained = comparison.retained;
+  if (retained)
+    recommendation.items = recommendation.items.map((item) =>
+      item.modelId === retained.modelId ? retained : item,
+    );
   const preview = importPreview(comparison, choice, resolved.replacement);
   if (!preview) return;
-  const { cost, impact, ...details } = preview;
+  const { cost, impact, flags, ...details } = preview;
   const command = {
     type: "import",
-    ...(choice && { exchange: true as const }),
+    ...flags,
     ...recommendation,
     confirm: confirm || cost > budgetCents || cost !== resolved.expectedCost,
   } as const;

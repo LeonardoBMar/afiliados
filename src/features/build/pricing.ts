@@ -4,76 +4,25 @@ import {
   indexOffers,
   reviewedConfigurations,
 } from "@/features/catalog/availability";
-import { validateCatalogReferences } from "@/features/catalog/catalog-integrity";
 import { presentOffer } from "@/features/catalog/present-offer";
 import {
-  configurationSchema,
-  coolingTypeSchema,
   coversRequiredRoles,
   modelSchema,
-  offerSchema,
   offerSelectionSchema,
-  peripheralCategorySchema,
   profileKey,
   providedRoles,
-  reviewConditionsSchema,
-  validateConfigurations,
 } from "@/features/catalog/schemas";
-import { storeSchema, validateSellers } from "@/features/catalog/sellers";
 import { modelsRequestSchema } from "@/features/catalog/slices";
 import { hasUniqueValues } from "@/lib/unique-values";
 import { buildPosition } from "./position";
+import { sliceSchema } from "./pricing-schema";
 import { buildSchema } from "./schemas";
 import type { Context } from "./coordination";
 import type { BuildImpact } from "./operations";
 import type { Build, BuildItem } from "./schemas";
 import type { CatalogSource } from "@/features/catalog/read";
+import type { peripheralCategorySchema } from "@/features/catalog/schemas";
 
-const identity = modelSchema.pick({ id: true, name: true }).extend({
-  status: z.enum(["published", "archived"]),
-  thumbnail: z
-    .string()
-    .regex(/^\/radar\/[a-z]+\.webp$/)
-    .optional(),
-});
-const sliceSchema = z
-  .strictObject({
-    configurations: z.array(configurationSchema).default([]),
-    originalItems: configurationSchema.shape.items.optional(),
-    models: z.array(
-      z.discriminatedUnion("kind", [
-        identity
-          .extend({
-            kind: z.literal("component"),
-            role: modelSchema.shape.role,
-            ...reviewConditionsSchema.shape,
-            subcategory: coolingTypeSchema.optional(),
-          })
-          .refine(
-            (model) =>
-              (model.role === "cooling") === (model.subcategory !== undefined),
-          ),
-        identity.extend({
-          kind: z.literal("peripheral"),
-          category: peripheralCategorySchema.optional(),
-        }),
-        identity.extend({ kind: z.literal("accessory") }),
-      ]),
-    ),
-    stores: z.array(storeSchema),
-    offers: z.array(offerSchema),
-  })
-  .superRefine(validateCatalogReferences)
-  .superRefine(validateSellers)
-  .superRefine(({ models, configurations }, ctx) =>
-    validateConfigurations(
-      {
-        models: models.filter((model) => model.kind === "component"),
-        configurations,
-      },
-      ctx,
-    ),
-  );
 type Slice = z.infer<typeof sliceSchema>;
 
 async function fetchModels(
@@ -161,7 +110,7 @@ function createPricing({ models, offers, stores }: Slice, now: number) {
     const ranked = select(row.modelId, row.quantity, row.offerId).offers;
     function visible(entry: (typeof ranked)[number]) {
       const store = names.get(entry.storeId);
-      if (!store) throw new Error("Loja ausente no catálogo.");
+      if (!store) throw new Error("Loja ausente no catÃƒÂ¡logo.");
       const { offer, selection } = presentOffer(model, entry, store);
       return { ...offer, selection };
     }
@@ -281,7 +230,7 @@ export async function readBuildPrices(
   const parsed = buildSchema.safeParse(input);
   const priorInput = priorSchema.safeParse(previous);
   if (!parsed.success || !priorInput.success)
-    throw new Error("Dados inválidos para a consulta de preços.");
+    throw new Error("Dados invÃƒÂ¡lidos para a consulta de preÃƒÂ§os.");
   const build = parsed.data;
   const prior = new Map(
     priorInput.data.map((row) => [row.modelId, row.selection]),
@@ -345,7 +294,7 @@ function samePending(before: Line[], after: Line[]) {
   );
 }
 
-// As duas composições usam o mesmo instante e o mesmo conjunto de ofertas.
+// As duas composiÃƒÂ§ÃƒÂµes usam o mesmo instante e o mesmo conjunto de ofertas.
 export async function readBuildImpact(
   source: CatalogSource,
   current: unknown,
@@ -366,21 +315,30 @@ export async function priceComparison(
   source: CatalogSource,
   current: unknown,
   proposed: unknown,
+  retainId?: string,
 ) {
+  const impact: BuildImpact = { compatibility: "unknown" };
   const before = buildSchema.safeParse(current).data;
   const after = buildSchema.safeParse(proposed).data;
-  if (!before || !after) throw new Error("Montagem inválida.");
-  const impact: BuildImpact = { compatibility: "unknown" };
+  if (!before || !after) throw new Error("Montagem invÃƒÂ¡lida.");
   const models = collectModels(before, after);
   if (!models?.size) return { impact };
   const slice = await fetchModels(source, [...models.values()]);
   if (!slice) return { impact };
   const price = createPricing(slice.catalog, slice.now);
-  const next = price(after);
+  const previous = price(before);
+  const labels = slice.catalog.models.map(({ id, name }) => ({ id, name }));
+
+  const retained = retainedSelection(before, previous, retainId);
+  const items = retained
+    ? after.items.map((row) => (row.modelId === retainId ? retained : row))
+    : after.items;
+  const next = price({ ...after, items });
   return {
+    retained,
+    labels,
     lines: next.status === "available" ? next.items : undefined,
-    impact: comparePrices(price(before), next),
-    labels: slice.catalog.models.map(({ id, name }) => ({ id, name })),
+    impact: comparePrices(previous, next),
   };
 }
 
@@ -410,4 +368,17 @@ function comparePrices(
       next.combined.knownCents - previous.combined.knownCents;
   }
   return impact;
+}
+
+function retainedSelection(
+  before: Build,
+  previous: ReturnType<typeof summarize>,
+  retainId?: string,
+) {
+  const saved =
+    previous.status === "available" &&
+    previous.items.find((row) => row.modelId === retainId);
+  return saved && (saved.status === "owned" || saved.status === "priced")
+    ? before.items.find((row) => row.modelId === retainId)
+    : undefined;
 }

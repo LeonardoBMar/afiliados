@@ -1,6 +1,8 @@
 "use server";
 import { readWorkbenchCompatibility } from "@/features/build/actions";
+import { partChoiceSchema } from "@/features/build/part-selection";
 import { reviewImport } from "@/features/build/recommendation-import";
+import { recordSchema } from "@/features/build/stored-record";
 import { readGuidedParts } from "@/features/guided-setup/actions";
 import { guidedDemoScenarioSchema } from "@/features/guided-setup/schemas";
 import { isDevelopment } from "@/lib/env/server";
@@ -39,7 +41,8 @@ export async function readExchange(
     !input ||
     typeof input !== "object" ||
     !("scenario" in input) ||
-    !choice
+    !partChoiceSchema.safeParse(choice).success ||
+    !recordSchema.partial({ updatedAt: true }).safeParse(current).success
   )
     return;
   const reference = await readGuidedParts(input);

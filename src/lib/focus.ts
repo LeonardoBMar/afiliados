@@ -73,7 +73,7 @@ export function cycleDialogFocus(event: KeyboardEvent<HTMLDialogElement>) {
   if (event.key !== "Tab") return;
   const controls = Array.from(
     event.currentTarget.querySelectorAll<HTMLElement>(
-      "button:enabled, input:enabled, a[href], select:enabled",
+      "button:enabled, input:enabled, a[href], select:enabled, details > summary:first-of-type",
     ),
   ).filter(
     (element) => element.tabIndex >= 0 && !element.closest("[hidden], [inert]"),

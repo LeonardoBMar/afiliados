@@ -381,6 +381,13 @@ test(
     const dialog = page.getByRole("dialog", { name: "Confirmar troca?" });
     await expect(dialog).toContainText(/AM5.*AM4/);
     await expect(dialog).toContainText("Não verificado");
+    const requirements = dialog.locator("summary");
+    const confirm = dialog.getByRole("button", { name: "Confirmar troca" });
+    await confirm.focus();
+    await page.keyboard.press("Tab");
+    await expect(requirements).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(confirm).toBeFocused();
     const other = await context.newPage();
     await other.goto("/bancada");
     const concurrent = {

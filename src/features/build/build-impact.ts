@@ -2,7 +2,9 @@ export type PartExchange = {
   uncertainties?: string[];
   from?: string;
   to: string;
-  previousCents: number;
+  previousCents?: number;
+  differenceCents?: number;
+  retained?: boolean;
   nextCents?: number;
 };
 type CostSummary = {

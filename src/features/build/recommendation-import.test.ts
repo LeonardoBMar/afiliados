@@ -430,7 +430,11 @@ function swapSetup() {
         ...slice.models.filter((m) => m.id !== "cpu"),
         { ...original, id: offer.modelId, name: "Outro processador" },
       ],
-      offers: [...slice.offers.filter((o) => o.modelId !== "cpu"), offer],
+      offers: [
+        ...slice.offers.filter((o) => o.modelId !== "cpu"),
+        offer,
+        { ...offer, id: "minha-loja", pixCents: 68900 },
+      ],
     };
   };
   const read = (build: Build) =>
@@ -438,7 +442,7 @@ function swapSetup() {
       ...prices,
       load,
     });
-  return { store, disk, read, offer, choice };
+  return { store, disk, read, offer, choice, catalog };
 }
 it("compara com a oferta escolhida e exige uma confirmação mesmo sem PC", async () => {
   const { store, disk, read } = swapSetup();
@@ -446,7 +450,7 @@ it("compara com a oferta escolhida e exige uma confirmação mesmo sem PC", asyn
   expect(preview).toMatchObject({
     status: "confirmation",
     impact: {
-      differenceCents: -48100,
+      exchange: { differenceCents: -48100 },
       pc: { knownCents: 404900 },
       balanceCents: 95100,
     },
@@ -472,7 +476,7 @@ it("reconfere a troca mais cara, cancela e invalida a prévia quando o preço mu
   const preview = await importRecommendation(store, context, read);
   expect(preview).toMatchObject({
     status: "confirmation",
-    impact: { differenceCents: 71900, overBudgetCents: 24900 },
+    impact: { exchange: { differenceCents: 71900 }, overBudgetCents: 24900 },
   });
   if (preview.status !== "confirmation") throw Error();
   expect((await preview.decide("cancel")).status).toBe("cancelled");
@@ -491,7 +495,7 @@ it("não usa a loja mais barata se a oferta escolhida estiver indisponível", as
     status: "confirmation",
     impact: {
       pc: { status: "subtotal", pending: 1, knownCents: 340000 },
-      differenceCents: undefined,
+      exchange: { differenceCents: undefined },
     },
   });
   store.close();
@@ -506,5 +510,60 @@ it("a troca que coincide com a montagem atual também pede confirmação sem dup
   if (second.status !== "confirmation") throw Error();
   expect((await second.decide("confirm")).status).toBe("unchanged");
   expect(disk.setItem).toHaveBeenCalledTimes(1);
+  store.close();
+});
+
+it("mantém Já possuo no PC idêntico à proposta e separa a diferença da peça do impacto na montagem", async () => {
+  const { read, store } = swapSetup();
+  const base = store.getSnapshot().build;
+  const result = await read(base);
+  if (!result) throw Error();
+  const current: Build = {
+    ...base,
+    items: result.command.items.map((item) =>
+      item.modelId === "outra-cpu"
+        ? {
+            kind: "component",
+            modelId: item.modelId,
+            mode: "reuse",
+            quantity: 1,
+          }
+        : item,
+    ),
+  };
+  const next = await read(current);
+  expect(next?.command.items).toEqual(current.items);
+  expect(next?.impact).toMatchObject({
+    pc: { knownCents: 340000 },
+    differenceCents: 0,
+    exchange: { retained: true, differenceCents: -113000 },
+  });
+  store.close();
+});
+it("não calcula diferença pela oferta de outra loja quando a original some", async () => {
+  const { read, store, catalog } = swapSetup();
+  catalog.offers = catalog.offers.filter((o) => o.id !== "escolhida");
+  const result = await read(store.getSnapshot().build);
+  expect(result?.impact).toMatchObject({
+    pc: { knownCents: 404900 },
+    exchange: { previousCents: undefined, differenceCents: undefined },
+  });
+  store.close();
+});
+
+it("preserva a oferta válida na montagem idêntica e distingue os dois impactos", async () => {
+  const { read, store } = swapSetup();
+  const base = store.getSnapshot().build;
+  const result = await read(base);
+  if (!result) throw Error();
+  const items = result.command.items.map((item) =>
+    item.modelId === "outra-cpu" ? { ...item, offerId: "minha-loja" } : item,
+  );
+  const next = await read({ ...base, items });
+  expect(next?.command.items).toEqual(items);
+  expect(next?.impact).toMatchObject({
+    differenceCents: 0,
+    exchange: { retained: true, nextCents: 68900, differenceCents: -44100 },
+  });
   store.close();
 });

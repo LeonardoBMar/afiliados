@@ -96,7 +96,10 @@ function ExchangeSummary({
     <div className="space-y-gutter-xs">
       {from && (
         <p>
-          Na recomendação · {from} · {formatBrlFromCents(previousCents)}
+          Na recomendação · {from} ·{" "}
+          {previousCents === undefined
+            ? "Preço pendente"
+            : formatBrlFromCents(previousCents)}
         </p>
       )}
       <p>
@@ -105,6 +108,13 @@ function ExchangeSummary({
           ? "Preço pendente"
           : formatBrlFromCents(nextCents)}
       </p>
+      {exchange.retained && <p>Escolha da Minha Build preservada.</p>}
+      {exchange.differenceCents !== undefined && (
+        <p>
+          Diferença da peça no PIX:{" "}
+          {formatBrlFromCents(exchange.differenceCents)}
+        </p>
+      )}
       {!!exchange.uncertainties?.length && (
         <details>
           <summary className="cursor-pointer text-info">
@@ -254,8 +264,10 @@ function ImpactDetails({ request }: { request: ConfirmationDetails }) {
       <ConfirmationCosts request={request} />
       {impact.differenceCents !== undefined && (
         <p>
-          {impact.exchange ? "Diferença da peça no PIX" : "Diferença estimada"}:{" "}
-          {formatBrlFromCents(impact.differenceCents)}
+          {impact.exchange
+            ? "Variação sobre a Minha Build"
+            : "Diferença estimada"}
+          : {formatBrlFromCents(impact.differenceCents)}
         </p>
       )}
       {impact.balanceCents !== undefined && (
