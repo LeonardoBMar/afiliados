@@ -3,7 +3,6 @@ import {
   centsSchema,
   configurationSchema,
   evidenceSchema,
-  gamingGuidedRequestSchema,
   guidedRequestSchema,
   modelSchema,
   offerSchema,
@@ -33,9 +32,6 @@ export const guidedSubmissionSchema = z.strictObject({
   request: guidedRequestSchema,
 });
 export type GuidedSubmission = z.infer<typeof guidedSubmissionSchema>;
-export const guidedGamingSubmissionSchema = guidedSubmissionSchema.extend({
-  request: gamingGuidedRequestSchema,
-});
 
 export const guidedDemoScenarioSchema = z.enum([
   ...recommendationPreviewScenarioSchema.options,
@@ -168,6 +164,6 @@ export type GuidedConsultationResult = z.infer<
   typeof guidedConsultationResultSchema
 >;
 export type GuidedConsultationAction = (
-  submission: z.infer<typeof guidedGamingSubmissionSchema>,
+  submission: GuidedSubmission,
   signal: AbortSignal,
 ) => Promise<unknown>;

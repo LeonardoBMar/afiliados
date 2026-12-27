@@ -59,6 +59,8 @@ Ao abrir o Guiado pela vitrine, transmitir explicitamente o perfil de uso. Para 
 | `/modo-guiado?jogo=valorant`                                        | Só Valorant preenchido                                   |
 | `/modo-guiado?jogo=valorant&prioridade=ultra&orcamento=4500`        | Valorant e R$ 4.500,00 preenchidos, prioridade em aberto |
 
+Para estudo, usar `/modo-guiado?uso=estudo&perfil=cotidiano&orcamento=4420` ou `/modo-guiado?uso=estudo&perfil=multitarefa`. Com `uso=estudo` único e perfil ausente, inválido ou repetido, manter a finalidade e pedir o perfil. Um perfil sem finalidade, uma finalidade ambígua ou a mistura de parâmetros de estudo e jogo preserva apenas o teto válido.
+
 Validar cada parâmetro com Zod. Se estiver ausente, repetido ou inválido, deixar só essa escolha em aberto. Manter os demais valores válidos. Na URL, expressar o teto em reais, sem separador de milhar e com ponto para decimais. Na interface, seguir o padrão brasileiro. No envio, validar novamente o conjunto completo.
 
 ## Confirmação e resultado
@@ -367,6 +369,10 @@ Se a confirmação de Valorant substituir uma consulta de CS2 aceita, mas ainda 
 Agregar separadamente os motivos de interrupção da saída para diagnóstico operacional. Distinguir preço alterado, oferta vencida, falta de estoque, mudança de loja, alteração de destino ou vínculo, retirada da configuração, total acima do teto após atualização e falha de reconferência. Nenhuma dessas ocorrências representa uma saída efetiva.
 
 ### Privacidade e retenção
+
+Na demonstração, cada tentativa recomendada conta no máximo uma vez por abertura da Bancada, cancelamento explícito, personalização, categoria e sentido da variação. A importação direta conta como abertura. Uma troca ou adição confirmada também conta como personalização. Cancelar uma seleção ou a confirmação não cria uma tentativa. Comparar o custo da peça com a recomendação, sem inferir aumento ou redução quando o preço está pendente. Uma saída posterior da Bancada não entra na taxa do Guiado.
+
+A cobertura de FPS divide recomendações de jogos com medição válida pelas recomendações de jogos apresentadas. O primeiro resultado comercial permanece após a reconferência. O resumo agrega os dados por perfil e por faixa do total recomendado no PIX, com limites superiores inclusivos de R$ 3 mil, R$ 4 mil e R$ 5 mil e uma faixa acima desses valores. As faixas seguem os atalhos do formulário. A telemetria não envia o teto, o preço exato, as lojas ou os modelos escolhidos.
 
 Usar métricas próprias no servidor. Limitar os registros a identificador temporário da tentativa, perfil, horário, resultado, ocorrência de saída e motivo de interrupção quando aplicável. Para análise histórica do orçamento, usar faixas agregadas. Excluir IP das métricas do produto, histórico pessoal, identificadores permanentes de visitantes, impressão digital do dispositivo, gravações de sessão e rastreadores externos.
 

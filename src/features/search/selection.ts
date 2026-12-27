@@ -13,6 +13,17 @@ const selectionMode = z.enum(["priority", "all", "only"]);
 export type SelectionMode = z.infer<typeof selectionMode>;
 export const selectionEntrySchema = z.strictObject({
   origin: selectionOriginSchema,
+  guided: z
+    .strictObject({
+      key: z.string().min(1),
+      token: z.uuidv4(),
+      query: z
+        .string()
+        .regex(/^\?[^#]*$/)
+        .optional(),
+    })
+    .optional(),
+  laboratory: z.literal(true).optional(),
   revision: z.int().nonnegative().optional(),
   mode: selectionMode.optional(),
   draft: z
@@ -39,6 +50,8 @@ export const selectionEntrySchema = z.strictObject({
   expires: z.int().positive(),
 });
 export type SelectionEntry = z.infer<typeof selectionEntrySchema>;
+const storedEntrySchema = selectionEntrySchema.refine(validSource);
+
 export function restoreSelection(
   filters: CommercialFilters,
   raw: string | null,
@@ -46,7 +59,7 @@ export function restoreSelection(
 ) {
   if (!raw) return;
   try {
-    const entry = selectionEntrySchema.safeParse(JSON.parse(raw)).data;
+    const entry = storedEntrySchema.safeParse(JSON.parse(raw)).data;
     if (!entry) return;
     const categories = filters.facets?.categoria;
     if (
@@ -106,6 +119,7 @@ export function startSelection(
   origin: SelectionEntry["origin"],
   category: SelectionEntry["category"],
   draft?: NonNullable<SelectionEntry["draft"]>,
+  source?: Pick<SelectionEntry, "guided" | "laboratory">,
 ) {
   sessionStorage.setItem(
     selectionKey,
@@ -113,12 +127,18 @@ export function startSelection(
       origin,
       category,
       draft,
+      ...source,
       revision: draft?.revision,
       expires: Date.now() + lifetime,
     }),
   );
 }
 
+function validSource({ origin, guided, laboratory, draft }: SelectionEntry) {
+  if (origin !== "guiado") return !guided;
+  if (laboratory) return !guided;
+  return Boolean(guided && draft && draft.revision === 0);
+}
 function withinLifetime(expires: number, now: number) {
   return expires > now && expires <= now + lifetime;
 }

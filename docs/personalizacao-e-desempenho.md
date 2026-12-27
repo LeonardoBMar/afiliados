@@ -32,11 +32,21 @@ Transferir identidade estável da configuração, revisão de origem, modelos, q
 | Revisão retirada                          | Retirar selo e evidências dependentes dessa revisão.                                                                                                                                            |
 | Tentativa expirada ou falha de consulta   | Preservar a montagem importada. Permitir nova consulta sem perder escolhas.                                                                                                                     |
 
+### Contrato da importação por peças
+
+O Guiado e a seleção temporária da Busca usam [a mesma referência](../src/features/build/recommendation-import.ts) para identificar a avaliação pela origem (ID e revisão) e pelo perfil. A referência também contém o teto, o total apresentado e as peças com modelo, função, quantidade, tamanho de kit, inclusões e ID da oferta. O total serve para detectar mudanças. Nenhum preço, URL, identificador de tentativa ou segunda montagem é gravado na Minha Build.
+
+A leitura no servidor recebe a referência e a montagem de base, reconfere o catálogo e calcula o impacto com as consultas da Minha Build. A integração deve fornecer as fontes da jornada e a avaliação das dependências para o conjunto proposto. Use `importRecommendation` para a ação geral. A prévia inclui a base, a proposta, o impacto e as linhas internas substituídas, inclusive alterações de quantidade. A confirmação repete a leitura e recusa uma prévia vencida. Em conflito ou falha de gravação, preserve o conteúdo atual e solicite uma nova prévia. Só avance para a Bancada após sucesso. A restauração exige a mesma origem. A troca específica de uma peça continua exigindo confirmação própria.
+
 ## Origem, revisão e desempenho (Q21–Q24)
 
 Separar origem histórica, estado técnico e referência de FPS. A escolha de loja, o preço, o reaproveitamento do mesmo modelo e os periféricos sem impacto no teste preservam a composição. Alterar um componente interno ou quantidade exige reavaliação. Indicar incompletude quando faltar uma função necessária.
 
 Procurar uma revisão publicada que corresponda exatamente aos modelos internos, quantidades, kits, inclusões, condições técnicas e perfil. Ao restaurar a original ou reconhecer outra configuração avaliada, aplicar a revisão correspondente e consultar sua evidência sem apagar a origem histórica. Preços e lojas ficam fora da identidade técnica.
+
+Na simulação, cada revisão registra em `conditions` apenas os modelos com kit, funções incluídas ou revisão de hardware declarada. A ausência de uma entrada corresponde a uma peça avulsa sem inclusões nem revisão de hardware declarada. Compare essas condições com a ficha atual do modelo, independentemente da ordem das inclusões. Se mais de uma publicação corresponder à montagem e ao perfil, preserve a lista e os preços sem atribuir selo ou FPS. A origem não serve como desempate.
+
+Para consultas por jogo sem prioridade explícita, a Busca usa o mesmo perfil inicial da vitrine (1080p, fluidez). A ordem dos perfis no catálogo não define o ajuste gráfico.
 
 Um PC revisado pode não ter medição de FPS. Uma futura equivalência aprovada para desempenho pode sustentar uma referência sem conceder revisão técnica à montagem personalizada.
 
@@ -70,6 +80,12 @@ Manter ficha dos ajustes por jogo e prioridade. Para CS2 e Valorant, “Competit
 A validade técnica é independente das 24 horas comerciais. Distinguir aguardando revisão, validada, revisão necessária, invalidada e substituída. Publicar apenas referências validadas nas condições aprovadas. Suspender conclusões afetadas durante revisão, retirar referências inválidas e preservar histórico. Usar 90 dias como lembrete de curadoria, sem expiração automática.
 
 Reavaliar mudanças relevantes de motor, desempenho, cenário, mapas, ajustes, driver, configuração, revisão, fonte ou método. Uma alteração cosmética isolada não exige invalidar tudo. Comparações exigem protocolo identificado e evidência positiva de equivalência. Distinguir valor conhecido, desativado, inaplicável e desconhecido. Metodologias ausentes nas duas fontes não comprovam comparabilidade.
+
+### Aplicação no catálogo de demonstração (GUI04)
+
+A medição original admite metadados incompletos. Para publicar a média individual, `comparableBenchmark` exige configuração publicada, mesma revisão, perfil e ajuste, versão quando exigida pela avaliação, fonte com URL válida e data, métrica `average-fps`, escopo `complete-system` e revisão técnica da medição `validated`. A curadoria classifica a procedência em `sourceKind` (própria, laboratório, fabricante ou criador independente verificável). Origem ausente ou `unverified` impede o número. O software valida os campos e a decisão registrada. A veracidade da fonte e do ensaio exige revisão editorial. O catálogo de demonstração usa dados simulados e identifica domínios `.example` mesmo sem a marca explícita.
+
+Para comparar médias já aplicáveis, `shareBenchmarkProtocol` exige o mesmo `protocolId` e condições conhecidas e coincidentes de jogo, prioridade, resolução, ajuste, versão, metodologia, reconstrução e geração de quadros. O identificador representa uma versão do protocolo aprovado, incluindo cenário e método de captura. A curadoria deve trocá-lo quando essas condições mudarem. Uma referência individual pode continuar válida sem dados para comparar. Não misturar medições simuladas e reais. A seleção comercial permanece independente dessas verificações.
 
 ## Escolha, alternativas e reaproveitamento (Q47–Q53)
 

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { observeAttempts } from "./guided-attempts";
+
 const start = "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500";
 async function submit(page: Page, scenario = "") {
   await page.goto(start + scenario);
@@ -59,11 +61,7 @@ test("E13 preserva os três envios no histórico, inclusive após recarregar o d
   page,
   context,
 }) => {
-  const ids: string[] = [];
-  page.on("request", (r) => {
-    if (r.url().endsWith("/api/modo-guiado/consulta"))
-      ids.push(r.postDataJSON().submission.attemptId);
-  });
+  const ids = observeAttempts(page);
   await submit(page);
   const budget = page.getByRole("textbox");
   const profile = page.getByRole("region", {
@@ -75,7 +73,7 @@ test("E13 preserva os três envios no histórico, inclusive após recarregar o d
   await expect(profile.getByText(/Torre B/).first()).toBeVisible();
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await update.click();
-  await expect(profile).toContainText("Valorant · Fluidez");
+  await expect(profile).toContainText("Valorant · Mais FPS");
   const url = page.url();
   expect(new URL(url).search).toBe(
     "?jogo=valorant&prioridade=fluidez&orcamento=5000",
@@ -106,7 +104,7 @@ test("E13 preserva os três envios no histórico, inclusive após recarregar o d
     await expect.poll(() => ids.length).toBe(previous + 1);
     expect(ids.at(-1)).toBe(originals[index]);
     await expect(profile).toContainText(
-      index === 2 ? "Valorant · Fluidez" : "CS2 · Fluidez",
+      index === 2 ? "Valorant · Mais FPS" : "CS2 · Mais FPS",
     );
     await expect(budget).toHaveValue(index === 0 ? "4.500,00" : "5.000,00");
   }
@@ -123,13 +121,13 @@ test("Avançar à entrada do painel não impede retornar à consulta anterior", 
   const profile = page.getByRole("region", {
     name: "Configuração recomendada",
   });
-  await expect(profile).toContainText("CS2 · Fluidez");
+  await expect(profile).toContainText("CS2 · Mais FPS");
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await page.getByRole("button", { name: "Atualizar recomendação" }).click();
-  await expect(profile).toContainText("Valorant · Fluidez");
+  await expect(profile).toContainText("Valorant · Mais FPS");
   await page.goBack();
   await expect(page).toHaveURL(start);
-  await expect(profile).toContainText("CS2 · Fluidez");
+  await expect(profile).toContainText("CS2 · Mais FPS");
 });
 
 test("editar suspende saídas, descartar e desfazer preservam a escolha confirmada", async ({
@@ -148,6 +146,11 @@ test("editar suspende saídas, descartar e desfazer preservam a escolha confirma
   await expect(build).toBeFocused();
   await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
   await expect(exit).toBeDisabled();
+  await page.getByRole("button", { name: "Descartar alterações" }).click();
+  await expect(choice).toBeChecked();
+  await expect(exit).toBeEnabled();
+  await page.getByRole("radio", { name: "Estudar e trabalhar" }).press("Space");
+  await expect(exit).toHaveCount(0);
   await page.getByRole("button", { name: "Descartar alterações" }).click();
   await expect(choice).toBeChecked();
   await expect(exit).toBeEnabled();
@@ -402,48 +405,75 @@ test("o link copiado não recupera dados mesmo quando a nova aba herda o armazen
   ).toHaveCount(0);
 });
 
-test("a resposta de CS2 não substitui Valorant confirmado durante a espera", async ({
-  page,
-}) => {
-  const delayed = Promise.withResolvers<void>();
-  const requested = Promise.withResolvers<void>();
-  await page.route(
-    "**/api/modo-guiado/consulta",
-    async (route) => {
-      const response = await route.fetch();
-      requested.resolve();
-      await delayed.promise;
-      await route.fulfill({ response });
-    },
-    { times: 1 },
-  );
-  await page.goto(start);
-  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
-  try {
-    await requested.promise;
-    await page.getByRole("radio", { name: "Valorant" }).press("Space");
-    await page.getByRole("button", { name: "Atualizar recomendação" }).click();
-    await expect(
-      page.getByText("Valorant · Fluidez · 1080p", { exact: true }),
-    ).toBeVisible();
-  } finally {
-    delayed.resolve();
-  }
-  await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
-  ).toBeFocused();
-  await expect(page).toHaveURL(start.replace("cs2", "valorant"));
-});
+for (const { study, failure } of [
+  { study: false, failure: false },
+  { study: false, failure: true },
+  { study: true, failure: true },
+]) {
+  test(`${failure ? "erro" : "sucesso"} tardio de CS2 não altera ${study ? "estudo" : "Valorant"}, foco ou contagem`, async ({
+    page,
+  }) => {
+    const attempts = observeAttempts(page);
+    const delayed = Promise.withResolvers<void>();
+    const requested = Promise.withResolvers<void>();
+    const released = Promise.withResolvers<void>();
+    await page.route(
+      "**/api/modo-guiado/consulta",
+      async (route) => {
+        const response = await route.fetch();
+        requested.resolve();
+        await delayed.promise;
+        try {
+          if (failure) await route.fulfill({ status: 503, body: "" });
+          else await route.fulfill({ response });
+        } finally {
+          released.resolve();
+        }
+      },
+      { times: 1 },
+    );
+    await page.goto(start);
+    await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+    const heading = page.getByRole("heading", {
+      name: "Configuração recomendada",
+    });
+    const result = page.getByRole("region", {
+      name: "Configuração recomendada",
+    });
+    const profile = study ? "Multitarefa" : "Valorant · Mais FPS · 1080p";
+    try {
+      await requested.promise;
+      for (const name of study
+        ? ["Estudar e trabalhar", "Multitarefa"]
+        : ["Valorant"])
+        await page.getByRole("radio", { name }).press("Space");
+      if (study) await page.getByRole("textbox").fill("4620");
+      await page
+        .getByRole("button", { name: "Atualizar recomendação" })
+        .click();
+      await expect(result).toContainText(profile);
+      await expect(heading).toBeFocused();
+    } finally {
+      delayed.resolve();
+    }
+    await released.promise;
+    await expect(page).toHaveURL(
+      study
+        ? "/modo-guiado?uso=estudo&perfil=multitarefa&orcamento=4620"
+        : start.replace("cs2", "valorant"),
+    );
+    await expect(result).toContainText(profile);
+    await expect(heading).toBeFocused();
+    expect(attempts).toHaveLength(2);
+    expect(new Set(attempts).size).toBe(2);
+  });
+}
 
 test("ao retomar, atualiza o mínimo sem trocar a loja escolhida nem duplicar a tentativa", async ({
   page,
   context,
 }) => {
-  const attempts: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith("/api/modo-guiado/consulta"))
-      attempts.push(request.postDataJSON().submission.attemptId);
-  });
+  const attempts = observeAttempts(page);
   await submit(page, "&guiadoCenario=cheaper-unselected-offer");
   const { choice, exit } = await selectStore(page);
   await page.getByRole("button", { name: "Confirmar escolha" }).click();
@@ -459,4 +489,55 @@ test("ao retomar, atualiza o mínimo sem trocar a loja escolhida nem duplicar a 
   expect(attempts.length).toBeGreaterThan(1);
   expect(new Set(attempts).size).toBe(1);
   expect(context.pages()).toHaveLength(1);
+});
+
+test("Comparação e detalhe mantêm a oferta escolhida ao explorar uma placa dedicada", async ({
+  page,
+}) => {
+  await submit(page);
+  const { choice } = await selectStore(page);
+  await page.getByRole("button", { name: "Confirmar escolha" }).click();
+  const button = page.getByRole("button", {
+    name: "Adicionar placa de vídeo dedicada",
+  });
+  await button.click();
+  const region = page.getByRole("region", { name: "Seleção de peça" });
+  await expect(region).toContainText("4.530,00");
+  const options = page.getByRole("checkbox", { name: /Comparar/ });
+  await options.first().check();
+  await options.nth(1).check();
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Comparar modelos" })
+    .getByRole("link")
+    .first()
+    .click();
+  const back = page.getByRole("link", { name: "Voltar à busca" });
+  await expect(back).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Adicionar à Minha Build/ }),
+  ).toHaveCount(0);
+  const prior = await page.evaluate(() => {
+    const key = "kurotech.search.return.v1";
+    const previous = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    return previous;
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Adicionar à Minha Build/ }),
+  ).toHaveCount(0);
+  await page.evaluate((saved) => {
+    if (saved) sessionStorage.setItem("kurotech.search.return.v1", saved);
+  }, prior);
+  await page.reload();
+  await back.click();
+  await expect(region).toContainText("4.530,00");
+  await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+  await expect(button).toBeFocused();
+  await expect(choice).toBeChecked();
+  await expect(
+    page.getByRole("status", { name: "Totais da comparação" }),
+  ).toContainText("4.530,00");
 });

@@ -59,7 +59,7 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   );
   await expect(page.getByText(/Revisão 1\b/)).toBeVisible();
   await expect(
-    page.getByText("CS2 · Fluidez · 1080p", { exact: true }),
+    page.getByText("CS2 · Mais FPS · 1080p", { exact: true }),
   ).toBeVisible();
   expect(submissions).toBe(1);
   expect(errors).toEqual([]);

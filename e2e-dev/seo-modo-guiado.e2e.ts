@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-const title = "Monte seu PC Gamer por Jogo e Orçamento | KuroTech BR";
+const title = "Monte seu PC por Perfil de Uso e Orçamento | KuroTech BR";
 const description =
-  "Escolha seu jogo e orçamento para descobrir uma configuração de PC gamer em 1080p, entender cada componente e comparar ofertas nas lojas.";
+  "Escolha como vai usar o PC e informe seu orçamento para descobrir uma configuração, entender cada componente e comparar ofertas nas lojas.";
 const paths = [
   "/modo-guiado",
   "/modo-guiado?jogo=valorant&prioridade=qualidade&orcamento=4500.50",
@@ -10,6 +10,26 @@ const paths = [
 ];
 test.describe("HTML do Guiado sem JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+  for (const profile of ["cotidiano", "multitarefa"]) {
+    test(`preserva somente os campos de estudo no HTML sem hidratação · ${profile}`, async ({
+      page,
+    }) => {
+      const response = await page.goto(
+        `/modo-guiado?uso=estudo&perfil=${profile}&orcamento=4620.01`,
+      );
+      const html = await response?.text();
+      expect(html).toContain("Uso cotidiano");
+      expect(html).not.toMatch(
+        /CS2|Valorant|1080p|FPS|Melhor imagem|name="(?:jogo|prioridade)"/,
+      );
+      await expect(
+        page.locator(`form input[name="uso"][value="${profile}"]`),
+      ).toBeChecked();
+      await expect(page.locator('form input[name="orcamento"]')).toHaveValue(
+        "4.620,01",
+      );
+    });
+  }
   test(
     "exibe as perguntas no HTML inicial e permite consultar o método",
     { tag: "@smoke" },
@@ -17,9 +37,12 @@ test.describe("HTML do Guiado sem JavaScript", () => {
       const response = await page.goto("/modo-guiado");
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { level: 1 })).toHaveText(
-        "Como você quer jogar?",
+        "Encontre o PC para o seu uso",
       );
       const html = await response?.text();
+      expect(html).not.toMatch(
+        /CS2|Valorant|1080p|FPS|Melhor imagem|name="(?:jogo|prioridade)"/,
+      );
       expect(html).toContain("<form");
       expect(html).toContain("<legend");
       await expect(main.getByText("Carregando preferências…")).toBeHidden();
@@ -27,15 +50,7 @@ test.describe("HTML do Guiado sem JavaScript", () => {
       expect(await main.locator("noscript").textContent()).toContain(
         "Ative o JavaScript",
       );
-      for (const text of [
-        "CS2",
-        "Valorant",
-        "1080p",
-        "Fluidez",
-        "Qualidade de imagem",
-        "PIX",
-        "frete",
-      ])
+      for (const text of ["Jogar", "Estudar e trabalhar", "PIX", "frete"])
         await expect(main).toContainText(text);
       await expect(
         main.locator('a[href="/como-funciona"]').first(),
@@ -89,7 +104,7 @@ test.describe("HTML do Guiado sem JavaScript", () => {
         }
         await expect(
           head.locator('meta[property="og:image:alt"]'),
-        ).toHaveAttribute("content", /Monte seu PC Gamer/);
+        ).toHaveAttribute("content", /Monte seu PC com o KuroTech BR/);
         const graph = await page
           .locator('script[type="application/ld+json"]')
           .textContent();

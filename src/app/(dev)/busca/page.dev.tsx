@@ -1,6 +1,7 @@
 import { Suspense } from "react";
+import { SearchSelection } from "@/features/guided-personalization/guided-choice";
 import { readRadar } from "@/features/radar/dal";
-import { readDemoTower, readResults } from "@/features/search/dal";
+import { readResults } from "@/features/search/dal";
 import { listUrl, readFilters } from "@/features/search/navigation";
 import { markHighlights } from "@/features/search/queries";
 import {
@@ -12,7 +13,6 @@ import { PreviewItem, SearchResults } from "@/features/search/results";
 import { SearchField } from "@/features/search/search-field";
 import { SearchPanel } from "@/features/search/search-panel";
 import { SearchVisit } from "@/features/search/search-visit";
-import { SelectionGate } from "@/features/search/selection-gate";
 import { toUrlSearchParams } from "@/lib/page-search-params";
 import { CatalogShell } from "../catalog-shell";
 import { Selection } from "./selection";
@@ -108,9 +108,13 @@ async function Content({ searchParams }: Props) {
     </div>
   );
   return (
-    <SelectionGate key={JSON.stringify(values)} filters={filters} query={query}>
+    <SearchSelection
+      key={JSON.stringify(values)}
+      filters={filters}
+      query={query}
+    >
       {content}
-    </SelectionGate>
+    </SearchSelection>
   );
 }
 async function Results({ query, preview, filters, failure }: ResultsProps) {
@@ -132,10 +136,7 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
     return (
       <PreviewItem filters={filters} query={query} item={result.items[0]} />
     );
-  const [tower, radar] = await Promise.all([
-    readDemoTower().catch(() => []),
-    readRadar("highlights", "full-radar").catch(() => null),
-  ]);
+  const radar = await readRadar("highlights", "full-radar").catch(() => null);
   const display =
     radar?.status === "available"
       ? {
@@ -153,7 +154,7 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
         filtered={hasFilters(filters)}
       />
       <SearchPanel initial={filterPreview(result)} />
-      <Selection result={display} tower={tower}>
+      <Selection result={display}>
         {!filters.origin && <SearchResults result={display} />}
       </Selection>
     </>

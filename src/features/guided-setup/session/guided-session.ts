@@ -2,14 +2,17 @@ import { z } from "zod";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
 import { formatDecimalBudget } from "@/lib/brl-budget";
 import { dialogEntry, nativeEntryKey } from "@/lib/dialog-history";
-import { guidedSessionPrefix as prefix } from "@/lib/guided-storage-keys";
+import {
+  guidedHistoryKey as historyKey,
+  guidedSessionPrefix as prefix,
+} from "@/lib/guided-storage-keys";
 import { guidedReconfirmationSelectionSchema } from "../reconfirmation/reconfirmation-schemas";
 import {
   guidedDemoReadSchema,
-  guidedGamingSubmissionSchema,
   guidedRecoveryMs,
+  guidedSubmissionSchema,
 } from "../schemas";
-import type { GamingGuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedRequest } from "@/features/catalog/schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 const savedSelectionSchema = guidedReconfirmationSelectionSchema
@@ -40,7 +43,7 @@ export type GuidedPosition = z.infer<typeof positionSchema>;
 
 const sessionSchema = z.strictObject({
   entryKey: z.string().min(1),
-  submission: guidedGamingSubmissionSchema,
+  submission: guidedSubmissionSchema,
   startedAt: z.int().nonnegative(),
   demo: demoSchema.optional(),
   selection: z.unknown().optional(),
@@ -52,7 +55,6 @@ export type GuidedSession = Omit<SavedSession, "selection" | "position"> & {
   position?: GuidedPosition;
 };
 
-const historyKey = "guidedAttempt";
 const expiredEntry = "expired";
 const memoryLimit = 256;
 
@@ -60,14 +62,18 @@ const entrySchema = z.object({
   [historyKey]: z.uuidv4().optional(),
 });
 export function sameGuidedAnswers(
-  request: GamingGuidedRequest | null,
+  request: GuidedRequest | null,
   answers: GuidedAnswers,
 ) {
   return (
     request !== null &&
-    request.game === answers.game &&
     request.budgetCents === answers.budgetCents &&
-    request.priority === answers.priority
+    (request.purpose === "study-work"
+      ? answers.purpose === "study-work" &&
+        request.workload === answers.workload
+      : answers.purpose !== "study-work" &&
+        request.game === answers.game &&
+        request.priority === answers.priority)
   );
 }
 
@@ -93,8 +99,13 @@ export function writeGuidedEntry(mode: Mode, submission?: Submission) {
   const params = new URLSearchParams();
   const request = submission?.request;
   if (request) {
-    params.set("jogo", request.game);
-    params.set("prioridade", request.priority);
+    if (request.purpose === "study-work") {
+      params.set("uso", "estudo");
+      params.set("perfil", request.workload);
+    } else {
+      params.set("jogo", request.game);
+      params.set("prioridade", request.priority);
+    }
     params.set("orcamento", formatDecimalBudget(request.budgetCents));
   }
   const url = request ? `${pathname}?${params}` : pathname;
@@ -121,6 +132,38 @@ export function readGuidedEntry(
   return { answers, session };
 }
 
+export function alternativeSession(key: string, token: string, now: number) {
+  const saved = readSession(key);
+  if (!saved || saved === expiredEntry || guidedSessionExpired(saved, now))
+    return;
+  const { selection, demo, submission } = saved;
+  if (
+    !demo ||
+    !selection ||
+    selection.revisionToken !== token ||
+    selection.needsReview ||
+    selection.confirmation === "pending"
+  )
+    return;
+  const { choices, confirmedTotalCents } = selection;
+  return {
+    ...demo,
+    submission,
+    choices,
+    confirmedTotalCents,
+    revisionToken: token,
+  };
+}
+export function alternativeOrigin(token: string) {
+  const key = entryKey();
+  if (!key || !alternativeSession(key, token, Date.now()))
+    throw new Error("Consulta indisponível");
+  return {
+    key,
+    token,
+    query: nativeEntryKey() ? undefined : window.location.search,
+  };
+}
 function readSession(
   key: string,
 ): GuidedSession | typeof expiredEntry | undefined {
@@ -142,7 +185,8 @@ function readSession(
 }
 
 export function guidedSessionExpired(session: GuidedSession, now: number) {
-  return now - session.startedAt >= guidedRecoveryMs;
+  const age = now - session.startedAt;
+  return age < 0 || age >= guidedRecoveryMs;
 }
 
 export function saveGuidedSession(

@@ -14,15 +14,9 @@ test("escolhe um único jogo pela capa, pelo nome e pelo teclado", async ({
   page,
 }) => {
   await page.goto("/modo-guiado");
-
-  const { games, cs2, valorant } = gameOptions(page);
-
-  await expect(games.getByRole("radio")).toHaveCount(2);
-  await expect(cs2).not.toBeChecked();
-  await expect(valorant).not.toBeChecked();
-
   await page.getByRole("link", { name: "Ir para o conteúdo" }).focus();
   await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
   const initialUrl = page.url();
   const applicationRequests: string[] = [];
   page.on("request", (request) => {
@@ -35,6 +29,15 @@ test("escolhe um único jogo pela capa, pelo nome e pelo teclado", async ({
       applicationRequests.push(request.url());
     }
   });
+
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Jogar" })).toBeFocused();
+  await page.keyboard.press("Space");
+  const { games, cs2, valorant } = gameOptions(page);
+
+  await expect(games.getByRole("radio")).toHaveCount(2);
+  await expect(cs2).not.toBeChecked();
+  await expect(valorant).not.toBeChecked();
 
   await page.keyboard.press("Tab");
   await expect(cs2).toBeFocused();
@@ -64,6 +67,7 @@ test.describe("seleção em tela estreita", () => {
     page,
   }) => {
     await page.goto("/modo-guiado");
+    await page.getByRole("radio", { name: "Jogar" }).press("Space");
 
     const { games, cs2, valorant } = gameOptions(page);
     const cards = games.locator("label");
@@ -107,6 +111,7 @@ test.describe("seleção em tela estreita", () => {
 
     await page.route("**/_next/image?**cs2**", (route) => route.abort());
     await page.reload();
+    await page.getByRole("radio", { name: "Jogar" }).press("Space");
     await expect(cards.first().locator("svg.lucide-gamepad-2")).toBeVisible();
     await expect(games.getByText("CS2", { exact: true })).toBeVisible();
     expect(await cards.first().boundingBox()).toEqual(first);

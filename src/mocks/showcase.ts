@@ -1,4 +1,4 @@
-import { createCatalog, expiredAtBoundary } from "./catalog";
+import { createCatalog, expiredAtBoundary, isGamingProfile } from "./catalog";
 import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
 
 const longTitleCode = "RX8900XTREMEOCEDITIONDUALFAN40960";
@@ -9,6 +9,7 @@ function catalogWithout(missing: "benchmark" | "methodology") {
   catalog.configurations = catalog.configurations.slice(0, 2);
   for (const tower of catalog.configurations)
     for (const profile of tower.profiles) {
+      if (!isGamingProfile(profile)) continue;
       if (missing === "benchmark") delete profile.benchmark;
       else delete profile.benchmark?.methodology;
     }

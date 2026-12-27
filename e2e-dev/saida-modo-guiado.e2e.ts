@@ -229,9 +229,7 @@ test("editar respostas cancela uma saída em andamento", async ({
   await exit.click();
   await expect(offers.getByText(/Conferindo as ofertas/)).toBeVisible();
   try {
-    await page
-      .getByRole("radio", { name: "Qualidade de imagem" })
-      .press("Space");
+    await page.getByRole("radio", { name: "Melhor imagem" }).press("Space");
   } finally {
     release();
   }

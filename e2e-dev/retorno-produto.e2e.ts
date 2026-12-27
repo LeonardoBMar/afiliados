@@ -85,3 +85,28 @@ test("falha e nova tentativa preservam a origem do detalhe", async ({
   await back.click();
   await expect(card).toBeFocused();
 });
+
+test("o retorno só foca o cartão quando Enter já preserva os filtros", async ({
+  page,
+}) => {
+  const scripts = Promise.withResolvers<void>();
+  await page.route("**/*.js*", async (route) => {
+    await scripts.promise;
+    await route.continue();
+  });
+  const card = page.getByRole("link", { name: /ASUS • GPU GeForce RTX 4060/ });
+  try {
+    await page.goto("/busca?q=RTX4060&loja=loja-b#produto-0-gpu-4060", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(card).toBeInViewport();
+    await expect(card).not.toBeFocused();
+  } finally {
+    scripts.resolve();
+  }
+  await expect(card).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Voltar à busca" }),
+  ).toHaveAttribute("href", /loja=loja-b/);
+});

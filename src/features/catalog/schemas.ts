@@ -5,6 +5,12 @@ import {
   validateCatalogReferences,
 } from "./catalog-integrity";
 import {
+  measurementSchema,
+  measurementSourceSchema,
+  referenceSchema,
+  referenceUrlSchema,
+} from "./references";
+import {
   sellerIdSchema,
   storeIdSchema,
   storeSchema,
@@ -21,17 +27,11 @@ import {
   storageSpecsSchema,
   technicalSourceSchema,
 } from "./specifications";
-
+export { isSimulatedReference, referenceUrlSchema } from "./references";
 export { centsSchema };
 
 const text = z.string().trim().min(1);
 const positive = z.int().positive();
-export const referenceUrlSchema = z
-  .url({ protocol: /^https?$/ })
-  .refine((address) => {
-    const url = URL.parse(address);
-    return url !== null && !url.username && !url.password;
-  });
 export const offerDestinationSchema = referenceUrlSchema;
 export const overBudgetSchema = z.strictObject({
   status: z.literal("over-budget"),
@@ -50,6 +50,11 @@ export const gameSchema = z.enum(["cs2", "valorant"]);
 export const prioritySchema = z.enum(["fluidez", "qualidade"]);
 export type Game = z.infer<typeof gameSchema>;
 export type Priority = z.infer<typeof prioritySchema>;
+export const defaultGamingProfile = {
+  game: "cs2",
+  priority: "fluidez",
+  resolution: "1080p",
+} as const;
 export const profileSchema = z.strictObject({
   game: gameSchema,
   priority: prioritySchema,
@@ -231,50 +236,31 @@ export const catalogItemSchema = z.strictObject({
   modelId: text,
   quantity: positive,
 });
-const referenceSchema = z.strictObject({
-  source: referenceUrlSchema,
-  simulated: z.boolean().optional(),
-  date: z.iso.date().optional(),
-  methodology: text.optional(),
-});
-export function isSimulatedReference(
-  reference: Pick<z.infer<typeof referenceSchema>, "source" | "simulated">,
-) {
-  const host = new URL(reference.source).hostname
-    .toLowerCase()
-    .replace(/\.$/, "");
-  return (
-    reference.simulated === true ||
-    host === "example" ||
-    host.endsWith(".example")
-  );
-}
-
-const measurementSchema = referenceSchema.extend({
-  fps: z.number().positive(),
-  preset: text,
-  gameVersion: text.optional(),
-  // Use the technology mode when enabled. Reserved states: disabled,
-  // not-applicable and unknown. Omitted legacy values are also unknown.
-  upscaling: text.optional(),
-  frameGeneration: text.optional(),
-});
 const measurementContextSchema = profileSchema.extend({
   configurationId: text,
   revision: positive,
 });
 const catalogMeasurementSchema = measurementSchema.extend({
+  scope: z.enum(["complete-system", "component"]).optional(),
+  reviewStatus: z
+    .enum(["pending", "validated", "needs-review", "invalidated", "superseded"])
+    .optional(),
+  sourceKind: measurementSourceSchema.optional(),
   ...measurementContextSchema.partial().shape,
   resolution: text.optional(),
   metric: z
     .enum(["average-fps", "1-percent-low", "minimum-fps", "maximum-fps"])
     .optional(),
 });
-const averageFpsSchema = measurementSchema.extend({
+export const averageFpsSchema = measurementSchema.extend({
+  scope: z.literal("complete-system"),
+  reviewStatus: z.literal("validated"),
+  sourceKind: measurementSourceSchema.exclude(["unverified"]),
   ...measurementContextSchema.shape,
   metric: z.literal("average-fps"),
 });
 
+export type AverageFps = z.infer<typeof averageFpsSchema>;
 const editorialEvidenceSchema = referenceSchema.extend({
   rank: positive,
   rationale: text,
@@ -295,12 +281,18 @@ export const usageEvidenceSchema = z.discriminatedUnion("purpose", [
 const catalogEvidenceSchema = evidenceSchema.extend({
   benchmark: catalogMeasurementSchema.optional(),
 });
+export const reviewConditionsSchema = modelIdentity.pick({
+  included: true,
+  unitsPerKit: true,
+  hardwareRevision: true,
+});
 export const configurationSchema = z.strictObject({
   id: text,
   revision: positive,
   name: text,
   status: z.enum(["draft", "published", "archived"]),
   items: z.array(catalogItemSchema),
+  conditions: z.record(text, reviewConditionsSchema).optional(),
   profiles: z.array(
     z.discriminatedUnion("purpose", [
       catalogEvidenceSchema,
@@ -396,12 +388,15 @@ export function validateConfigurations(
     const key = JSON.stringify([tower.id, tower.revision]);
     if (revisions.has(key)) invalid(path, "Versão duplicada");
     revisions.add(key);
-    const roles: string[] = [];
-    for (const item of tower.items) {
-      const model = byModel.get(item.modelId);
-      if (!model) invalid(path, "Modelo inexistente");
-      else roles.push(...providedRoles(model));
-    }
+    const roles = tower.items.flatMap(({ modelId }) => {
+      const model = byModel.get(modelId);
+      if (!model) {
+        invalid(path, "Modelo inexistente");
+        return [];
+      }
+      const included = tower.conditions?.[modelId]?.included ?? [];
+      return providedRoles({ ...model, included });
+    });
     if (tower.status !== "published") return;
     if (published.has(tower.id)) invalid(path, "Mais de uma versão publicada");
     published.add(tower.id);

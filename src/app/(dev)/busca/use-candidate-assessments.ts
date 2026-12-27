@@ -11,13 +11,13 @@ export function useCandidateAssessments(
 ) {
   const entry = useSelectionSession()?.entry;
   const build = snapshot?.build;
-  const { draft, origin } = entry ?? {};
+  const { draft, origin, laboratory } = entry ?? {};
   const { quantity: raw = "1", target } = draft ?? {};
   const quantity = Number(raw);
   const request = useMemo(() => {
     if (
       !build ||
-      origin === "guiado" ||
+      (origin === "guiado" && laboratory) ||
       (!origin && !build.items.length) ||
       !partChoiceSchema.shape.quantity.safeParse(quantity).success
     )
@@ -26,7 +26,7 @@ export function useCandidateAssessments(
       .filter((item) => item.kind === "component")
       .map((item) => item.id);
     if (ids.length) return { build, ids, quantity, target };
-  }, [origin, build, items, quantity, target]);
+  }, [origin, laboratory, build, items, quantity, target]);
   const [attempt, setAttempt] = useState(0);
   const [response, setResponse] = useState<{
     request: typeof request;

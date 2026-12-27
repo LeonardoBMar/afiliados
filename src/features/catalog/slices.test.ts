@@ -15,7 +15,9 @@ it("pede candidatas pelo perfil sem excluir pelo teto e preserva a revisão e o 
   const catalog = createCatalog();
   const other = catalog.configurations.find(({ id }) => id === "torre-c");
   if (!other) throw new Error("Torre C ausente.");
-  other.profiles = other.profiles.filter((p) => p.game !== "cs2");
+  other.profiles = other.profiles.filter(
+    (p) => p.purpose === "study-work" || p.game !== "cs2",
+  );
   const load = vi.fn(async (request: unknown) =>
     sliceCatalog(catalog, request),
   );

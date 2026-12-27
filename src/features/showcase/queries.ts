@@ -1,22 +1,13 @@
-import { evaluateTowers, overBudget } from "@/features/catalog/availability";
+import {
+  evaluateTowers,
+  overBudget,
+  shareBenchmarkProtocol,
+} from "@/features/catalog/availability";
 import { readCatalog } from "@/features/catalog/read";
-import { isSimulatedReference } from "@/features/catalog/schemas";
 import { profileRequest } from "@/features/catalog/slices";
 import { pricedShowcaseSchema, showcaseFiltersSchema } from "./schemas";
 import type { AvailableTower } from "@/features/catalog/availability";
 import type { CatalogSource } from "@/features/catalog/read";
-
-const comparisonFields = [
-  "methodology",
-  "gameVersion",
-  "preset",
-  "upscaling",
-  "frameGeneration",
-] as const;
-
-function knownCondition(value?: string) {
-  return value !== undefined && value !== "unknown";
-}
 
 type GamingTower = AvailableTower & {
   profile: Extract<AvailableTower["profile"], { game: string }>;
@@ -32,15 +23,9 @@ function highlights(towers: GamingTower[]) {
       : best,
   );
   const benchmark = balanced.profile.benchmark;
-  const comparable =
-    benchmark !== undefined &&
-    comparisonFields.every((field) => knownCondition(benchmark[field])) &&
-    towers.every(
-      ({ profile: { benchmark: other } }) =>
-        other !== undefined &&
-        isSimulatedReference(other) === isSimulatedReference(benchmark) &&
-        comparisonFields.every((field) => other[field] === benchmark[field]),
-    );
+  const comparable = towers.every(({ profile }) =>
+    shareBenchmarkProtocol(benchmark, profile.benchmark),
+  );
   const cards = [card(balanced, "Equilibrada", comparable)];
   if (cheapest.id !== balanced.id)
     cards.unshift(card(cheapest, "Essencial", comparable));

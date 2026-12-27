@@ -1,11 +1,24 @@
 import { z } from "zod";
 import { catalogItemSchema, offerSchema } from "@/features/catalog/schemas";
-import { buildItemSchema, buildSchema, countBuildModels } from "./schemas";
+import {
+  buildItemSchema,
+  buildSchema,
+  countBuildModels,
+  recommendationChanges,
+  recommendationSchema,
+} from "./schemas";
+import type { BuildImpact } from "./build-impact";
+export type { BuildImpact } from "./build-impact";
 import type { Build, BuildItem } from "./schemas";
 import type { Catalog } from "@/features/catalog/schemas";
 
 const target = catalogItemSchema.pick({ modelId: true });
 const commandSchema = z.discriminatedUnion("type", [
+  recommendationSchema.extend({
+    type: z.literal("import"),
+    confirm: z.boolean(),
+    exchange: z.literal(true).optional(),
+  }),
   target.extend({ type: z.literal("remove") }),
   z.strictObject({ type: z.literal("clear") }),
   z.strictObject({
@@ -37,22 +50,6 @@ type PositionSource = (
   | { role: Exclude<Component["role"], "cooling"> }
   | Pick<Extract<Component, { role: "cooling" }>, "role" | "subcategory">
   | undefined;
-export type BuildImpact = {
-  differenceCents?: number;
-  totalCents?: number;
-  subtotalCents?: number;
-  pc?: {
-    status: "empty" | "subtotal" | "total";
-    knownCents: number;
-    pending: number;
-  };
-  balanceCents?: number;
-  overBudgetCents?: number;
-} & (
-  | { compatibility: "unknown" | "compatible" }
-  | { compatibility: "conflict"; conflicts: readonly string[] }
-);
-
 type Context = {
   clock: () => Date;
   modelFor: PositionSource;
@@ -178,35 +175,35 @@ function validComponents(items: BuildItem[], modelFor: PositionSource) {
   return true;
 }
 
-function restoreRecommendation(
+function applyRecommendation(
   build: Build,
-  command: Extract<Command, { type: "restore" }>,
+  command: Extract<Command, { type: "restore" | "import" }>,
   modelFor: PositionSource,
 ) {
   const invalid = { status: "invalid", build } as const;
   if (
-    build.origin?.id !== command.origin.id ||
-    build.origin.revision !== command.origin.revision
+    command.type === "restore" &&
+    (build.origin?.id !== command.origin.id ||
+      build.origin.revision !== command.origin.revision)
   )
     return invalid;
   if (!validComponents(command.items, modelFor)) return invalid;
-  const components = build.items.filter((row) => row.kind === "component");
-  const items = [
-    ...command.items,
-    ...build.items.filter((row) => row.kind !== "component"),
-  ];
+  const { items, compositionChanged } = recommendationChanges(
+    build,
+    command.items,
+  );
   if (!buildSchema.shape.items.safeParse(items).success) return invalid;
-  const compositionChanged =
-    components.length !== command.items.length ||
-    components.some((row) =>
-      changesComposition(
-        row,
-        command.items.find((next) => next.modelId === row.modelId),
-      ),
-    );
+  const next = { ...build, items };
+  if (command.type === "import") {
+    next.origin = command.origin;
+    next.profile = command.profile;
+    next.budgetCents = command.budgetCents;
+    if (!command.exchange && matches(next, JSON.stringify(build)))
+      return { status: "unchanged", build } as const;
+  }
   return {
     status: "ready",
-    next: { ...build, items },
+    next,
     previous: undefined,
     proposed: undefined,
     compositionChanged,
@@ -214,8 +211,7 @@ function restoreRecommendation(
 }
 
 function plan(build: Build, command: Command, modelFor: PositionSource) {
-  if (command.type === "restore")
-    return restoreRecommendation(build, command, modelFor);
+  if ("origin" in command) return applyRecommendation(build, command, modelFor);
   if (command.type === "budget") {
     if (command.budgetCents === build.budgetCents)
       return { status: "unchanged", build } as const;
@@ -339,10 +335,15 @@ function apply(
 function needsConfirmation(
   result: Change,
   impact: BuildImpact,
-  operation: Command["type"],
+  command: Command,
   confirmQuantity?: boolean,
 ) {
+  const operation = command.type;
   if (operation === "quantity" && confirmQuantity) return true;
+  if (operation === "import")
+    return (
+      command.exchange || command.confirm || impact.compatibility === "conflict"
+    );
   if (operation === "budget") return false;
   const { previous, proposed } = result;
   if (!proposed) return !previous;
@@ -373,7 +374,7 @@ export function createBuildEditor({
       : (assess?.(build, result.next) ?? { compatibility: "unknown" });
     if (
       !forceConfirmation &&
-      !needsConfirmation(result, impact, command.data.type, confirmQuantity)
+      !needsConfirmation(result, impact, command.data, confirmQuantity)
     )
       return apply(build, result, impact, clock);
     const snapshot = JSON.stringify(build);
@@ -394,6 +395,8 @@ export function createBuildEditor({
           return { status: "cancelled", build: current } as const;
         if (!matches(current, snapshot))
           return { status: "stale", build: current } as const;
+        if (impact.exchange && matches(result.next, snapshot))
+          return { status: "unchanged", build: current } as const;
         return apply(build, result, impact, clock);
       },
     } as const;

@@ -162,7 +162,8 @@ function save(link: HTMLAnchorElement, selected: string[]) {
   const top = link.getBoundingClientRect().top;
   const model = link.dataset.modelId;
   if (model) return rememberProduct(model, url, { selected, top });
-  savePosition({ id: link.id, url, selected, top });
+  const id = link.closest("article")?.id;
+  if (id) savePosition({ id, url, selected, top });
 }
 function restoreId(saved: ReturnType<typeof readPosition>) {
   const hash = window.location.hash.slice(1);
@@ -187,8 +188,11 @@ function restore(onRestore: (ids: string[]) => void) {
   const saved = readPosition();
   const id = restoreId(saved);
   if (!id) return;
-  const link = document.getElementById(id);
-  if (!(link instanceof HTMLAnchorElement) || !link.closest("article")) return;
+  // O fragmento rola até o cartão. O link só recebe foco com a navegação pronta.
+  const link = document.querySelector<HTMLAnchorElement>(
+    `article#${CSS.escape(id)} > a`,
+  );
+  if (!link) return;
   if (
     document.activeElement !== document.body &&
     document.activeElement !== link

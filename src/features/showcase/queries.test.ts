@@ -2,7 +2,11 @@ import { z } from "zod";
 import { createRecommendationQuery } from "../recommendations/queries";
 import { createShowcaseCatalog } from "../../mocks/showcase";
 import { expect, it } from "vitest";
-import { createCatalog, referenceTime } from "../../mocks/catalog";
+import {
+  createCatalog,
+  isGamingProfile,
+  referenceTime,
+} from "../../mocks/catalog";
 import { createShowcaseQuery } from "./queries";
 
 const profile = { game: "cs2", priority: "fluidez", resolution: "1080p" };
@@ -54,7 +58,7 @@ it.each(["unavailable", "expired", "empty"] as const)(
 it("preserva as opções de 100 e 140 FPS sem publicar comparação quando falta metodologia nas duas", async () => {
   const catalog = createShowcaseCatalog("two-builds");
   for (const tower of catalog.configurations) {
-    const benchmark = tower.profiles[0]?.benchmark;
+    const benchmark = tower.profiles.find(isGamingProfile)?.benchmark;
     if (!benchmark) throw new Error("Medição ausente");
     delete benchmark.methodology;
   }
@@ -101,7 +105,7 @@ it.each(["ausente", "outro ajuste", "empate"] as const)(
   "omite Desempenho sem superioridade comparável (%s)",
   async (reason) => {
     const catalog = createShowcaseCatalog("full-showcase");
-    const evidence = catalog.configurations[0]?.profiles[0];
+    const evidence = catalog.configurations[0]?.profiles.find(isGamingProfile);
     if (!evidence?.benchmark) throw new Error("Medição ausente");
     if (reason === "ausente") delete evidence.benchmark;
     else if (reason === "outro ajuste") evidence.benchmark.preset = "alto";
@@ -123,7 +127,7 @@ it.each([180, 200])(
   "preserva os FPS sem repassar Desempenho quando a Essencial empata ou vence com %i FPS",
   async (fps) => {
     const catalog = createShowcaseCatalog("full-showcase");
-    const essential = catalog.configurations[0]?.profiles[0];
+    const essential = catalog.configurations[0]?.profiles.find(isGamingProfile);
     if (!essential?.benchmark) throw new Error("Medição ausente");
     // A torre C (180 FPS) é avaliada antes da A, mas depois da Equilibrada.
     essential.rank = 4;
@@ -146,7 +150,7 @@ it.each([180, 200])(
 
 it("omite todos os FPS se a terceira torre foi medida com outro ajuste válido", async () => {
   const catalog = createShowcaseCatalog("full-showcase");
-  const third = catalog.configurations[2]?.profiles[0];
+  const third = catalog.configurations[2]?.profiles.find(isGamingProfile);
   if (!third?.benchmark) throw new Error("Medição ausente");
   third.preset = "alto";
   third.benchmark.preset = "alto";
@@ -163,7 +167,7 @@ it("omite todos os FPS se a terceira torre foi medida com outro ajuste válido",
 
 it("mantém o preço e a ordem sem FPS se falta a medição da Equilibrada", async () => {
   const catalog = createShowcaseCatalog("full-showcase");
-  const balanced = catalog.configurations[1]?.profiles[0];
+  const balanced = catalog.configurations[1]?.profiles.find(isGamingProfile);
   if (!balanced) throw new Error("Perfil ausente");
   delete balanced.benchmark;
 
@@ -233,7 +237,7 @@ it("desempata Essencial pelo ID antes da deduplicação, mesmo invertendo a entr
 it("não repassa Essencial em empate e usa título neutro se sobrar só a vencedora", async () => {
   const catalog = createShowcaseCatalog("two-builds");
   const cpu = catalog.offers.find((offer) => offer.modelId === "cpu-b");
-  const evidence = catalog.configurations[0]?.profiles[0];
+  const evidence = catalog.configurations[0]?.profiles.find(isGamingProfile);
   if (!cpu || !evidence?.benchmark) throw new Error("Fixture incompleta");
   cpu.pixCents = 30000;
   evidence.benchmark.fps = 200;
@@ -274,7 +278,7 @@ it("preserva o teto obrigatório do Guiado", async () => {
 
 it("rejeita catálogo com evidência sem fonte", async () => {
   const catalog = createCatalog("single");
-  const evidence = catalog.configurations[0]?.profiles[0];
+  const evidence = catalog.configurations[0]?.profiles.find(isGamingProfile);
   if (!evidence) throw new Error("Perfil ausente");
   evidence.source = "";
   await expect(
@@ -284,7 +288,8 @@ it("rejeita catálogo com evidência sem fonte", async () => {
 
 it("compara somente candidatas dentro do teto e deduplica Equilibrada quando ela vence Desempenho", async () => {
   const catalog = createShowcaseCatalog("full-showcase");
-  const outsideBudget = catalog.configurations[2]?.profiles[0];
+  const outsideBudget =
+    catalog.configurations[2]?.profiles.find(isGamingProfile);
   if (!outsideBudget) throw new Error("Perfil ausente");
   delete outsideBudget.benchmark;
   const query = createShowcaseQuery(async () => catalog, clock);
@@ -378,6 +383,7 @@ it("publica uma justificativa e uma fonte editorial específicas para cada torre
 it.each([
   [{ gameVersion: "outra-versão" }, { gameVersion: "outra-versão" }],
   [{}, { revision: 2 }],
+  [{}, { protocolId: "outro-protocolo" }],
   [{}, { methodology: undefined }],
   [{}, { upscaling: "not-applicable" }],
   [{}, { frameGeneration: "disabled" }],
@@ -388,7 +394,7 @@ it.each([
   "omite comparações quando uma medição tem contexto incompatível ou condição diferente (%j, %j)",
   async (profileFields, benchmarkFields) => {
     const catalog = createCatalog();
-    const evidence = catalog.configurations[0]?.profiles[0];
+    const evidence = catalog.configurations[0]?.profiles.find(isGamingProfile);
     if (!evidence?.benchmark) throw new Error("Medição ausente");
     Object.assign(evidence, profileFields);
     Object.assign(evidence.benchmark, benchmarkFields);
@@ -415,7 +421,7 @@ it.each([
 it("compara FPS sob o mesmo protocolo, modo de reconstrução e geração desativada", async () => {
   const catalog = createShowcaseCatalog("two-builds");
   for (const tower of catalog.configurations) {
-    const benchmark = tower.profiles[0]?.benchmark;
+    const benchmark = tower.profiles.find(isGamingProfile)?.benchmark;
     if (!benchmark) throw new Error("Medição ausente");
     benchmark.upscaling = "FSR Quality";
     benchmark.frameGeneration = "disabled";
@@ -440,7 +446,7 @@ it("compara FPS sob o mesmo protocolo, modo de reconstrução e geração desati
 it("omite FPS quando a versão do jogo é desconhecida em todas as medições", async () => {
   const catalog = createShowcaseCatalog("two-builds");
   for (const tower of catalog.configurations) {
-    const evidence = tower.profiles[0];
+    const evidence = tower.profiles.find(isGamingProfile);
     if (!evidence?.benchmark) throw new Error("Medição ausente");
     delete evidence.gameVersion;
     delete evidence.benchmark.gameVersion;
@@ -457,6 +463,8 @@ it("omite FPS quando a versão do jogo é desconhecida em todas as medições", 
 });
 
 it.each([
+  ["protocolId", undefined],
+  ["protocolId", "unknown"],
   ["methodology", "unknown"],
   ["gameVersion", "unknown"],
   ["preset", "unknown"],
@@ -469,7 +477,7 @@ it.each([
   async (condition, setting) => {
     const catalog = createShowcaseCatalog("two-builds");
     for (const tower of catalog.configurations) {
-      const evidence = tower.profiles[0];
+      const evidence = tower.profiles.find(isGamingProfile);
       if (!evidence?.benchmark) throw new Error("Medição ausente");
       if (condition === "preset") evidence.benchmark.preset = "unknown";
       else evidence.benchmark[condition] = setting;
@@ -494,7 +502,7 @@ it.each([
 it("não compara uma fonte real e uma fonte .example sem sinalizador de simulação", async () => {
   const catalog = createCatalog();
   for (const tower of catalog.configurations) {
-    const measurement = tower.profiles[0]?.benchmark;
+    const measurement = tower.profiles.find(isGamingProfile)?.benchmark;
     if (!measurement) throw new Error("Medição ausente");
     delete measurement.simulated;
     if (tower.id === "torre-b")

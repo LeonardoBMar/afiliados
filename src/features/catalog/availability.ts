@@ -1,6 +1,12 @@
-import { offerDestinationSchema, profileKey } from "./schemas";
+import {
+  averageFpsSchema,
+  isSimulatedReference,
+  offerDestinationSchema,
+  profileKey,
+} from "./schemas";
 import { sellerDirectory } from "./sellers";
 import type {
+  AverageFps,
   Catalog,
   Configuration,
   Model,
@@ -52,33 +58,109 @@ export function isOfferDestinationValid(offer: Offer) {
   );
 }
 
+const datedAverageSchema = averageFpsSchema.required({ date: true });
 const benchmarkFields = ["game", "priority", "resolution", "preset"] as const;
+
+type ReviewedPart = Pick<
+  Catalog["models"][number],
+  "status" | "id" | "unitsPerKit" | "hardwareRevision" | "included"
+>;
+
+export function reviewedConfigurations({
+  models,
+  configurations,
+}: {
+  models: (
+    ReviewedPart | { id: string; kind: "peripheral" | "accessory" | "desktop" }
+  )[];
+  configurations: Configuration[];
+}) {
+  const parts = new Map(models.map((m) => [m.id, m]));
+  return configurations.filter((tower) => isReviewed(tower, parts));
+}
+
+function isReviewed(
+  tower: Configuration,
+  parts: ReadonlyMap<string, ReviewedPart | { id: string }>,
+) {
+  return (
+    tower.status === "published" &&
+    tower.items.every(({ modelId }) => {
+      const part = parts.get(modelId);
+      return part && "included" in part && matchesReviewedPart(tower, part);
+    })
+  );
+}
+
+function matchesReviewedPart(tower: Configuration, model: ReviewedPart) {
+  const expected = tower.conditions?.[model.id];
+  const included = expected?.included ?? [];
+  return (
+    model.status === "published" &&
+    model.unitsPerKit === expected?.unitsPerKit &&
+    model.hardwareRevision === expected?.hardwareRevision &&
+    model.included.length === included.length &&
+    model.included.every((role) => included.includes(role))
+  );
+}
 
 export function comparableBenchmark(
   tower: Configuration,
-  profile: Extract<Configuration["profiles"][number], { game: string }>,
+  profile: Configuration["profiles"][number] | undefined,
 ) {
-  const { benchmark } = profile;
   if (
-    benchmark?.metric !== "average-fps" ||
+    !profile ||
+    tower.status !== "published" ||
+    profile.purpose === "study-work"
+  )
+    return;
+  const benchmark = datedAverageSchema.safeParse(profile.benchmark).data;
+  if (
+    !benchmark ||
     benchmark.configurationId !== tower.id ||
     benchmark.revision !== tower.revision ||
-    benchmark.preset === "unknown" ||
-    benchmarkFields.some((field) => benchmark[field] !== profile[field]) ||
-    (profile.gameVersion !== undefined &&
-      benchmark.gameVersion !== profile.gameVersion)
+    !matchesGamingProfile(benchmark, profile)
   )
-    return undefined;
+    return;
 
-  return {
-    ...benchmark,
-    configurationId: tower.id,
-    revision: tower.revision,
-    game: profile.game,
-    priority: profile.priority,
-    resolution: profile.resolution,
-    metric: benchmark.metric,
-  };
+  return { ...benchmark, simulated: isSimulatedReference(benchmark) };
+}
+
+function matchesGamingProfile(
+  benchmark: AverageFps,
+  profile: Extract<Configuration["profiles"][number], { game: string }>,
+) {
+  return (
+    benchmark.preset !== "unknown" &&
+    benchmarkFields.every((field) => benchmark[field] === profile[field]) &&
+    (profile.gameVersion === undefined ||
+      benchmark.gameVersion === profile.gameVersion)
+  );
+}
+
+const protocolFields = [
+  ...benchmarkFields,
+  "protocolId",
+  "methodology",
+  "gameVersion",
+  "upscaling",
+  "frameGeneration",
+] as const;
+
+export function shareBenchmarkProtocol(
+  left: AverageFps | undefined,
+  right: AverageFps | undefined,
+) {
+  if (
+    !left ||
+    !right ||
+    isSimulatedReference(left) !== isSimulatedReference(right)
+  )
+    return false;
+  return protocolFields.every((field) => {
+    const value = left[field];
+    return value !== undefined && value !== "unknown" && value === right[field];
+  });
 }
 
 export function evaluateTowers(
@@ -98,17 +180,17 @@ export function evaluateTowers(
     } as const;
 
   const requestedKey = profileKey(request);
+  const models = new Map(catalog.models.map((model) => [model.id, model]));
   const reviewed = catalog.configurations.flatMap((tower) => {
-    if (tower.status !== "published") return [];
     const profile = tower.profiles.find(
       (candidate) => profileKey(candidate) === requestedKey,
     );
-    return profile ? [{ tower, profile }] : [];
+    return profile && isReviewed(tower, models) ? [{ tower, profile }] : [];
   });
   if (!reviewed.length)
     return { status: "unavailable", reason: "no-profile-evidence" } as const;
 
-  const pricing = towerPricing(catalog, now);
+  const pricing = towerPricing(catalog, models, now);
   const candidates = reviewed.flatMap(({ tower, profile }) =>
     buildTowerCandidate(
       tower,
@@ -216,9 +298,12 @@ export function indexOffers<T extends Offer>(
   };
 }
 
-function towerPricing(catalog: Catalog, now: number) {
+function towerPricing(
+  catalog: Catalog,
+  models: ReadonlyMap<string, Model>,
+  now: number,
+) {
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
-  const models = new Map(catalog.models.map((model) => [model.id, model]));
   const select = indexOffers(catalog, now);
 
   return { stores, models, select };
@@ -239,7 +324,7 @@ function buildTowerCandidate(
   let totalCents = 0;
   for (const item of tower.items) {
     const model = models.get(item.modelId);
-    if (model?.status !== "published") return [];
+    if (!model) return [];
     const offers = select(
       item.modelId,
       item.quantity,

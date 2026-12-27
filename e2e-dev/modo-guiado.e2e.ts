@@ -16,12 +16,18 @@ test("abre o Modo Guiado como demonstração sem antecipar a recomendação", as
 
   const main = page.getByRole("main");
   const title = main.getByRole("heading", { level: 1 });
-  await expect(title).toHaveText("Como você quer jogar?");
+  await expect(title).toHaveText("Encontre o PC para o seu uso");
   await expect(main.getByText("Demonstração", { exact: true })).toBeVisible();
-  await expect(main.getByText(/seu jogo, o teto/)).toBeVisible();
+  await expect(main.getByText(/como vai usar o PC/)).toBeVisible();
 
   const questions = main.getByRole("region", { name: "Suas preferências" });
   await expect(questions.getByRole("heading", { level: 2 })).toHaveText([
+    "Para que você vai usar o PC?",
+    "Qual é seu orçamento máximo?",
+  ]);
+  await page.getByRole("radio", { name: "Jogar" }).press("Space");
+  await expect(questions.getByRole("heading", { level: 2 })).toHaveText([
+    "Para que você vai usar o PC?",
     "1. Qual é o seu jogo principal?",
     "2. Qual é seu orçamento máximo?",
     "3. O que você prefere em 1080p?",
@@ -172,6 +178,9 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await expect(skipLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Jogar" })).toBeFocused();
+  await page.keyboard.press("Space");
   const firstGame = page.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
   await expect(firstGame).toBeVisible();
   await page.keyboard.press("Tab");
@@ -187,7 +196,7 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
     await expect(page.getByRole("button", { name })).toBeFocused();
   }
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("radio", { name: "Fluidez" })).toBeFocused();
+  await expect(page.getByRole("radio", { name: "Mais FPS" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
     page.getByText("Está em dúvida?", { exact: true }),

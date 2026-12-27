@@ -19,7 +19,7 @@ function budgetField(page: Page) {
 async function expectValorantAnswers(page: Page) {
   await expect(page.getByRole("radio", { name: "Valorant" })).toBeChecked();
   await expect(
-    page.getByRole("radio", { name: "Qualidade de imagem" }),
+    page.getByRole("radio", { name: "Melhor imagem" }),
   ).toBeChecked();
   await expect(budgetField(page)).toHaveValue("4.500,50");
 }
@@ -109,13 +109,20 @@ test(
     ).toHaveCount(0);
     expect(submissions).toEqual([]);
 
+    await page.getByRole("radio", { name: "Jogar" }).press("Space");
     await page.getByRole("radio", { name: /CS2/ }).press("Space");
     await budgetField(page).fill("4500");
-    await page.getByRole("radio", { name: "Fluidez" }).press("Space");
+    await page.getByRole("radio", { name: "Mais FPS" }).press("Space");
     expect(submissions).toEqual([]);
     await page.getByRole("button", { name: "Encontrar meu PC" }).click();
     await expect(
       page.getByRole("heading", { name: "Configuração recomendada" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Configuração recomendada" }),
+    ).toContainText("CS2 · Mais FPS · 1080p");
+    await expect(
+      page.getByRole("heading", { name: "Desempenho em jogo" }),
     ).toBeVisible();
     expect(submissions.filter((path) => path === consultation)).toEqual([
       consultation,
@@ -194,9 +201,7 @@ test(
     });
     await expect(result.getByText(name, { exact: true })).toBeVisible();
     await expect(result.getByText("Revisão 1", { exact: true })).toBeVisible();
-    await expect(result).toContainText(
-      "Valorant · Qualidade de imagem · 1080p",
-    );
+    await expect(result).toContainText("Valorant · Melhor imagem · 1080p");
     await result.getByRole("button", { name: "Editar respostas" }).click();
     await expectValorantAnswers(page);
   },
@@ -234,11 +239,92 @@ for (const budget of [
       `/modo-guiado?jogo=cs2&prioridade=fluidez${budget.guided}`,
     );
     await expect(page.getByRole("radio", { name: /CS2/ })).toBeChecked();
-    await expect(page.getByRole("radio", { name: "Fluidez" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Mais FPS" })).toBeChecked();
     await expect(budgetField(page)).toHaveValue(budget.display);
     await expect(
       page.getByRole("heading", { name: "Sua configuração começa aqui" }),
     ).toBeVisible();
     expect(submissions).toEqual([]);
   });
+}
+
+for (const scenario of [
+  {
+    profile: "cotidiano",
+    label: "Uso cotidiano",
+    ceiling: "4420",
+    price: /R\$\s*4\.420,00/,
+    activity: "aulas, navegação e documentos",
+    limit: "Não avaliamos reuniões",
+  },
+  {
+    profile: "multitarefa",
+    label: "Multitarefa",
+    ceiling: "4620",
+    price: /R\$\s*4\.620,00/,
+    activity: "reuniões com planilhas",
+    limit: "Não avaliamos edição de vídeo",
+  },
+]) {
+  test(
+    `E2E-02 @home-${scenario.profile} / → /modo-guiado [available] · ${scenario.label} no teto exato`,
+    { tag: "@smoke" },
+    async ({ page, context }) => {
+      const submissions = observeSubmissions(page);
+      await page.goto("/");
+      await page
+        .getByRole("main")
+        .getByRole("link", { name: "Montar meu PC", exact: true })
+        .click();
+      await expectCleanForm(page);
+      await page.getByRole("radio", { name: "Jogar" }).press("Space");
+      await page.getByRole("radio", { name: /CS2/ }).press("Space");
+      await page.getByRole("radio", { name: "Mais FPS" }).press("Space");
+      await budgetField(page).fill(scenario.ceiling);
+      await page
+        .getByRole("radio", { name: "Estudar e trabalhar" })
+        .press("Space");
+      await page.getByRole("radio", { name: scenario.label }).press("Space");
+      const gameTerms = /CS2|Valorant|1080p|FPS|Melhor imagem|\bjogos?\b/i;
+      await expect(page.getByRole("main")).not.toContainText(gameTerms);
+      expect(submissions).toEqual([]);
+      await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+      const result = page.getByRole("region", {
+        name: "Configuração recomendada",
+      });
+      await expect(result).toBeVisible();
+      await expect(page).toHaveURL(
+        `/modo-guiado?uso=estudo&perfil=${scenario.profile}&orcamento=${scenario.ceiling}`,
+      );
+      await expect(result).not.toContainText(gameTerms);
+      for (const text of [
+        scenario.label,
+        "Total das peças no PIX",
+        scenario.price,
+        "Total igual ao seu teto",
+        "16 GB de RAM",
+        "SSD de 1 TB",
+        scenario.activity,
+        scenario.limit,
+      ])
+        await expect(result).toContainText(text);
+      expect(
+        submissions.filter((path) => path === "/api/modo-guiado/consulta"),
+      ).toHaveLength(1);
+      const linked = await context.newPage();
+      const copied = observeSubmissions(linked);
+      await linked.goto(page.url());
+      await expect(
+        linked.getByRole("radio", { name: scenario.label }),
+      ).toBeChecked();
+      await expect(
+        linked.getByRole("button", { name: "Encontrar meu PC" }),
+      ).toBeEnabled();
+      await expect(
+        linked.getByRole("heading", { name: "Sua configuração começa aqui" }),
+      ).toBeVisible();
+      expect(copied).toEqual([]);
+      await linked.close();
+    },
+  );
 }

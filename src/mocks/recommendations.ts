@@ -5,6 +5,7 @@ import {
   createDetailedCompositionCatalog,
   createOfferComparisonCatalog,
   expiredAtBoundary,
+  isGamingProfile,
 } from "./catalog";
 import { createShowcaseCatalog } from "./showcase";
 import type { Scenario } from "@/features/recommendations/preview-scenarios";
@@ -27,6 +28,7 @@ export function createMockRecommendationCatalog(
   if (scenario === "evidencias")
     catalog.configurations.forEach(({ id, profiles }) => {
       for (const profile of profiles) {
+        if (!isGamingProfile(profile)) continue;
         if (id === "torre-c") delete profile.benchmark;
         if (id !== "torre-a" || !profile.benchmark) continue;
         profile.benchmark.fps = 140;

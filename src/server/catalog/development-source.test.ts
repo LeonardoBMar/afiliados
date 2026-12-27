@@ -13,6 +13,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 import { developmentCatalog } from "./development-source";
 import { createSuggestionQuery } from "@/features/search/suggestions";
+import { createShowcaseQuery } from "@/features/showcase/queries";
 import { createSearchQuery } from "@/features/search/queries";
 
 vi.mock("server-only", () => ({}));
@@ -212,8 +213,8 @@ it("preserva o milissegundo que distingue a consulta e a saída no limite comerc
 });
 
 it("recorta na fonte e distingue falta de evidência de catálogo sem configurações", async () => {
-  const source = initial("available");
-  const profile = { purpose: "study-work", workload: "cotidiano" } as const;
+  const source = initial("single-build");
+  const profile = { purpose: "study-work", workload: "multitarefa" } as const;
   const request = { kind: "profile", profile } as const;
   await expect(source.load(request)).resolves.toEqual({
     stores: [],
@@ -329,14 +330,61 @@ it("reconhece apenas evidência publicada para as peças, quantidades e perfil a
       hasBenchmark: true,
     },
   });
-  const changed = await readBuildPrices(source, {
+  expect(prices).toMatchObject({ personalized: false });
+  const partial = {
     ...build,
-    items: build.items.map((part) => ({
-      ...part,
-      quantity: part.quantity + 1,
-    })),
+    origin: { id: tower.id, revision: tower.revision },
+    items: build.items.slice(0, 1),
+  };
+  expect(await readBuildPrices(source, partial)).toMatchObject({
+    personalized: true,
   });
-  expect(changed).toMatchObject({ status: "available", evidence: undefined });
+  const benchmark = { fps: 100, preset: "baixo" };
+  expect(prices).toMatchObject({ evidence: { benchmark } });
+  expect(JSON.stringify(prices)).not.toContain("https:");
+  const single = {
+    load: async () => createCatalog("single"),
+    clock: source.clock,
+  };
+  const guided = createRecommendationQuery(single.load, single.clock);
+  const showcase = createShowcaseQuery(single.load, single.clock);
+  const search = createSearchQuery(developmentCatalog({ journey: "search" }));
+  const reviewed = {
+    id: tower.id,
+    revision: tower.revision,
+    profile: { benchmark },
+  };
+  expect(await guided({ ...build.profile, budgetCents: 442000 })).toMatchObject(
+    { configuration: reviewed },
+  );
+  expect(await showcase(build.profile)).toMatchObject({ cards: [reviewed] });
+  expect(
+    (await search("cs2")).items.find((item) => item.id === tower.id),
+  ).toMatchObject({ ...benchmark, revision: tower.revision });
+  const other = createCatalog().configurations.find((t) => t.id === "torre-b");
+  if (!other) throw Error("Torre B ausente");
+  const alternate = other.items.map((part) => ({
+    ...part,
+    kind: "component",
+    mode: "buy",
+  }));
+  const edit = (items: typeof build.items) =>
+    readBuildPrices(source, { ...build, items });
+  const unreviewed = { status: "available", evidence: undefined };
+  expect(
+    await edit(
+      build.items.map((part) =>
+        part.modelId === "memory" ? { ...part, quantity: 1 } : part,
+      ),
+    ),
+  ).toMatchObject(unreviewed);
+  expect(await edit(alternate)).toMatchObject({
+    evidence: { id: "torre-b", benchmark: { fps: 140 } },
+  });
+  expect(
+    await edit(alternate.filter((part) => part.modelId !== "video-b")),
+  ).toMatchObject(unreviewed);
+  expect(await edit(build.items)).toEqual(prices);
 });
 it("limita anúncios e modelos ao recorte solicitado pela busca e pelas sugestões", async () => {
   const source = developmentCatalog({ journey: "search" });

@@ -12,6 +12,7 @@ type Execution = {
   read: GuidedConsultationAction;
   submission: Parameters<GuidedConsultationAction>[0];
   now: () => number;
+  expired: () => boolean;
   onWait: (stage: WaitStage) => void;
   onInterrupt: () => void;
   onFinish: (result: GuidedConsultationResult) => void;
@@ -37,6 +38,7 @@ export function startConsultation({
   read,
   submission,
   now,
+  expired,
   onWait,
   onInterrupt,
   onFinish,
@@ -81,7 +83,8 @@ export function startConsultation({
     if (
       result.status === "error" &&
       result.reason === "service-unavailable" &&
-      now() < deadline
+      now() < deadline &&
+      !expired()
     ) {
       result = await readResult(read, submission, signal);
     }

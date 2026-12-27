@@ -6,6 +6,23 @@ it("abre as três respostas quando a URL do Guiado está vazia", () => {
 });
 
 it.each([
+  [
+    "uso=estudo&perfil=multitarefa&orcamento=4620.01",
+    { purpose: "study-work", workload: "multitarefa", budgetCents: 462001 },
+  ],
+  [
+    "uso=estudo&perfil=cotidiano&jogo=cs2&orcamento=4000",
+    { budgetCents: 400000 },
+  ],
+  ["uso=estudo", { purpose: "study-work" }],
+  [
+    "uso=estudo&perfil=outro&orcamento=4420",
+    { purpose: "study-work", budgetCents: 442000 },
+  ],
+  ["uso=estudo&perfil=multitarefa&perfil=cotidiano", { purpose: "study-work" }],
+  ["uso=estudo&uso=estudo&perfil=cotidiano", {}],
+  ["perfil=cotidiano", {}],
+  ["uso=estudo&perfil=multitarefa&prioridade=fluidez", {}],
   ["jogo=valorant", { game: "valorant" }],
   ["prioridade=qualidade", { priority: "qualidade" }],
   ["orcamento=4500", { budgetCents: 450000 }],

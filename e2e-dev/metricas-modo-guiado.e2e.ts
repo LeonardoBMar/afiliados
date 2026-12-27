@@ -40,6 +40,8 @@ test("uma apresentação envia só a referência temporária e o perfil, sem or�
         type: "presented",
         attemptId: expect.any(String),
         result: "recommended",
+        measured: true,
+        band: "up-to-5k",
       },
     },
   ]);
@@ -79,6 +81,7 @@ test("E15 restaura a loja, deduplica saídas e isola outra aba", async ({
   await expectCount(metrics, "Tentativas", "1");
   await expectCount(metrics, "Saídas únicas", "1");
   await expectCount(metrics, "Taxa de saída", "100%");
+  await expectCount(metrics, "Cobertura de FPS", "100%");
   const other = await context.newPage();
   await other.goto(page.url());
   const empty = await openMetrics(other);
@@ -102,6 +105,7 @@ test(
     await expectCount(metrics, "Recomendações", "1");
     await expectCount(metrics, "Orçamento insuficiente", "0");
     await expectCount(metrics, "Acima do teto", "1");
+    await expectCount(metrics, "Cobertura de FPS", "100%");
     await expectCount(metrics, "Oferta vencida", "1");
     await expectCount(metrics, "Saídas únicas", "0");
     await page
@@ -122,7 +126,7 @@ test("a substituição antes da resposta conta uma interrupção sem derrubar a 
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await page.getByRole("button", { name: "Atualizar recomendação" }).click();
   await expect(
-    page.getByText("Valorant · Fluidez · 1080p", { exact: true }),
+    page.getByText("Valorant · Mais FPS · 1080p", { exact: true }),
   ).toBeVisible({ timeout: 10000 });
   const metrics = await openMetrics(page);
   await expectCount(metrics, "Tentativas", "2");
@@ -130,24 +134,26 @@ test("a substituição antes da resposta conta uma interrupção sem derrubar a 
   await expectCount(metrics, "Cobertura comercial", "100%");
 });
 
-test("uma falha de reconferência aparece no diagnóstico, sem contar uma saída", async ({
-  page,
-}) => {
-  await submit(page);
-  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
-  await page.route("**/api/modo-guiado/reconferencia", (r) => r.abort());
-  await page
-    .getByRole("article", { name: /SSD NVMe/ })
-    .getByRole("button", { name: /Ir para Loja A/ })
-    .click();
-  await expect(
-    page.getByRole("heading", { name: "Saída interrompida" }),
-  ).toBeVisible();
-  const metrics = await openMetrics(page);
-  await expectCount(metrics, "Falha de reconferência", "1");
-  await expectCount(metrics, "Saídas únicas", "0");
-  await expectCount(metrics, "Falhas definitivas", "0");
-});
+test(
+  "E2E-10 @metrics-failure /modo-guiado [available] · falha de rede sem saída",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await submit(page);
+    await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+    await page.route("**/api/modo-guiado/reconferencia", (r) => r.abort());
+    await page
+      .getByRole("article", { name: /SSD NVMe/ })
+      .getByRole("button", { name: /Ir para Loja A/ })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Saída interrompida" }),
+    ).toBeVisible();
+    const metrics = await openMetrics(page);
+    await expectCount(metrics, "Falha de reconferência", "1");
+    await expectCount(metrics, "Saídas únicas", "0");
+    await expectCount(metrics, "Falhas definitivas", "0");
+  },
+);
 test("resumo indisponível pode ser atualizado sem repetir a consulta", async ({
   page,
 }) => {
@@ -248,6 +254,51 @@ for (const delivered of [false, true]) {
       await openMetrics(page);
       await expectCount(metrics, "Falha de reconferência", "1");
       await expectCount(metrics, "Saídas únicas", "0");
+    },
+  );
+}
+
+test("o filtro das métricas acompanha a finalidade sem iniciar uma tentativa", async ({
+  page,
+}) => {
+  await page.goto("/modo-guiado");
+  const metrics = await openMetrics(page);
+  const filter = page.getByRole("combobox", { name: "Perfil" });
+  await expect(filter).toBeDisabled();
+  await expect(filter.locator("option")).toHaveCount(1);
+  await page.getByRole("radio", { name: "Jogar" }).press("Space");
+  await filter.selectOption("cs2:fluidez");
+  await page.getByRole("radio", { name: "Estudar e trabalhar" }).press("Space");
+  await expect(filter).toHaveValue("all");
+  await expect(filter.locator("option")).toHaveText([
+    "Todos os perfis",
+    "Uso cotidiano",
+    "Multitarefa",
+  ]);
+  await expectCount(metrics, "Tentativas", "0");
+});
+
+for (const [key, scenario, reason] of [
+  ["promotion", "promotion-ends-on-exit", "Oferta vencida"],
+  ["stock", "stock-lost-on-exit", "Sem estoque"],
+  ["price", "price-decreases-on-exit", "Preço alterado"],
+] as const) {
+  test(
+    `E2E-10 @metrics-${key} /modo-guiado [${scenario}] · bloqueio preserva o resultado inicial`,
+    { tag: "@smoke" },
+    async ({ page, context }) => {
+      await submit(page, scenario);
+      await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+      const exit = page
+        .getByRole("article", { name: /SSD NVMe/ })
+        .getByRole("button", { name: /Ir para Loja A/ });
+      await exit.click();
+      await expect(exit).not.toBeEnabled();
+      const metrics = await openMetrics(page);
+      await expectCount(metrics, reason, "1");
+      await expectCount(metrics, "Recomendações", "1");
+      await expectCount(metrics, "Saídas únicas", "0");
+      expect(context.pages()).toHaveLength(1);
     },
   );
 }

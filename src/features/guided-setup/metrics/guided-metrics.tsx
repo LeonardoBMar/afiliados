@@ -1,22 +1,30 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { gameLabels, priorityLabels } from "@/features/catalog/profile-labels";
-import { gameSchema, prioritySchema } from "@/features/catalog/schemas";
+import { categoryLabels } from "@/features/catalog/category-labels";
+import {
+  gameLabels,
+  guidedPriorities,
+} from "@/features/catalog/profile-labels";
+import { modelSchema } from "@/features/catalog/schemas";
+import { workloadLabels } from "../profile-labels";
 import {
   guidedExitDiagnosticSchema,
   guidedMetricsPeriodSchema,
   profileKey,
 } from "./metrics";
+import { metricProfiles } from "./metrics-schemas";
 import { useReport } from "./use-report";
 import type { GuidedMetricsSummary, ProfileKey } from "./metrics";
-const profileOptions = gameSchema.options.flatMap((game) =>
-  prioritySchema.options.map((priority) => ({
-    key: profileKey({ game, priority }),
-    game,
-    priority,
-  })),
-);
+import type { GuidedAnswers } from "@/features/recommendations/url-answers";
+const profileOptions = metricProfiles.map((profile) => ({
+  key: profileKey(profile),
+  purpose: "workload" in profile ? "study-work" : "gaming",
+  label:
+    "workload" in profile
+      ? workloadLabels[profile.workload]
+      : `${gameLabels[profile.game]} · ${guidedPriorities[profile.priority]}`,
+}));
 const periods = {
   today: "Hoje",
   week: "Últimos 7 dias",
@@ -44,8 +52,13 @@ const percent = new Intl.NumberFormat("pt-BR", {
   style: "percent",
   maximumFractionDigits: 1,
 });
-type GuidedMetricsProps = { scope: string };
-export function GuidedMetrics({ scope }: GuidedMetricsProps) {
+type GuidedMetricsProps = { scope: string; purpose: GuidedAnswers["purpose"] };
+type SummaryProps = {
+  gaming: boolean;
+  data: GuidedMetricsSummary;
+  profile: ProfileKey | "all";
+};
+export function GuidedMetrics({ scope, purpose }: GuidedMetricsProps) {
   const [open, setOpen] = useState(false);
   return (
     <details
@@ -55,21 +68,19 @@ export function GuidedMetrics({ scope }: GuidedMetricsProps) {
       <summary className="cursor-pointer scroll-mt-28 py-2 text-title-md">
         Métricas da demonstração
       </summary>
-      {open && <Report key={scope} scope={scope} />}
+      {open && <Report key={scope} scope={scope} purpose={purpose} />}
     </details>
   );
 }
-function Summary({
-  data,
-  profile,
-}: {
-  data: GuidedMetricsSummary;
-  profile: ProfileKey | "all";
-}) {
+function Summary({ data, profile, gaming }: SummaryProps) {
   const counts =
     data.profiles.find((p) => profileKey(p) === profile) ?? data.total;
   const entries = {
     Tentativas: counts.attempts,
+    ...(gaming &&
+      "fpsCoverage" in counts && {
+        "Cobertura de FPS": rate(counts.fpsCoverage),
+      }),
     "Saídas únicas": counts.exits,
     "Taxa de saída": rate(counts.exitRate),
     "Cobertura comercial": rate(counts.coverageRate),
@@ -81,6 +92,19 @@ function Summary({
     "Consultas interrompidas": counts.interrupted,
     "Erros recuperáveis": counts.recoverableErrors,
     "Falhas definitivas": counts.technicalFailures,
+    "Aberturas da Bancada": counts.workbench,
+    Personalizações: counts.customizations,
+    Cancelamentos: counts.cancellations,
+    "Custo maior": counts.costIncreases,
+    "Custo menor": counts.costDecreases,
+    ...Object.fromEntries(
+      modelSchema.shape.role.options
+        .filter((role) => counts.roles[role])
+        .map((role) => [
+          `Troca ou adição · ${categoryLabels[role]}`,
+          counts.roles[role],
+        ]),
+    ),
   };
   const interruptions = guidedExitDiagnosticSchema.options.filter(
     (reason) => counts.exitDiagnostics[reason] > 0,
@@ -116,8 +140,11 @@ function Summary({
     </section>
   );
 }
-function Report({ scope }: { scope: string }) {
-  const [profile, setProfile] = useState<ProfileKey | "all">("all");
+function Report({ scope, purpose }: GuidedMetricsProps) {
+  const [selected, setSelected] = useState<ProfileKey | "all">("all");
+  const options = profileOptions.filter((option) => option.purpose === purpose);
+  const profile =
+    options.find((option) => option.key === selected)?.key ?? "all";
   const { data, period, changePeriod, refresh } = useReport(scope);
   const style =
     "min-h-11 w-full min-w-0 rounded-control border border-outline-control bg-surface px-3 py-2 text-body-lg text-on-surface enabled:hover:border-on-surface md:text-body-md";
@@ -126,7 +153,9 @@ function Report({ scope }: { scope: string }) {
       <p className="max-w-prose text-on-surface-variant">
         Dados simulados desta sessão, no horário de Brasília. Cada recomendação
         com uma ou mais saídas conta uma vez. Uma saída indica intenção de
-        compra e não comprova venda.
+        compra e não comprova venda. Cada ação de personalização conta uma vez
+        por tentativa e categoria. O custo compara a peça escolhida com a
+        recomendada.
       </p>
       <div className="grid items-end gap-gutter-sm sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid min-w-0 gap-1">
@@ -153,18 +182,19 @@ function Report({ scope }: { scope: string }) {
           <select
             className={style}
             value={profile}
+            disabled={!purpose}
             onChange={(event) =>
-              setProfile(
-                profileOptions.find(
+              setSelected(
+                options.find(
                   (option) => option.key === event.currentTarget.value,
                 )?.key ?? "all",
               )
             }
           >
             <option value="all">Todos os perfis</option>
-            {profileOptions.map(({ key, game, priority }) => (
+            {options.map(({ key, label }) => (
               <option key={key} value={key}>
-                {gameLabels[game]} · {priorityLabels[priority]}
+                {label}
               </option>
             ))}
           </select>
@@ -178,7 +208,11 @@ function Report({ scope }: { scope: string }) {
         <p role="alert">Resumo indisponível. Tente atualizar as métricas.</p>
       )}
       {data.status === "ready" && (
-        <Summary data={data.summary} profile={profile} />
+        <Summary
+          data={data.summary}
+          profile={profile}
+          gaming={purpose === "gaming"}
+        />
       )}
     </div>
   );

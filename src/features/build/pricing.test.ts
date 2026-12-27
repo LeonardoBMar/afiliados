@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { pcAndPeripheralScenario } from "../../mocks/build";
 import {
   createCatalog,
+  isGamingProfile,
   createDetailedCompositionCatalog,
 } from "../../mocks/catalog";
 import { catalogClock } from "../../mocks/catalog-clock";
@@ -427,17 +428,66 @@ it("confere evidências nos quatro perfis de jogo e nos dois sem jogo", async ()
     rationale: "Teste",
     rank: 1,
   }));
-  const profiles = [...tower.profiles, ...work];
+  const profiles = [...tower.profiles.filter(isGamingProfile), ...work];
   const response = {
     ...catalog,
     models,
     configurations: [{ ...tower, profiles }],
   };
-  const games = tower.profiles.map(({ game, priority, resolution }) => ({
-    game,
-    priority,
-    resolution,
-  }));
+  const gaming = { game: "cs2", priority: "fluidez", resolution: "1080p" };
+  const request = { ...build, items, profile: gaming };
+  const noConditions = { ...tower, conditions: undefined };
+  expect(
+    await readBuildPrices(
+      source({ ...response, configurations: [noConditions] }),
+      request,
+    ),
+  ).toEqual({ status: "unavailable" });
+  const withoutGraphics = models.map((model) =>
+    model.role === "cpu" ? { ...model, included: ["cooling"] } : model,
+  );
+  expect(
+    await readBuildPrices(
+      source({ ...response, models: withoutGraphics }),
+      request,
+    ),
+  ).toMatchObject({
+    status: "available",
+    pc: { status: "subtotal", knownCents: 442000 },
+    evidence: undefined,
+  });
+  for (const change of [{ unitsPerKit: 2 }, { hardwareRevision: "B" }]) {
+    const revised = models.map((model) =>
+      model.role === "memory" ? { ...model, ...change } : model,
+    );
+    expect(
+      await readBuildPrices(source({ ...response, models: revised }), request),
+    ).toMatchObject({ status: "available", evidence: undefined });
+  }
+  for (const configurations of [
+    [{ ...tower, status: "archived" }],
+    [
+      {
+        ...tower,
+        conditions: {
+          cpu: { included: ["graphics", "cooling"], hardwareRevision: "B" },
+        },
+      },
+    ],
+    [tower, { ...tower, id: "outra" }],
+    [{ ...tower, profiles: work }],
+  ]) {
+    expect(
+      await readBuildPrices(source({ ...response, configurations }), request),
+    ).toMatchObject({ status: "available", evidence: undefined });
+  }
+  const games = tower.profiles
+    .filter(isGamingProfile)
+    .map(({ game, priority, resolution }) => ({
+      game,
+      priority,
+      resolution,
+    }));
   expect(games).toHaveLength(4);
   for (const profile of [
     ...games,

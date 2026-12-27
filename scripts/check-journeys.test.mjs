@@ -3,7 +3,7 @@ import { checkJourneys, requiredJourneys } from "./check-journeys.mjs";
 
 const report = [
   "Execução: current",
-  ...["01", "03", "04", "05", "09", "10", "11", "12"].map(
+  ...["01", "02", "03", "04", "05", "06", "08", "09", "10", "11", "12"].map(
     (id) => "## E2E-" + id,
   ),
 ].join("\r\n");
@@ -16,6 +16,20 @@ const run = { workers: 4, runId: "current", status: "passed", tests };
 it("aceita o relatório completo no Windows e no Linux", () => {
   for (const text of [report, report.replaceAll("\r", "")])
     expect(() => checkJourneys(text, run, "current")).not.toThrow();
+});
+it("exige os dois perfis de estudo no inventário", () => {
+  expect(requiredJourneys).toEqual(
+    expect.arrayContaining([
+      "E2E-02 @home-cotidiano",
+      "E2E-02 @home-multitarefa",
+    ]),
+  );
+});
+
+it("exige confirmação e concorrência nas trocas do Guiado", () => {
+  expect(requiredJourneys).toEqual(
+    expect.arrayContaining(["E2E-06 @guided-swap", "E2E-08 @guided-stale"]),
+  );
 });
 it("exige cabeçalhos completos mesmo com referências no corpo", () => {
   expect(() =>
@@ -98,4 +112,15 @@ it("exige os essenciais distintos nos dois modos locais, inclusive no fallback i
   expect(check).toThrow(/smoke/);
   smoke.push({ title: "extra", attempts: ["passed"], smoke: true });
   expect(check).toThrow(/smoke/);
+});
+
+it("exige os bloqueios comerciais do Guiado", () => {
+  expect(requiredJourneys).toEqual(
+    expect.arrayContaining([
+      "E2E-10 @metrics-promotion",
+      "E2E-10 @metrics-stock",
+      "E2E-10 @metrics-price",
+      "E2E-10 @metrics-failure",
+    ]),
+  );
 });

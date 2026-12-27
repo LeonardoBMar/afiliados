@@ -22,19 +22,6 @@ export const expiredAtBoundary = new Date(
   Date.parse(referenceTime) - 24 * 60 * 60 * 1000,
 ).toISOString();
 
-type GamingConfiguration = Omit<Configuration, "profiles"> & {
-  profiles: Extract<Configuration["profiles"][number], { game: string }>[];
-};
-type GamingCatalog = Omit<Catalog, "configurations"> & {
-  configurations: GamingConfiguration[];
-};
-
-function isGamingCatalog(catalog: Catalog): catalog is GamingCatalog {
-  return catalog.configurations.every(({ profiles }) =>
-    profiles.every((profile) => profile.purpose !== "study-work"),
-  );
-}
-
 const parts = [
   ["cpu", "Processador A · 4 núcleos", 1, 102_000],
   ["motherboard", "Placa-mãe B", 1, 82_000],
@@ -102,45 +89,74 @@ const rationales = {
   },
 } as const;
 
+export function isGamingProfile(profile: Configuration["profiles"][number]) {
+  return profile.purpose !== "study-work";
+}
+
 function profiles(
   rank: number,
   fps: number,
   tower: keyof typeof rationales,
-): GamingConfiguration["profiles"] {
-  return gameSchema.options.flatMap((game) =>
-    prioritySchema.options.map((priority) => ({
-      game,
-      priority,
-      resolution: "1080p",
-      rank,
-      rationale: `${gameProfiles[game][priority]} ${rationales[tower][priority]}`,
-      source: `https://referencia.example/torre-${tower}/${game}/${priority}`,
-      preset: priority === "fluidez" ? "baixo" : "alto",
-      gameVersion: "Demonstração 2026.12",
-      simulated: true,
-      date: "2026-12-13",
-      methodology:
-        "Avaliação editorial simulada da composição e do ajuste gráfico para o perfil.",
-      benchmark: {
-        configurationId: `torre-${tower}`,
-        revision: 1,
+): Configuration["profiles"] {
+  const entries: Configuration["profiles"] = gameSchema.options.flatMap(
+    (game) =>
+      prioritySchema.options.map((priority) => ({
         game,
         priority,
         resolution: "1080p",
+        rank,
+        rationale: `${gameProfiles[game][priority]} ${rationales[tower][priority]}`,
+        source: `https://referencia.example/torre-${tower}/${game}/${priority}`,
+        preset: priority === "fluidez" ? "baixo" : "alto",
         gameVersion: "Demonstração 2026.12",
         simulated: true,
-        date: "2026-12-12",
+        date: "2026-12-13",
         methodology:
-          "Média simulada dos quadros por segundo em três execuções de 60 segundos do mesmo replay para o jogo e perfil (protocolo 2026.12).",
-        upscaling: game === "cs2" ? "disabled" : "not-applicable",
-        frameGeneration: "not-applicable",
-        metric: "average-fps",
-        fps,
-        preset: priority === "fluidez" ? "baixo" : "alto",
-        source: `https://medicao.example/torre-${tower}/${game}/${priority}`,
-      },
-    })),
+          "Avaliação editorial simulada da composição e do ajuste gráfico para o perfil.",
+        benchmark: {
+          scope: "complete-system",
+          reviewStatus: "validated",
+          sourceKind: "first-party",
+          protocolId: "demo-replay-2026.12",
+          configurationId: `torre-${tower}`,
+          revision: 1,
+          game,
+          priority,
+          resolution: "1080p",
+          gameVersion: "Demonstração 2026.12",
+          simulated: true,
+          date: "2026-12-12",
+          methodology:
+            "Média simulada dos quadros por segundo em três execuções de 60 segundos do mesmo replay para o jogo e perfil (protocolo 2026.12).",
+          upscaling: game === "cs2" ? "disabled" : "not-applicable",
+          frameGeneration: "not-applicable",
+          metric: "average-fps",
+          fps,
+          preset: priority === "fluidez" ? "baixo" : "alto",
+          source: `https://medicao.example/torre-${tower}/${game}/${priority}`,
+        },
+      })),
   );
+  if (tower === "a" || tower === "b") entries.push(studyProfile(tower));
+  return entries;
+}
+
+function studyProfile(tower: "a" | "b"): Configuration["profiles"][number] {
+  const workload = tower === "a" ? "cotidiano" : "multitarefa";
+  return {
+    purpose: "study-work",
+    workload,
+    rank: 1,
+    simulated: true,
+    date: "2026-12-13",
+    source: `https://referencia.example/torre-${tower}/${workload}`,
+    methodology:
+      "Avaliação editorial simulada das atividades na composição completa, sem testes de aplicações profissionais.",
+    rationale:
+      workload === "cotidiano"
+        ? "Os 16 GB de RAM e o SSD de 1 TB atendem a aulas, navegação e documentos com vídeo integrado. Não avaliamos reuniões com vários aplicativos simultâneos."
+        : "Os seis núcleos e os 16 GB de RAM atendem a reuniões com planilhas e várias abas abertas. O SSD de 1 TB acomoda arquivos locais. Não avaliamos edição de vídeo.",
+  };
 }
 
 // Somente a base determinística é reutilizada. Cada cenário altera sua própria cópia.
@@ -157,7 +173,7 @@ const templates = {
 
 export function createCatalog(
   variant: keyof typeof variants | "empty" | "failure" = "full",
-): GamingCatalog {
+): Catalog {
   if (variant === "failure")
     throw new Error("Falha simulada na leitura do catálogo");
   if (variant === "empty")
@@ -166,7 +182,7 @@ export function createCatalog(
   return templates[variant]();
 }
 
-function buildCatalog(variant: keyof typeof variants): GamingCatalog {
+function buildCatalog(variant: keyof typeof variants): Catalog {
   const ranks = variants[variant];
   const offers = parts.map(([modelId, , quantity, pixCents]) =>
     offer(modelId, quantity, pixCents),
@@ -196,8 +212,9 @@ function buildCatalog(variant: keyof typeof variants): GamingCatalog {
     specifications: specifications[role],
     included: role === "cpu" ? ["graphics", "cooling"] : [],
   }));
-  const base: GamingConfiguration = {
+  const base: Configuration = {
     id: "torre-a",
+    conditions: { cpu: { included: ["graphics", "cooling"] } },
     revision: 1,
     status: "published",
     name: "Torre A (simulação)",
@@ -207,7 +224,7 @@ function buildCatalog(variant: keyof typeof variants): GamingCatalog {
   const additions = addGamingTowers(ranks, base);
   offers.push(...additions.offers);
 
-  const catalog = catalogSchema.parse({
+  return catalogSchema.parse({
     stores: [
       directStore("loja-a", "Loja A (simulação)"),
       directStore("loja-b", "Loja B (simulação)"),
@@ -216,16 +233,13 @@ function buildCatalog(variant: keyof typeof variants): GamingCatalog {
     configurations: [base, ...additions.configurations],
     offers,
   });
-  if (!isGamingCatalog(catalog))
-    throw new Error("A simulação atual aceita só perfis de jogo.");
-  return catalog;
 }
 
 function addGamingTowers(
   ranks: (typeof variants)[keyof typeof variants],
-  base: GamingConfiguration,
+  base: Configuration,
 ) {
-  const configurations: GamingConfiguration[] = [];
+  const configurations: Configuration[] = [];
   const models = [];
   const offers: Offer[] = [];
   for (const id of ["b", "c"] as const) {
@@ -268,6 +282,7 @@ function addGamingTowers(
     configurations.push({
       ...base,
       id: `torre-${id}`,
+      conditions: { [cpu]: { included: ["cooling"] } },
       name: `Torre ${name} (simulação)`,
       items: [
         ...base.items.map((item) =>
@@ -289,12 +304,14 @@ export const createDetailedCompositionCatalog = fixture(() => {
       .filter(({ id }) => id === "torre-b")
       .map((tower) => ({
         ...tower,
+        conditions: { "memory-kit": { unitsPerKit: 2, included: [] } },
         items: [
           ...tower.items,
           { modelId: "memory-kit", quantity: 1 },
           { modelId: "cooling", quantity: 1 },
         ],
-        profiles: tower.profiles.map((profile) => ({
+        // O kit e o cooler alteram a composição avaliada para multitarefa.
+        profiles: tower.profiles.filter(isGamingProfile).map((profile) => ({
           ...profile,
           benchmark: undefined,
         })),

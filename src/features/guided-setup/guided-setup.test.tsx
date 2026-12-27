@@ -42,9 +42,9 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-test("associa e foca o primeiro erro ao tentar confirmar sem respostas", async () => {
+test("associa e foca o erro de jogo após escolher a finalidade", async () => {
   const user = userEvent.setup();
-  render(<GuidedForm />);
+  render(<GuidedForm initialAnswers={{ purpose: "gaming" }} />);
 
   const game = screen.getByRole("radio", { name: "CS2 — Counter-Strike 2" });
   const submit = screen.getByRole("button", { name: "Encontrar meu PC" });
@@ -73,7 +73,7 @@ test.each([
   "explica o teto inválido %j ao sair do campo e foca no envio",
   async (value, message) => {
     const user = userEvent.setup();
-    render(<GuidedForm />);
+    render(<GuidedForm initialAnswers={{ purpose: "gaming" }} />);
 
     const game = screen.getByRole<HTMLInputElement>("radio", {
       name: "CS2 — Counter-Strike 2",
@@ -103,7 +103,7 @@ test.each([
 
 test("mantém a digitação parcial até a correção do teto", async () => {
   const user = userEvent.setup();
-  render(<GuidedForm />);
+  render(<GuidedForm initialAnswers={{ purpose: "gaming" }} />);
   const ceiling = screen.getByRole<HTMLInputElement>("textbox", {
     name: "Teto do orçamento em reais",
   });
@@ -120,16 +120,21 @@ test("mantém a digitação parcial até a correção do teto", async () => {
 });
 
 test.each([
-  ["CS2 — Counter-Strike 2", "cs2", "Fluidez", "fluidez"],
-  ["CS2 — Counter-Strike 2", "cs2", "Qualidade de imagem", "qualidade"],
-  ["Valorant", "valorant", "Fluidez", "fluidez"],
-  ["Valorant", "valorant", "Qualidade de imagem", "qualidade"],
+  ["CS2 — Counter-Strike 2", "cs2", "Mais FPS", "fluidez"],
+  ["CS2 — Counter-Strike 2", "cs2", "Melhor imagem", "qualidade"],
+  ["Valorant", "valorant", "Mais FPS", "fluidez"],
+  ["Valorant", "valorant", "Melhor imagem", "qualidade"],
 ] as const)(
   "confirma %s em %s com %s (%s) e o teto exato ao teclar Enter",
   async (gameName, game, priorityName, priority) => {
     const user = userEvent.setup();
     const onConfirm = vi.fn<(request: GuidedRequest) => void>();
-    render(<GuidedForm onConfirm={onConfirm} />);
+    render(
+      <GuidedForm
+        initialAnswers={{ purpose: "gaming" }}
+        onConfirm={onConfirm}
+      />,
+    );
 
     const chosenGame = screen.getByRole<HTMLInputElement>("radio", {
       name: gameName,
@@ -183,14 +188,16 @@ test.each([
 test("foca a prioridade ausente sem confirmar e bloqueia duplo clique após corrigir", async () => {
   const user = userEvent.setup();
   const onConfirm = vi.fn<(request: GuidedRequest) => void>();
-  render(<GuidedForm onConfirm={onConfirm} />);
+  render(
+    <GuidedForm initialAnswers={{ purpose: "gaming" }} onConfirm={onConfirm} />,
+  );
 
   await user.click(screen.getByRole("radio", { name: "Valorant" }));
   await user.click(screen.getByRole("button", { name: "R$ 4 mil" }));
 
   const submit = screen.getByRole("button", { name: "Encontrar meu PC" });
   await user.click(submit);
-  const priority = screen.getByRole("radio", { name: "Fluidez" });
+  const priority = screen.getByRole("radio", { name: "Mais FPS" });
   const error = screen.getByText("Escolha sua prioridade em 1080p.");
   expect(document.activeElement).toBe(priority);
 
@@ -214,7 +221,7 @@ test("foca a prioridade ausente sem confirmar e bloqueia duplo clique após corr
   ]);
   expect(screen.getByText("Respostas confirmadas.")).toBeTruthy();
 
-  await user.click(screen.getByRole("radio", { name: "Qualidade de imagem" }));
+  await user.click(screen.getByRole("radio", { name: "Melhor imagem" }));
   const update = screen.getByRole("button", { name: "Atualizar recomendação" });
   expect(onConfirm).toHaveBeenCalledTimes(1);
 
@@ -241,10 +248,10 @@ test("foca a prioridade ausente sem confirmar e bloqueia duplo clique após corr
 
 test("orienta ao sair de cada grupo vazio sem marcar uma escolha", async () => {
   const user = userEvent.setup();
-  render(<GuidedForm />);
+  render(<GuidedForm initialAnswers={{ purpose: "gaming" }} />);
   for (const [name, message] of [
     ["CS2 — Counter-Strike 2", "Escolha o jogo principal."],
-    ["Fluidez", "Escolha sua prioridade em 1080p."],
+    ["Mais FPS", "Escolha sua prioridade em 1080p."],
   ] as const) {
     const option = screen.getByRole<HTMLInputElement>("radio", { name });
     expect(screen.queryByText(message)).toBeNull();
@@ -306,7 +313,7 @@ test("consulta só após confirmação, anuncia a espera e foca a torre retornad
   });
   expect(document.activeElement).toBe(title);
   expect(screen.getByText("Torre B (simulação)")).toBeTruthy();
-  expect(screen.getByText("CS2 · Fluidez · 1080p")).toBeTruthy();
+  expect(screen.getByText("CS2 · Mais FPS · 1080p")).toBeTruthy();
   expect(screen.getByText("Revisão 1")).toBeTruthy();
 });
 
@@ -331,7 +338,7 @@ test("preserva o foco de quem edita após confirmar a consulta", async () => {
 
   await screen.findByRole("heading", { name: "Configuração recomendada" });
   expect(document.activeElement).toBe(newGame);
-  expect(screen.getByText("CS2 · Fluidez · 1080p")).toBeTruthy();
+  expect(screen.getByText("CS2 · Mais FPS · 1080p")).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "Atualizar recomendação" }),
   ).toBeTruthy();
@@ -347,7 +354,7 @@ test.each(["resultado", "erro"])(
       reject: failFirst,
     } = Promise.withResolvers<void>();
     const consultAction: GuidedConsultationAction = async ({ request }) => {
-      if (request.game === "cs2") await first;
+      if ("game" in request && request.game === "cs2") await first;
       return consultFixture(request);
     };
     render(
@@ -366,12 +373,12 @@ test.each(["resultado", "erro"])(
     await user.click(
       screen.getByRole("button", { name: "Atualizar recomendação" }),
     );
-    await screen.findByText("Valorant · Fluidez · 1080p");
+    await screen.findByText("Valorant · Mais FPS · 1080p");
     await act(async () => {
       if (late === "erro") failFirst(new Error("Falha tardia"));
       else completeFirst();
     });
-    expect(screen.queryByText("CS2 · Fluidez · 1080p")).toBeNull();
+    expect(screen.queryByText("CS2 · Mais FPS · 1080p")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
       screen.getAllByRole("heading", { name: "Configuração recomendada" }),
@@ -1014,7 +1021,7 @@ test("pede confirmação de um acréscimo dentro do teto e suspende escolhas dur
     name: "Confirmar escolha",
   });
   expect(confirm.disabled).toBe(false);
-  await user.click(screen.getByRole("radio", { name: "Qualidade de imagem" }));
+  await user.click(screen.getByRole("radio", { name: "Melhor imagem" }));
   expect(confirm.disabled).toBe(true);
   expect(
     memory.getByRole<HTMLInputElement>("radio", {
@@ -1096,3 +1103,93 @@ test.each([9_999, 10_000])(
     }
   },
 );
+
+test("escolhe a finalidade antes das perguntas específicas e conserva os centavos ao trocar de ramo", async () => {
+  const user = userEvent.setup();
+  const onConfirm = vi.fn<(request: GuidedRequest) => void>();
+  render(<GuidedForm onConfirm={onConfirm} />);
+  const submit = screen.getByRole("button", { name: "Encontrar meu PC" });
+  const play = screen.getByRole("radio", { name: "Jogar" });
+  const study = screen.getByRole("radio", { name: "Estudar e trabalhar" });
+  expect(screen.getAllByRole("radio")).toHaveLength(2);
+  await user.click(submit);
+  expect(document.activeElement).toBe(play);
+  expect(play.getAttribute("aria-describedby")).toBe(
+    screen.getByText("Escolha a finalidade do PC.").id,
+  );
+  await user.keyboard("[Space]");
+  await user.click(screen.getByRole("radio", { name: /CS2/ }));
+  await user.click(screen.getByRole("radio", { name: "Mais FPS" }));
+  await user.type(screen.getByRole("textbox"), "4.620,01");
+  await user.click(study);
+  expect(
+    screen.queryByText(/CS2|Valorant|1080p|FPS|Melhor imagem/i),
+  ).toBeNull();
+  await user.click(submit);
+  const daily = screen.getByRole("radio", { name: "Uso cotidiano" });
+  expect(document.activeElement).toBe(daily);
+  await user.keyboard("[ArrowRight]");
+  expect(
+    screen.getByRole("radio", { name: "Multitarefa", checked: true }),
+  ).toBe(document.activeElement);
+  expect(onConfirm).not.toHaveBeenCalled();
+  await user.click(submit);
+  expect(onConfirm.mock.calls).toEqual([
+    [
+      {
+        purpose: "study-work",
+        workload: "multitarefa",
+        budgetCents: 462001,
+      },
+    ],
+  ]);
+  await user.click(play);
+  expect(screen.queryByRole("radio", { name: "Multitarefa" })).toBeNull();
+  expect(
+    screen.getByRole("radio", { name: /CS2/, checked: false }),
+  ).toBeTruthy();
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+test("oculta a recomendação de jogo ao mudar para estudo e permite descartar a edição", async () => {
+  const user = userEvent.setup();
+  render(
+    <GuidedForm
+      initialAnswers={{ game: "cs2", priority: "fluidez", budgetCents: 450000 }}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  await screen.findByText("CS2 · Mais FPS · 1080p");
+  await user.click(screen.getByRole("radio", { name: "Estudar e trabalhar" }));
+  expect(screen.queryByText("CS2 · Mais FPS · 1080p")).toBeNull();
+  await user.keyboard("{ArrowLeft}");
+  expect(document.activeElement).toBe(
+    screen.getByRole("radio", { name: "Jogar" }),
+  );
+  await user.keyboard("{ArrowRight}");
+  await user.click(
+    screen.getByRole("button", { name: "Descartar alterações" }),
+  );
+  expect(screen.getByText("CS2 · Mais FPS · 1080p")).toBeTruthy();
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "Configuração atualizada" }),
+  );
+});
+
+test("a confirmação de uso cotidiano descreve as peças sem termos de jogos", async () => {
+  const user = userEvent.setup();
+  render(
+    <GuidedForm
+      initialAnswers={{
+        purpose: "study-work",
+        workload: "cotidiano",
+        budgetCents: 442000,
+      }}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
+  await screen.findByRole("heading", { name: "Configuração recomendada" });
+  expect(document.body.textContent).not.toMatch(
+    /\bjogos?\b|1080p|FPS|CS2|Valorant/i,
+  );
+});

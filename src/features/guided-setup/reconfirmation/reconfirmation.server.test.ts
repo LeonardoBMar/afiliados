@@ -24,7 +24,7 @@ it("recupera uma referência um milissegundo antes e a rejeita no limite de 24 h
   const tower = {
     id: "torre-a",
     revision: 1,
-    composition: "[]",
+    composition: [],
     offersByPart: new Map(),
   };
   const token = store.remember(binding, tower);

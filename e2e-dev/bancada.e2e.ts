@@ -189,6 +189,7 @@ test("Bancada mantém opcionais e teto na restauração confirmada", async ({
         editRevision: 1,
         updatedAt: "2026-04-20T10:00:00.000Z",
         origin: { id: "torre-a", revision: 1 },
+        profile: { game: "cs2", resolution: "1080p", priority: "fluidez" },
         items: [
           { kind: "component", mode: "reuse", modelId: "cpu", quantity: 1 },
           {
@@ -203,6 +204,9 @@ test("Bancada mantém opcionais e teto na restauração confirmada", async ({
   );
   await page.goto("/bancada");
   await page.getByText("Mais opções", { exact: true }).click();
+  await expect(page.getByText(/Recomendação de origem/)).toBeVisible();
+  await expect(page.getByText(/Personalizada/)).toBeVisible();
+  await expect(page.getByText(/PC revisado/)).toHaveCount(0);
   await page.getByLabel(/Teto do PC/).fill("2500");
   const save = page.getByRole("button", { name: "Salvar teto" });
   await save.press("Enter");
@@ -220,12 +224,16 @@ test("Bancada mantém opcionais e teto na restauração confirmada", async ({
     )
     .toMatchObject({
       budgetCents: 250000,
+      origin: { id: "torre-a", revision: 1 },
       items: expect.arrayContaining([
         expect.objectContaining({ modelId: "vector-m2" }),
         expect.objectContaining({ modelId: "cpu", mode: "reuse" }),
         expect.objectContaining({ modelId: "memory", quantity: 2 }),
       ]),
     });
+  await expect(page.getByText(/Personalizada/)).toHaveCount(0);
+  await expect(page.getByText(/PC revisado.*Torre A/)).toBeVisible();
+  await expect(page.getByText(/100 FPS médios.*baixo/)).toBeVisible();
 });
 test("Bancada avisa da falha de persistência e permite desfazer remoção em memória", async ({
   page,

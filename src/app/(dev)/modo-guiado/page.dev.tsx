@@ -1,5 +1,6 @@
 import { SkipLink } from "@/components/skip-link";
 import { CompactFooter } from "@/features/footer/footer";
+import { PersonalizationProvider } from "@/features/guided-personalization/personalization";
 import { GuidedSetup } from "@/features/guided-setup/guided-setup";
 import { Header } from "@/features/navigation/header";
 import { env } from "@/lib/env/server";
@@ -15,15 +16,15 @@ const destinations = [
 ] satisfies readonly NavigationLink[];
 
 const canonical = new URL("/modo-guiado", env.SITE_URL);
-const title = "Monte seu PC Gamer por Jogo e Orçamento | KuroTech BR";
+const title = "Monte seu PC por Perfil de Uso e Orçamento | KuroTech BR";
 const description =
-  "Escolha seu jogo e orçamento para descobrir uma configuração de PC gamer em 1080p, entender cada componente e comparar ofertas nas lojas.";
+  "Escolha como vai usar o PC e informe seu orçamento para descobrir uma configuração, entender cada componente e comparar ofertas nas lojas.";
 const image = {
   url: new URL("/modo-guiado/compartilhamento", canonical),
   width: 1200,
   height: 630,
   type: "image/jpeg",
-  alt: "Monte seu PC Gamer com o KuroTech BR. Torre sob iluminação de estúdio. Escolha o jogo. Defina o orçamento.",
+  alt: "Monte seu PC com o KuroTech BR. Torre sob iluminação de estúdio.",
 };
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -68,7 +69,9 @@ export default function GuidedSetupPage({
       />
       <SkipLink />
       <Header home={false} destinations={destinations} />
-      <GuidedSetup searchParams={searchParams} />
+      <PersonalizationProvider>
+        <GuidedSetup searchParams={searchParams} />
+      </PersonalizationProvider>
       <CompactFooter />
     </>
   );

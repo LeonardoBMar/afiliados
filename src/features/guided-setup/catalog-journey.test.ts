@@ -47,7 +47,8 @@ it("usa a mesma fonte e o mesmo instante da vitrine até a recuperação", async
   tower.name = "Configuração do catálogo de teste";
   tower.revision = 17;
   for (const profile of tower.profiles)
-    if (profile.benchmark) profile.benchmark.revision = 17;
+    if (profile.purpose !== "study-work" && profile.benchmark)
+      profile.benchmark.revision = 17;
 
   let now = catalogClock();
   memory.sourceExpiresAt = new Date(now.getTime() + 1).toISOString();

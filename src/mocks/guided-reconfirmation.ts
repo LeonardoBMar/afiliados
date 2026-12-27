@@ -46,24 +46,34 @@ function applyMemoryScenario(offers: Offer[], scenario: GuidedDemoScenario) {
       },
       catalogClock().getTime(),
     );
-  } else if (scenario === "promotion-ends-on-exit") {
-    offers.push({
-      ...memory,
-      id: "memoria-sem-promocao",
-      storeId: storeIdSchema.parse("loja-b"),
-      url: "https://loja-b.example/memoria",
-      pixCents: 57_000,
-    });
+  } else addMemoryAlternative(offers, memory, scenario);
+}
+
+function addMemoryAlternative(
+  offers: Offer[],
+  memory: Offer,
+  scenario: GuidedDemoScenario,
+) {
+  const cheaper = scenario === "cheaper-unselected-offer";
+  if (
+    !cheaper &&
+    scenario !== "promotion-ends-on-exit" &&
+    scenario !== "stock-lost-on-exit"
+  )
+    return;
+  const alternative = {
+    ...memory,
+    id: cheaper ? "memoria-mais-barata" : "memoria-sem-promocao",
+    storeId: storeIdSchema.parse("loja-b"),
+    url: cheaper
+      ? "https://loja-b.example/memory"
+      : "https://loja-b.example/memoria",
+    pixCents: cheaper ? 54_000 : 57_000,
+  };
+  if (scenario === "stock-lost-on-exit") memory.inStock = false;
+  if (scenario === "promotion-ends-on-exit")
     memory.promotionEndsAt = catalogClock().toISOString();
-  } else if (scenario === "cheaper-unselected-offer") {
-    offers.push({
-      ...memory,
-      id: "memoria-mais-barata",
-      pixCents: 54_000,
-      storeId: storeIdSchema.parse("loja-b"),
-      url: "https://loja-b.example/memory",
-    });
-  }
+  offers.push(alternative);
 }
 
 export function createGuidedDemoCatalog(
