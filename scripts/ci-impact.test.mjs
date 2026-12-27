@@ -51,6 +51,7 @@ it("inclui a Busca local e suas integrações", () => {
 it.each(
   [
     null,
+    ["src/features/guided-personalization/actions.ts"],
     ["src/features/search/global-search.tsx"],
     ["src/features/navigation/logo.tsx"],
     ["src/components/ui/button.tsx"],

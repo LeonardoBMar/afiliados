@@ -26,12 +26,15 @@ export function useSelectionReference(entry?: SelectionEntry) {
   useEffect(() => {
     if (!temporary || !expires) return;
     let active = true;
-    startTransition(async () => {
-      const snapshot = await readReference(
-        key && token ? { key, token } : undefined,
-        laboratory,
-      ).catch(() => null);
-      if (active) setLoaded({ expires, snapshot });
+    queueMicrotask(() => {
+      if (!active) return;
+      startTransition(async () => {
+        const snapshot = await readReference(
+          key && token ? { key, token } : undefined,
+          laboratory,
+        ).catch(() => null);
+        if (active) setLoaded({ expires, snapshot });
+      });
     });
     return () => {
       active = false;

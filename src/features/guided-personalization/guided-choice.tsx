@@ -9,7 +9,7 @@ import {
   useSelectionSession,
 } from "@/features/search/selection-gate";
 import { recordSearchEvent } from "@/lib/search-metrics";
-import { readExchange } from "../modo-guiado/actions";
+import { readExchange } from "./actions";
 import type { Choice } from "@/features/build/part-selection";
 import type { ComponentProps } from "react";
 type GuidedChoiceProps = { candidate?: Choice; checking: boolean };

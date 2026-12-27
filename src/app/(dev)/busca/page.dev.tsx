@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { SearchSelection } from "@/features/guided-personalization/guided-choice";
 import { readRadar } from "@/features/radar/dal";
 import { readResults } from "@/features/search/dal";
 import { listUrl, readFilters } from "@/features/search/navigation";
@@ -14,7 +15,6 @@ import { SearchPanel } from "@/features/search/search-panel";
 import { SearchVisit } from "@/features/search/search-visit";
 import { toUrlSearchParams } from "@/lib/page-search-params";
 import { CatalogShell } from "../catalog-shell";
-import { SearchSelection } from "./guided-choice";
 import { Selection } from "./selection";
 import type {
   CommercialFilters,
