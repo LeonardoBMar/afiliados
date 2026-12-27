@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { observeAttempts } from "./guided-attempts";
 import { compare } from "./guided-comparison";
@@ -383,6 +384,11 @@ test(
     await dialog.getByRole("button", { name: "Confirmar troca" }).click();
     await expect(page).toHaveURL(/bancada#linha-cpu-5600$/);
     await expect(page.locator("#linha-cpu-5600")).toBeFocused();
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "Configuração importada para a Minha Build." }),
+    ).toBeVisible();
     await expect
       .poll(() => events)
       .toEqual([
@@ -420,6 +426,10 @@ test(
     await choose.click();
     const dialog = page.getByRole("dialog", { name: "Confirmar troca?" });
     await expect(dialog).toContainText(/AM5.*AM4/);
+    const report = await new AxeBuilder({ page })
+      .include("dialog[open]")
+      .analyze();
+    expect(report.violations).toEqual([]);
     await expect(dialog).toContainText("Não verificado");
     const requirements = dialog.locator("summary");
     const confirm = dialog.getByRole("button", { name: "Confirmar troca" });

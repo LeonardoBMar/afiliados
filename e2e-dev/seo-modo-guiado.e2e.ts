@@ -10,24 +10,26 @@ const paths = [
 ];
 test.describe("HTML do Guiado sem JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("preserva somente os campos de estudo no HTML sem hidratação", async ({
-    page,
-  }) => {
-    const response = await page.goto(
-      "/modo-guiado?uso=estudo&perfil=multitarefa&orcamento=4620.01",
-    );
-    const html = await response?.text();
-    expect(html).toContain("Uso cotidiano");
-    expect(html).not.toMatch(
-      /CS2|Valorant|1080p|Mais FPS|Melhor imagem|name="(?:jogo|prioridade)"/,
-    );
-    await expect(
-      page.locator('form input[name="uso"][value="multitarefa"]'),
-    ).toBeChecked();
-    await expect(page.locator('form input[name="orcamento"]')).toHaveValue(
-      "4.620,01",
-    );
-  });
+  for (const profile of ["cotidiano", "multitarefa"]) {
+    test(`preserva somente os campos de estudo no HTML sem hidratação · ${profile}`, async ({
+      page,
+    }) => {
+      const response = await page.goto(
+        `/modo-guiado?uso=estudo&perfil=${profile}&orcamento=4620.01`,
+      );
+      const html = await response?.text();
+      expect(html).toContain("Uso cotidiano");
+      expect(html).not.toMatch(
+        /CS2|Valorant|1080p|FPS|Melhor imagem|name="(?:jogo|prioridade)"/,
+      );
+      await expect(
+        page.locator(`form input[name="uso"][value="${profile}"]`),
+      ).toBeChecked();
+      await expect(page.locator('form input[name="orcamento"]')).toHaveValue(
+        "4.620,01",
+      );
+    });
+  }
   test(
     "exibe as perguntas no HTML inicial e permite consultar o método",
     { tag: "@smoke" },
@@ -39,7 +41,7 @@ test.describe("HTML do Guiado sem JavaScript", () => {
       );
       const html = await response?.text();
       expect(html).not.toMatch(
-        /CS2|Valorant|1080p|Mais FPS|Melhor imagem|name="(?:jogo|prioridade)"/,
+        /CS2|Valorant|1080p|FPS|Melhor imagem|name="(?:jogo|prioridade)"/,
       );
       expect(html).toContain("<form");
       expect(html).toContain("<legend");
