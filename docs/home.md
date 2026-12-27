@@ -34,7 +34,7 @@ Logo após a [busca central](#busca-compartilhada), usar dois cards inteiramente
 | 1     | Modo Guiado  | Encontre um PC para seu uso e orçamento.       | Encontrar meu PC → |
 | 2     | Modo Bancada | Escolha cada peça e confira a compatibilidade. | Abrir bancada →    |
 
-Dar maior contraste ao Guiado. A entrada direta deixa a finalidade e o teto em aberto. Se houver uma montagem ativa, usar “Continuar montagem” no card da Bancada e atualizar Minha Build no cabeçalho. Evitar outro bloco para retomada. Abaixo dos dois cards oferecer “Prefere um PC montado? Ver opções →” para `/pcs-montados`.
+Dar maior contraste ao Guiado. A entrada direta deixa a finalidade e o teto em aberto. Se houver uma montagem ativa, usar “Continuar montagem” no card da Bancada e atualizar Minha Build no cabeçalho. Evitar outro bloco para retomada. Abaixo dos dois cards oferecer “Prefere um PC montado? Ver opções →” para `/busca?categoria=computador`.
 
 Preferir fotos autorizadas dos modelos, artes autorizadas dos jogos e imagens ilustrativas de torres com iluminação de estúdio. Padronizar proporções por categoria e otimizar os arquivos locais com `next/image`. Identificar simulações conforme o [ADR 0004](adr/0004-frontend-first-com-contratos-tipados.md).
 
@@ -60,7 +60,7 @@ Após os resultados, “Encontrar a melhor opção para mim →” leva ao [Guia
 
 Exibir até três configurações em linhas horizontais compactas no desktop e tablet. Alinhar miniatura, nome, resumo de processador, vídeo, RAM e armazenamento, desempenho aplicável, preço e “Ver configuração”. No celular, usar cards compactos com preço e desempenho lado a lado quando couberem. Em estudo e trabalho, destacar RAM, armazenamento e atividades comprovadas, sem pontuação artificial.
 
-Junto ao título contextual, “Ver PCs montados →” abre o catálogo de [computadores completos](pcs-montados.md) com finalidade, perfil, prioridade e teto aplicáveis. Evitar uma segunda lista de PCs na Home.
+Junto ao título contextual, “Ver PCs montados →” abre a [Busca de PCs montados](pcs-montados.md) em `/busca?categoria=computador` com finalidade, perfil, prioridade e teto aplicáveis. Evitar uma segunda lista de PCs na Home.
 
 Aplicar o [contrato de desempenho](personalizacao-e-desempenho.md). Para comparar FPS ou atribuir superioridade, exigir protocolo comparável comprovado entre todas as candidatas elegíveis. Ausências coincidentes de metodologia não bastam. Uma medição individual pode continuar válida no Guiado.
 
@@ -97,7 +97,7 @@ Separar consultas, limites de `Suspense` e recuperação de falhas por seção. 
 
 Usar a mesma cápsula nas páginas públicas, inclusive institucionais, centralizada também nas telas mais largas. Ordem no desktop — marca, Montar PC, Periféricos, Ofertas, tema, busca e Minha Build. Periféricos tem destino próprio sobre o catálogo comum. Ofertas abre `/busca?ofertas=1`. Componentes fica nas categorias da Busca. Destacar Minha Build como principal botão visual.
 
-Indicar a marca na Home, Montar PC nos três destinos do menu, Periféricos na seção própria, Busca na consulta geral e Ofertas na busca de ofertas.
+Indicar a marca na Home e Periféricos na seção própria. Marcar Montar PC no Guiado, na Bancada e na Busca filtrada exclusivamente pela categoria de PCs montados. Ao limpar essa categoria, indicar Busca na consulta geral. Na busca de ofertas, manter Ofertas ativo mesmo com filtros de categoria.
 
 - **Cápsula flutuante.** Manter o cabeçalho visível a 16 px do topo, com largura máxima de 1280 px, altura aproximada de 64 px, borda de 1 px, fundo translúcido e desfoque. Aumentar a opacidade ao rolar.
 - **Montar PC.** Abrir a lista de Modo Guiado, Modo Bancada e [PCs montados](pcs-montados.md) por clique, Enter ou Espaço. Passar o ponteiro apenas realça o controle. Marcar a seção ativa. Fechar ao escolher um destino, clicar fora ou pressionar Escape. Escape devolve o foco ao botão. Usar ícones e apoios curtos, respectivamente “Encontre o PC ideal para você”, “Escolha peça por peça” e “Compare computadores completos”.
@@ -131,7 +131,7 @@ O contador representa modelos distintos, incluindo periféricos. Ocultar zero e 
 
 ### Destinos e entrega progressiva
 
-Usar `/`, `/modo-guiado`, `/bancada`, `/pcs-montados`, `/perifericos`, `/busca`, `/busca?ofertas=1`, `/produto/[slug]` e `/configuracao/[slug]`. Manter filtros na URL. Reservar `/admin` para a operação interna. Enquanto faltarem destinos, demonstrar a navegação completa somente em desenvolvimento. Verificar links, seção ativa e retorno pelo histórico a cada entrega. Cada rota pública deve funcionar por acesso direto.
+Usar `/`, `/modo-guiado`, `/bancada`, `/busca?categoria=computador`, `/perifericos`, `/busca`, `/busca?ofertas=1`, `/produto/[slug]` e `/configuracao/[slug]`. Manter filtros na URL. Reservar `/admin` para a operação interna. Enquanto faltarem destinos, demonstrar a navegação completa somente em desenvolvimento. Verificar links, seção ativa e retorno pelo histórico a cada entrega. Cada rota pública deve funcionar por acesso direto.
 
 ## Rodapé e confiança (Q75–Q81)
 
@@ -182,7 +182,7 @@ Manter cinco páginas em código, versionadas no Git. Publicar somente canais at
 - **Título.** Monte seu PC e Compare Preços de Hardware | KuroTech BR
 - **Descrição.** Encontre PCs para jogar, estudar ou trabalhar. Compare preços de componentes, periféricos e PCs montados e personalize sua configuração.
 - **Estrutura.** Renderizar o conteúdo principal no servidor. Usar a chamada da Home como único H1. Usar H2 para modos, “Explore configurações”, resultados do perfil, “Radar de Ofertas” e confiança. Manter os níveis subordinados e títulos estruturais acessíveis mesmo quando ocultos visualmente.
-- **Indexação.** Incluir a Home pública, entradas públicas do Guiado e da Bancada, Periféricos, PCs montados com cobertura e conteúdo editorial próprios, produtos reais, configurações revisadas publicadas, Sobre, metodologia e transparência. Excluir busca interna, filtros, resultados personalizados, administração, catálogo de desenvolvimento e ambientes simulados. Usar URLs canônicas, metadados por página e `noindex` quando aplicável. Limitar o sitemap a destinos indexáveis e verificar acesso administrativo independentemente da indexação.
+- **Indexação.** Incluir a Home pública, entradas públicas do Guiado e da Bancada, Periféricos, produtos reais, configurações revisadas publicadas, Sobre, metodologia e transparência. Excluir busca interna, filtros, resultados personalizados, administração, catálogo de desenvolvimento e ambientes simulados. Usar URLs canônicas, metadados por página e `noindex` quando aplicável. Limitar o sitemap a destinos indexáveis e verificar acesso administrativo independentemente da indexação.
 - **Identidade.** Usar JSON-LD `WebSite` com nome e URL oficial e `Organization` com dados verificados. Incluir Open Graph, Twitter Card, favicon K e ícones móveis. Preparar imagem social de 1200 × 630 px em Obsidian com símbolo K, KuroTech BR e torre com iluminação de estúdio. Reservar dados estruturados de produtos e ofertas às páginas correspondentes com conteúdo comercial real.
 
 Medir de forma agregada abertura do Guiado, início da Bancada, buscas e buscas vazias, acesso a montados, finalidade escolhida, abertura de configurações, adições, personalização e saídas do Radar. Distinguir interesse, saída e venda atribuída. Preservar a contagem de tentativas do Guiado. Conferir [metas e validação](#testes-e-critérios-de-aceite) em cada entrega.
