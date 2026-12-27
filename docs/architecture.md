@@ -76,6 +76,7 @@ Usar inglês no código e pt-BR na interface, nos documentos e nos tickets. Come
 | `recommendations`                                     | Filtrar candidatas avaliadas e selecionar por perfil, modalidade, teto e preferência editorial.      |
 | `build`                                               | Operações e persistência da Minha Build, compartilhadas entre páginas.                               |
 | `search`, `product`, `peripherals`                    | Consulta e comparação, detalhe do modelo e experiência especializada de periféricos.                 |
+| `guided-personalization`                              | Integra Guiado, Busca, catálogo e Minha Build para importar ou trocar peças.                         |
 | `guided-setup`, `workbench`                           | Jornada orientada e editor completo. Os dois usam os mesmos módulos de avaliação.                    |
 | `home`, `showcase`, `radar`                           | Descoberta, seleção de configurações por perfil e destaque de ofertas.                               |
 | `navigation`, `appearance`, `footer`, `institutional` | Navegação entre jornadas, preferência visual e informação institucional.                             |

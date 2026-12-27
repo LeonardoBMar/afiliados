@@ -76,13 +76,19 @@ export function reviewedConfigurations({
   configurations: Configuration[];
 }) {
   const parts = new Map(models.map((m) => [m.id, m]));
-  return configurations.filter(
-    (tower) =>
-      tower.status === "published" &&
-      tower.items.every(({ modelId }) => {
-        const part = parts.get(modelId);
-        return part && "included" in part && matchesReviewedPart(tower, part);
-      }),
+  return configurations.filter((tower) => isReviewed(tower, parts));
+}
+
+function isReviewed(
+  tower: Configuration,
+  parts: ReadonlyMap<string, ReviewedPart | { id: string }>,
+) {
+  return (
+    tower.status === "published" &&
+    tower.items.every(({ modelId }) => {
+      const part = parts.get(modelId);
+      return part && "included" in part && matchesReviewedPart(tower, part);
+    })
   );
 }
 
@@ -174,17 +180,17 @@ export function evaluateTowers(
     } as const;
 
   const requestedKey = profileKey(request);
+  const models = new Map(catalog.models.map((model) => [model.id, model]));
   const reviewed = catalog.configurations.flatMap((tower) => {
-    if (tower.status !== "published") return [];
     const profile = tower.profiles.find(
       (candidate) => profileKey(candidate) === requestedKey,
     );
-    return profile ? [{ tower, profile }] : [];
+    return profile && isReviewed(tower, models) ? [{ tower, profile }] : [];
   });
   if (!reviewed.length)
     return { status: "unavailable", reason: "no-profile-evidence" } as const;
 
-  const pricing = towerPricing(catalog, now);
+  const pricing = towerPricing(catalog, models, now);
   const candidates = reviewed.flatMap(({ tower, profile }) =>
     buildTowerCandidate(
       tower,
@@ -292,9 +298,12 @@ export function indexOffers<T extends Offer>(
   };
 }
 
-function towerPricing(catalog: Catalog, now: number) {
+function towerPricing(
+  catalog: Catalog,
+  models: ReadonlyMap<string, Model>,
+  now: number,
+) {
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
-  const models = new Map(catalog.models.map((model) => [model.id, model]));
   const select = indexOffers(catalog, now);
 
   return { stores, models, select };
@@ -315,7 +324,7 @@ function buildTowerCandidate(
   let totalCents = 0;
   for (const item of tower.items) {
     const model = models.get(item.modelId);
-    if (!model || !matchesReviewedPart(tower, model)) return [];
+    if (!model) return [];
     const offers = select(
       item.modelId,
       item.quantity,

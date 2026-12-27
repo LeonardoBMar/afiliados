@@ -1,9 +1,9 @@
 import { SkipLink } from "@/components/skip-link";
 import { CompactFooter } from "@/features/footer/footer";
+import { PersonalizationProvider } from "@/features/guided-personalization/personalization";
 import { GuidedSetup } from "@/features/guided-setup/guided-setup";
 import { Header } from "@/features/navigation/header";
 import { env } from "@/lib/env/server";
-import { PersonalizationProvider } from "./personalization";
 import type { NavigationLink } from "@/features/navigation/navigation-link";
 import type { PageSearchParams } from "@/lib/page-search-params";
 import type { Metadata } from "next";

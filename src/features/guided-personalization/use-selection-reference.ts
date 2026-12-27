@@ -24,14 +24,18 @@ export function useSelectionReference(entry?: SelectionEntry) {
   const key = guided?.key;
   const token = guided?.token;
   useEffect(() => {
-    if (!temporary || !expires) return;
+    if (!temporary) return;
     let active = true;
-    startTransition(async () => {
+    async function load() {
+      if (!expires) return;
       const snapshot = await readReference(
         key && token ? { key, token } : undefined,
         laboratory,
       ).catch(() => null);
       if (active) setLoaded({ expires, snapshot });
+    }
+    queueMicrotask(() => {
+      if (active) startTransition(load);
     });
     return () => {
       active = false;

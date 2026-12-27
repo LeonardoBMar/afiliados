@@ -207,6 +207,8 @@ Derive a forma física com `createSelectSchema` ou `createInsertSchema` quando h
 
 ## Revisão
 
+Na personalização do Guiado, componha os módulos em `src/features/guided-personalization/`. A Busca e o Guiado usam a mesma referência temporária. Mantenha as decisões de preço e edição na Minha Build e a validação de evidência no catálogo. O mapa de impacto trata essa integração entre jornadas como compartilhada e executa a regressão integral.
+
 Execute `npm run check`, `npm run security:check` e os testes de jornada aplicáveis. Execute `npm run security:build-check` em sequência com o Vitest. Durante o build canário, uma cópia temporária de `src/` em `build/` pode duplicar a coleta de testes. O CI executa também build, design e Playwright. Aplique [a revisão em dois eixos](../.agents/skills/code-review/SKILL.md) contra a base. Em Standards, registre a implementação equivalente consultada, qualquer diferença e a razão técnica. Avalie necessidade, proporcionalidade, indireção, fragmentação, reutilização e a alternativa mais simples. Em Spec, confira o comportamento exigido, a preservação das jornadas afetadas e o escopo.
 
 O ESLint verifica sintaxe e padrões locais. O script de convenções verifica ordem TSX, fronteiras e respostas dinâmicas. A arquitetura verifica dependências, ciclos e JSX no catálogo. A revisão decide se uma abstração é necessária, se a origem é confiável, se o efeito é idempotente, se o cancelamento protege o resultado, se os controles mantêm foco e se uma otimização tem evidência. Não aprove divergência injustificada. Ao descobrir um padrão recorrente, escreva um caso negativo e outro positivo, automatize o que for verificável e atualize este guia.

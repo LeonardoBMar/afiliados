@@ -14,6 +14,12 @@ import {
   SelectionReview,
 } from "@/features/build/selection-review";
 import { profileLabel } from "@/features/catalog/profile-labels";
+import { GuidedChoice } from "@/features/guided-personalization/guided-choice";
+import {
+  positionDetails,
+  useSelectionReference,
+  validGuidedPosition,
+} from "@/features/guided-personalization/use-selection-reference";
 import { optionLabel } from "@/features/search/facet-labels";
 import {
   BuildActionContext,
@@ -23,13 +29,7 @@ import { useSelectionSession } from "@/features/search/selection-gate";
 import { SelectionResults } from "@/features/search/selection-results";
 import { focusNotice } from "@/lib/focus";
 import { recordSearchEvent } from "@/lib/search-metrics";
-import { GuidedChoice } from "./guided-choice";
 import { useCandidateAssessments } from "./use-candidate-assessments";
-import {
-  positionDetails,
-  useSelectionReference,
-  validGuidedPosition,
-} from "./use-selection-reference";
 import type { BuildSnapshot } from "@/features/build/local-store";
 import type { Assess, Choice } from "@/features/build/part-selection";
 import type { Build } from "@/features/build/schemas";
