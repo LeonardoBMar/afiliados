@@ -379,7 +379,8 @@ function retainedSelection(
     previous.status === "available" &&
     previous.items.find((row) => row.modelId === retainId);
   return saved &&
-    (saved.status === "owned" || (saved.status === "priced" && saved.offerId))
+    (saved.status === "owned" ||
+      (saved.status === "priced" && saved.mode === "buy" && saved.offerId))
     ? before.items.find((row) => row.modelId === retainId)
     : undefined;
 }
