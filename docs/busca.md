@@ -60,7 +60,9 @@ Priorizar imagem, nome exato, até três atributos, preço no PIX, loja, outras 
 
 Identificar a comissão antes da ação. Distinguir “PC montado”, com preço do computador, vendedor e “Ver PC”, de “PC para montar”, com soma das peças e “Ver configuração”. Personalizar o primeiro somente se a composição permitir. Oferecer Bancada para o segundo. Exibir FPS apenas com evidência comparável.
 
-Compartilhar o catálogo e os filtros de [PCs montados](pcs-montados.md) com a seleção editorial em `/pcs-montados`. Comparar até quatro PCs. Comprar ou comparar preserva a montagem. Converter para peças exige confirmação.
+O atalho de [PCs montados](pcs-montados.md) abre `/busca?categoria=computador` com a categoria visível e removível. Usar a mesma grade e os filtros laterais ou móveis da tela 6 nos dois temas. Exibir os filtros técnicos e comerciais aplicáveis ao computador. Remover a categoria devolve a busca ao catálogo geral com a consulta e os filtros compatíveis. Preservar o estado público da lista ao recarregar, abrir um detalhe e voltar.
+
+Distinguir o produto vendido inteiro da configuração revisada por peças. Abrir cada um no detalhe correspondente. Comparar até quatro PCs da mesma categoria. Comprar ou comparar preserva a montagem. Converter para peças exige confirmação.
 
 ## Seleção contextual (Q31–Q37)
 
