@@ -1,11 +1,25 @@
 "use client";
 import { ImportRecommendationButton } from "@/features/build/import-recommendation-button";
+import { modelSchema } from "@/features/catalog/schemas";
+import { recordMetric } from "@/features/guided-setup/metrics/metrics-client";
+import { costChange } from "@/features/guided-setup/metrics/metrics-schemas";
 import { alternativeSession } from "@/features/guided-setup/session/guided-session";
-import { useSelectionSession } from "@/features/search/selection-gate";
+import {
+  SelectionGate,
+  useSelectionSession,
+} from "@/features/search/selection-gate";
 import { recordSearchEvent } from "@/lib/search-metrics";
 import { readExchange } from "../modo-guiado/actions";
 import type { Choice } from "@/features/build/part-selection";
+import type { ComponentProps } from "react";
 type GuidedChoiceProps = { candidate?: Choice; checking: boolean };
+type SearchSelectionProps = Omit<
+  ComponentProps<typeof SelectionGate>,
+  "onCancelGuided"
+>;
+export function SearchSelection(props: SearchSelectionProps) {
+  return <SelectionGate {...props} onCancelGuided={cancelGuidedSelection} />;
+}
 export function GuidedChoice({ candidate, checking }: GuidedChoiceProps) {
   const session = useSelectionSession();
   const guided = session?.entry.guided;
@@ -15,6 +29,18 @@ export function GuidedChoice({ candidate, checking }: GuidedChoiceProps) {
   return (
     <ImportRecommendationButton
       disabled={checking}
+      onCancel={() => cancelGuidedSelection(guided)}
+      onImported={(difference) => {
+        const saved = alternativeSession(key, token, Date.now());
+        const role = modelSchema.shape.role.safeParse(candidate.role).data;
+        if (!saved || !role) return;
+        recordMetric(saved.scope, {
+          type: "customized",
+          attemptId: saved.submission.attemptId,
+          role,
+          cost: costChange(difference),
+        });
+      }}
       exchange={{
         label: target ? "Trocar peça" : "Adicionar peça",
         valid: () =>
@@ -33,4 +59,13 @@ export function GuidedChoice({ candidate, checking }: GuidedChoiceProps) {
       }
     />
   );
+}
+
+function cancelGuidedSelection({ key, token }: { key: string; token: string }) {
+  const saved = alternativeSession(key, token, Date.now());
+  if (saved)
+    recordMetric(saved.scope, {
+      type: "cancelled",
+      attemptId: saved.submission.attemptId,
+    });
 }

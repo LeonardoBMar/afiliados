@@ -9,6 +9,7 @@ export const guidedReconfirmationScenarios = [
   "offer-before-expiry-on-exit",
   "offer-expires-on-exit",
   "promotion-ends-on-exit",
+  "stock-lost-on-exit",
   "configuration-withdrawn",
   "all-configurations-withdrawn",
   "reconfirmation-failure",

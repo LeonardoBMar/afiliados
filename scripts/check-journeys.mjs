@@ -22,6 +22,10 @@ export const requiredJourneys = [
   "E2E-08 @guided-stale",
   "E2E-09 @radar-price",
   "E2E-10 @metrics-expired",
+  "E2E-10 @metrics-promotion",
+  "E2E-10 @metrics-stock",
+  "E2E-10 @metrics-price",
+  "E2E-10 @metrics-failure",
   "E2E-10 @exit-expired",
   "E2E-10 @recovery-expired",
   "E2E-11 @session-theme",
@@ -50,10 +54,10 @@ function checkExecution(report, run, runId, requireSmoke) {
 function checkSmoke(tests) {
   const essential = tests.filter((test) => test.smoke);
   if (
-    essential.length !== 47 ||
+    essential.length !== 51 ||
     new Set(essential.map((test) => test.title)).size !== essential.length
   )
-    throw new Error("Esperados 47 casos @smoke distintos");
+    throw new Error("Esperados 51 casos @smoke distintos");
   for (const { title, smoke } of tests)
     if (!smoke && journeyKey(title))
       throw new Error("Jornada sem @smoke: " + title);

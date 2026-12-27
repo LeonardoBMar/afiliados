@@ -113,3 +113,14 @@ it("exige os essenciais distintos nos dois modos locais, inclusive no fallback i
   smoke.push({ title: "extra", attempts: ["passed"], smoke: true });
   expect(check).toThrow(/smoke/);
 });
+
+it("exige os bloqueios comerciais do Guiado", () => {
+  expect(requiredJourneys).toEqual(
+    expect.arrayContaining([
+      "E2E-10 @metrics-promotion",
+      "E2E-10 @metrics-stock",
+      "E2E-10 @metrics-price",
+      "E2E-10 @metrics-failure",
+    ]),
+  );
+});

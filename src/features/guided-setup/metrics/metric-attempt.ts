@@ -6,6 +6,7 @@ import type {
   Profile,
   Started,
 } from "./metrics-schemas";
+import type { Model } from "@/features/catalog/schemas";
 type Presented = Extract<GuidedMetricsEvent, { type: "presented" }>;
 type ExitEvent = Extract<GuidedMetricsEvent, { type: "exited" | "blocked" }>;
 
@@ -14,6 +15,13 @@ export type Attempt = Profile & {
   day: number;
   status: "processing" | "interrupted" | Presented["result"];
   hasExited: boolean;
+  measured?: boolean;
+  band?: Presented["band"];
+  opened?: boolean;
+  cancelled?: boolean;
+  roles?: Partial<Record<Model["role"], true>>;
+  increased?: boolean;
+  decreased?: boolean;
   lastBlockedDelivery?: string;
   exitDiagnostics: Partial<Counts["exitDiagnostics"]>;
 };
@@ -47,15 +55,17 @@ export function transition(
     return status === "processing"
       ? { ...attempt, status: "interrupted" }
       : undefined;
-  if (event.type === "presented")
-    return status === "processing" || status === "error"
-      ? { ...attempt, status: event.result }
-      : undefined;
+  if (event.type === "presented") return present(attempt, event);
+  if (status !== "recommended") return;
+  if (event.type === "cancelled")
+    return attempt.cancelled ? undefined : { ...attempt, cancelled: true };
+  if (event.type === "opened")
+    return attempt.opened ? undefined : { ...attempt, opened: true };
+  if (event.type === "customized") return customize(attempt, event);
   return recordExit(attempt, event);
 }
 
 function recordExit(attempt: Attempt, event: ExitEvent): Attempt | undefined {
-  if (attempt.status !== "recommended") return;
   if (event.type === "exited")
     return attempt.hasExited ? undefined : { ...attempt, hasExited: true };
   const { deliveryId, reason } = event;
@@ -67,5 +77,40 @@ function recordExit(attempt: Attempt, event: ExitEvent): Attempt | undefined {
       ...attempt.exitDiagnostics,
       [reason]: (attempt.exitDiagnostics[reason] ?? 0) + 1,
     },
+  };
+}
+
+function present(attempt: Attempt, event: Presented): Attempt | undefined {
+  if (attempt.status !== "processing" && attempt.status !== "error") return;
+  if (
+    (event.measured || event.band) &&
+    ("workload" in attempt || event.result !== "recommended")
+  )
+    return;
+  return {
+    ...attempt,
+    status: event.result,
+    measured: event.measured,
+    band: event.band,
+  };
+}
+function customize(
+  attempt: Attempt,
+  { role, cost }: Extract<GuidedMetricsEvent, { type: "customized" }>,
+): Attempt | undefined {
+  const increased = attempt.increased || cost === "higher";
+  const decreased = attempt.decreased || cost === "lower";
+  if (
+    attempt.roles?.[role] &&
+    increased === attempt.increased &&
+    decreased === attempt.decreased
+  )
+    return;
+  return {
+    ...attempt,
+    opened: true,
+    increased,
+    decreased,
+    roles: { ...attempt.roles, [role]: true },
   };
 }

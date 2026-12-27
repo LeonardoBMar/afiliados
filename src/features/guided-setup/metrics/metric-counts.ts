@@ -1,8 +1,10 @@
+import { modelSchema } from "@/features/catalog/schemas";
 import { canRecover } from "./metrics-calendar";
 import {
   countKeys,
   guidedExitDiagnosticSchema,
   metricProfiles,
+  priceBandSchema,
 } from "./metrics-schemas";
 import type { Attempt } from "./metric-attempt";
 import type {
@@ -12,10 +14,24 @@ import type {
   Profile,
   ProfileKey,
 } from "./metrics-schemas";
-export type ProfileCounts = Map<ProfileKey, Counts>;
-function emptyCounts(): Counts {
+type Totals = Counts & {
+  games: number;
+  measured: number;
+  fpsByPrice: GuidedMetricsSummary["total"]["fpsByPrice"];
+};
+export type ProfileCounts = Map<ProfileKey, Totals>;
+function emptyCounts(): Totals {
   return {
     attempts: 0,
+    workbench: 0,
+    customizations: 0,
+    cancellations: 0,
+    costIncreases: 0,
+    costDecreases: 0,
+    roles: {},
+    games: 0,
+    fpsByPrice: {},
+    measured: 0,
     recommendations: 0,
     overBudget: 0,
     unavailable: 0,
@@ -44,12 +60,13 @@ function emptyCounts(): Counts {
   };
 }
 
-function withRates(counts: Counts) {
+function withRates({ games, measured, ...counts }: Totals) {
   const commercialResults =
     counts.recommendations + counts.overBudget + counts.unavailable;
   const completed = commercialResults + counts.technicalFailures;
   return {
     ...counts,
+    fpsCoverage: rate(measured, games),
     commercialResults,
     coverageRate: rate(counts.recommendations, commercialResults),
     exitRate: rate(counts.exits, counts.recommendations),
@@ -83,6 +100,8 @@ export function countAttempt(
     attempt.status === "error" ? failureKey : statusCounts[attempt.status];
   counts[key]++;
   if (attempt.hasExited) counts.exits++;
+  countGamingCoverage(counts, attempt);
+  countPersonalization(counts, attempt);
   for (const reason of guidedExitDiagnosticSchema.options) {
     counts.exitDiagnostics[reason] += attempt.exitDiagnostics[reason] ?? 0;
   }
@@ -102,7 +121,51 @@ function countsFor(profiles: ProfileCounts, key: ProfileKey) {
   return counts;
 }
 
-function addCounts(total: Counts, counts: Counts) {
+function countGamingCoverage(counts: Totals, attempt: Attempt) {
+  if ("game" in attempt && attempt.status === "recommended") counts.games++;
+  if (attempt.measured) counts.measured++;
+  if (attempt.band)
+    addBand(counts, attempt.band, {
+      shown: 1,
+      measured: attempt.measured ? 1 : 0,
+    });
+}
+
+function countPersonalization(counts: Totals, attempt: Attempt) {
+  if (attempt.opened) counts.workbench++;
+  if (attempt.cancelled) counts.cancellations++;
+  if (attempt.increased) counts.costIncreases++;
+  if (attempt.decreased) counts.costDecreases++;
+  if (attempt.roles) {
+    counts.customizations++;
+    for (const role of modelSchema.shape.role.options)
+      if (attempt.roles[role])
+        counts.roles[role] = (counts.roles[role] ?? 0) + 1;
+  }
+}
+
+function addBand(
+  total: Totals,
+  band: keyof Totals["fpsByPrice"],
+  value: { shown: number; measured: number },
+) {
+  const bucket = total.fpsByPrice[band] ?? { shown: 0, measured: 0 };
+  bucket.shown += value.shown;
+  bucket.measured += value.measured;
+  total.fpsByPrice[band] = bucket;
+}
+
+function addCounts(total: Totals, counts: Totals) {
+  for (const band of priceBandSchema.options) {
+    const value = counts.fpsByPrice[band];
+    if (value) addBand(total, band, value);
+  }
+  total.games += counts.games;
+  total.measured += counts.measured;
+  for (const role of modelSchema.shape.role.options) {
+    const value = counts.roles[role];
+    if (value) total.roles[role] = (total.roles[role] ?? 0) + value;
+  }
   const { exitDiagnostics, ...metrics } = counts;
   for (const key of countKeys) {
     total[key] += metrics[key];
@@ -124,7 +187,7 @@ export function summarizeMetrics(
   function includesDay(day: number) {
     return day >= firstDay && day <= today;
   }
-  const byProfile = new Map<ProfileKey, Counts>();
+  const byProfile = new Map<ProfileKey, Totals>();
 
   for (const attempt of attempts.values()) {
     if (includesDay(attempt.day)) countAttempt(byProfile, attempt, timestamp);
@@ -139,7 +202,10 @@ export function summarizeMetrics(
   const profiles = metricProfiles.map((profile) => {
     const counts = countsFor(byProfile, profileKey(profile));
     addCounts(total, counts);
-    return { ...profile, ...withRates(counts) };
+    const { fpsCoverage, fpsByPrice, ...rates } = withRates(counts);
+    return "game" in profile
+      ? { ...profile, ...rates, fpsCoverage, fpsByPrice }
+      : { ...profile, ...rates };
   });
   return { period, total: withRates(total), profiles };
 }

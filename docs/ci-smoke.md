@@ -2,7 +2,7 @@
 
 A seleção inicial de [CI04](https://github.com/LeonardoBMar/afiliados/issues/204) corresponde aos 38 casos de referência em `5204fc1`. As 19 jornadas obrigatórias receberam as chaves estáveis de CI01. Os demais 19 cobrem riscos nas fronteiras entre páginas, navegação e decisões comerciais. A seleção por linha incluía seis parametrizações extras.
 
-Com GUI09, o inventário reúne 47 casos essenciais, incluindo 28 jornadas obrigatórias.
+Com GUI11, o inventário reúne 51 casos essenciais, incluindo 32 jornadas obrigatórias.
 
 Use `npm run test:e2e:dev -- --list --grep=@smoke` para comparar os nomes após uma mudança. A listagem serve para revisão. O aceite depende do relatório de execução. Preserve as duas variantes com e sem Web Locks, apenas o vendedor entre as mudanças parametrizadas de Produto e apenas o vencimento entre as interrupções E11 do Guiado.
 
@@ -19,6 +19,10 @@ Use `npm run test:e2e:dev -- --list --grep=@smoke` para comparar os nomes após 
 | integracao-modo-guiado.e2e.ts · E2E-02 @home-multitarefa / → /modo-guiado [available] · Multitarefa no teto exato                                                                          | Recomendar um perfil inadequado ou transferir uma tentativa pelo link  |
 | integracao-modo-guiado.e2e.ts · E2E-01 @home-reopen / → /modo-guiado [available] · E01 monta pela Home, confirma e reabre uma consulta limpa                                               | Perder a consulta entre páginas                                        |
 | integracao-modo-guiado.e2e.ts · E2E-01 @home-valorant / → /modo-guiado [available] · E02 revisa Valorant em qualidade com centavos e recomenda a torre da vitrine                          | Calcular o orçamento do jogo sem centavos                              |
+| metricas-modo-guiado.e2e.ts · E2E-10 @metrics-promotion /modo-guiado [promotion-ends-on-exit] · bloqueio preserva o resultado inicial                                                      | Usar promoção vencida                                                  |
+| metricas-modo-guiado.e2e.ts · E2E-10 @metrics-stock /modo-guiado [stock-lost-on-exit] · bloqueio preserva o resultado inicial                                                              | Abrir loja com outra peça esgotada                                     |
+| metricas-modo-guiado.e2e.ts · E2E-10 @metrics-price /modo-guiado [price-decreases-on-exit] · bloqueio preserva o resultado inicial                                                         | Aceitar preço alterado sem revisão                                     |
+| metricas-modo-guiado.e2e.ts · E2E-10 @metrics-failure /modo-guiado [available] · falha de rede sem saída                                                                                   | Contar falha como saída                                                |
 | metricas-modo-guiado.e2e.ts · E2E-10 @metrics-expired /modo-guiado [offer-expires-on-exit] · E15 preserva a recomendação inicial quando o novo total excede o teto em R$ 30                | Oferecer recomendação fora do teto                                     |
 | minha-build-painel.e2e.ts · E2E-11 @panel-edit adiciona sem abrir, destaca o item, edita e recupera a montagem no desktop                                                                  | Perder uma edição na montagem                                          |
 | minha-build-painel.e2e.ts · E2E-12 @quantity-conflict preserva o rascunho e pede confirmação se outra aba mudar a quantidade                                                               | Sobrescrever a quantidade de outra aba                                 |

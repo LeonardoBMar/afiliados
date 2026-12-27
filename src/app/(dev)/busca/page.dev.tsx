@@ -12,9 +12,9 @@ import { PreviewItem, SearchResults } from "@/features/search/results";
 import { SearchField } from "@/features/search/search-field";
 import { SearchPanel } from "@/features/search/search-panel";
 import { SearchVisit } from "@/features/search/search-visit";
-import { SelectionGate } from "@/features/search/selection-gate";
 import { toUrlSearchParams } from "@/lib/page-search-params";
 import { CatalogShell } from "../catalog-shell";
+import { SearchSelection } from "./guided-choice";
 import { Selection } from "./selection";
 import type {
   CommercialFilters,
@@ -108,9 +108,13 @@ async function Content({ searchParams }: Props) {
     </div>
   );
   return (
-    <SelectionGate key={JSON.stringify(values)} filters={filters} query={query}>
+    <SearchSelection
+      key={JSON.stringify(values)}
+      filters={filters}
+      query={query}
+    >
       {content}
-    </SelectionGate>
+    </SearchSelection>
   );
 }
 async function Results({ query, preview, filters, failure }: ResultsProps) {

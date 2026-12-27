@@ -78,6 +78,12 @@ for (const study of [false, true]) {
       ).toContainText(study ? "Multitarefa" : "CS2");
       expect(attempts[0]).toBeTruthy();
       expect(new Set(attempts).size).toBe(1);
+      await page.getByText("Métricas da demonstração", { exact: true }).click();
+      const metrics = page.getByRole("region", { name: "Resumo da sessão" });
+      await expect(metrics).toContainText("Aberturas da Bancada1");
+      await expect(metrics).toContainText("Cancelamentos1");
+      await expect(metrics).toContainText("Saídas únicas0");
+      if (study) await expect(metrics).not.toContainText("FPS");
       expect(await saved(page)).toEqual(build);
     },
   );
@@ -353,6 +359,11 @@ test(
   "E2E-06 @guided-swap a troca específica pede confirmação, abre a linha e permite desfazer",
   { tag: "@smoke" },
   async ({ page }) => {
+    const events: unknown[] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/modo-guiado/metricas"))
+        events.push(request.postDataJSON().event);
+    });
     await recommend(page);
     await page.getByRole("button", { name: "Trocar Processador" }).click();
     const button = page
@@ -372,6 +383,19 @@ test(
     await dialog.getByRole("button", { name: "Confirmar troca" }).click();
     await expect(page).toHaveURL(/bancada#linha-cpu-5600$/);
     await expect(page.locator("#linha-cpu-5600")).toBeFocused();
+    await expect
+      .poll(() => events)
+      .toEqual([
+        expect.objectContaining({ type: "started" }),
+        expect.objectContaining({ type: "presented" }),
+        { type: "cancelled", attemptId: expect.any(String) },
+        {
+          type: "customized",
+          attemptId: expect.any(String),
+          role: "cpu",
+          cost: "lower",
+        },
+      ]);
     expect(await saved(page)).toMatchObject({
       editRevision: 1,
       items: expect.arrayContaining([

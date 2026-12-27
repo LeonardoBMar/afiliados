@@ -4,6 +4,7 @@ import {
   guidedMetricsSummarySchema,
   type GuidedMetricsEvent,
 } from "./metrics";
+import { costChange, priceBand } from "./metrics-schemas";
 
 const initialTime = "2026-06-15T15:00:00.000Z";
 const dayMs = 24 * 60 * 60 * 1000;
@@ -624,3 +625,108 @@ it("registra uma confirmação de estudo sem atribuir um jogo", () => {
     }),
   ]);
 });
+
+it("mede a cobertura de FPS só na apresentação inicial de jogos e preserva estudo sem campos de jogo", () => {
+  const { metrics, start, present, elapse } = simulation();
+  start(1);
+  expect(
+    metrics.record({
+      type: "presented",
+      attemptId: attemptId(1),
+      result: "recommended",
+      measured: true,
+      band: "up-to-5k",
+    }),
+  ).toBe(true);
+  present(1, "unavailable");
+  start(2);
+  present(2, "recommended");
+  start(3);
+  present(3, "over-budget");
+  metrics.record({
+    type: "started",
+    attemptId: attemptId(4),
+    purpose: "study-work",
+    workload: "cotidiano",
+  });
+  expect(
+    metrics.record({
+      type: "presented",
+      attemptId: attemptId(4),
+      result: "recommended",
+      measured: true,
+      band: "up-to-5k",
+    }),
+  ).toBe(false);
+  present(4, "recommended");
+  elapse(31 * dayMs);
+  const summary = guidedMetricsSummarySchema.parse(metrics.summarize("all"));
+  expect(summary.total).toMatchObject({
+    recommendations: 3,
+    fpsCoverage: 0.5,
+    fpsByPrice: { "up-to-5k": { shown: 1, measured: 1 } },
+  });
+  expect(
+    summary.profiles.find(
+      (p) => "game" in p && p.game === "cs2" && p.priority === "fluidez",
+    ),
+  ).toMatchObject({ fpsByPrice: { "up-to-5k": { shown: 1, measured: 1 } } });
+  expect(summary.profiles.find((p) => "workload" in p)).not.toHaveProperty(
+    "fpsCoverage",
+  );
+});
+
+it("mede personalização por tentativa, sem registrar preços ou atribuir a saída à Bancada", () => {
+  const { metrics, start, present, elapse } = simulation();
+  start(1);
+  const event = {
+    type: "customized",
+    attemptId: attemptId(1),
+    role: "cpu",
+    cost: "lower",
+  };
+  expect(metrics.record(event)).toBe(false);
+  present(1, "recommended");
+  expect(metrics.record({ ...event, price: 100 })).toBe(false);
+  expect(metrics.record({ type: "cancelled", attemptId: attemptId(1) })).toBe(
+    true,
+  );
+  expect(metrics.record(event)).toBe(true);
+  expect(metrics.record(event)).toBe(false);
+  expect(metrics.record({ ...event, role: "memory", cost: "higher" })).toBe(
+    true,
+  );
+  elapse(dayMs);
+  expect(metrics.record({ ...event, role: "storage" })).toBe(false);
+  elapse(30 * dayMs);
+  expect(metrics.summarize("all").total).toMatchObject({
+    attempts: 1,
+    recommendations: 1,
+    exits: 0,
+    workbench: 1,
+    customizations: 1,
+    cancellations: 1,
+    costIncreases: 1,
+    costDecreases: 1,
+    roles: { cpu: 1, memory: 1 },
+  });
+});
+
+it.each([
+  [300_000, "up-to-3k"],
+  [300_001, "up-to-4k"],
+  [400_000, "up-to-4k"],
+  [400_001, "up-to-5k"],
+  [500_000, "up-to-5k"],
+  [500_001, "above-5k"],
+] as const)("classifica a faixa para %i centavos", (amount, band) =>
+  expect(priceBand(amount)).toBe(band),
+);
+it.each([
+  [-1, "lower"],
+  [0, "equal"],
+  [1, "higher"],
+  [undefined, undefined],
+] as const)("classifica a diferença de %s centavos", (amount, direction) =>
+  expect(costChange(amount)).toBe(direction),
+);

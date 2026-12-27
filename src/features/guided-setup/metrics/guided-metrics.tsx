@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { categoryLabels } from "@/features/catalog/category-labels";
 import {
   gameLabels,
   guidedPriorities,
 } from "@/features/catalog/profile-labels";
+import { modelSchema } from "@/features/catalog/schemas";
 import { workloadLabels } from "../profile-labels";
 import {
   guidedExitDiagnosticSchema,
@@ -51,6 +53,11 @@ const percent = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 type GuidedMetricsProps = { scope: string; purpose: GuidedAnswers["purpose"] };
+type SummaryProps = {
+  gaming: boolean;
+  data: GuidedMetricsSummary;
+  profile: ProfileKey | "all";
+};
 export function GuidedMetrics({ scope, purpose }: GuidedMetricsProps) {
   const [open, setOpen] = useState(false);
   return (
@@ -65,17 +72,15 @@ export function GuidedMetrics({ scope, purpose }: GuidedMetricsProps) {
     </details>
   );
 }
-function Summary({
-  data,
-  profile,
-}: {
-  data: GuidedMetricsSummary;
-  profile: ProfileKey | "all";
-}) {
+function Summary({ data, profile, gaming }: SummaryProps) {
   const counts =
     data.profiles.find((p) => profileKey(p) === profile) ?? data.total;
   const entries = {
     Tentativas: counts.attempts,
+    ...(gaming &&
+      "fpsCoverage" in counts && {
+        "Cobertura de FPS": rate(counts.fpsCoverage),
+      }),
     "Saídas únicas": counts.exits,
     "Taxa de saída": rate(counts.exitRate),
     "Cobertura comercial": rate(counts.coverageRate),
@@ -87,6 +92,19 @@ function Summary({
     "Consultas interrompidas": counts.interrupted,
     "Erros recuperáveis": counts.recoverableErrors,
     "Falhas definitivas": counts.technicalFailures,
+    "Aberturas da Bancada": counts.workbench,
+    Personalizações: counts.customizations,
+    Cancelamentos: counts.cancellations,
+    "Custo maior": counts.costIncreases,
+    "Custo menor": counts.costDecreases,
+    ...Object.fromEntries(
+      modelSchema.shape.role.options
+        .filter((role) => counts.roles[role])
+        .map((role) => [
+          `Troca ou adição · ${categoryLabels[role]}`,
+          counts.roles[role],
+        ]),
+    ),
   };
   const interruptions = guidedExitDiagnosticSchema.options.filter(
     (reason) => counts.exitDiagnostics[reason] > 0,
@@ -135,7 +153,9 @@ function Report({ scope, purpose }: GuidedMetricsProps) {
       <p className="max-w-prose text-on-surface-variant">
         Dados simulados desta sessão, no horário de Brasília. Cada recomendação
         com uma ou mais saídas conta uma vez. Uma saída indica intenção de
-        compra e não comprova venda.
+        compra e não comprova venda. Cada ação de personalização conta uma vez
+        por tentativa e categoria. O custo compara a peça escolhida com a
+        recomendada.
       </p>
       <div className="grid items-end gap-gutter-sm sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid min-w-0 gap-1">
@@ -188,7 +208,11 @@ function Report({ scope, purpose }: GuidedMetricsProps) {
         <p role="alert">Resumo indisponível. Tente atualizar as métricas.</p>
       )}
       {data.status === "ready" && (
-        <Summary data={data.summary} profile={profile} />
+        <Summary
+          data={data.summary}
+          profile={profile}
+          gaming={purpose === "gaming"}
+        />
       )}
     </div>
   );

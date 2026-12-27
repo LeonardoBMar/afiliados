@@ -17,6 +17,7 @@ Use `/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4500` com um dos valores
 | `price-increases-on-exit`, `price-decreases-on-exit`                              | O preço da memória mudou. Revisar o total e confirmar antes de tentar novamente. |
 | `same-price-new-store`, `destination-changes-on-exit`, `affiliate-status-changes` | Interromper mesmo sem mudança de total.                                          |
 | `offer-renewed-on-exit`, `cheaper-unselected-offer`                               | Atualizar horário ou mínimo sem trocar a seleção.                                |
+| `stock-lost-on-exit`, `promotion-ends-on-exit`                                    | Bloquear a saída quando a memória esgota ou a promoção termina.                  |
 | `offer-before-expiry-on-exit`, `offer-expires-on-exit`                            | Permitir um milissegundo antes do limite. Às 24 horas, faltam R$ 30.             |
 | `configuration-withdrawn`, `all-configurations-withdrawn`                         | Revisar a torre substituta ou informar indisponibilidade.                        |
 | `reconfirmation-failure`                                                          | Preservar a seleção como referência e permitir nova conferência.                 |

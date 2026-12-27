@@ -10,6 +10,8 @@ import { editContext } from "./use-build-panel-editing";
 
 type ImportProps = {
   disabled: boolean;
+  onCancel?: () => void;
+  onImported?: (differenceCents?: number) => void;
   exchange?: { label: string; valid: () => boolean; complete: () => void };
   read: Parameters<typeof importRecommendation>[2];
 };
@@ -22,8 +24,19 @@ type ImportResult = Awaited<
 >;
 export function ImportRecommendationButton(props: ImportProps) {
   const titleId = useId();
+  const router = useRouter();
+  function complete(preview?: Preview) {
+    props.onImported?.(preview?.impact.exchange?.differenceCents);
+    if (props.exchange) props.exchange.complete();
+    else router.push("/bancada");
+  }
   const { trigger, dialog, submit, close, pending, error, preview, blocked } =
-    useRecommendationImport(props);
+    useRecommendationImport(props, complete);
+  function cancel() {
+    if (pending) return;
+    close();
+    props.onCancel?.();
+  }
   return (
     <>
       <Button
@@ -43,7 +56,7 @@ export function ImportRecommendationButton(props: ImportProps) {
           onKeyDown={cycleDialogFocus}
           onCancel={(event) => {
             event.preventDefault();
-            if (!pending) close();
+            cancel();
           }}
           className="fixed inset-0 m-auto max-h-dvh w-full max-w-md overflow-auto rounded-lg bg-surface-container p-5 text-on-surface"
         >
@@ -52,7 +65,7 @@ export function ImportRecommendationButton(props: ImportProps) {
             request={preview}
             busy={pending}
             onDecide={(decision) =>
-              decision === "confirm" ? submit() : close()
+              decision === "confirm" ? submit() : cancel()
             }
           />
         </dialog>
@@ -60,8 +73,10 @@ export function ImportRecommendationButton(props: ImportProps) {
     </>
   );
 }
-function useRecommendationImport({ disabled, read, exchange }: ImportProps) {
-  const router = useRouter();
+function useRecommendationImport(
+  { disabled, read, exchange }: ImportProps,
+  complete: (preview?: Preview) => void,
+) {
   const edits = useBuildDemoEdits();
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -90,8 +105,7 @@ function useRecommendationImport({ disabled, read, exchange }: ImportProps) {
     close();
     if (result.status === "applied") edits?.record(result, { type: "import" });
     if (result.status === "applied" || result.status === "unchanged") {
-      if (exchange) exchange.complete();
-      else router.push("/bancada");
+      complete(preview);
       return;
     }
     setError(

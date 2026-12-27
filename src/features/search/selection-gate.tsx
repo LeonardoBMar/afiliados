@@ -19,6 +19,7 @@ type SelectionGateProps = {
   filters: CommercialFilters;
   query: string;
   children: ReactNode;
+  onCancelGuided?: (guided: NonNullable<SelectionEntry["guided"]>) => void;
 };
 type SavedSelection = { snapshot: object; row?: string };
 type Session = {
@@ -84,9 +85,10 @@ export function SelectionGate(props: SelectionGateProps) {
     setEntry(undefined);
     if (next) setPreview(next);
     else if (entry?.guided && row) router.replace(`/bancada#linha-${row}`);
-    else if (entry?.guided)
+    else if (entry?.guided) {
+      props.onCancelGuided?.(entry.guided);
       returnToGuided(entry.guided, () => router.replace("/modo-guiado"));
-    else router.replace(destination);
+    } else router.replace(destination);
   }
   function update(changes: Pick<SelectionEntry, "mode" | "draft">) {
     const next = updateSelection(filters, expires, changes);

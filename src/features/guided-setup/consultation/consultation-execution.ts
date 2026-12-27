@@ -1,8 +1,13 @@
 import { recordMetric } from "../metrics/metrics-client";
+import { priceBand } from "../metrics/metrics-schemas";
 import { guidedSessionExpired } from "../session/guided-session";
 import { requestGuidedConsultation } from "./consultation-client";
 import { startConsultation } from "./consultation-runner";
-import type { GuidedConsultationAction, GuidedSubmission } from "../schemas";
+import type {
+  GuidedConsultationAction,
+  GuidedConsultationResult,
+  GuidedSubmission,
+} from "../schemas";
 import type { GuidedSession } from "../session/guided-session";
 import type { Action, AttemptRecord } from "./consultation-reducer";
 
@@ -70,6 +75,7 @@ export function execute(
           type: "presented",
           attemptId: submission.attemptId,
           result: result.status,
+          ...presentationMetrics(result),
         });
       const focus = document.activeElement;
       send({
@@ -88,4 +94,14 @@ export function execute(
       });
     },
   });
+}
+
+function presentationMetrics(result: GuidedConsultationResult) {
+  if (result.status !== "recommended") return;
+  const { evidence, totalCents } = result.configuration;
+  if (!("game" in evidence)) return;
+  return {
+    band: priceBand(totalCents),
+    measured: evidence.benchmark ? (true as const) : undefined,
+  };
 }
