@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { ImportRecommendationButton } from "@/features/build/import-recommendation-button";
+import { recordMetric } from "@/features/guided-setup/metrics/metrics-client";
 import { PersonalizationContext } from "@/features/guided-setup/offers/guided-offers";
 import { AlternativeContext } from "@/features/guided-setup/result/alternatives";
 import { alternativeOrigin } from "@/features/guided-setup/session/guided-session";
@@ -42,6 +43,18 @@ function renderPersonalization({
     <ImportRecommendationButton
       key={JSON.stringify(reference)}
       disabled={disabled}
+      onCancel={() =>
+        recordMetric(context.scope, {
+          type: "cancelled",
+          attemptId: context.submission.attemptId,
+        })
+      }
+      onImported={() =>
+        recordMetric(context.scope, {
+          type: "opened",
+          attemptId: context.submission.attemptId,
+        })
+      }
       read={(base) => readImport(context.scenario, reference, base)}
     />
   );

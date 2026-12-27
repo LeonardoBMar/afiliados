@@ -370,6 +370,10 @@ Agregar separadamente os motivos de interrupção da saída para diagnóstico op
 
 ### Privacidade e retenção
 
+Na demonstração, cada tentativa recomendada conta no máximo uma vez por abertura da Bancada, cancelamento explícito, personalização, categoria e sentido da variação. A importação direta conta como abertura. Uma troca ou adição confirmada também conta como personalização. Cancelar uma seleção ou a confirmação não cria uma tentativa. Comparar o custo da peça com a recomendação, sem inferir aumento ou redução quando o preço está pendente. Uma saída posterior da Bancada não entra na taxa do Guiado.
+
+A cobertura de FPS divide recomendações de jogos com medição válida pelas recomendações de jogos apresentadas. O primeiro resultado comercial permanece após a reconferência. O resumo agrega os dados por perfil e por faixa do total recomendado no PIX, com limites superiores inclusivos de R$ 3 mil, R$ 4 mil e R$ 5 mil e uma faixa acima desses valores. As faixas seguem os atalhos do formulário. A telemetria não envia o teto, o preço exato, as lojas ou os modelos escolhidos.
+
 Usar métricas próprias no servidor. Limitar os registros a identificador temporário da tentativa, perfil, horário, resultado, ocorrência de saída e motivo de interrupção quando aplicável. Para análise histórica do orçamento, usar faixas agregadas. Excluir IP das métricas do produto, histórico pessoal, identificadores permanentes de visitantes, impressão digital do dispositivo, gravações de sessão e rastreadores externos.
 
 | Informação                                                      | Prazo inicial                                             |

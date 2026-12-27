@@ -2,7 +2,11 @@ import { recordMetric } from "../metrics/metrics-client";
 import { guidedSessionExpired } from "../session/guided-session";
 import { requestGuidedConsultation } from "./consultation-client";
 import { startConsultation } from "./consultation-runner";
-import type { GuidedConsultationAction, GuidedSubmission } from "../schemas";
+import type {
+  GuidedConsultationAction,
+  GuidedConsultationResult,
+  GuidedSubmission,
+} from "../schemas";
 import type { GuidedSession } from "../session/guided-session";
 import type { Action, AttemptRecord } from "./consultation-reducer";
 
@@ -70,6 +74,7 @@ export function execute(
           type: "presented",
           attemptId: submission.attemptId,
           result: result.status,
+          ...presentationMetrics(result),
         });
       const focus = document.activeElement;
       send({
@@ -88,4 +93,20 @@ export function execute(
       });
     },
   });
+}
+
+function presentationMetrics(result: GuidedConsultationResult) {
+  if (result.status !== "recommended") return;
+  const { evidence, totalCents } = result.configuration;
+  if (!("game" in evidence)) return;
+  return {
+    band: priceBand(totalCents),
+    measured: evidence.benchmark ? (true as const) : undefined,
+  };
+}
+function priceBand(totalCents: number) {
+  if (totalCents <= 300_000) return "up-to-3k" as const;
+  if (totalCents <= 400_000) return "up-to-4k" as const;
+  if (totalCents <= 500_000) return "up-to-5k" as const;
+  return "above-5k" as const;
 }

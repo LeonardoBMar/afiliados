@@ -40,6 +40,8 @@ test("uma apresentação envia só a referência temporária e o perfil, sem or�
         type: "presented",
         attemptId: expect.any(String),
         result: "recommended",
+        measured: true,
+        band: "up-to-5k",
       },
     },
   ]);
@@ -79,6 +81,7 @@ test("E15 restaura a loja, deduplica saídas e isola outra aba", async ({
   await expectCount(metrics, "Tentativas", "1");
   await expectCount(metrics, "Saídas únicas", "1");
   await expectCount(metrics, "Taxa de saída", "100%");
+  await expectCount(metrics, "Cobertura de FPS", "100%");
   const other = await context.newPage();
   await other.goto(page.url());
   const empty = await openMetrics(other);
@@ -102,6 +105,7 @@ test(
     await expectCount(metrics, "Recomendações", "1");
     await expectCount(metrics, "Orçamento insuficiente", "0");
     await expectCount(metrics, "Acima do teto", "1");
+    await expectCount(metrics, "Cobertura de FPS", "100%");
     await expectCount(metrics, "Oferta vencida", "1");
     await expectCount(metrics, "Saídas únicas", "0");
     await page
@@ -271,3 +275,27 @@ test("o filtro das métricas acompanha a finalidade sem iniciar uma tentativa", 
   ]);
   await expectCount(metrics, "Tentativas", "0");
 });
+
+for (const [scenario, reason] of [
+  ["promotion-ends-on-exit", "Oferta vencida"],
+  ["stock-lost-on-exit", "Sem estoque"],
+  ["price-decreases-on-exit", "Preço alterado"],
+] as const) {
+  test(`E15 · ${scenario} bloqueia a saída sem alterar o resultado inicial`, async ({
+    page,
+    context,
+  }) => {
+    await submit(page, scenario);
+    await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+    const exit = page
+      .getByRole("article", { name: /SSD NVMe/ })
+      .getByRole("button", { name: /Ir para Loja A/ });
+    await exit.click();
+    await expect(exit).not.toBeEnabled();
+    const metrics = await openMetrics(page);
+    await expectCount(metrics, reason, "1");
+    await expectCount(metrics, "Recomendações", "1");
+    await expectCount(metrics, "Saídas únicas", "0");
+    expect(context.pages()).toHaveLength(1);
+  });
+}

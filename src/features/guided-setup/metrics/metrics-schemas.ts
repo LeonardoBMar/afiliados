@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   gameSchema,
+  modelSchema,
   prioritySchema,
   studyWorkProfileSchema,
 } from "@/features/catalog/schemas";
@@ -24,6 +25,12 @@ export const guidedExitDiagnosticSchema = z.enum([
   "reconfirmation",
 ]);
 
+export const priceBandSchema = z.enum([
+  "up-to-3k",
+  "up-to-4k",
+  "up-to-5k",
+  "above-5k",
+]);
 const profileShape = { game: gameSchema, priority: prioritySchema };
 export const metricProfiles = [
   ...gameSchema.options.flatMap((game) =>
@@ -46,7 +53,17 @@ export const guidedMetricsEventSchema = z.union([
   z.strictObject({
     type: z.literal("presented"),
     attemptId,
+    measured: z.literal(true).optional(),
+    band: priceBandSchema.optional(),
     result: z.enum(["recommended", "over-budget", "unavailable", "error"]),
+  }),
+  z.strictObject({ type: z.literal("cancelled"), attemptId }),
+  z.strictObject({ type: z.literal("opened"), attemptId }),
+  z.strictObject({
+    type: z.literal("customized"),
+    attemptId,
+    role: modelSchema.shape.role,
+    cost: z.enum(["higher", "lower", "equal"]).optional(),
   }),
   z.strictObject({ type: z.literal("interrupted"), attemptId }),
   z.strictObject({ type: z.literal("exited"), attemptId }),
@@ -71,8 +88,14 @@ const numericCountsSchema = z.strictObject({
   recoverableErrors: countSchema,
   technicalFailures: countSchema,
   exits: countSchema,
+  workbench: countSchema,
+  cancellations: countSchema,
+  customizations: countSchema,
+  costIncreases: countSchema,
+  costDecreases: countSchema,
 });
 const countsSchema = numericCountsSchema.extend({
+  roles: z.partialRecord(modelSchema.shape.role, countSchema),
   exitDiagnostics: z.record(guidedExitDiagnosticSchema, countSchema),
 });
 const countsAndRatesSchema = countsSchema.extend({
@@ -81,13 +104,20 @@ const countsAndRatesSchema = countsSchema.extend({
   exitRate: rateSchema,
   technicalFailureRate: rateSchema,
 });
+const gamingRates = countsAndRatesSchema.extend({
+  fpsCoverage: rateSchema,
+  fpsByPrice: z.partialRecord(
+    priceBandSchema,
+    z.strictObject({ shown: countSchema, measured: countSchema }),
+  ),
+});
 export const guidedMetricsSummarySchema = z.strictObject({
   period: guidedMetricsPeriodSchema,
-  total: countsAndRatesSchema,
+  total: gamingRates,
   profiles: z
     .array(
       z.union([
-        countsAndRatesSchema.extend(profileShape),
+        gamingRates.extend(profileShape),
         countsAndRatesSchema.extend(studyWorkProfileSchema.shape),
       ]),
     )
