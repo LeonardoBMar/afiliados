@@ -1,4 +1,5 @@
 import { recordMetric } from "../metrics/metrics-client";
+import { guidedSessionExpired } from "../session/guided-session";
 import { requestGuidedConsultation } from "./consultation-client";
 import { startConsultation } from "./consultation-runner";
 import type { GuidedConsultationAction, GuidedSubmission } from "../schemas";
@@ -29,6 +30,7 @@ export type ActiveRunner = {
 };
 
 type ExecutionCallbacks = {
+  expire: (session: GuidedSession) => void;
   send: (action: Action) => void;
   onInterrupt: (runId: number) => void;
 };
@@ -37,12 +39,16 @@ export function execute(
   attempt: AttemptRecord,
   runner: ActiveRunner,
   read: GuidedConsultationAction,
-  { send, onInterrupt }: ExecutionCallbacks,
+  { send, onInterrupt, expire }: ExecutionCallbacks,
 ) {
   const { session, runId, restoring } = attempt;
   const { submission, demo: attemptDemo } = session;
   const initialFocus = document.activeElement;
+  function expired() {
+    return guidedSessionExpired(session, Date.now());
+  }
   return startConsultation({
+    expired,
     read,
     submission,
     now: () => performance.now(),
@@ -58,6 +64,7 @@ export function execute(
         });
     },
     onFinish(result) {
+      if (expired()) return expire(session);
       if (attemptDemo)
         recordMetric(attemptDemo.scope, {
           type: "presented",

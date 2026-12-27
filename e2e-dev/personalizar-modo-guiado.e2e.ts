@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { observeAttempts } from "./guided-attempts";
 import { compare } from "./guided-comparison";
 
 async function recommend(page: Page, study = false) {
@@ -28,6 +29,7 @@ for (const study of [false, true]) {
     `E2E-06 @guided-${study ? "study" : "gaming"} importa perfil, escolhas e origem`,
     { tag: "@smoke" },
     async ({ page }) => {
+      const attempts = observeAttempts(page);
       const action = await recommend(page, study);
       expect(await saved(page)).toBeNull();
       await action.press("Enter");
@@ -62,6 +64,20 @@ for (const study of [false, true]) {
           : { game: "cs2", resolution: "1080p", priority: "fluidez" },
       );
       await page.goBack();
+      await expect(action).toBeEnabled();
+      expect(await saved(page)).toEqual(build);
+      const swap = page.getByRole("button", {
+        name: "Trocar Processador",
+        exact: true,
+      });
+      await swap.click();
+      await page.getByRole("button", { name: /Cancelar seleção/ }).click();
+      await expect(swap).toBeFocused();
+      await expect(
+        page.getByRole("region", { name: "Configuração recomendada" }),
+      ).toContainText(study ? "Multitarefa" : "CS2");
+      expect(attempts[0]).toBeTruthy();
+      expect(new Set(attempts).size).toBe(1);
       expect(await saved(page)).toEqual(build);
     },
   );
