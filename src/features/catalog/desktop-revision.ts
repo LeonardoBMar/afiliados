@@ -83,7 +83,12 @@ function canonicalItems(items: readonly DesktopCompositionItem[]) {
     .sort(
       (a, b) => compareId(a.role, b.role) || compareId(a.modelId, b.modelId),
     )
-    .map(({ role, modelId, quantity }) => [role, modelId, quantity]);
+    .map(({ role, modelId, quantity, hardwareRevision }) => [
+      role,
+      modelId,
+      quantity,
+      hardwareRevision ?? null,
+    ]);
 }
 
 function canonicalGaps(gaps: readonly DesktopCompositionGap[]) {

@@ -89,11 +89,11 @@ describe("Inclusões e kits via avaliação compartilhada", () => {
     });
 
     // Placa com 2 slots vs 2 kits de 2 módulos (4 slots) sem duplicar o item
-    const board = catalog.models.find((m) => m.id === "motherboard");
+    const board = catalog.models.find((m) => m.id === "board-am5");
     if (!board || !("role" in board) || board.role !== "motherboard")
       throw new Error("Placa-mãe ausente");
     board.technical = {
-      socket: { value: "AM4", source: manualSource },
+      socket: { value: "AM5", source: manualSource },
       memorySlots: { value: 2, unit: "slots", source: manualSource },
     };
     const conflict = evaluateDesktopInclusions(catalog, {
@@ -115,7 +115,7 @@ describe("Inclusões e kits via avaliação compartilhada", () => {
     });
 
     // Placa sem especificação de memorySlots deixa ocupação em aberto
-    board.technical = { socket: { value: "AM4", source: manualSource } };
+    board.technical = { socket: { value: "AM5", source: manualSource } };
     const unverifiedSlots = evaluateDesktopInclusions(catalog, baseRevision);
     expect(unverifiedSlots.memory.slotCheck.status).toBe("unverified");
     expect(unverifiedSlots.pendingVerifications).toContainEqual({

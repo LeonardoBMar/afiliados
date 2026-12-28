@@ -46,6 +46,17 @@ function featuredModel(product: (typeof featuredProducts)[number]) {
 
 const additionalModels = [
   {
+    id: "board-am5",
+    familyId: "board-am5",
+    name: "Placa-mãe AM5",
+    role: "motherboard",
+    status: "published",
+    technical: {
+      socket: { value: "AM5", source: dataSheet("board-am5") },
+      memorySlots: { value: 4, unit: "slots", source: dataSheet("board-am5") },
+    },
+  },
+  {
     id: "fan-120",
     familyId: "flux-fan",
     brand: "Flux",

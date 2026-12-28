@@ -127,7 +127,7 @@ export function discoverDesktop({
   });
   if (!identified) return;
   const profiles = [
-    ...confirmedDesktopProfiles(model, revision, baseline),
+    ...confirmedDesktopProfiles(catalog, model, revision, baseline),
   ].sort((a, b) => compareId(profileKey(a), profileKey(b)));
   const games = profiles.flatMap((profile) =>
     profile.purpose === "study-work" ? [] : [profile.game],

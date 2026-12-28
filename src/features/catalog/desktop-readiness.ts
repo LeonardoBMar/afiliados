@@ -92,6 +92,25 @@ function collectOperatingSystemReadinessReasons(
   return reasons;
 }
 
+export function desktopDeliveryReadiness(
+  {
+    assembly,
+    operatingSystem,
+    bundle,
+  }: Pick<DesktopOfferCondition, "assembly" | "operatingSystem" | "bundle">,
+  additionalReasons: readonly DesktopReadinessReason[] = [],
+) {
+  const contents = classifyDesktopBundle(bundle);
+  const reasons = [
+    ...collectAssemblyReadinessReasons(assembly),
+    ...additionalReasons,
+    ...collectOperatingSystemReadinessReasons(operatingSystem),
+  ];
+  if (contents.unknownBundleItems.length > 0)
+    reasons.push("bundle-contents-unconfirmed");
+  return { ...contents, readyToUse: reasons.length === 0, reasons };
+}
+
 export function evaluateDesktopReadiness(
   catalog: ProductCatalog,
   revisionInput: unknown,
@@ -116,10 +135,7 @@ export function evaluateDesktopReadiness(
   const missingEssentialRoles = modelSchema.shape.role.options.filter((role) =>
     missingSet.has(role),
   );
-  const bundle = classifyDesktopBundle(condition.bundle);
-  const reasons: DesktopReadinessReason[] = [
-    ...collectAssemblyReadinessReasons(condition.assembly),
-  ];
+  const reasons: DesktopReadinessReason[] = [];
   if (!condition.source) reasons.push("condition-source-missing");
   if (
     !inclusions.composition.complete ||
@@ -130,12 +146,6 @@ export function evaluateDesktopReadiness(
   if (inclusions.memory.slotCheck.status === "conflict") {
     reasons.push("memory-slot-conflict");
   }
-  reasons.push(
-    ...collectOperatingSystemReadinessReasons(condition.operatingSystem),
-  );
-  if (bundle.unknownBundleItems.length > 0) {
-    reasons.push("bundle-contents-unconfirmed");
-  }
   const pendingInstallations =
     condition.assembly.status === "partial-assembly"
       ? [...condition.assembly.pendingInstallations]
@@ -144,10 +154,8 @@ export function evaluateDesktopReadiness(
   return desktopReadinessResultSchema.parse({
     desktopId: revision.desktopId,
     revision: revision.revision,
-    readyToUse: reasons.length === 0,
-    reasons,
+    ...desktopDeliveryReadiness(condition, reasons),
     missingEssentialRoles,
     pendingInstallations,
-    ...bundle,
   });
 }

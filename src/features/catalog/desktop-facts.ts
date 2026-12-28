@@ -29,20 +29,8 @@ export function desktopFacts(
   revision: DesktopRevision,
   baseline?: DesktopRevision,
 ): DesktopFacts {
-  const models = new Map(catalog.models.map((model) => [model.id, model]));
-  const { kind, items } = revision.composition;
-  const selected = items.map(({ modelId, role, quantity }) => {
-    const model = models.get(modelId);
-    if (!model || !("role" in model) || model.role !== role)
-      throw new Error("Componente da revisão não identificado");
-    return { model, quantity };
-  });
-  const {
-    evidence: { slots },
-  } = evaluateBuildCompatibility({
-    items: selected,
-    inclusions: revision.inclusions,
-  });
+  const { selected, slots, model, eligible } = assessDesktop(catalog, revision);
+  const { kind } = revision.composition;
   const total = slots.motherboard?.memorySlots;
   const expansion =
     slots.status === "satisfied" && total && "value" in total
@@ -70,13 +58,47 @@ export function desktopFacts(
     ],
     expansion,
     performance: performanceSummary(
-      models.get(revision.desktopId),
-      revision,
-      baseline,
+      eligible ? applicableProfiles(model, revision, baseline) : [],
     ),
   };
 }
+function assessDesktop(catalog: ProductCatalog, revision: DesktopRevision) {
+  const models = new Map(catalog.models.map((model) => [model.id, model]));
+  const { items } = revision.composition;
+  const selected = items.map(({ modelId, role, quantity }) => {
+    const model = models.get(modelId);
+    if (!model || !("role" in model) || model.role !== role)
+      throw new Error("Componente da revisão não identificado");
+    return { model, quantity };
+  });
+  const {
+    summary,
+    evidence: { slots },
+  } = evaluateBuildCompatibility({
+    items: selected,
+    inclusions: revision.inclusions,
+  });
+  const eligible =
+    summary.conflicts === 0 &&
+    selected.every(
+      ({ model }, index) =>
+        model.hardwareRevision === items[index]?.hardwareRevision,
+    );
+  return { selected, slots, model: models.get(revision.desktopId), eligible };
+}
 export function confirmedDesktopProfiles(
+  catalog: ProductCatalog,
+  model: ProductCatalog["models"][number] | undefined,
+  revision: DesktopRevision,
+  baseline?: DesktopRevision,
+) {
+  const profiles = applicableProfiles(model, revision, baseline);
+  return profiles.length && assessDesktop(catalog, revision).eligible
+    ? profiles
+    : [];
+}
+
+function applicableProfiles(
   model: ProductCatalog["models"][number] | undefined,
   revision: DesktopRevision,
   baseline?: DesktopRevision,
@@ -96,14 +118,10 @@ export function confirmedDesktopProfiles(
   if (!isRevisionEvidenceValid(evidence, revision, baseline)) return [];
   return model.profiles;
 }
-function performanceSummary(
-  model: ProductCatalog["models"][number] | undefined,
-  revision: DesktopRevision,
-  baseline?: DesktopRevision,
-) {
+function performanceSummary(profiles: ReturnType<typeof applicableProfiles>) {
   const unavailable =
     "Adequação e desempenho não verificados para esta revisão.";
-  const profiles = confirmedDesktopProfiles(model, revision, baseline);
+
   if (!profiles.length) return unavailable;
   return profiles
     .map((profile) => {
