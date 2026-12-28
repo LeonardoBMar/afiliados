@@ -6,11 +6,7 @@ import {
   reviewedConfigurations,
 } from "@/features/catalog/availability";
 import { evidenceSchema, verifiedBenefits } from "@/features/catalog/benefits";
-import {
-  modelThumbnail,
-  productCatalogSchema,
-  productThumbnail,
-} from "@/features/catalog/products";
+import { modelThumbnail, productThumbnail } from "@/features/catalog/products";
 import {
   defaultGamingProfile,
   gameSchema,
@@ -184,8 +180,7 @@ function configurations(
   return result.sort((a, b) => compareId(a.id, b.id));
 }
 
-export const searchSliceSchema = productCatalogSchema.safeExtend({
-  ...desktopSearchSchema.shape,
+export const searchSliceSchema = desktopSearchSchema.safeExtend({
   evidence: z.array(evidenceSchema).optional(),
   storeOptions: z.array(storeOptionSchema).optional(),
   brands: z.array(z.string().trim().min(1)).optional(),

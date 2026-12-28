@@ -53,11 +53,7 @@ function hardwareAttributes(
     const values = references.flatMap((entry) =>
       entry.role === role && entry.name ? [entry.name] : [],
     );
-    if (
-      fallback &&
-      (!values.length || values.some((value) => value.includes(fallback)))
-    )
-      values.push(fallback);
+    if (!values.length && fallback) values.push(fallback);
     if (!values.length) return;
     if (facet && values.length) attributes[facet] = [...new Set(values)];
   }

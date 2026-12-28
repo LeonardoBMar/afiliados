@@ -5,18 +5,25 @@ import { assemblyLabels } from "@/features/catalog/desktop-labels";
 import { desktopListingSchema } from "@/features/catalog/desktop-offer-conditions";
 import { sellerFacetKey } from "@/features/catalog/present-offer";
 import { productCatalogSchema } from "@/features/catalog/products";
+import { hasUniqueValues } from "@/lib/unique-values";
 import type { SearchCandidate } from "./facets";
 import type { ResultItem } from "./result-schemas";
 import type { DesktopOperatingSystem } from "@/features/catalog/desktop-offer-conditions";
-import type { ProductCatalog } from "@/features/catalog/products";
 import type { Game, Offer } from "@/features/catalog/schemas";
 
-export const desktopSearchSchema = z.object({
-  desktopModels: productCatalogSchema.shape.models.optional(),
-  desktops: z.array(desktopListingSchema).optional(),
-});
+export const desktopSearchSchema = productCatalogSchema
+  .safeExtend({
+    desktopModels: productCatalogSchema.shape.models.optional(),
+    desktops: z.array(desktopListingSchema).optional(),
+  })
+  .refine(
+    ({ models, desktopModels }) =>
+      !desktopModels?.length ||
+      hasUniqueValues([...models, ...desktopModels].map(({ id }) => id)),
+    { path: ["desktopModels"], message: "Identificador duplicado" },
+  );
 
-type DesktopData = ProductCatalog & z.infer<typeof desktopSearchSchema>;
+type DesktopData = z.infer<typeof desktopSearchSchema>;
 
 export function desktopCandidates(
   data: DesktopData,

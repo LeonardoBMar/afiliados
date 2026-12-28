@@ -70,6 +70,22 @@ it.each([
   ).toBeUndefined();
 });
 
+it("prioriza o modelo exato da revisão sobre o nome parcial da ficha geral", () => {
+  const { catalog, conditions, now } = createDesktopMarket();
+  const revision = createAtlasRevision();
+  for (const model of catalog.models) {
+    if (model.id === "gpu-4060") model.name = "GeForce RTX 4060 Ti";
+    if ("kind" in model && model.id === revision.desktopId) {
+      model.technical = {
+        graphics: { value: "GeForce RTX 4060", source: manualSource },
+      };
+    }
+  }
+  expect(
+    discoverDesktop({ catalog, conditions, now, revision })?.attributes.gpu,
+  ).toEqual(["GeForce RTX 4060 Ti"]);
+});
+
 it("exige evidência para o vídeo integrado", () => {
   const { catalog, conditions, now } = createDesktopMarket();
   const revision = createIntegratedAtlasRevision();

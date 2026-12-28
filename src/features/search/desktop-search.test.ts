@@ -1,7 +1,31 @@
 import { expect, it } from "vitest";
 import { catalogClock } from "@/mocks/catalog-clock";
 import { createMultiSellerCatalog } from "@/mocks/desktop-offers";
-import { createSearchQuery } from "./queries";
+import { createSearchQuery, searchSliceSchema } from "./queries";
+
+it("rejeita IDs duplicados entre modelos de busca e componentes da revisão", () => {
+  const data = createMultiSellerCatalog();
+  const [part] = data.models;
+  if (!part) throw new Error("Modelo ausente");
+  const slice = {
+    ...data,
+    models: [part],
+    configurations: [],
+    offers: [],
+    desktopModels: [part],
+  };
+  expect(searchSliceSchema.safeParse({ ...slice, models: [] }).success).toBe(
+    true,
+  );
+  expect(searchSliceSchema.safeParse(slice).success).toBe(false);
+  expect(
+    searchSliceSchema.safeParse({
+      ...slice,
+      models: [],
+      desktopModels: [part, part],
+    }).success,
+  ).toBe(false);
+});
 
 it("filtra o vendedor alternativo sem combinar ofertas nem repetir o PC", async () => {
   const data = createMultiSellerCatalog();
