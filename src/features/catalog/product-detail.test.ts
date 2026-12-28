@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { catalogClock } from "@/mocks/catalog-clock";
 import { graphicsEvidence } from "@/mocks/offer-evidence";
+import { createDetailSlice } from "@/mocks/product-detail";
 import { createProductCatalog } from "@/mocks/products";
 import { createStorageVariantCatalog } from "@/mocks/storage-variants";
 import { createProductDetailQuery } from "./product-detail";
@@ -219,4 +220,53 @@ it("agrupa pelo ID da plataforma e mantém seleção, entrega distinta e dedupli
   ]);
   expect(alternative?.offer.id).toBe("plataforma");
   expect(alternative?.selection).not.toBe(primary?.selection);
+});
+
+function desktopQuery(modelId: string, scenario?: "out-of-stock" | "failure") {
+  const data = async () =>
+    createDetailSlice({ kind: "detail", modelId }, scenario);
+  return createProductDetailQuery({ load: data, clock: catalogClock })({
+    modelId,
+  });
+}
+
+it("alinha preço, garantia e prontidão à oferta resolvida de cada vendedor", async () => {
+  const result = await desktopQuery("atlas-g");
+  expect(result.status).toBe("available");
+  if (result.status !== "available") return;
+  expect(result.offers.map((row) => row.offer.pixCents)).toEqual([
+    449_000, 475_000, 489_000,
+  ]);
+  expect(
+    result.desktop?.choices.map((choice) => choice.condition.offerId),
+  ).toEqual(result.offers.map((row) => row.offer.id));
+  expect(
+    result.desktop?.choices.map((choice) => [
+      choice.condition.assembly.status,
+      choice.readyToUse,
+      Boolean(choice.warranty),
+    ]),
+  ).toEqual([
+    ["without-os", false, false],
+    ["configured", true, true],
+    ["partial-assembly", false, false],
+  ]);
+});
+
+it("distingue versão variável, esgotamento e falha da fonte", async () => {
+  expect(await desktopQuery("atlas-g-flex")).toMatchObject({
+    status: "available",
+    offers: [{ offer: { pixCents: 429_000 } }],
+    desktop: {
+      revision: { composition: { kind: "variable" } },
+      choices: [{ readyToUse: false }],
+    },
+  });
+  expect(await desktopQuery("atlas-g", "out-of-stock")).toMatchObject({
+    status: "no-price",
+    desktop: { choices: [] },
+  });
+  expect(await desktopQuery("atlas-g", "failure")).toEqual({
+    status: "unavailable",
+  });
 });

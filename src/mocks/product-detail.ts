@@ -3,10 +3,12 @@ import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
 import { towerInclusions } from "./catalog-specifications";
+import { createDesktopMarket } from "./desktop-offers";
+import { createAtlasCondition, createAtlasRevision } from "./desktop-revision";
 import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
-import { directId, partnerId } from "./stores";
+import { directId, offer, partnerId } from "./stores";
 import type { BuildDetail } from "@/features/catalog/detail-scenario";
 import type { Offer } from "@/features/catalog/schemas";
 import type { detailRequestSchema } from "@/features/catalog/slices";
@@ -56,6 +58,8 @@ export function createDetailSlice(
   includeMarketplace = false,
 ) {
   if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
+  if (modelId === "atlas-g" || modelId === "atlas-g-flex")
+    return desktopSlice(modelId, scenario);
   const catalog = createDetailCatalog();
   const { offers, stores, models } = recordsForModels(
     catalog,
@@ -127,4 +131,111 @@ function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
     if (scenario === "estoque" || scenario === "out-of-stock")
       row.inStock = false;
   }
+}
+
+function desktopSlice(modelId: string, scenario?: DetailScenario) {
+  const { catalog, conditions } = createDesktopMarket("alternative");
+  const desktop =
+    modelId === "atlas-g-flex" ? flexDesktop() : configuredDesktop(conditions);
+  catalog.models.push({
+    id: "atlas-g-flex",
+    familyId: "atlas",
+    name: "Atlas G Flex",
+    brand: "Atlas",
+    status: "published",
+    kind: "desktop",
+    category: "computador",
+  });
+  catalog.offers.push(offer("atlas-g-flex", 1, 429_000));
+  const { models, offers, stores } = recordsForModels(
+    catalog,
+    new Set([modelId]),
+  );
+  const model = models[0];
+  applyChange(offers, model, scenario);
+  const ids = new Set<string>(
+    desktop.revision.composition.items.map((item) => item.modelId),
+  );
+  return {
+    modelId,
+    evidence: undefined,
+    configurations: [],
+    models: catalog.models.filter(
+      (item) => item.familyId === "atlas" || ids.has(item.id),
+    ),
+    stores,
+    offers,
+    images: model && scenario !== "missing-image" ? modelImages(model) : [],
+    desktop,
+  };
+}
+
+function flexDesktop() {
+  const modelId = "atlas-g-flex";
+  const base = createAtlasCondition();
+  const revision = createAtlasRevision();
+  const variable = {
+    ...revision,
+    desktopId: modelId,
+    composition: {
+      kind: "variable",
+      items: revision.composition.items.filter(
+        (item) => item.role !== "storage",
+      ),
+      gaps: [
+        {
+          role: "storage",
+          kind: "variable",
+          summary: "SSD de 1 TB conforme estoque",
+          source: base.source,
+        },
+      ],
+    },
+  };
+  return {
+    revision: variable,
+    conditions: [
+      { ...base, desktopId: modelId, offerId: "oferta-atlas-g-flex" },
+    ],
+  };
+}
+
+function configuredDesktop(
+  conditions: ReturnType<typeof createDesktopMarket>["conditions"],
+) {
+  const base = createAtlasCondition();
+  return {
+    revision: createAtlasRevision(),
+    baseline: createAtlasRevision(),
+    conditions: [
+      ...conditions.map((item) =>
+        item.offerId === base.offerId
+          ? {
+              ...item,
+              warranty:
+                "Loja A · 12 meses contra defeitos de fabricação mediante nota fiscal (termo simulado do vendedor).",
+            }
+          : {
+              ...item,
+              source: {
+                kind: "seller",
+                reference: "Anúncio simulado da Orbital",
+              },
+            },
+      ),
+      {
+        ...base,
+        offerId: "oferta-atlas-g-loja-b",
+        storeId: "loja-b",
+        source: {
+          kind: "seller",
+          reference: "Anúncio simulado da loja B",
+        },
+        assembly: {
+          status: "partial-assembly",
+          pendingInstallations: ["graphics"],
+        },
+      },
+    ],
+  };
 }
