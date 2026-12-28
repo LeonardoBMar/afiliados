@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { requestJson } from "@/lib/http";
+import { removedCriteriaNotice } from "./facet-labels";
 import { filterPreviewSchema } from "./result-schemas";
 import type { FilterPreview } from "./result-schemas";
 type Draft = {
@@ -34,9 +35,7 @@ export function useFilterDraft(initial: FilterPreview) {
       );
       if (signal.aborted) return;
       const notice =
-        hash === "#criterios-atualizados"
-          ? "Removemos as especificações incompatíveis com a categoria selecionada."
-          : "";
+        hash === "#criterios-atualizados" ? removedCriteriaNotice : "";
       setState({ ...initialDraft(draft), notice });
     } catch {
       if (!signal.aborted)

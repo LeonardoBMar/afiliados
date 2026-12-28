@@ -6,6 +6,7 @@ import { categoryLabels } from "@/features/catalog/category-labels";
 import { gameLabels } from "@/features/catalog/profile-labels";
 import { productAnchor } from "@/lib/product-navigation";
 import { CompareProducts, CompareToggle } from "./compare-products";
+import { resultCount } from "./facet-labels";
 import { pageSize } from "./facets";
 import { itemUrl, listUrl, searchUrl } from "./navigation";
 import { OfferButton, OfferPanel } from "./offer-panel";
@@ -26,6 +27,10 @@ const typeLabels = {
   accessory: "Acessório",
   desktop: "PC montado",
   configuration: "PC para montar",
+};
+const cardActions: Partial<Record<ResultItem["kind"], string>> = {
+  desktop: "Ver PC",
+  configuration: "Ver configuração",
 };
 type PreviewItemProps = {
   item?: ResultItem;
@@ -153,7 +158,10 @@ export function SearchResults({ result }: SearchResultsProps) {
 }
 function ResultCard({ item, query, filters, first }: ResultCardProps) {
   const label = typeLabels[item.kind];
-  const category = item.category && categoryLabels[item.category];
+  const category =
+    item.kind !== "configuration" &&
+    item.category &&
+    categoryLabels[item.category];
   return (
     <li className="min-w-0">
       <article
@@ -190,10 +198,13 @@ function ResultCard({ item, query, filters, first }: ResultCardProps) {
                 {description(item) || label}
               </p>
             </CardBody>
-            <CardFooter data-search-price className="justify-between">
+            <CardFooter
+              data-search-price
+              className="flex-wrap justify-between gap-2"
+            >
               <ItemPrice item={item} />
               <span className="rounded-control bg-primary px-3 py-2 text-label-md text-on-primary group-hover:bg-primary-hover">
-                Ver
+                {cardActions[item.kind] ?? "Ver"}
               </span>
             </CardFooter>
           </Card>
@@ -319,9 +330,4 @@ function description(item: ResultItem) {
     key === "chip" ? `Chip ${value}` : value,
   );
   return facts.length > 0 ? facts.slice(0, 3).join(" · ") : item.summary;
-}
-function resultCount(total: number) {
-  return total === 1
-    ? "1 resultado encontrado"
-    : `${total} resultados encontrados`;
 }

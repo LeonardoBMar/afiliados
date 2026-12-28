@@ -228,9 +228,12 @@ test("Sair do Guiado enquanto a gravação aguarda a trava abandona a importaç�
       ),
     )
     .toBe(true);
-  await page
+  const navigation = page.getByRole("navigation", {
+    name: "Navegação principal",
+  });
+  await navigation.getByRole("button", { name: "Montar PC" }).click();
+  await navigation
     .getByRole("link", { name: "Modo Bancada", exact: true })
-    .first()
     .click();
   await expect(page).toHaveURL(/bancada$/);
   await page.evaluate(() => window.dispatchEvent(new Event("release-import")));

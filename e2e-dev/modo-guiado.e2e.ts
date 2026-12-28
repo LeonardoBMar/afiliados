@@ -69,9 +69,13 @@ test("mostra o destino ativo na cápsula e organiza as áreas a partir de 1024 p
   await expect(
     navigation.getByRole("link", { name: "KuroTech BR" }),
   ).toHaveAttribute("href", "/");
+  const buildMenu = navigation.getByRole("button", { name: "Montar PC" });
+  await expect(buildMenu).toHaveAttribute("aria-current", "location");
+  await buildMenu.click();
   await expect(
     navigation.getByRole("link", { name: "Modo Guiado" }),
   ).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
   await expect(
     navigation.getByRole("link", { name: "Radar de Ofertas" }),
   ).toHaveAttribute("href", "/#radar-titulo");

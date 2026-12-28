@@ -2,7 +2,11 @@ import { formatBrlBudget } from "@/lib/brl-budget";
 import { queryPlan, recognizedFacets } from "./facets";
 import { listUrl } from "./navigation";
 import { facetKeys } from "./result-schemas";
-import type { CommercialFilters, FacetKey } from "./result-schemas";
+import type {
+  CommercialFilters,
+  FacetKey,
+  FilterPreview,
+} from "./result-schemas";
 
 const applicability: Partial<Record<FacetKey, string[]>> = {
   layout: ["keyboard"],
@@ -41,6 +45,13 @@ const applicability: Partial<Record<FacetKey, string[]>> = {
   protocolo: ["storage"],
   diametro: ["cooling"],
 };
+export function desktopFilters(filters: CommercialFilters): CommercialFilters {
+  const facets = { ...filters.facets, categoria: ["computador"] };
+  facets.tipo = facets.tipo?.includes("desktop") ? ["desktop"] : undefined;
+  removeIncompatible(facets, new Set(facets.categoria), "computador");
+  return { ...filters, facets, origin: undefined, page: undefined };
+}
+
 export function facetLink(
   query: string,
   filters: CommercialFilters,
@@ -61,7 +72,8 @@ export function facetLink(
     facets.categoria,
     implicit ? undefined : recognized.categoria,
   );
-  const removed = key === "categoria" && removeIncompatible(facets, categories);
+  const removed =
+    key === "categoria" && removeIncompatible(facets, categories, value);
   return {
     href:
       listUrl(query, { ...filters, facets }) +
@@ -72,15 +84,18 @@ export function facetLink(
 function removeIncompatible(
   facets: NonNullable<CommercialFilters["facets"]>,
   selected: Set<string>,
+  category: string,
 ) {
-  if (!selected.size) return false;
+  if (!selected.size && category !== "computador") return false;
   let removed = false;
   for (const field of facetKeys) {
     const allowed = applicability[field];
     if (
       facets[field]?.length &&
       allowed &&
-      !allowed.some((v) => selected.has(v))
+      (selected.size
+        ? !allowed.some((v) => selected.has(v))
+        : allowed.includes(category))
     ) {
       delete facets[field];
       removed = true;
@@ -110,4 +125,16 @@ function chosenCategories(values?: string[], implicit?: string) {
   )
     categories.add("cooling");
   return categories;
+}
+
+export function optionLink(
+  { query, filters }: FilterPreview,
+  key: FacetKey,
+  value: string,
+) {
+  const link = facetLink(query, filters, key, value);
+  return {
+    ...link,
+    href: link.href.includes("#") ? link.href : `${link.href}#filtro-${key}`,
+  };
 }

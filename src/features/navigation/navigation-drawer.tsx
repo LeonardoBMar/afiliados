@@ -6,7 +6,7 @@ import { ThemeSwitch } from "@/features/appearance/theme-switch";
 import { cycleDialogFocus } from "@/lib/focus";
 import { useDialogBackdrop } from "@/lib/use-dialog-backdrop";
 import { BuildShortcut } from "./build-access";
-import { navigationLinkFor } from "./navigation-link";
+import { NavigationItems } from "./navigation-items";
 import type { NavigationLink } from "./navigation-link";
 type DrawerContentProps = {
   titleId: string;
@@ -101,21 +101,7 @@ function DrawerContent({
       </div>
       <nav aria-label="Destinos do menu">
         <ul className="space-y-gutter-xs">
-          {links.map(({ href, name, current }) => {
-            const MenuLink = navigationLinkFor(href);
-            return (
-              <li key={href}>
-                <MenuLink
-                  href={href}
-                  aria-current={current}
-                  className="flex min-h-11 items-center rounded-control px-3 text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
-                  onClick={onClose}
-                >
-                  {name}
-                </MenuLink>
-              </li>
-            );
-          })}
+          <NavigationItems links={links} onClose={onClose} />
         </ul>
         <BuildShortcut
           placement="menu"
