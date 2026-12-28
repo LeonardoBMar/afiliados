@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { catalogClock } from "@/mocks/catalog";
 import { graphicsEvidence } from "@/mocks/offer-evidence";
-import { createProductCatalog } from "@/mocks/products";
+import { createProductCatalog, createSearchCatalog } from "@/mocks/products";
 import { createOfferCheck } from "./offers";
 
 it("reconfere o vendedor escolhido e impede saída com preço antigo ou vencido", async () => {
@@ -59,4 +59,22 @@ it("preserva a reconferência quando o recorte de Busca contém provas comerciai
       { offer: { pixCents: 189_900 } },
     ],
   });
+});
+
+it("não libera a compra avulsa do PC nem oferece outra revisão", async () => {
+  const data = createSearchCatalog();
+  const check = createOfferCheck({
+    load: async () => data,
+    clock: catalogClock,
+  });
+  const modelId = "atlas-g";
+  const { offers } = await check({ modelId });
+  const row = offers[0];
+  if (!row) throw new Error("Oferta ausente");
+  expect(
+    (await check({ modelId, offerId: row.offer.id, selection: row.selection }))
+      .status,
+  ).toBe("unavailable");
+  data.desktops.length = 0;
+  expect((await check({ modelId })).offers).toEqual([]);
 });

@@ -74,6 +74,13 @@ export const facetKeys = [
   "painel",
   "taxa",
   "sincronizacao",
+  "montagem",
+  "sistema",
+  "composicao",
+  "conectividade",
+  "finalidade",
+  "desempenho",
+  "vendedor",
   "beneficio",
 ] as const;
 export type FacetKey = (typeof facetKeys)[number];
@@ -134,6 +141,7 @@ export const resultSchema = z.strictObject({
   query: searchInputSchema,
   filters: commercialSchema,
   stores: z.array(storeOptionSchema),
+  sellerLabels: z.record(z.string(), z.string()).optional(),
   criteria: searchCriteriaSchema,
   items: z.array(resultItem),
   emptyReason: z.enum(["stock", "filters", "text"]).optional(),

@@ -3,7 +3,6 @@ import {
   comparableBenchmark,
   compareId,
   indexOffers,
-  referencePrice,
   reviewedConfigurations,
 } from "@/features/catalog/availability";
 import { evidenceSchema, verifiedBenefits } from "@/features/catalog/benefits";
@@ -17,6 +16,7 @@ import {
   gameSchema,
   profileKey,
 } from "@/features/catalog/schemas";
+import { desktopSearchSchema } from "./desktop-search";
 import { emptyReason } from "./empty-reason";
 import {
   attributes,
@@ -29,6 +29,7 @@ import {
   resultPage,
 } from "./facets";
 import { parseSearchText } from "./normalize";
+import { pricedCandidates } from "./prices";
 import {
   commercialSchema,
   previewSchema,
@@ -37,6 +38,7 @@ import {
   storeOptionSchema,
 } from "./result-schemas";
 import { matchComponentQuery } from "./search-query";
+import type { SearchCandidate } from "./facets";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
 import type { ProductCatalog } from "@/features/catalog/products";
 import type { CatalogSource } from "@/features/catalog/read";
@@ -183,6 +185,7 @@ function configurations(
 }
 
 export const searchSliceSchema = productCatalogSchema.safeExtend({
+  ...desktopSearchSchema.shape,
   evidence: z.array(evidenceSchema).optional(),
   storeOptions: z.array(storeOptionSchema).optional(),
   brands: z.array(z.string().trim().min(1)).optional(),
@@ -213,27 +216,6 @@ export function publishedBrands(models: ProductCatalog["models"]) {
       ),
     ),
   ).sort();
-}
-
-function applyPrices(
-  data: z.infer<typeof searchSliceSchema>,
-  now: number,
-  items: ResultItem[],
-  select: ReturnType<typeof indexOffers>,
-) {
-  const stores = new Map(data.stores.map((store) => [store.id, store.name]));
-  for (const item of items) {
-    const { offers, bestByStore } = select(item.id, 1);
-    const best = offers[0];
-    item.pixCents = best?.pixCents;
-    if (best) {
-      Object.assign(item, verifiedBenefits(data.evidence, best, now));
-      item.referenceCents = referencePrice(best);
-      item.store = stores.get(best.storeId);
-      item.offerId = best.id;
-      item.otherStoreCount = bestByStore.size - 1;
-    }
-  }
 }
 
 function browseOrder(items: ResultItem[]) {
@@ -269,7 +251,7 @@ function correctionFor(query: string, parts: ProductCatalog["models"]) {
 }
 function countStores(
   data: z.infer<typeof searchSliceSchema>,
-  items: ResultItem[],
+  items: SearchCandidate[],
   filters: CommercialFilters,
   { match, now, game }: { match: Match; now: number; game?: Game },
 ) {
@@ -286,6 +268,12 @@ function countStores(
         ]),
       );
       const count = candidates.filter((item) => {
+        if (item.kind === "desktop")
+          return (
+            item.desktopStore === id &&
+            matchesBenefits(item.benefits, filters) &&
+            meetsPrice(item.pixCents, filters, match.criteria.maxPriceCents)
+          );
         const best = select(item.id, 1).offers[0];
         if (
           !matchesBenefits(
@@ -302,25 +290,19 @@ function countStores(
           price !== undefined &&
           meetsPrice(price, filters, match.criteria.maxPriceCents)
         );
-      }).length;
-      return [id, count];
+      });
+      return [
+        id,
+        new Set(count.map((item) => JSON.stringify([item.kind, item.id]))).size,
+      ];
     }),
   );
 }
 
-export function searchCatalog(
-  data: z.infer<typeof searchSliceSchema>,
-  query: string,
-  now: number,
-  filters: CommercialFilters = {},
+function componentItems(
+  parts: Extract<ProductCatalog["models"][number], { role: string }>[],
+  match: Match,
 ) {
-  const select = indexOffers(inStores(data, filters), now);
-  const parts = data.models.filter((model) => "role" in model);
-  const { text, criteria, effective } = queryPlan(query, filters);
-  const match = {
-    ...matchComponentQuery(text, parts),
-    criteria: { maxPriceCents: criteria.maxPriceCents },
-  };
   const models = new Map(parts.map((model) => [model.id, model]));
   const items: ResultItem[] = [];
   for (const id of match.modelIds) {
@@ -340,32 +322,56 @@ export function searchCatalog(
         summary: model.specifications?.summary,
       });
   }
+  return items;
+}
+export function searchCatalog(
+  data: z.infer<typeof searchSliceSchema>,
+  query: string,
+  now: number,
+  filters: CommercialFilters = {},
+) {
+  const select = indexOffers(inStores(data, filters), now);
+  const parts = data.models.filter((model) => "role" in model);
+  const { text, criteria, effective } = queryPlan(query, filters);
+  const match = {
+    ...matchComponentQuery(text, parts),
+    criteria: { maxPriceCents: criteria.maxPriceCents },
+  };
+  const items = componentItems(parts, match);
   const game = gameSchema.safeParse(
     parseSearchText(match.remainingQuery).normalized,
   ).data;
   items.push(...otherItems(data, match, game));
-  applyPrices(data, now, items, select);
+
   if (!filters.offersOnly)
     items.push(...configurations(data, match, select, game));
   if (!query) browseOrder(items);
 
-  const { order, ...results } = facetResults(items, effective, match);
+  const pricing = { now, game, stores: filters.stores };
+  const { candidates, visible, sellerLabels } = pricedCandidates(
+    data,
+    items,
+    select,
+    pricing,
+  );
+  const { order, ...results } = facetResults(visible, effective, match);
   return resultSchema.parse({
     query,
     filters: { ...filters, order },
     stores: storeOptions(data),
+    sellerLabels,
     criteria,
     brands: data.brands ?? publishedBrands(data.models),
     correction: items.length ? undefined : correctionFor(query, parts),
     game,
     ...results,
     emptyReason: emptyReason(
-      items,
+      visible,
       effective,
       results.total,
       match.criteria.maxPriceCents,
     ),
-    storeCounts: countStores(data, items, effective, { match, now, game }),
+    storeCounts: countStores(data, candidates, effective, { match, now, game }),
   });
 }
 

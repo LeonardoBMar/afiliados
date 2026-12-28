@@ -563,3 +563,26 @@ test("preserva resultados durante atualização e não anuncia atualização no 
   await expect(page.getByRole("combobox")).toBeFocused();
   await expect(page.getByText("Atualizando resultados…")).toBeHidden();
 });
+
+test("filtra o PC montado por uma oferta completa e preserva o preço da seleção", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/busca?categoria=computador");
+  const pc = page.getByRole("article").filter({ hasText: "Atlas G" });
+  await expect(pc).toHaveCount(1);
+  await expect(pc).toContainText(/4\.490,00/);
+  await expect(
+    page.getByRole("button", { name: "Buscar peça..." }),
+  ).toBeEnabled();
+  await page.getByText("Mais especificações", { exact: true }).click();
+  await expect(page.getByRole("link", { name: /^Wi-Fi 1/ })).toBeVisible();
+  await page
+    .getByRole("link", { name: /^Montado e configurado 1/ })
+    .press("Enter");
+  await expect(pc).toContainText(/4\.750,00/);
+  await page.reload();
+  await expect(pc).toContainText(/4\.750,00/);
+  await page.goBack();
+  await expect(pc).toContainText(/4\.490,00/);
+});

@@ -2,14 +2,14 @@ import { expect, it } from "vitest";
 import { gameLabels } from "@/features/catalog/profile-labels";
 import { gameSchema } from "@/features/catalog/schemas";
 import { catalogClock } from "../../mocks/catalog";
-import { createProductCatalog } from "../../mocks/products";
+import { createSearchCatalog } from "../../mocks/products";
 import { createSuggestionQuery } from "./suggestions";
 
 it.each(gameSchema.options)(
   "sugere o nome de %s usado na vitrine e no Guiado",
   async (game) => {
     const suggest = createSuggestionQuery({
-      load: async () => createProductCatalog(),
+      load: async () => createSearchCatalog(),
       clock: catalogClock,
     });
     const label = gameLabels[game];
@@ -19,7 +19,7 @@ it.each(gameSchema.options)(
   },
 );
 it("agrupa prefixos, respeita o modelo exato e omite preços expirados", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   const source = { load: async () => data, clock: catalogClock };
   const suggest = createSuggestionQuery(source);
   expect(await suggest("mo")).toEqual(
@@ -47,7 +47,7 @@ it("agrupa prefixos, respeita o modelo exato e omite preços expirados", async (
 it("mostra o PIX da loja na sugestão e respeita o teto aplicado", async () => {
   const suggest = createSuggestionQuery({
     clock: catalogClock,
-    load: async () => createProductCatalog(),
+    load: async () => createSearchCatalog(),
   });
   const selected = { stores: ["loja-b"] };
   expect((await suggest("RTX4060", selected))[0]).toMatchObject({

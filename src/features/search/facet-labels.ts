@@ -20,6 +20,13 @@ export const groupLabels: Record<FacetKey, string> = {
   "taxa-consulta": "Taxa de consulta",
   microfone: "Microfone",
   bateria: "Bateria",
+  montagem: "Montagem",
+  sistema: "Sistema operacional",
+  composicao: "Composição",
+  conectividade: "Conectividade",
+  finalidade: "Finalidade",
+  desempenho: "Desempenho medido",
+  vendedor: "Vendedor",
   cpu: "Processador do PC",
   gpu: "Placa de vídeo do PC",
   ram: "Memória do PC",
@@ -43,10 +50,27 @@ const types: Record<string, string> = {
   configuration: "Configurações",
   desktop: "PCs montados",
 };
-export function optionLabel(key: FacetKey, value: string) {
+export function optionLabel(
+  key: FacetKey,
+  value: string,
+  sellerLabels?: Record<string, string>,
+) {
+  if (key === "vendedor" && sellerLabels)
+    return sellerOptionLabel(value, sellerLabels);
   if (key === "beneficio") return benefitLabel(value);
   if (key === "tipo") return types[value] ?? value;
   if (key === "categoria" && value === "peripheral") return "Periféricos";
   if (key === "categoria" && isCategory(value)) return categoryLabels[value];
   return value;
+}
+
+function sellerOptionLabel(
+  value: string,
+  sellerLabels: Record<string, string>,
+) {
+  const label = sellerLabels[value];
+  if (typeof label !== "string") return "Vendedor indisponível";
+  const repeated =
+    Object.values(sellerLabels).filter((name) => name === label).length > 1;
+  return repeated ? `${label} · ${value.slice(0, 6)}` : label;
 }

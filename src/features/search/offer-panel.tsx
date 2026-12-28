@@ -43,7 +43,7 @@ const feedback = {
 export function OfferButton({ item }: OfferButtonProps) {
   const show = useContext(OfferContext);
   const hydrated = useHydrated();
-  if (!item.offerId || !show) return null;
+  if (item.kind === "desktop" || !item.offerId || !show) return null;
   const count = item.otherStoreCount ?? 0;
   const label = count
     ? `+ ${count} ${count === 1 ? "outra loja" : "outras lojas"}`
