@@ -3,6 +3,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { focusAndScroll } from "@/lib/focus";
+import { resultCount } from "./facet-labels";
 import { formSearch } from "./form-search";
 import { listUrl } from "./navigation";
 import { useFilterDraft } from "./use-filter-draft";
@@ -112,7 +113,7 @@ function Confirmation({
   return (
     <footer className="border-t border-outline-variant px-4 py-2">
       <span aria-live="polite" className="sr-only">
-        {draft.total} resultados
+        {resultCount(draft.total)}
       </span>
       {notice && (
         <p role="status" className="text-label-sm">

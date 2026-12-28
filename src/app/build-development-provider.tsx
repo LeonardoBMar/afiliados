@@ -16,7 +16,10 @@ import {
 } from "@/features/search/global-search";
 import { ClearHistoryContext } from "@/features/search/search-start";
 import { useSearchDialog } from "@/features/search/use-search-dialog";
-import { DesktopAccessContext } from "@/lib/desktop-access";
+import {
+  DesktopAccessContext,
+  DesktopScopeContext,
+} from "@/lib/desktop-access";
 import { desktopNavigation } from "./desktop-navigation";
 import type { ReactNode } from "react";
 type BuildDevelopmentProviderProps = {
@@ -46,15 +49,23 @@ export function BuildDevelopmentProvider({
               }
             >
               <SearchAccessContext value={<GlobalSearch />}>
-                <Suspense fallback={children}>
-                  <DesktopNavigation>{children}</DesktopNavigation>
-                </Suspense>
+                <DesktopScopeContext value={renderDesktopScope}>
+                  {children}
+                </DesktopScopeContext>
               </SearchAccessContext>
             </ClearHistoryContext>
           </BuildAccessContext>
         )}
       />
     </GlobalSearchContext>
+  );
+}
+
+function renderDesktopScope(content: ReactNode) {
+  return (
+    <Suspense fallback={null}>
+      <DesktopNavigation>{content}</DesktopNavigation>
+    </Suspense>
   );
 }
 

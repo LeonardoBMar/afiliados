@@ -17,8 +17,12 @@ import { useState } from "react";
 import { categoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlBudget } from "@/lib/brl-budget";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { groupLabels, optionLabel } from "./facet-labels";
-import { facetLink } from "./facet-links";
+import {
+  groupLabels,
+  optionLabel,
+  removedCriteriaNotice,
+} from "./facet-labels";
+import { facetLink, optionLink } from "./facet-links";
 import { recognizedFacets } from "./facets";
 import { FilterFocus } from "./filter-focus";
 import { FilterGroup } from "./filter-group";
@@ -250,9 +254,10 @@ function Controls({
       <p
         id="criterios-atualizados"
         tabIndex={-1}
-        className="hidden scroll-mt-28 px-5 pb-4 text-body-sm target:block"
+        hidden
+        className="scroll-mt-28 px-5 pb-4 text-body-sm target:block"
       >
-        Removemos as especificações incompatíveis com a categoria selecionada.
+        {removedCriteriaNotice}
       </p>
       <div className="flex flex-wrap gap-2 px-5 pb-4 empty:hidden">
         {chips.map(({ label, href }) => (
@@ -363,17 +368,6 @@ function additionalFilters(result: FilterPreview) {
           href: facetLink(query, filters, key, value).href,
         });
   return chips;
-}
-function optionLink(
-  { query, filters }: FilterPreview,
-  key: FacetKey,
-  value: string,
-) {
-  const link = facetLink(query, filters, key, value);
-  return {
-    ...link,
-    href: link.href.includes("#") ? link.href : `${link.href}#filtro-${key}`,
-  };
 }
 function shownBrands(
   values: readonly string[],

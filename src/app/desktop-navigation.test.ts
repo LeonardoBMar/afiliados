@@ -12,6 +12,10 @@ it("abre o catálogo de PCs sem inferir o perfil da vitrine na Home neutra", () 
 it.each([
   ["", "search"],
   ["categoria=computador", "build"],
+  ["q=pc+montado", "build"],
+  ["q=pc+montado&categoria=monitor", "search"],
+  ["q=mouse&categoria=computador", "search"],
+  ["q=pc+montado&q=mouse", "search"],
   ["categoria=computador&categoria=monitor", "search"],
   ["categoria=computador&ofertas=1", "offers"],
   ["categoria=computador&pagina=invalida", "build"],
@@ -69,3 +73,17 @@ it.each([
     expect(params.get("finalidade")).toBe(profile);
   },
 );
+
+it.each([
+  ["precoMin=2500&precoMax=5500", "2500", "4500"],
+  ["precoMin=4500", "4500", "4500"],
+  ["precoMin=5000", null, "4500"],
+  ["precoMax=3500", null, "3500"],
+])("combina o teto da consulta com a faixa %s", (range, min, max) => {
+  const params = new URLSearchParams("q=pc+montado+até+4500&" + range);
+  const { href } = desktopNavigation("/busca", params);
+  const target = new URL(href, "https://example.org").searchParams;
+  expect(target.get("precoMin")).toBe(min);
+  expect(target.get("precoMax")).toBe(max);
+  expect(target.has("q")).toBe(false);
+});

@@ -74,3 +74,11 @@ function sellerOptionLabel(
     Object.values(sellerLabels).filter((name) => name === label).length > 1;
   return repeated ? `${label} · ${value.slice(0, 6)}` : label;
 }
+
+export const removedCriteriaNotice =
+  "Removemos as especificações incompatíveis após a mudança de categoria.";
+export function resultCount(total: number) {
+  return total === 1
+    ? "1 resultado encontrado"
+    : `${total} resultados encontrados`;
+}

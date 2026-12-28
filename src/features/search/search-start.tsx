@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { gameLabels } from "@/features/catalog/profile-labels";
+import { DesktopAccessContext, DesktopScope } from "@/lib/desktop-access";
 import { subscribeLocalData } from "@/lib/search-storage-keys";
 import { listUrl } from "./navigation";
 import { readRecent, recentSnapshot, rememberSearch } from "./recent-searches";
@@ -47,14 +48,9 @@ export function SearchStart({ filters, onNavigate }: SearchStartProps) {
       )}
       {clear}
       {!filters?.origin && (
-        <Link
-          className="w-fit py-2 text-label-lg underline"
-          href={listUrl("", { offersOnly: true })}
-          replace={!!onNavigate}
-          onNavigate={onNavigate}
-        >
-          Ofertas
-        </Link>
+        <DesktopScope>
+          <CatalogShortcuts onNavigate={onNavigate} />
+        </DesktopScope>
       )}
       {groups.map((group) => (
         <Group
@@ -76,6 +72,30 @@ export function SearchStart({ filters, onNavigate }: SearchStartProps) {
     </div>
   );
 }
+function CatalogShortcuts({
+  onNavigate,
+}: Pick<SearchStartProps, "onNavigate">) {
+  const desktop = useContext(DesktopAccessContext);
+  const shortcuts = [
+    { label: "PCs montados", href: desktop?.href },
+    { label: "Ofertas", href: listUrl("", { offersOnly: true }) },
+  ];
+  return shortcuts.map(
+    ({ label, href }) =>
+      href && (
+        <Link
+          key={label}
+          className="w-fit py-2 text-label-lg underline"
+          href={href}
+          replace={!!onNavigate}
+          onNavigate={onNavigate}
+        >
+          {label}
+        </Link>
+      ),
+  );
+}
+
 function Group({ title, terms, filters, onNavigate }: GroupProps) {
   if (!terms.length) return null;
   return (

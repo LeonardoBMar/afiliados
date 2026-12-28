@@ -7,8 +7,10 @@ export function FilterFocus() {
     const id = window.location.hash.slice(1);
     if (!id.startsWith("filtro-") && id !== "criterios-atualizados") return;
     const target = document.getElementById(id);
-    const panel = target?.closest("aside");
-    if (!target || !panel) return;
+    if (!target) return;
+    const panel = target.closest("aside");
+    if (!panel) return;
+    if (id === "criterios-atualizados") target.hidden = false;
     for (const group of panel.querySelectorAll("details"))
       if (group.contains(target)) group.open = true;
     if (

@@ -206,7 +206,10 @@ test("remove a categoria preservando o teto e valida a revisão do detalhe", asy
     page.getByRole("link", { name: "Até R$ 1.000", exact: true }),
   ).toHaveAttribute("aria-current", "true");
   await page.goto("/busca?q=cs2");
-  await page.locator('article a[href*="torre-a"]').first().click();
+  await page
+    .getByRole("link", { name: /PC para montar.*Torre A.*Ver configuração/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/item=torre-a&revisao=1/);
   await expect(page.getByRole("heading", { name: /Torre A/ })).toBeVisible();
   await page.goto("/busca?item=torre-a&revisao=2");
@@ -585,4 +588,54 @@ test("filtra o PC montado por uma oferta completa e preserva o preço da seleç�
   await expect(pc).toContainText(/4\.750,00/);
   await page.goBack();
   await expect(pc).toContainText(/4\.490,00/);
+});
+
+test("volta ao catálogo geral depois de explorar modalidades de PC", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto(
+    "/busca?categoria=computador&sistema=Windows+11+Home&precoMax=5000&ordem=nome",
+  );
+  const card = page
+    .getByRole("article")
+    .getByRole("link", { name: /PC montado.*Atlas G.*Ver PC/ });
+  await expect(card).toHaveAttribute("href", "/produto/atlas-g");
+  await card.click();
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
+  await expect(card).toBeFocused();
+  await expect(card).toContainText(/4\.750,00/);
+  await page
+    .getByRole("link", { name: "Remover Categoria · PC montado" })
+    .click();
+  await expect(page.locator("#criterios-atualizados")).toBeFocused();
+  await expect(page).toHaveURL(
+    /busca\?precoMax=5000&ordem=nome#criterios-atualizados$/,
+  );
+  await expect(
+    page.getByRole("button", { name: "Buscar peça..." }),
+  ).toHaveAttribute("aria-current", "location");
+  await expect(page.getByRole("article").nth(1)).toBeVisible();
+});
+
+test("atalho da busca abre PCs montados e anuncia o total móvel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/busca");
+  await page.getByRole("combobox").focus();
+  const shortcut = page.getByRole("link", {
+    name: "PCs montados",
+    exact: true,
+  });
+  await expect(shortcut).toHaveAttribute("href", "/busca?categoria=computador");
+  await shortcut.click();
+  await expect(
+    page.getByRole("heading", { name: "1 resultado encontrado" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Abrir filtros" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText("1 resultado encontrado", { exact: true }),
+  ).toHaveAttribute("aria-live", "polite");
 });

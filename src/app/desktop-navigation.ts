@@ -4,7 +4,10 @@ import {
   usageProfileSchema,
 } from "@/features/catalog/schemas";
 import { readGuidedAnswers } from "@/features/recommendations/url-answers";
+import { desktopFilters } from "@/features/search/facet-links";
+import { queryPlan } from "@/features/search/facets";
 import { listUrl, readFilters } from "@/features/search/navigation";
+import { searchInputSchema } from "@/features/search/result-schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 import type { CommercialFilters } from "@/features/search/result-schemas";
 import type { DesktopAccess } from "@/lib/desktop-access";
@@ -21,9 +24,16 @@ export function desktopNavigation(
   if (pathname !== "/busca") return { href: desktopHref() };
   const parsed = readFilters(params);
   const filters = parsed.success ? parsed.data : parsed.recovered;
+  const queries = params.getAll("q");
+  const query =
+    queries.length === 1
+      ? searchInputSchema.safeParse(queries[0]).data
+      : undefined;
+  const { effective, criteria } = queryPlan(query ?? "", filters);
+  const priced = applyCeiling(effective, criteria.maxPriceCents);
   return {
-    href: desktopHref(filters?.maxPriceCents, filters?.facets?.finalidade),
-    section: searchSection(filters),
+    href: listUrl("", desktopFilters(priced)),
+    section: searchSection(effective),
   };
 }
 
@@ -45,6 +55,18 @@ function desktopHref(maxPriceCents?: number, profiles?: string[]) {
     maxPriceCents,
     facets: { categoria: ["computador"], finalidade: profiles },
   });
+}
+
+function applyCeiling(filters: CommercialFilters, ceiling?: number) {
+  if (!ceiling || (filters.maxPriceCents && filters.maxPriceCents <= ceiling))
+    return filters;
+  const { minPriceCents } = filters;
+  return {
+    ...filters,
+    maxPriceCents: ceiling,
+    minPriceCents:
+      minPriceCents && minPriceCents > ceiling ? undefined : minPriceCents,
+  };
 }
 
 function searchSection(filters?: CommercialFilters) {
