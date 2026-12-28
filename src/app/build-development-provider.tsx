@@ -61,14 +61,6 @@ export function BuildDevelopmentProvider({
   );
 }
 
-function renderDesktopScope(content: ReactNode) {
-  return (
-    <Suspense fallback={null}>
-      <DesktopNavigation>{content}</DesktopNavigation>
-    </Suspense>
-  );
-}
-
 function DesktopNavigation({ children }: BuildDevelopmentProviderProps) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -76,5 +68,13 @@ function DesktopNavigation({ children }: BuildDevelopmentProviderProps) {
     <DesktopAccessContext value={desktopNavigation(pathname, params)}>
       {children}
     </DesktopAccessContext>
+  );
+}
+
+function renderDesktopScope(content: ReactNode) {
+  return (
+    <Suspense fallback={null}>
+      <DesktopNavigation>{content}</DesktopNavigation>
+    </Suspense>
   );
 }
