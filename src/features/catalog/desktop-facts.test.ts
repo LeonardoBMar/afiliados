@@ -28,6 +28,7 @@ it("mantém a lacuna visível e não transfere a avaliação para uma composiç�
     createAtlasRevision(),
   );
   expect(facts.components).toContainEqual({
+    id: "gap-graphics",
     label: "GPU",
     value: "Modelo variável",
   });

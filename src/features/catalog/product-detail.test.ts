@@ -244,7 +244,7 @@ it("alinha preço, garantia e prontidão à oferta resolvida de cada vendedor", 
     result.desktop?.choices.map((choice) => [
       choice.condition.assembly.status,
       choice.readyToUse,
-      Boolean(choice.warranty),
+      Boolean(choice.condition.warranty),
     ]),
   ).toEqual([
     ["without-os", false, false],
@@ -258,7 +258,7 @@ it("distingue versão variável, esgotamento e falha da fonte", async () => {
     status: "available",
     offers: [{ offer: { pixCents: 429_000 } }],
     desktop: {
-      revision: { composition: { kind: "variable" } },
+      facts: { composition: "Composição variável" },
       choices: [{ readyToUse: false }],
     },
   });
@@ -269,4 +269,23 @@ it("distingue versão variável, esgotamento e falha da fonte", async () => {
   expect(await desktopQuery("atlas-g", "failure")).toEqual({
     status: "unavailable",
   });
+});
+
+it("não publica garantia sem comprovação do vendedor", async () => {
+  const modelId = "atlas-g";
+  const data = createDetailSlice({ kind: "detail", modelId });
+  if (!("desktop" in data)) throw new Error("Ficha de PC ausente");
+  const conditions = data.desktop.conditions.map((condition) => ({
+    ...condition,
+    source: undefined,
+  }));
+  const query = createProductDetailQuery({
+    load: async () => ({ ...data, desktop: { ...data.desktop, conditions } }),
+    clock: catalogClock,
+  });
+  const result = await query({ modelId });
+  if (result.status !== "available") throw new Error("Oferta ausente");
+  expect(
+    result.desktop?.choices.some((choice) => choice.condition.warranty),
+  ).toBe(false);
 });

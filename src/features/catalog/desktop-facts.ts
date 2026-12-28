@@ -15,7 +15,7 @@ const compositionLabels = {
 export type DesktopFacts = {
   revision: number;
   composition: string;
-  components: { label: string; value: string }[];
+  components: { id: string; label: string; value: string }[];
   expansion: string;
   performance: string;
 };
@@ -49,10 +49,12 @@ export function desktopFacts(
     composition: compositionLabels[kind],
     components: [
       ...selected.map(({ model, quantity }) => ({
+        id: `model-${model.id}`,
         label: categoryLabels[model.role],
         value: quantity > 1 ? `${quantity} × ${model.name}` : model.name,
       })),
       ...revision.composition.gaps.map((gap) => ({
+        id: `gap-${gap.role}`,
         label: categoryLabels[gap.role],
         value: [
           gap.kind === "variable" ? "Modelo variável" : "Modelo não informado",

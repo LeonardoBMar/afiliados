@@ -17,12 +17,15 @@ function example() {
     now,
   );
   const choices = conditions.map((condition) => ({
-    condition,
+    condition: {
+      ...condition,
+      confirmed: true,
+      warranty:
+        condition.assembly.status === "configured"
+          ? "12 meses com a loja"
+          : undefined,
+    },
     readyToUse: condition.assembly.status === "configured",
-    warranty:
-      condition.assembly.status === "configured"
-        ? "12 meses com a loja"
-        : undefined,
   }));
   return { offers, choices };
 }
@@ -60,7 +63,10 @@ it("avisa sobre a instalação parcial e reinicia o aceite ao trocar de oferta",
       offers={offers}
       choices={choices.map((choice) =>
         choice.condition.offerId === condition.offerId
-          ? { condition, readyToUse: false }
+          ? {
+              condition: { ...condition, confirmed: true, warranty: undefined },
+              readyToUse: false,
+            }
           : choice,
       )}
     />,

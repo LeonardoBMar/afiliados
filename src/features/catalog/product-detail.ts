@@ -7,6 +7,7 @@ import {
   validateDesktopRevision,
 } from "./desktop-composition";
 import { selectDesktopOffers } from "./desktop-evaluation";
+import { desktopFacts } from "./desktop-facts";
 import { desktopOfferConditionSchema } from "./desktop-offer-conditions";
 import { evaluateDesktopReadiness } from "./desktop-readiness";
 import { offerIdentity, presentRankedOffers } from "./present-offer";
@@ -84,11 +85,7 @@ export const detailSliceSchema = productCatalogSchema.safeExtend({
     .strictObject({
       revision: desktopRevisionSchema,
       baseline: desktopRevisionSchema.optional(),
-      conditions: z.array(
-        desktopOfferConditionSchema.safeExtend({
-          warranty: modelSchema.shape.id.optional(),
-        }),
-      ),
+      conditions: z.array(desktopOfferConditionSchema),
     })
     .optional(),
   evidence: z.array(evidenceSchema).optional(),
@@ -124,15 +121,10 @@ function desktopSelection(
     !validateDesktopRevision(data, revision).success
   )
     return;
-  const warranties = new Map<string, string>();
-  const conditions = market.conditions.map(({ warranty, ...condition }) => {
-    if (warranty) warranties.set(condition.offerId, warranty);
-    return condition;
-  });
   const selected = selectDesktopOffers({
     catalog: data,
     now,
-    conditions,
+    conditions: market.conditions,
     revisions: [revision],
     desktopId: revision.desktopId,
     revision: revision.revision,
@@ -149,11 +141,23 @@ function desktopSelection(
       ranked.bestByStore.set(entry.storeId, entry);
   }
   const choices = selected.offers.map(({ condition }) => ({
-    condition,
+    condition: {
+      offerId: condition.offerId,
+      assembly: condition.assembly,
+      operatingSystem: condition.operatingSystem,
+      bundle: condition.bundle,
+      confirmed: Boolean(condition.source),
+      warranty: condition.source && condition.warranty,
+    },
     readyToUse: evaluateDesktopReadiness(data, revision, condition).readyToUse,
-    warranty: warranties.get(condition.offerId),
   }));
-  return { ranked, desktop: { revision, baseline, choices } };
+  return {
+    ranked,
+    desktop: {
+      facts: desktopFacts(data, revision, baseline),
+      choices,
+    },
+  };
 }
 
 function presentDetail(

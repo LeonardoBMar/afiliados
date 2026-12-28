@@ -10,15 +10,10 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import type { PublishedProduct } from "./dal";
 import type {
   DesktopBundleItem,
-  DesktopOfferCondition,
   DesktopOperatingSystem,
 } from "@/features/catalog/desktop-offer-conditions";
 
-type Choice = {
-  condition: DesktopOfferCondition;
-  readyToUse: boolean;
-  warranty?: string;
-};
+type Choice = NonNullable<PublishedProduct["desktop"]>["choices"][number];
 type DesktopOffersProps = {
   offers: PublishedProduct["offers"];
   choices: Choice[];
@@ -117,7 +112,7 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
   );
 }
 
-function Delivery({ condition, readyToUse, warranty }: Choice) {
+function Delivery({ condition, readyToUse }: Choice) {
   const { assembly, bundle, operatingSystem } = condition;
   return (
     <>
@@ -159,9 +154,10 @@ function Delivery({ condition, readyToUse, warranty }: Choice) {
       </p>
       <p>
         Garantia ·{" "}
-        {warranty ?? "Consulte o vendedor para confirmar prazo e cobertura."}
+        {condition.warranty ??
+          "Consulte o vendedor para confirmar prazo e cobertura."}
       </p>
-      {!condition.source && (
+      {!condition.confirmed && (
         <p>Condições de entrega sem confirmação do vendedor.</p>
       )}
     </>

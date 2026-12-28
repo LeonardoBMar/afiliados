@@ -91,6 +91,7 @@ export const desktopOfferConditionSchema = z
     assembly: desktopAssemblySchema,
     operatingSystem: desktopOperatingSystemSchema,
     bundle: desktopBundleContentsSchema,
+    warranty: text.optional(),
     source: desktopSourceSchema
       .extend({ kind: z.literal("seller") })
       .optional(),
