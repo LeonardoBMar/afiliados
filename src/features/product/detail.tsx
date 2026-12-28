@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { DesktopOffers } from "./desktop-offers";
 import { ExitScope } from "./exit-scope";
 import { Gallery } from "./gallery";
 import { Offers } from "./offers";
@@ -59,6 +60,9 @@ export function ProductDetail({
 }: ProductDetailProps) {
   const { model } = product;
   const category = productCategory(model);
+  const variants = (
+    <Variants product={product} scenario={scenario} returnId={returnId} />
+  );
   return (
     <>
       <Navigation
@@ -76,21 +80,42 @@ export function ProductDetail({
               {model.name}
             </h1>
           </div>
-          <ExitScope
-            key={JSON.stringify([model.id, scenario])}
-            modelId={model.id}
-            returnId={returnId}
-            scenario={scenario}
-          >
-            <Variants
-              product={product}
-              scenario={scenario}
+          {product.desktop ? (
+            <>
+              {variants}
+              {product.variants.length > 1 && (
+                <p className="text-body-sm text-on-surface-variant">
+                  Se a loja não mantiver a versão selecionada, escolha{" "}
+                  {model.name} e confira a revisão{" "}
+                  {product.desktop.facts.revision} antes da compra.
+                </p>
+              )}
+              <DesktopOffers
+                key={JSON.stringify([
+                  model.id,
+                  scenario,
+                  product.desktop.facts.revision,
+                ])}
+                offers={product.offers}
+                choices={product.desktop.choices}
+              />
+            </>
+          ) : (
+            <ExitScope
+              key={JSON.stringify([model.id, scenario])}
+              modelId={model.id}
               returnId={returnId}
-            />
-            <Offers product={product} />
-            {children}
-          </ExitScope>
-          <ProductSpecifications model={model} />
+              scenario={scenario}
+            >
+              {variants}
+              <Offers product={product} />
+              {children}
+            </ExitScope>
+          )}
+          <ProductSpecifications
+            model={model}
+            desktop={product.desktop?.facts}
+          />
         </div>
       </article>
     </>
