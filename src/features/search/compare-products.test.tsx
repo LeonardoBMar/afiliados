@@ -11,21 +11,22 @@ import type { ResultItem } from "./result-schemas";
 vi.mock("./actions", () => ({ checkSearchOffer: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(cleanup);
+const comparison: NonNullable<ResultItem["desktopComparison"]> = {
+  revision: 1,
+  composition: "Composição exata",
+  offers: [],
+  connectivity: {
+    wifi: "Desconhecido",
+    bluetooth: "Desconhecido",
+    ethernet: "Desconhecido",
+    ports: "Desconhecido",
+  },
+};
 it("compara variantes de PC sem preço, explica restrições e devolve foco ao limpar", async () => {
   const user = userEvent.setup();
   const desktop: ResultItem = {
     kind: "desktop",
-    desktopComparison: {
-      revision: 1,
-      composition: "Composição exata",
-      offers: [],
-      connectivity: {
-        wifi: "Desconhecido",
-        bluetooth: "Desconhecido",
-        ethernet: "Desconhecido",
-        ports: "Desconhecido",
-      },
-    },
+    desktopComparison: comparison,
     id: "pc-a",
     familyId: "pc",
     category: "computador",
@@ -75,6 +76,7 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
     kind: "desktop",
     category: "computador",
     familyId: "torre",
+    desktopComparison: comparison,
   } as const;
   render(
     <ComparisonTable
@@ -93,14 +95,16 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
           id: "maior",
           name: "PC 16 GB",
           attributes: { ram: "16 GB" },
-          pixCents: 450000,
-          store: "Loja A",
+          desktopComparison: {
+            ...comparison,
+            offers: [{ id: "oferta-a", seller: "Loja A", pixCents: 450000 }],
+          },
         },
       ]}
     />,
   );
   expect(
-    screen.getByRole("row", { name: /Loja Pendente Loja A/ }),
+    screen.getByRole("row", { name: /Vendedor Desconhecido Loja A/ }),
   ).toBeTruthy();
   expect(
     screen
@@ -113,7 +117,7 @@ it("sinaliza preço ausente e diferenças entre variantes do mesmo PC", () => {
   );
   expect(screen.getByText("Preço pendente")).toBeTruthy();
   expect(
-    screen.getByRole("row", { name: /Memória do PC Diferença 8 GB 16 GB/ }),
+    screen.getByRole("row", { name: /Memória RAM Diferença 8 GB 16 GB/ }),
   ).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "PC 16 GB" }).getAttribute("href"),
@@ -190,14 +194,23 @@ it("atualiza a comparação aberta quando o PC perde as ofertas", async () => {
   if (!dialog) throw new Error("Comparação ausente");
   Object.assign(dialog, { showModal: () => dialog.setAttribute("open", "") });
   await user.click(screen.getByRole("button", { name: "Comparar" }));
-  expect(screen.getByRole("combobox")).toBeTruthy();
+  screen.getByRole("combobox").focus();
   for (const offer of data.offers)
     if (offer.modelId === "atlas-g") offer.inStock = false;
   rerender(list((await read("Atlas")).items));
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.getByText("Preço pendente")).toBeTruthy();
   expect(screen.queryByText(/4\.490,00/)).toBeNull();
+  expect(document.activeElement).toBe(
+    screen.getByRole("region", { name: /Tabela de comparação/ }),
+  );
+  const back = screen.getByRole("button", { name: "Voltar à busca" });
+  back.focus();
   rerender(list([]));
+  expect(document.activeElement).toBe(back);
+  expect(
+    screen.getByRole("row", { name: /Memória RAM Desconhecido Desconhecido/ }),
+  ).toBeTruthy();
   expect(screen.getAllByText("Preço pendente")).toHaveLength(2);
   expect(screen.queryByText(/5\.190,00/)).toBeNull();
 });

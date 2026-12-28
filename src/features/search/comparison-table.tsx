@@ -98,7 +98,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
             Comparação de {items.length} modelos
           </caption>
           <ModelHead items={items} query={query} filters={filters} />
-          {items.some((item) => item.desktopComparison) ? (
+          {items[0]?.kind === "desktop" ? (
             <DesktopSpecifications items={items} />
           ) : (
             <Specifications items={items} />
@@ -147,6 +147,7 @@ function DesktopOffer({ item, selected, onSelect }: DesktopOfferProps) {
   if (options.length < 2) return options.length ? "Oferta única" : "Sem oferta";
   return (
     <select
+      ref={retainOfferFocus}
       aria-label={`Oferta de ${item.name}`}
       className="min-h-11 w-full max-w-44 scroll-ml-32 rounded-control border border-outline-control bg-surface px-2 text-label-md"
       value={selected}
@@ -225,6 +226,7 @@ function DesktopSpecifications({ items }: { items: ResultItem[] }) {
       {rows.map(([label, values]) => (
         <Row
           key={label}
+          numeric={label === "Memória RAM" || label === "Armazenamento"}
           label={label}
           items={items}
           missing="Desconhecido"
@@ -362,6 +364,17 @@ function comparisonKey(value?: string) {
 }
 function different(values: (string | undefined)[]) {
   return new Set(values.filter((value) => value !== undefined)).size > 1;
+}
+
+function retainOfferFocus(select: HTMLSelectElement | null) {
+  if (!select) return;
+  return () => {
+    if (document.activeElement === select) {
+      select
+        .closest<HTMLElement>('[role="region"]')
+        ?.focus({ preventScroll: true });
+    }
+  };
 }
 
 function reveal(element: Element | null) {
