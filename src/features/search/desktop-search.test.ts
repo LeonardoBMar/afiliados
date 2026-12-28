@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { catalogClock } from "@/mocks/catalog-clock";
+import { createComparisonCatalog } from "@/mocks/desktop-comparison";
 import { createMultiSellerCatalog } from "@/mocks/desktop-offers";
 import { createSearchQuery, searchSliceSchema } from "./queries";
 
@@ -92,6 +93,62 @@ it("combina requisitos na mesma oferta e conta o modelo uma vez por opção", as
   expect(
     (await read("Atlas", undefined, { minPriceCents: 480000 })).items,
   ).toMatchObject([{ pixCents: 489000 }]);
+});
+
+it("compara quantidades sem mudar o filtro de memória", async () => {
+  const read = createSearchQuery({
+    load: async () => createComparisonCatalog(),
+    clock: catalogClock,
+  });
+  const { items } = await read("Atlas", undefined, {
+    facets: { ram: ["Flux D32 DDR5 32 GB"] },
+  });
+  expect(items.find((item) => item.id === "atlas-plus")?.attributes?.ram).toBe(
+    "2 × Flux D32 DDR5 32 GB",
+  );
+  expect(items.find((item) => item.id === "atlas-g")?.attributes?.ram).toBe(
+    "Flux D32 DDR5 32 GB",
+  );
+});
+
+it("compara só ofertas elegíveis da revisão e não restaura preço perdido", async () => {
+  const data = createMultiSellerCatalog();
+  const read = createSearchQuery({
+    load: async () => data,
+    clock: catalogClock,
+  });
+  const [pc] = (await read("Atlas")).items;
+  expect(pc?.desktopComparison).toMatchObject({
+    revision: 1,
+    composition: "Composição exata",
+    offers: [
+      {
+        pixCents: 449000,
+        delivery: "Montado sem sistema",
+        seller: expect.stringMatching(/Parceiro Orbital/),
+      },
+      {
+        pixCents: 475000,
+        system: expect.stringMatching(/Windows 11 Home/),
+        warranty: expect.stringMatching(/12 meses/),
+      },
+      {
+        pixCents: 489000,
+        delivery: expect.stringMatching(/Montagem parcial.*Placa de vídeo/i),
+      },
+    ],
+  });
+  const selected = await read("Atlas", undefined, {
+    facets: { sistema: ["Windows 11 Home"] },
+  });
+  expect(
+    selected.items[0]?.desktopComparison?.offers.map((item) => item.pixCents),
+  ).toEqual([475000, 489000]);
+  for (const offer of data.offers)
+    if (offer.modelId === "atlas-g") offer.inStock = false;
+  const [updated] = (await read("Atlas")).items;
+  expect(updated?.desktopComparison?.offers).toEqual([]);
+  expect(updated?.pixCents).toBeUndefined();
 });
 
 it("mantém a ficha sem estoque e não confunde ausência de ficha com estoque", async () => {

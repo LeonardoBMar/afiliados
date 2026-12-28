@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
 import { createAtlasRevision, manualSource } from "@/mocks/desktop-revision";
 import { desktopRevisionSchema } from "./desktop-composition";
-import { desktopConnectivityValues } from "./desktop-connectivity";
+import {
+  desktopConnectivityComparison,
+  desktopConnectivityValues,
+} from "./desktop-connectivity";
 
 const wifi = { state: "present", standard: "Wi-Fi 6", source: manualSource };
 const exact = { desktopId: "atlas-g", revision: 1, wifi };
@@ -80,4 +83,71 @@ it("filtra tipos de portas documentadas sem deduzir vídeo funcional e sem dupli
     "Wi-Fi",
   ]);
   expect(values(record({ ...front, kind: "internal" }))).toEqual(["Wi-Fi"]);
+});
+
+function compare(connectivity: unknown) {
+  return desktopConnectivityComparison(
+    desktopRevisionSchema.parse({ ...createAtlasRevision(), connectivity }),
+  );
+}
+
+it("distingue ausência comprovada de conflito e de evidência de outra revisão", () => {
+  const absent = { state: "absent", source: manualSource };
+  expect(
+    compare([
+      { ...exact, bluetooth: absent, ports: absent },
+      { ...exact, wifi: absent },
+      { ...exact, revision: 2, ethernet: absent },
+    ]),
+  ).toEqual({
+    wifi: "Desconhecido",
+    bluetooth: "Ausente",
+    ethernet: "Desconhecido",
+    ports: "Ausente",
+  });
+});
+
+it("compara padrões, velocidade e portas com quantidade e localização sem inferir saída de vídeo", () => {
+  const present = { state: "present", source: manualSource };
+  const items = [
+    { kind: "usb-c", location: "rear", quantity: 2, standard: "3.2" },
+    { kind: "hdmi", quantity: 1 },
+  ];
+  const record = {
+    ...exact,
+    bluetooth: present,
+    ethernet: { ...present, speed: { value: 1000, unit: "Mbps" } },
+    ports: { ...present, items },
+  };
+  expect(
+    compare([
+      record,
+      {
+        ...record,
+        wifi: present,
+        ports: { ...present, items: items.toReversed() },
+      },
+    ]),
+  ).toEqual({
+    wifi: "Wi-Fi 6",
+    bluetooth: "Presente",
+    ethernet: "1000 Mbps",
+    ports: "1× HDMI, 2× USB-C 3.2 (traseira)",
+  });
+  expect(
+    compare([
+      record,
+      {
+        ...exact,
+        wifi: { ...wifi, standard: "Wi-Fi 5" },
+        ethernet: { ...present, speed: { value: 100, unit: "Mbps" } },
+        ports: { ...present, items: [{ kind: "hdmi", quantity: 2 }] },
+      },
+    ]),
+  ).toEqual({
+    wifi: "Desconhecido",
+    bluetooth: "Presente",
+    ethernet: "Desconhecido",
+    ports: "Desconhecido",
+  });
 });

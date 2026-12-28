@@ -1,6 +1,11 @@
 import { z } from "zod";
-import { desktopConnectivityValues } from "@/features/catalog/desktop-connectivity";
+import { comparisonOffer } from "@/features/catalog/desktop-comparison";
+import {
+  desktopConnectivityComparison,
+  desktopConnectivityValues,
+} from "@/features/catalog/desktop-connectivity";
 import { discoverDesktop } from "@/features/catalog/desktop-discovery";
+import { compositionLabels } from "@/features/catalog/desktop-facts";
 import { assemblyLabels } from "@/features/catalog/desktop-labels";
 import { desktopListingSchema } from "@/features/catalog/desktop-offer-conditions";
 import { sellerFacetKey } from "@/features/catalog/present-offer";
@@ -37,23 +42,43 @@ export function desktopCandidates(
     ...found.attributes,
     conectividade: desktopConnectivityValues(found.revision),
   };
-  const base = withDesktopAttributes(item, desktopFacets);
+  const desktopComparison = {
+    revision: found.revision.revision,
+    connectivity: desktopConnectivityComparison(found.revision),
+    composition: compositionLabels[found.revision.composition.kind],
+    offers: [],
+  };
+  const base: SearchCandidate = {
+    ...item,
+    desktopComparison,
+    desktopFacets,
+    attributes: { ...item.attributes, ...found.hardware },
+  };
   if (!found.offers.length) return [{ item: base }];
-  return found.offers.map(({ condition, offer, seller }) => {
+  return found.offers.map((entry) => {
+    const { condition, offer, seller } = entry;
+    const storeName = data.stores.find(
+      (store) => store.id === offer.storeId,
+    )?.name;
+    const sellerLabel =
+      storeName && storeName !== seller.name
+        ? [seller.name, storeName].join(" · ")
+        : seller.name;
     const { assembly, operatingSystem, source } = condition;
     const system = systemLabel(operatingSystem);
     return {
       offer,
       item: {
         ...base,
+        desktopComparison: {
+          ...desktopComparison,
+          offers: [comparisonOffer(entry, sellerLabel)],
+        },
         desktopFacets: { ...desktopFacets, vendedor: [sellerFacetKey(offer)] },
         desktopStore: offer.storeId,
         attributes: {
           ...base.attributes,
-          vendedor: [
-            seller.name,
-            data.stores.find((store) => store.id === offer.storeId)?.name,
-          ].join(" · "),
+          vendedor: sellerLabel,
           montagem: source ? assemblyLabels[assembly.status] : undefined,
           sistema: source ? system : undefined,
         },
@@ -65,18 +90,6 @@ function systemLabel(os: DesktopOperatingSystem) {
   if (os.installed === "present") return os.name;
   if (os.installed === "absent") return "Sem sistema";
 }
-function withDesktopAttributes(
-  item: ResultItem,
-  desktopFacets: NonNullable<SearchCandidate["desktopFacets"]>,
-) {
-  const attributes = { ...item.attributes };
-  for (const key of ["cpu", "gpu", "ram", "armazenamento"] as const) {
-    const values = desktopFacets[key];
-    if (values?.length) attributes[key] = values.join(" · ");
-  }
-  return { ...item, attributes, desktopFacets };
-}
-
 export function searchDesktop(data: DesktopData, modelId: string, now: number) {
   const listings = data.desktops?.filter(
     (entry) =>

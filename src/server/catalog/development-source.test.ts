@@ -1,4 +1,7 @@
 import "server-only";
+import { readResults } from "@/features/search/dal";
+import { createProductDetailQuery } from "@/features/catalog/product-detail";
+import { createOfferCheck } from "@/features/search/offers";
 import { readBuildPrices } from "@/features/build/pricing";
 import { highlightIds } from "@/features/radar/product-page";
 import {
@@ -448,4 +451,63 @@ it("usa a mesma ficha do Atlas G no detalhe e na Busca sem publicar as peças co
   expect(
     await source.load({ ...request, preview: { item: "gpu-4060" } }),
   ).toMatchObject({ desktops: [], desktopModels: [] });
+});
+
+it("isola cinco PCs na simulação de comparação e mantém o modelo esgotado identificável", async () => {
+  const filters = { facets: { categoria: ["computador"] } };
+  const comparison = { ...filters, scenario: "comparacao" as const };
+  const normal = createSearchQuery(developmentCatalog({ journey: "search" }));
+  const result = await readResults("", undefined, comparison);
+  expect(
+    Object.fromEntries(result.items.map(({ id, pixCents }) => [id, pixCents])),
+  ).toStrictEqual({
+    "atlas-g": 449_000,
+    "atlas-g-flex": 429_000,
+    "atlas-home": 249_000,
+    "atlas-pro": 519_000,
+    "atlas-plus": undefined,
+  });
+  expect(
+    (await readResults("", undefined, { ...comparison, inStock: true })).total,
+  ).toBe(4);
+  expect((await normal("", undefined, filters)).items).toMatchObject([
+    { id: "atlas-g" },
+  ]);
+});
+
+it.each([
+  ["atlas-home", 249_000, 12],
+  ["atlas-pro", 519_000, 24],
+] as const)(
+  "mantém preço e garantia de %s entre a comparação e o detalhe",
+  async (modelId, pixCents, months) => {
+    const detail = createProductDetailQuery(
+      developmentCatalog({ journey: "detail" }),
+    );
+    const result = await detail({ modelId });
+    expect(result).toMatchObject({
+      status: "available",
+      offers: [{ offer: { pixCents } }],
+      desktop: {
+        choices: [
+          {
+            condition: { warranty: expect.stringContaining(`${months} meses`) },
+          },
+        ],
+      },
+    });
+    const check = createOfferCheck(developmentCatalog({ journey: "search" }));
+    if (result.status === "available")
+      expect((await check({ modelId })).offers).toEqual(result.offers);
+  },
+);
+
+it("mantém a ficha do Atlas Plus sem liberar preço nem oferta", async () => {
+  const detail = createProductDetailQuery(
+    developmentCatalog({ journey: "detail" }),
+  );
+  expect(await detail({ modelId: "atlas-plus" })).toMatchObject({
+    status: "no-price",
+    desktop: { choices: [] },
+  });
 });

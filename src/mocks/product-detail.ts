@@ -3,12 +3,14 @@ import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
 import { towerInclusions } from "./catalog-specifications";
-import { createMultiSellerCatalog } from "./desktop-offers";
-import { createAtlasCondition, createAtlasRevision } from "./desktop-revision";
+import {
+  createComparisonCatalog,
+  isComparisonModel,
+} from "./desktop-comparison";
 import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
-import { directId, offer, partnerId } from "./stores";
+import { directId, partnerId } from "./stores";
 import type { BuildDetail } from "@/features/catalog/detail-scenario";
 import type { Offer } from "@/features/catalog/schemas";
 import type { detailRequestSchema } from "@/features/catalog/slices";
@@ -58,7 +60,7 @@ export function createDetailSlice(
   includeMarketplace = false,
 ) {
   if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
-  if (modelId === "atlas-g" || modelId === "atlas-g-flex")
+  if (modelId === "atlas-g" || isComparisonModel(modelId))
     return desktopSlice(modelId, scenario);
   const catalog = createDetailCatalog();
   const { offers, stores, models } = recordsForModels(
@@ -134,20 +136,11 @@ function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
 }
 
 function desktopSlice(modelId: string, scenario?: DetailScenario) {
-  const catalog = createMultiSellerCatalog();
-  const desktop =
-    modelId === "atlas-g-flex" ? flexDesktop() : catalog.desktops[0];
-  if (!desktop) throw new Error("Ficha do Atlas G ausente");
-  catalog.models.push({
-    id: "atlas-g-flex",
-    familyId: "atlas",
-    name: "Atlas G Flex",
-    brand: "Atlas",
-    status: "published",
-    kind: "desktop",
-    category: "computador",
-  });
-  catalog.offers.push(offer("atlas-g-flex", 1, 429_000));
+  const catalog = createComparisonCatalog();
+  const desktop = catalog.desktops.find(
+    ({ revision }) => revision.desktopId === modelId,
+  );
+  if (!desktop) throw new Error("Ficha do PC ausente");
   const { models, offers, stores } = recordsForModels(
     catalog,
     new Set([modelId]),
@@ -162,41 +155,11 @@ function desktopSlice(modelId: string, scenario?: DetailScenario) {
     evidence: undefined,
     configurations: [],
     models: catalog.models.filter(
-      (item) => item.familyId === "atlas" || ids.has(item.id),
+      (item) => item.familyId === model?.familyId || ids.has(item.id),
     ),
     stores,
     offers,
     images: model && scenario !== "missing-image" ? modelImages(model) : [],
     desktop,
-  };
-}
-
-function flexDesktop() {
-  const modelId = "atlas-g-flex";
-  const base = createAtlasCondition();
-  const revision = createAtlasRevision();
-  const variable = {
-    ...revision,
-    desktopId: modelId,
-    composition: {
-      kind: "variable",
-      items: revision.composition.items.filter(
-        (item) => item.role !== "storage",
-      ),
-      gaps: [
-        {
-          role: "storage",
-          kind: "variable",
-          summary: "SSD de 1 TB conforme estoque",
-          source: base.source,
-        },
-      ],
-    },
-  };
-  return {
-    revision: variable,
-    conditions: [
-      { ...base, desktopId: modelId, offerId: "oferta-atlas-g-flex" },
-    ],
   };
 }

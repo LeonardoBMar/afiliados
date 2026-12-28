@@ -37,7 +37,7 @@ type CatalogContext =
       scenario?: DetailScenario;
       includeMarketplace?: boolean;
     }
-  | { journey: "search" }
+  | { journey: "search"; scenario?: "comparacao" }
   | { journey: "build"; detail?: unknown }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
   | { journey: "recommendation"; scenario: Scenario }
@@ -105,9 +105,13 @@ async function loadTowers(
 }
 
 let prepared: ReturnType<typeof loadProducts> | undefined;
-async function loadSearch(input: unknown) {
+let comparisonCatalog: ReturnType<typeof loadProducts> | undefined;
+async function loadSearch(input: unknown, scenario?: "comparacao") {
   const { query, suggestions, preview } = searchRequestSchema.parse(input);
-  const catalog = await (prepared ??= loadProducts());
+  const catalog =
+    scenario === "comparacao" || preview
+      ? await (comparisonCatalog ??= loadProducts(true))
+      : await (prepared ??= loadProducts());
   const { ids, towers } = preview
     ? {
         ids: new Set(preview.revisao ? [] : [preview.item]),
@@ -163,7 +167,12 @@ function searchCandidates(
   return expansion ? matchingIds(catalog, expansion) : exact;
 }
 
-async function loadProducts() {
+async function loadProducts(comparison = false) {
+  if (comparison) {
+    const { createComparisonCatalog } =
+      await import("../../mocks/desktop-comparison");
+    return createComparisonCatalog();
+  }
   const { createMultiSellerCatalog } =
     await import("../../mocks/desktop-offers");
   return createMultiSellerCatalog();
@@ -242,7 +251,12 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
       },
     };
   if (context.journey === "search")
-    return { clock: catalogClock, load: loadSearch };
+    return {
+      clock: catalogClock,
+      load(input) {
+        return loadSearch(input, context.scenario);
+      },
+    };
   if (context.journey === "build")
     return {
       clock: catalogClock,
