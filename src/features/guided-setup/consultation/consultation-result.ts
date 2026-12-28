@@ -157,6 +157,7 @@ function publicDesktop({
   pixCents,
   readyToUse,
   requiresInternalInstallation,
+  assembly,
   limitations,
   offer,
   profile,
@@ -168,6 +169,10 @@ function publicDesktop({
     pixCents,
     readyToUse,
     requiresInternalInstallation,
+    pendingInstallations:
+      assembly.status === "partial-assembly"
+        ? assembly.pendingInstallations
+        : undefined,
     limitations,
     offer: { store: offer.store, seller: offer.seller },
     profile:

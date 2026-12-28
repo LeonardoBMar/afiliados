@@ -5,7 +5,10 @@ import { profileRequest } from "@/features/catalog/slices";
 import { modalityErrorSchema } from "@/features/recommendations/modality-schemas";
 import { recommendationSchema } from "@/features/recommendations/schemas";
 import { isDevelopment } from "@/lib/env/server";
-import { developmentCatalog } from "@/server/catalog/development-source";
+import {
+  developmentCatalog,
+  guidedDesktopCatalog,
+} from "@/server/catalog/development-source";
 import { evaluateGuidedModalities } from "@/server/catalog/guided-modalities";
 import { presentedTower } from "../reconfirmation/reconfirmation";
 import { guidedQuoteStore } from "../reconfirmation/reconfirmation.server";
@@ -47,23 +50,31 @@ const guidedQuoteSchema = z.strictObject({
   revisionToken: z.uuidv4().optional(),
 });
 
-export function createGuidedConsultationAction(
-  source: CatalogProvider,
-  quotes: GuidedQuoteStore,
-  attemptClock: () => Date,
-): (
+type GuidedConsultationAction = (
   scope: string,
   submission: GuidedSubmission,
   scenario?: GuidedDemoScenario,
   options?: { signal?: AbortSignal; restoring?: boolean },
-) => Promise<GuidedConsultationResult> {
+) => Promise<GuidedConsultationResult>;
+
+export function createGuidedConsultationAction(
+  source: CatalogProvider,
+  quotes: GuidedQuoteStore,
+  attemptClock: () => Date,
+  readDesktops?: typeof guidedDesktopCatalog,
+): GuidedConsultationAction {
   const sessions = new ExpiringMap<Session>(
     maxSessions,
     (item) => item.lastReadAt + guidedRecoveryMs,
     (item) => item.pending === 0,
   );
 
-  const scenarioQuery = createScenarioQuery(source, quotes, attemptClock);
+  const scenarioQuery = createScenarioQuery(
+    source,
+    quotes,
+    attemptClock,
+    readDesktops,
+  );
   function acquireSession(
     scope: string,
     scenario: GuidedDemoScenario,
@@ -112,11 +123,13 @@ export const consultGuidedSetup = createGuidedConsultationAction(
   developmentCatalog,
   guidedQuoteStore,
   () => new Date(),
+  guidedDesktopCatalog,
 );
 function createScenarioQuery(
   source: CatalogProvider,
   quotes: GuidedQuoteStore,
   attemptClock: () => Date,
+  readDesktops?: typeof guidedDesktopCatalog,
 ) {
   return function scenarioQuery(scope: string, scenario: GuidedDemoScenario) {
     return createGuidedConsultation(
@@ -133,19 +146,15 @@ function createScenarioQuery(
         );
         signal.throwIfAborted();
         const decision = await evaluateGuidedModalities(
-          catalog,
-          now,
+          { catalog, now },
           request,
           scenario === "falha-montado" && readNumber > 1
             ? "available"
             : scenario,
+          readDesktops,
         );
         const recommendation = decision.modalities.parts;
-        const choice =
-          decision.modalities.desktop.status === "unavailable" &&
-          decision.preference !== "desktop"
-            ? undefined
-            : publicChoice(decision);
+        const choice = publicChoice(decision);
         signal.throwIfAborted();
         if (attemptClock().getTime() >= expiresAt)
           throw new GuidedReadError(

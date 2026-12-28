@@ -177,16 +177,24 @@ export const guidedRecommendedSchema = z.strictObject({
     }, "O total deve corresponder à soma das peças em centavos."),
 });
 
-const guidedDesktopSchema = z.strictObject({
-  profile: usageProfileSchema,
-  ...configurationSchema.pick({ id: true, revision: true, name: true }).shape,
-  pixCents: centsSchema,
-  readyToUse: z.boolean(),
-  requiresInternalInstallation: z.boolean(),
-  limitations: z.array(desktopLimitationSchema),
-  offer: guidedOfferSchema.pick({ store: true, seller: true }),
-  rationale: evidenceSchema.shape.rationale,
-});
+const guidedDesktopSchema = z
+  .strictObject({
+    profile: usageProfileSchema,
+    ...configurationSchema.pick({ id: true, revision: true, name: true }).shape,
+    pixCents: centsSchema,
+    readyToUse: z.boolean(),
+    requiresInternalInstallation: z.boolean(),
+    pendingInstallations: z.array(modelSchema.shape.role).min(1).optional(),
+    limitations: z.array(desktopLimitationSchema),
+    offer: guidedOfferSchema.pick({ store: true, seller: true }),
+    rationale: evidenceSchema.shape.rationale,
+  })
+  .refine(
+    (pc) =>
+      pc.requiresInternalInstallation === Boolean(pc.pendingInstallations) &&
+      !(pc.readyToUse && pc.requiresInternalInstallation),
+    "Prontidão incoerente",
+  );
 export const guidedChoiceSchema = modalityDecisionSchema
   .pick({
     preference: true,

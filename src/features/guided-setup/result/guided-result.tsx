@@ -98,7 +98,13 @@ function PartsResult(props: GuidedResultProps) {
             missingId={missingId}
             stoppedId={stoppedId}
           />
-          {result.choice && <ChoiceNotice {...props} choice={result.choice} />}
+          {result.choice && (
+            <ChoiceNotice
+              offersDisabled={offersDisabled}
+              onDisplay={props.onDisplay}
+              choice={result.choice}
+            />
+          )}
           <ResultSummary
             props={props}
             missingId={missingId}

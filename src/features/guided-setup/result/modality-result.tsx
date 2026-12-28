@@ -2,6 +2,7 @@
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { focusAndScroll } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { GuidedChoice, GuidedConsultationResult } from "../schemas";
@@ -28,7 +29,7 @@ export function ChoiceNotice({
   choice,
   offersDisabled,
   onDisplay,
-}: ChoiceProps) {
+}: Pick<ChoiceProps, "choice" | "offersDisabled" | "onDisplay">) {
   const pc = choice.desktop;
   if (pc.status === "recommended")
     return (
@@ -106,7 +107,12 @@ export function DesktopResult(props: ChoiceProps) {
           >
             {recommended ? "PC montado recomendado" : "Consulta de PC montado"}
           </h2>
-          <DesktopDetails {...props} />
+          <DesktopDetails
+            choice={choice}
+            readyOnly={props.readyOnly}
+            onEditBudget={props.onEditBudget}
+            offersDisabled={offersDisabled}
+          />
           {result.status === "recommended" ? (
             <Button
               tone="neutral"
@@ -138,7 +144,10 @@ function DesktopDetails({
   readyOnly,
   onEditBudget,
   offersDisabled,
-}: ChoiceProps) {
+}: Pick<
+  ChoiceProps,
+  "choice" | "readyOnly" | "onEditBudget" | "offersDisabled"
+>) {
   const pc = choice.desktop;
   if (pc.status === "error")
     return (
@@ -192,8 +201,11 @@ function DesktopDetails({
       </p>
       {requiresInternalInstallation && (
         <p role="status" className="text-body-sm">
-          Montagem parcial. É necessário instalar componentes internos antes de
-          usar.
+          Montagem parcial. Instalar:{" "}
+          {pc.desktop.pendingInstallations
+            ?.map((role) => fullCategoryLabels[role])
+            .join(", ")}
+          .
         </p>
       )}
       <p>{rationale}</p>

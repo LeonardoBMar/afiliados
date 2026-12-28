@@ -126,3 +126,22 @@ test("a apresentação acompanha a modalidade visível mesmo com falha parcial",
     screen.getByRole("heading", { name: "Configuração recomendada" }),
   ).toBeTruthy();
 });
+
+test("identifica a instalação que fica com o comprador", async () => {
+  panel({
+    ...(await parts()),
+    choice: {
+      ...choice,
+      desktop: {
+        status: "recommended",
+        desktop: {
+          ...pc,
+          readyToUse: false,
+          requiresInternalInstallation: true,
+          pendingInstallations: ["graphics"],
+        },
+      },
+    },
+  });
+  expect(screen.getByText(/Instalar: Placa de vídeo/i)).toBeTruthy();
+});

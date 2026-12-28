@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { readCatalog } from "@/features/catalog/read";
 import { readRecommendation } from "@/features/recommendations/queries";
 import { profileRequest } from "@/features/catalog/slices";
-import { developmentCatalog } from "./development-source";
+import { developmentCatalog, guidedDesktopCatalog } from "./development-source";
 import { evaluateGuidedModalities } from "./guided-modalities";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 import type { GuidedRequest } from "@/features/catalog/schemas";
@@ -44,10 +44,10 @@ it("compara o Atlas G no teto com a montagem do mesmo perfil sem adicionar ofert
     }),
   );
   const result = await evaluateGuidedModalities(
-    catalog,
-    now,
+    { catalog, now },
     request,
     "available",
+    guidedDesktopCatalog,
   );
   expect(result).toMatchObject({
     status: "both-eligible",
@@ -65,4 +65,33 @@ it("compara o Atlas G no teto com a montagem do mesmo perfil sem adicionar ofert
     },
   });
   expect(result.modalities.parts).toEqual(recommendation);
+});
+
+it("preserva as peças se a fonte de montados falhar", async () => {
+  const { catalog, now } = await initial("available");
+  const result = await evaluateGuidedModalities(
+    { catalog, now },
+    request,
+    "available",
+    async () => {
+      throw new Error("offline");
+    },
+  );
+  expect(result.modalities).toMatchObject({
+    desktop: { status: "error" },
+    parts: { status: "recommended" },
+  });
+});
+
+it("não injeta o Atlas G quando não há fonte de montados", async () => {
+  const { catalog, now } = await initial("available");
+  const result = await evaluateGuidedModalities(
+    { catalog, now },
+    request,
+    "available",
+  );
+  expect(result.modalities).toMatchObject({
+    desktop: { status: "unavailable" },
+    parts: { status: "recommended" },
+  });
 });

@@ -1,3 +1,4 @@
+import { guidedDesktopCatalog } from "@/server/catalog/development-source";
 import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "../../../mocks/catalog";
 import {
@@ -89,7 +90,10 @@ it.each([
       },
       scenario,
     );
-    expect(result).toEqual(expected);
+    const { choice, ...parts } = result;
+    expect(parts).toEqual(expected);
+    if (expected.status !== "error")
+      expect(choice?.desktop.status).toBe("unavailable");
   },
 );
 
@@ -445,6 +449,7 @@ it("não registra cotação para resultados não recomendados, expiração duran
     }),
     quotes,
     clock,
+    guidedDesktopCatalog,
   );
 
   // Resultado over-budget não registra cotação.
@@ -741,6 +746,7 @@ it("compara no mesmo teto, protege a tentativa e não expõe os dados internos d
     throw new Error("PC ausente");
   const desktop = result.choice.desktop.desktop;
   for (const invalid of [
+    { ...desktop, requiresInternalInstallation: true },
     { ...desktop, pixCents: 475001 },
     { ...desktop, profile: { ...desktop.profile, game: "valorant" } },
   ]) {

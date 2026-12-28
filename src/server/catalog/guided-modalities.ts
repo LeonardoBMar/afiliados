@@ -1,7 +1,7 @@
 import "server-only";
 import { isDesktopModel } from "@/features/catalog/desktop-composition";
 import { evaluatePurchaseModalities } from "@/features/recommendations/modality-evaluation";
-import { guidedDesktopCatalog } from "./development-source";
+import type { guidedDesktopCatalog } from "./development-source";
 import type { Catalog } from "@/features/catalog/schemas";
 import type {
   GuidedDemoScenario,
@@ -10,12 +10,28 @@ import type {
 import type { ModalityDecision } from "@/features/recommendations/modality-schemas";
 
 export async function evaluateGuidedModalities(
-  catalog: Catalog,
-  now: number,
+  { catalog, now }: { catalog: Catalog; now: number },
   request: GuidedPurchaseRequest,
   scenario: GuidedDemoScenario,
+  readDesktops?: typeof guidedDesktopCatalog,
 ): Promise<ModalityDecision> {
-  const { desktops, ...desktopCatalog } = await guidedDesktopCatalog();
+  const { readyOnly, ...answers } = request;
+  const input = { catalog, now, request: answers, readyOnly };
+  const snapshot = readDesktops
+    ? await Promise.resolve()
+        .then(readDesktops)
+        .catch(() => null)
+    : undefined;
+  if (!snapshot)
+    return evaluatePurchaseModalities({
+      ...input,
+      desktopReadFailed: snapshot === null,
+      revisions: [],
+      conditions: [],
+      baselines: [],
+      evidence: [],
+    });
+  const { desktops, ...desktopCatalog } = snapshot;
   const listings = ["available", "montagem-parcial", "falha-montado"].includes(
     scenario,
   )
@@ -36,13 +52,9 @@ export async function evaluateGuidedModalities(
       ? [{ desktopId, revision, profiles: model.profiles }]
       : [];
   });
-  const { readyOnly, ...answers } = request;
   return evaluatePurchaseModalities({
-    catalog,
+    ...input,
     desktopCatalog,
-    now,
-    request: answers,
-    readyOnly,
     revisions: listings.map((item) => item.revision),
     baselines: listings.map((item) => item.baseline),
     conditions,
