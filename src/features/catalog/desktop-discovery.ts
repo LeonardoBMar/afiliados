@@ -34,6 +34,14 @@ function requiredHardware({ technical }: DesktopModel) {
   ] as const;
 }
 
+// Uma série declarada (ex. RTX) pode coexistir com o modelo, nunca um número parcial.
+function confirmedGraphicsLabel(names: string[], label: string) {
+  return (
+    /^[A-Za-z]+$/.test(label) &&
+    names.some((name) => name.split(/\s+/).includes(label))
+  );
+}
+
 function hardwareAttributes(
   catalog: ProductCatalog,
   desktop: DesktopModel,
@@ -53,7 +61,12 @@ function hardwareAttributes(
     const values = references.flatMap((entry) =>
       entry.role === role && entry.name ? [entry.name] : [],
     );
-    if (!values.length && fallback) values.push(fallback);
+    if (
+      fallback &&
+      (!values.length ||
+        (facet === "gpu" && confirmedGraphicsLabel(values, fallback)))
+    )
+      values.push(fallback);
     if (!values.length) return;
     if (facet && values.length) attributes[facet] = [...new Set(values)];
   }
