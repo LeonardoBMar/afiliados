@@ -67,7 +67,11 @@ export async function verifyProductExit(input: unknown): Promise<ExitResponse> {
   const product = await readProduct(modelId, scenario);
   if (product.status === "unavailable" || product.status === "invalid-response")
     return { status: "failure" };
-  if (product.status !== "available") return { status: "unavailable" };
+  if (
+    product.status !== "available" ||
+    ("kind" in product.model && product.model.kind === "desktop")
+  )
+    return { status: "unavailable" };
   const row = product.offers.find((item) => item.offer.id === offerId);
   if (!row) return { status: "unavailable" };
   const result = await checkProductOffer(

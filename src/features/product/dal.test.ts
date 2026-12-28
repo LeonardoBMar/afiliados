@@ -89,3 +89,9 @@ it.each([
     await verifyProductExit({ ...choice, scenario: "atual-" + change }),
   ).toMatchObject({ status: "confirmed" });
 });
+
+it("não autoriza a saída avulsa de uma oferta de PC montado", async () => {
+  expect(
+    await verifyProductExit({ modelId: "atlas-g", offerId: "oferta-atlas-g" }),
+  ).toEqual({ status: "unavailable" });
+});
