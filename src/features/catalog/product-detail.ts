@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { compareId, indexOffers } from "./availability";
 import { evidenceSchema, presentedBenefits } from "./benefits";
+import {
+  desktopRevisionSchema,
+  isDesktopModel,
+  validateDesktopRevision,
+} from "./desktop-composition";
+import { selectDesktopOffers } from "./desktop-evaluation";
+import { desktopOfferConditionSchema } from "./desktop-offer-conditions";
+import { evaluateDesktopReadiness } from "./desktop-readiness";
 import { offerIdentity, presentRankedOffers } from "./present-offer";
 import { isPublishedVariant, resolveProductVariant } from "./product-variant";
 import {
@@ -72,6 +80,17 @@ const modelImage = z.strictObject({
   rights: z.enum(["owned", "authorized"]),
 });
 export const detailSliceSchema = productCatalogSchema.safeExtend({
+  desktop: z
+    .strictObject({
+      revision: desktopRevisionSchema,
+      baseline: desktopRevisionSchema.optional(),
+      conditions: z.array(
+        desktopOfferConditionSchema.safeExtend({
+          warranty: modelSchema.shape.id.optional(),
+        }),
+      ),
+    })
+    .optional(),
   evidence: z.array(evidenceSchema).optional(),
   modelId: modelSchema.shape.id,
   images: z.union([z.array(illustration).max(1), z.array(modelImage)]),
@@ -92,6 +111,51 @@ export function productVariant(model: Product) {
   };
 }
 
+function desktopSelection(
+  data: z.infer<typeof detailSliceSchema>,
+  now: number,
+) {
+  const market = data.desktop;
+  if (!market) return;
+  const { revision, baseline } = market;
+  if (
+    revision.desktopId !== data.modelId ||
+    revision.status !== "published" ||
+    !validateDesktopRevision(data, revision).success
+  )
+    return;
+  const warranties = new Map<string, string>();
+  const conditions = market.conditions.map(({ warranty, ...condition }) => {
+    if (warranty) warranties.set(condition.offerId, warranty);
+    return condition;
+  });
+  const selected = selectDesktopOffers({
+    catalog: data,
+    now,
+    conditions,
+    revisions: [revision],
+    desktopId: revision.desktopId,
+    revision: revision.revision,
+  });
+  const ranked: RankedOffers = { offers: [], bestByStore: new Map() };
+  for (const { offer, seller } of selected.offers) {
+    const entry = {
+      ...offer,
+      seller: seller.name,
+      directSale: seller.isPlatform === true,
+    };
+    ranked.offers.push(entry);
+    if (!ranked.bestByStore.has(entry.storeId))
+      ranked.bestByStore.set(entry.storeId, entry);
+  }
+  const choices = selected.offers.map(({ condition }) => ({
+    condition,
+    readyToUse: evaluateDesktopReadiness(data, revision, condition).readyToUse,
+    warranty: warranties.get(condition.offerId),
+  }));
+  return { ranked, desktop: { revision, baseline, choices } };
+}
+
 function presentDetail(
   data: z.infer<typeof detailSliceSchema>,
   model: Product,
@@ -107,7 +171,13 @@ function presentDetail(
     )
   )
     return { status: "invalid-response" } as const;
-  const ranked = indexOffers(data, now)(model.id, quantity);
+  const selection = isDesktopModel(model)
+    ? desktopSelection(data, now)
+    : undefined;
+  if (isDesktopModel(model) && !selection)
+    return { status: "invalid-response" } as const;
+  const ranked =
+    selection?.ranked ?? indexOffers(data, now)(model.id, quantity);
   const offers = z
     .array(detailOfferSchema)
     .parse(presentRankedOffers(data, model, now, ranked));
@@ -118,6 +188,7 @@ function presentDetail(
   return {
     status: offers.length ? ("available" as const) : ("no-price" as const),
     model: productDisplaySchema.parse(model),
+    desktop: selection?.desktop,
     variants,
     images,
     offers,
