@@ -4,7 +4,11 @@ import {
   isDesktopModel,
 } from "./desktop-composition";
 import { desktopMarket } from "./desktop-evaluation";
-import { compositionLabels, confirmedDesktopProfiles } from "./desktop-facts";
+import {
+  componentLabel,
+  compositionLabels,
+  confirmedDesktopProfiles,
+} from "./desktop-facts";
 import { gameLabels, profileLabel } from "./profile-labels";
 import { profileKey } from "./schemas";
 import type { DesktopModel, DesktopRevision } from "./desktop-composition";
@@ -51,15 +55,21 @@ function hardwareAttributes(
   const { items, kind } = revision.composition;
   const names = new Map(catalog.models.map((model) => [model.id, model.name]));
   const attributes: Attributes = { composicao: [compositionLabels[kind]] };
+  const hardware: Partial<
+    Record<"ram" | "armazenamento" | "cpu" | "gpu", string>
+  > = {};
   const references = items.map((item) => ({
     role: item.role,
+    quantity: item.quantity,
     name: names.get(item.modelId),
   }));
   if (integrated)
-    references.push({ role: "graphics", name: "Vídeo integrado" });
+    references.push({ role: "graphics", quantity: 1, name: "Vídeo integrado" });
   for (const [role, facet, fallback] of requiredHardware(desktop)) {
-    const values = references.flatMap((entry) =>
-      entry.role === role && entry.name ? [entry.name] : [],
+    const parts = references.filter((entry) => entry.role === role);
+    const values = parts.flatMap((entry) => (entry.name ? [entry.name] : []));
+    const labels = parts.flatMap((entry) =>
+      entry.name ? [componentLabel(entry.name, entry.quantity)] : [],
     );
     if (
       fallback &&
@@ -68,9 +78,12 @@ function hardwareAttributes(
     )
       values.push(fallback);
     if (!values.length) return;
-    if (facet && values.length) attributes[facet] = [...new Set(values)];
+    if (facet) {
+      attributes[facet] = [...new Set(values)];
+      hardware[facet] = labels.length ? labels.sort().join(" · ") : fallback;
+    }
   }
-  return attributes;
+  return { attributes, hardware };
 }
 
 type DiscoveryInput = {
@@ -96,13 +109,14 @@ export function discoverDesktop({
     return;
   const context = desktopRevisionContextSchema(catalog).safeParse(revision);
   if (!context.success) return;
-  const attributes = hardwareAttributes(
+  const specs = hardwareAttributes(
     catalog,
     model,
     context.data.revision,
     context.data.composition.integratedGraphics,
   );
-  if (!attributes) return;
+  if (!specs) return;
+  const { attributes, hardware } = specs;
   const { offers, identified } = desktopMarket({
     catalog,
     desktopId: model.id,
@@ -127,5 +141,5 @@ export function discoverDesktop({
     ];
   });
   if (measurements.length) attributes.desempenho = measurements;
-  return { offers, attributes, games: [...new Set(games)] };
+  return { offers, attributes, hardware, games: [...new Set(games)] };
 }

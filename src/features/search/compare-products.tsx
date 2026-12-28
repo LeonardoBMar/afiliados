@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { focusWithinViewport } from "@/lib/focus";
 import { recordSearchEvent } from "@/lib/search-metrics";
-import { reduceComparison } from "./comparison";
+import { canCompare, reduceComparison } from "./comparison";
 import { ComparisonTable } from "./comparison-table";
 import { SearchNavigation } from "./presentation";
 import { useSearchDialog } from "./use-search-dialog";
@@ -71,8 +71,7 @@ export function CompareProducts({
 }
 export function CompareToggle({ item }: CompareToggleProps) {
   const selection = useContext(ComparisonContext);
-  if (!selection || !item.category || item.kind === "configuration")
-    return null;
+  if (!selection || !canCompare(item)) return null;
   return (
     <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control text-label-md hover:bg-surface-container-high">
       <input

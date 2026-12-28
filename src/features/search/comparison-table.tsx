@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { groupLabels, optionLabel } from "./facet-labels";
 import { itemUrl } from "./navigation";
 import { OfferButton } from "./offer-panel";
@@ -39,9 +40,16 @@ type ComparisonTableProps = {
   query: string;
   filters: CommercialFilters;
 };
+type DesktopOfferProps = {
+  item: ResultItem;
+  selected?: string;
+  onSelect: (id: string) => void;
+};
+type ModelHeadProps = Pick<ComparisonTableProps, "items" | "query" | "filters">;
 type RowProps = {
   items: ResultItem[];
   numeric?: boolean;
+  missing?: string;
   label: string;
   values: (string | undefined)[];
 };
@@ -85,43 +93,144 @@ export function ComparisonTable(props: ComparisonTableProps) {
           <caption className="sr-only">
             Comparação de {items.length} modelos
           </caption>
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                className="sticky left-0 min-w-24 bg-surface-container-low p-2 align-bottom"
-              >
-                Modelo
-              </th>
-              {items.map((item) => (
-                <th
-                  key={item.id}
-                  scope="col"
-                  className="min-w-44 scroll-ml-36 p-2 text-center align-bottom wrap-anywhere"
-                >
-                  <a
-                    className="mt-2 block scroll-ml-36 py-2 text-title-md underline"
-                    onFocus={(event) =>
-                      reveal(event.currentTarget.lastElementChild)
-                    }
-                    href={itemUrl(query, item, filters)}
-                  >
-                    <div className="mx-auto max-w-36">
-                      <Illustration item={item} />
-                    </div>
-                    <span className="block scroll-ml-32">{item.name}</span>
-                  </a>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <Specifications items={items} />
+          <ModelHead items={items} query={query} filters={filters} />
+          {items[0]?.desktopComparison ? (
+            <DesktopSpecifications items={items} />
+          ) : (
+            <Specifications items={items} />
+          )}
         </table>
       </div>
       {build?.notice}
     </div>
   );
 }
+function ModelHead({ items, query, filters }: ModelHeadProps) {
+  return (
+    <thead>
+      <tr>
+        <th
+          scope="col"
+          className="sticky left-0 min-w-24 bg-surface-container-low p-2 align-bottom"
+        >
+          Modelo
+        </th>
+        {items.map((item) => (
+          <th
+            key={item.id}
+            scope="col"
+            className="min-w-44 scroll-ml-36 p-2 text-center align-bottom wrap-anywhere"
+          >
+            <a
+              className="mt-2 block scroll-ml-36 py-2 text-title-md underline"
+              onFocus={(event) => reveal(event.currentTarget.lastElementChild)}
+              href={itemUrl(query, item, filters)}
+            >
+              <div className="mx-auto max-w-36">
+                <Illustration item={item} />
+              </div>
+              <span className="block scroll-ml-32">{item.name}</span>
+            </a>
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+function DesktopOffer({ item, selected, onSelect }: DesktopOfferProps) {
+  const options = item.desktopComparison?.offers ?? [];
+  if (options.length < 2) return options.length ? "Oferta única" : "Sem oferta";
+  return (
+    <select
+      aria-label={`Oferta de ${item.name}`}
+      className="min-h-11 w-full max-w-44 scroll-ml-32 rounded-control border border-outline-control bg-surface px-2 text-label-md"
+      value={selected}
+      onChange={(event) => onSelect(event.currentTarget.value)}
+    >
+      {options.map((option) => (
+        <option key={option.id} value={option.id}>
+          {formatBrlFromCents(option.pixCents)} · {option.seller}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function DesktopSpecifications({ items }: { items: ResultItem[] }) {
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const offers = items.map(({ id, desktopComparison }) => {
+    const options = desktopComparison?.offers ?? [];
+    return options.find((option) => option.id === choices[id]) ?? options[0];
+  });
+  const rows = [
+    [
+      "Revisão",
+      items.map((item) => item.desktopComparison?.revision.toString()),
+    ],
+    ["Composição", items.map((item) => item.desktopComparison?.composition)],
+    ["Processador", items.map((item) => item.attributes?.cpu)],
+    ["Placa de vídeo", items.map((item) => item.attributes?.gpu)],
+    ["Memória RAM", items.map((item) => item.attributes?.ram)],
+    ["Armazenamento", items.map((item) => item.attributes?.armazenamento)],
+    ["Wi-Fi", items.map((item) => item.desktopComparison?.connectivity.wifi)],
+    [
+      "Bluetooth",
+      items.map((item) => item.desktopComparison?.connectivity.bluetooth),
+    ],
+    [
+      "Ethernet",
+      items.map((item) => item.desktopComparison?.connectivity.ethernet),
+    ],
+    ["Portas", items.map((item) => item.desktopComparison?.connectivity.ports)],
+    ["Entrega", offers.map((offer) => offer?.delivery)],
+    ["Sistema operacional", offers.map((offer) => offer?.system)],
+    ["Garantia", offers.map((offer) => offer?.warranty)],
+  ] as const;
+  return (
+    <tbody>
+      <ActionRow
+        label="Oferta"
+        items={items}
+        actions={items.map((item, index) => (
+          <DesktopOffer
+            key={item.id}
+            item={item}
+            selected={offers[index]?.id}
+            onSelect={(id) =>
+              setChoices((current) => ({ ...current, [item.id]: id }))
+            }
+          />
+        ))}
+      />
+      <Row
+        label="Preço no PIX"
+        items={items}
+        numeric
+        missing="Preço pendente"
+        values={offers.map(
+          (offer) => offer && formatBrlFromCents(offer.pixCents),
+        )}
+      />
+      <Row
+        label="Vendedor"
+        items={items}
+        missing="Desconhecido"
+        values={offers.map((offer) => offer?.seller)}
+      />
+      {rows.map(([label, values]) => (
+        <Row
+          key={label}
+          label={label}
+          items={items}
+          missing="Desconhecido"
+          values={values}
+        />
+      ))}
+    </tbody>
+  );
+}
+
 function Specifications({ items }: { items: ResultItem[] }) {
   const build = useBuildAction();
   const actions = items.map((item) => build?.action(item, "table"));
@@ -198,9 +307,9 @@ function Specifications({ items }: { items: ResultItem[] }) {
 function Difference() {
   return <span className="block text-label-sm text-info">Diferença</span>;
 }
-function Row({ label, values, numeric, items }: RowProps) {
-  if (values.every((value) => value === undefined)) return null;
-  const changed = different(values);
+function Row({ label, values, numeric, items, missing }: RowProps) {
+  if (!missing && values.every((value) => value === undefined)) return null;
+  const changed = different(missing ? values.map(comparisonKey) : values);
   return (
     <tr
       className={
@@ -218,7 +327,7 @@ function Row({ label, values, numeric, items }: RowProps) {
           key={item.id}
           className={`border-t border-outline-variant p-2 wrap-anywhere ${numeric ? "text-right font-mono text-mono-sm tabular-nums" : ""}`}
         >
-          {values[index] ?? "Pendente"}
+          {values[index] ?? missing ?? "Pendente"}
         </td>
       ))}
     </tr>
@@ -242,6 +351,10 @@ function ActionRow({ label, items, actions }: ActionRowProps) {
       ))}
     </tr>
   );
+}
+function comparisonKey(value?: string) {
+  if (value === "Desconhecido") return;
+  return value?.trim().toLowerCase().replace(/\s+/g, " ");
 }
 function different(values: (string | undefined)[]) {
   return new Set(values.filter((value) => value !== undefined)).size > 1;

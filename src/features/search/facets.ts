@@ -322,29 +322,30 @@ export function facetResults(
 
 // A seleção comercial já ordenou as ofertas de cada revisão por PIX.
 function distinctProducts(candidates: SearchCandidate[]) {
-  const stores = new Map<string, Set<string>>();
+  const groups = Map.groupBy(candidates, (item) =>
+    item.kind === "desktop" ? item.id : item,
+  );
   const items: ResultItem[] = [];
-  for (const candidate of candidates) {
-    if (candidate.kind !== "desktop") {
-      items.push(candidate);
+  for (const group of groups.values()) {
+    const [first] = group;
+    if (!first) continue;
+    if (first.kind !== "desktop") {
+      items.push(first);
       continue;
     }
-    const item = { ...candidate };
+    const item = { ...first };
     delete item.desktopStore;
     delete item.desktopFacets;
-    if (!candidate.desktopStore) {
-      items.push(item);
-      continue;
+    if (item.desktopComparison) {
+      item.desktopComparison = {
+        ...item.desktopComparison,
+        offers: group.flatMap((row) => row.desktopComparison?.offers ?? []),
+      };
     }
-    const seen = stores.get(item.id);
-    if (!seen) {
-      stores.set(item.id, new Set([candidate.desktopStore]));
-      items.push(item);
-    } else seen.add(candidate.desktopStore);
-  }
-  for (const item of items) {
-    const count = stores.get(item.id)?.size;
-    if (count && item.kind === "desktop") item.otherStoreCount = count - 1;
+    if (first.desktopStore)
+      item.otherStoreCount =
+        new Set(group.map((row) => row.desktopStore)).size - 1;
+    items.push(item);
   }
   return items;
 }

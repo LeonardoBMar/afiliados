@@ -12,6 +12,17 @@ it("compara variantes de PC sem preço, explica restrições e devolve foco ao l
   const user = userEvent.setup();
   const desktop: ResultItem = {
     kind: "desktop",
+    desktopComparison: {
+      revision: 1,
+      composition: "Composição exata",
+      offers: [],
+      connectivity: {
+        wifi: "Desconhecido",
+        bluetooth: "Desconhecido",
+        ethernet: "Desconhecido",
+        ports: "Desconhecido",
+      },
+    },
     id: "pc-a",
     familyId: "pc",
     category: "computador",

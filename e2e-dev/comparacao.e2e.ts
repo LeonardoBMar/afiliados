@@ -166,6 +166,12 @@ test("compara quatro PCs pelo teclado, troca a oferta e preserva seleção e mon
       .getByRole("row")
       .filter({ has: page.getByRole("rowheader", { name: label }) });
   const atlas = (label: string) => row(label).getByRole("cell").first();
+  await expect(row("Memória RAM").getByRole("rowheader")).toContainText(
+    "Diferença",
+  );
+  await expect(row("Memória RAM").getByRole("cell").last()).toContainText(
+    "2 × Flux D32",
+  );
   await expect(row("Revisão").getByRole("rowheader")).toContainText(
     "Diferença",
   );
@@ -188,6 +194,21 @@ test("compara quatro PCs pelo teclado, troca a oferta e preserva seleção e mon
   await expect(offer).toHaveValue("oferta-atlas-g");
   await expect(offer).toBeFocused();
   await expect(offer).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const header = await row("Oferta")
+        .getByRole("rowheader")
+        .first()
+        .boundingBox();
+      const control = await offer.boundingBox();
+      return (
+        header &&
+        control &&
+        control.x >= header.x + header.width &&
+        control.x + control.width <= 320
+      );
+    })
+    .toBe(true);
   await expect(atlas("Preço no PIX")).toContainText("4.750,00");
   await expect(atlas("Vendedor")).toContainText("Loja A");
   await expect(atlas("Entrega")).toContainText("Montado e configurado");

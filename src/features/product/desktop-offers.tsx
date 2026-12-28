@@ -6,28 +6,16 @@ import { OfferParties } from "@/components/catalog/offer-parties";
 import { FragmentFocus } from "@/components/fragment-focus";
 import { Card } from "@/components/ui/card";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
-import { assemblyLabels } from "@/features/catalog/desktop-labels";
+import { assemblyLabels, systemLabel } from "@/features/catalog/desktop-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { PublishedProduct } from "./dal";
-import type {
-  DesktopBundleItem,
-  DesktopOperatingSystem,
-} from "@/features/catalog/desktop-offer-conditions";
+import type { DesktopBundleItem } from "@/features/catalog/desktop-offer-conditions";
 
 type Choice = NonNullable<PublishedProduct["desktop"]>["choices"][number];
 type DesktopOffersProps = {
   offers: PublishedProduct["offers"];
   choices: Choice[];
 };
-const licenseLabels = {
-  licensed: "licença incluída",
-  trial: "licença de avaliação",
-  unlicensed: "sem licença",
-  "free-open-source": "licença livre",
-  unknown: "licença não confirmada",
-  "not-applicable": "licença não aplicável",
-};
-
 export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
   const [selectedId, setSelectedId] = useState<string>();
   const byOffer = new Map(
@@ -156,25 +144,6 @@ function Delivery({ condition, readyToUse }: Choice) {
       )}
     </>
   );
-}
-
-function systemLabel(os: DesktopOperatingSystem) {
-  if (os.installed === "unknown") return "Sistema e licença não confirmados.";
-  if (os.installed === "absent")
-    return `Requer instalação do sistema · ${licenseLabels[os.license]}`;
-  const usability = {
-    usable: "utilizável",
-    "requires-setup": "configuração necessária",
-    unknown: "uso não confirmado",
-  };
-  return [
-    os.name,
-    usability[os.usability],
-    licenseLabels[os.license],
-    os.licenseDetail,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 function describeItem(item: DesktopBundleItem) {

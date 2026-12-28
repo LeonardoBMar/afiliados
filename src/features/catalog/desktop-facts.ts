@@ -20,6 +20,10 @@ export type DesktopFacts = {
   performance: string;
 };
 
+export function componentLabel(name: string, quantity: number) {
+  return quantity > 1 ? `${quantity} × ${name}` : name;
+}
+
 export function desktopFacts(
   catalog: ProductCatalog,
   revision: DesktopRevision,
@@ -51,7 +55,7 @@ export function desktopFacts(
       ...selected.map(({ model, quantity }) => ({
         id: `model-${model.id}`,
         label: categoryLabels[model.role],
-        value: quantity > 1 ? `${quantity} × ${model.name}` : model.name,
+        value: componentLabel(model.name, quantity),
       })),
       ...revision.composition.gaps.map((gap) => ({
         id: `gap-${gap.role}`,
