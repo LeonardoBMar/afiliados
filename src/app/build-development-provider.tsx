@@ -9,6 +9,8 @@ import {
 import { LocalDataControls } from "@/features/build/local-data-controls";
 import { BuildAccessContext } from "@/features/navigation/build-access";
 import { SearchAccessContext } from "@/features/navigation/header-controls";
+import { desktopContext } from "@/features/recommendations/url-answers";
+import { desktopNavigation } from "@/features/search/desktop-navigation";
 import {
   GlobalSearch,
   GlobalSearchContext,
@@ -20,7 +22,6 @@ import {
   DesktopAccessContext,
   DesktopScopeContext,
 } from "@/lib/desktop-access";
-import { desktopNavigation } from "./desktop-navigation";
 import type { ReactNode } from "react";
 type BuildDevelopmentProviderProps = {
   children: ReactNode;
@@ -65,7 +66,13 @@ function DesktopNavigation({ children }: BuildDevelopmentProviderProps) {
   const pathname = usePathname();
   const params = useSearchParams();
   return (
-    <DesktopAccessContext value={desktopNavigation(pathname, params)}>
+    <DesktopAccessContext
+      value={desktopNavigation(
+        pathname,
+        params,
+        desktopContext(pathname, params),
+      )}
+    >
       {children}
     </DesktopAccessContext>
   );

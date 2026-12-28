@@ -104,6 +104,14 @@ it("pagina sem lacunas e com identidade estável sob permutação", async () => 
       .map((i) => i.id),
   );
 });
+it("preserva o tipo de PC escolhido ao abrir a categoria", () => {
+  const selected = desktopFilters(from("tipo=desktop&tipo=component"));
+  expect(selected.facets?.tipo).toEqual(["desktop"]);
+  expect(facetLink("", selected, "categoria", "computador").href).toBe(
+    "/busca?tipo=desktop",
+  );
+});
+
 it("abre a categoria de PCs com filtros compatíveis sem origem ou página", () => {
   const filters = from(
     "categoria=keyboard&tipo=peripheral&layout=ABNT2&loja=loja-a&precoMax=5000&ordem=nome&estoque=1&pagina=2",

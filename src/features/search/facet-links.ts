@@ -47,7 +47,7 @@ const applicability: Partial<Record<FacetKey, string[]>> = {
 };
 export function desktopFilters(filters: CommercialFilters): CommercialFilters {
   const facets = { ...filters.facets, categoria: ["computador"] };
-  delete facets.tipo;
+  facets.tipo = facets.tipo?.includes("desktop") ? ["desktop"] : undefined;
   removeIncompatible(facets, new Set(facets.categoria), "computador");
   return { ...filters, facets, origin: undefined, page: undefined };
 }

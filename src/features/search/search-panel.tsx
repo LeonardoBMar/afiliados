@@ -254,8 +254,7 @@ function Controls({
       <p
         id="criterios-atualizados"
         tabIndex={-1}
-        hidden
-        className="scroll-mt-28 px-5 pb-4 text-body-sm target:block"
+        className="hidden scroll-mt-28 px-5 pb-4 text-body-sm target:block data-[active]:block"
       >
         {removedCriteriaNotice}
       </p>

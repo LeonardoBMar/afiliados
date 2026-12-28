@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { desktopNavigation } from "./desktop-navigation";
+import { desktopContext } from "@/features/recommendations/url-answers";
+import { desktopNavigation as resolveNavigation } from "./desktop-navigation";
+
+function desktopNavigation(path: string, params: URLSearchParams) {
+  return resolveNavigation(path, params, desktopContext(path, params));
+}
 
 it("abre o catálogo de PCs sem inferir o perfil da vitrine na Home neutra", () => {
   expect(

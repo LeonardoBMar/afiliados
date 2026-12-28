@@ -10,7 +10,7 @@ export function FilterFocus() {
     if (!target) return;
     const panel = target.closest("aside");
     if (!panel) return;
-    if (id === "criterios-atualizados") target.hidden = false;
+    if (id === "criterios-atualizados") target.dataset.active = "true";
     for (const group of panel.querySelectorAll("details"))
       if (group.contains(target)) group.open = true;
     if (

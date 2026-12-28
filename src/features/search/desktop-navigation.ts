@@ -1,27 +1,24 @@
 import { profileLabel } from "@/features/catalog/profile-labels";
-import {
-  defaultGamingProfile,
-  usageProfileSchema,
-} from "@/features/catalog/schemas";
-import { readGuidedAnswers } from "@/features/recommendations/url-answers";
-import { desktopFilters } from "@/features/search/facet-links";
-import { queryPlan } from "@/features/search/facets";
-import { listUrl, readFilters } from "@/features/search/navigation";
-import { searchInputSchema } from "@/features/search/result-schemas";
-import type { GuidedAnswers } from "@/features/recommendations/url-answers";
-import type { CommercialFilters } from "@/features/search/result-schemas";
+import { desktopFilters } from "./facet-links";
+import { queryPlan } from "./facets";
+import { listUrl, readFilters } from "./navigation";
+import { searchInputSchema } from "./result-schemas";
+import type { CommercialFilters } from "./result-schemas";
+import type { UsageProfile } from "@/features/catalog/schemas";
 import type { DesktopAccess } from "@/lib/desktop-access";
 
 export function desktopNavigation(
   pathname: string,
   params: URLSearchParams,
+  context?: { budgetCents?: number; profile?: UsageProfile },
 ): DesktopAccess {
-  if (pathname === "/" || pathname === "/modo-guiado") {
-    const { budgetCents, ...answers } = readGuidedAnswers(params);
-    const parsed = publicProfile(pathname, answers);
-    return { href: desktopHref(budgetCents, parsed && [profileLabel(parsed)]) };
-  }
-  if (pathname !== "/busca") return { href: desktopHref() };
+  if (pathname !== "/busca")
+    return {
+      href: desktopHref(
+        context?.budgetCents,
+        context?.profile && [profileLabel(context.profile)],
+      ),
+    };
   const parsed = readFilters(params);
   const filters = parsed.success ? parsed.data : parsed.recovered;
   const queries = params.getAll("q");
@@ -35,19 +32,6 @@ export function desktopNavigation(
     href: listUrl("", desktopFilters(priced)),
     section: searchSection(effective),
   };
-}
-
-function publicProfile(pathname: string, answers: GuidedAnswers) {
-  if (pathname === "/") {
-    if (!answers.game && !answers.priority) return;
-    return usageProfileSchema.safeParse({ ...defaultGamingProfile, ...answers })
-      .data;
-  }
-  return usageProfileSchema.safeParse(
-    answers.purpose === "study-work"
-      ? answers
-      : { ...answers, resolution: defaultGamingProfile.resolution },
-  ).data;
 }
 
 function desktopHref(maxPriceCents?: number, profiles?: string[]) {

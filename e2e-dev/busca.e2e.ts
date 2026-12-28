@@ -639,3 +639,16 @@ test("atalho da busca abre PCs montados e anuncia o total móvel", async ({
     dialog.getByText("1 resultado encontrado", { exact: true }),
   ).toHaveAttribute("aria-live", "polite");
 });
+
+test.describe("aviso antes da hidratação", () => {
+  test("mostra o motivo ao remover a categoria e seus filtros exclusivos", async ({
+    page,
+  }) => {
+    await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+    await page.goto("/busca?categoria=computador&sistema=Windows+11+Home");
+    await page
+      .getByRole("link", { name: "Remover Categoria · PC montado" })
+      .click();
+    await expect(page.locator("#criterios-atualizados")).toBeVisible();
+  });
+});

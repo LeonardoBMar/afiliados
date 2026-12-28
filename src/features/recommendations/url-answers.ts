@@ -1,7 +1,9 @@
 import {
+  defaultGamingProfile,
   gameSchema,
   prioritySchema,
   studyWorkProfileSchema,
+  usageProfileSchema,
 } from "@/features/catalog/schemas";
 import { readDecimalBudget } from "@/lib/brl-budget";
 import type {
@@ -40,6 +42,25 @@ export function readGuidedAnswers(params: URLSearchParams): GuidedAnswers {
     singleValue(params, "prioridade"),
   ).data;
   return { ...budget, ...(game && { game }), ...(priority && { priority }) };
+}
+
+export function desktopContext(pathname: string, params: URLSearchParams) {
+  if (pathname !== "/" && pathname !== "/modo-guiado") return;
+  const { budgetCents, ...answers } = readGuidedAnswers(params);
+  return { budgetCents, profile: publicProfile(pathname, answers) };
+}
+
+function publicProfile(pathname: string, answers: GuidedAnswers) {
+  if (pathname === "/") {
+    if (!answers.game && !answers.priority) return;
+    return usageProfileSchema.safeParse({ ...defaultGamingProfile, ...answers })
+      .data;
+  }
+  return usageProfileSchema.safeParse(
+    answers.purpose === "study-work"
+      ? answers
+      : { ...answers, resolution: defaultGamingProfile.resolution },
+  ).data;
 }
 
 function singleValue(params: URLSearchParams, name: string) {
