@@ -2,6 +2,7 @@ import { z } from "zod";
 import { hasUniqueValues } from "@/lib/unique-values";
 import { compareId } from "./availability";
 import { evaluateComposition, inclusionSchema } from "./composition";
+import { desktopConnectivitySchema } from "./desktop-connectivity-schema";
 import {
   memoryOccupancy,
   memorySelectionSchema,
@@ -72,6 +73,7 @@ export const desktopRevisionSchema = z.strictObject({
   revision: positive,
   status: modelStatusSchema,
   composition: desktopCompositionSchema,
+  connectivity: desktopConnectivitySchema,
   inclusions: inclusionSchema.optional(),
   source: desktopSourceSchema.optional(),
 });
