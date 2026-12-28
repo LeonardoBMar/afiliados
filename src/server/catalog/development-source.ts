@@ -167,11 +167,16 @@ function searchCandidates(
   return expansion ? matchingIds(catalog, expansion) : exact;
 }
 
-export async function guidedDesktopCatalog() {
+export async function guidedDesktopCatalog(scenario?: GuidedDemoScenario) {
   if (!isDevelopment)
     throw new Error("Simulações disponíveis apenas em desenvolvimento.");
   const { createSearchCatalog } = await import("../../mocks/products");
-  return createSearchCatalog();
+  const snapshot = createSearchCatalog();
+  if (scenario === "comparar-compras") {
+    const offer = snapshot.offers.find((item) => item.modelId === "atlas-g");
+    if (offer) offer.pixCents = 449_000;
+  }
+  return snapshot;
 }
 
 async function loadProducts(comparison = false) {

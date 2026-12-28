@@ -46,7 +46,7 @@ export function comparisonOffer(
   };
 }
 
-function deliveryLabel(assembly: DesktopAssembly) {
+export function deliveryLabel(assembly: DesktopAssembly) {
   const label = assemblyLabels[assembly.status];
   if (assembly.status !== "partial-assembly") return label;
   const pending = assembly.pendingInstallations.map(

@@ -818,3 +818,31 @@ it("repete a leitura do PC após falha parcial na mesma tentativa", async () => 
   expect((await read()).choice?.desktop.status).toBe("error");
   expect((await read()).choice?.desktop.status).toBe("recommended");
 });
+
+it("compara preços da mesma tentativa sem expor o catálogo", async () => {
+  const result = await consultGuidedSetup(
+    crypto.randomUUID(),
+    {
+      attemptId: crypto.randomUUID(),
+      request: {
+        game: "cs2",
+        resolution: "1080p",
+        priority: "fluidez",
+        budgetCents: 475000,
+      },
+    },
+    "comparar-compras",
+  );
+  expect(result).toMatchObject({
+    status: "recommended",
+    configuration: { totalCents: 422000 },
+    choice: {
+      desktop: { desktop: { pixCents: 449000 } },
+      comparison: {
+        level: "goal",
+        system: expect.stringContaining("licença incluída"),
+      },
+    },
+  });
+  expect(JSON.stringify(result.choice)).not.toMatch(/modelId|https?:/);
+});

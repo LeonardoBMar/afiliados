@@ -124,7 +124,9 @@ function publicParts(
     .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role));
 }
 
-export function publicChoice(decision: ModalityDecision): GuidedChoice {
+export function publicChoice(
+  decision: ModalityDecision & Pick<GuidedChoice, "comparison">,
+): GuidedChoice {
   const {
     preference,
     primaryModality,
@@ -143,6 +145,7 @@ export function publicChoice(decision: ModalityDecision): GuidedChoice {
     requiresUserChoiceForAlternative,
     status,
     budgetSummary,
+    comparison: decision.comparison,
     desktop:
       desktop.status === "recommended"
         ? { status: "recommended", desktop: publicDesktop(desktop.desktop) }

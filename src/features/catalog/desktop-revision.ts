@@ -91,6 +91,16 @@ function canonicalItems(items: readonly DesktopCompositionItem[]) {
     ]);
 }
 
+export function sameDesktopItems(
+  left: readonly DesktopCompositionItem[],
+  right: readonly DesktopCompositionItem[],
+) {
+  return (
+    JSON.stringify(canonicalItems(left)) ===
+    JSON.stringify(canonicalItems(right))
+  );
+}
+
 function canonicalGaps(gaps: readonly DesktopCompositionGap[]) {
   return [...gaps]
     .sort((a, b) => compareId(a.role, b.role))
@@ -135,8 +145,7 @@ export function compareDesktopRevisions(
   if (previous.composition.kind !== candidate.composition.kind)
     changes.push("composition-kind");
   if (
-    JSON.stringify(canonicalItems(previous.composition.items)) !==
-    JSON.stringify(canonicalItems(candidate.composition.items))
+    !sameDesktopItems(previous.composition.items, candidate.composition.items)
   )
     changes.push("items");
   if (

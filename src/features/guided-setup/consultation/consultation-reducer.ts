@@ -137,15 +137,20 @@ function reconfirm(
     state.outcome.result.status !== "recommended"
   )
     return state;
+  const { choice, configuration } = state.outcome.result;
+  const changed =
+    result.status !== "recommended" ||
+    configuration.id !== result.configuration.id ||
+    configuration.revision !== result.configuration.revision;
+  const current =
+    changed && choice ? { ...choice, comparison: undefined } : choice;
   return {
     ...state,
     outcome: {
       ...state.outcome,
       hasOpened:
         state.outcome.hasOpened === true || lastExit.status === "opened",
-      result: state.outcome.result.choice
-        ? { ...result, choice: state.outcome.result.choice }
-        : result,
+      result: current ? { ...result, choice: current } : result,
       shouldFocus: result.status !== "recommended",
       lastExit,
     },

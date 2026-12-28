@@ -1,9 +1,12 @@
 import "server-only";
 import { isDesktopModel } from "@/features/catalog/desktop-composition";
 import { evaluatePurchaseModalities } from "@/features/recommendations/modality-evaluation";
+import { purchaseComparison } from "./purchase-comparison";
 import type { guidedDesktopCatalog } from "./development-source";
 import type { Catalog } from "@/features/catalog/schemas";
+
 import type {
+  GuidedChoice,
   GuidedDemoScenario,
   GuidedPurchaseRequest,
 } from "@/features/guided-setup/schemas";
@@ -14,12 +17,12 @@ export async function evaluateGuidedModalities(
   request: GuidedPurchaseRequest,
   scenario: GuidedDemoScenario,
   readDesktops?: typeof guidedDesktopCatalog,
-): Promise<ModalityDecision> {
+): Promise<ModalityDecision & Pick<GuidedChoice, "comparison">> {
   const { readyOnly, ...answers } = request;
   const input = { catalog, now, request: answers, readyOnly };
   const snapshot = readDesktops
     ? await Promise.resolve()
-        .then(readDesktops)
+        .then(() => readDesktops(scenario))
         .catch(() => null)
     : undefined;
   if (!snapshot)
@@ -32,9 +35,12 @@ export async function evaluateGuidedModalities(
       evidence: [],
     });
   const { desktops, ...desktopCatalog } = snapshot;
-  const listings = ["available", "montagem-parcial", "falha-montado"].includes(
-    scenario,
-  )
+  const listings = [
+    "available",
+    "montagem-parcial",
+    "falha-montado",
+    "comparar-compras",
+  ].includes(scenario)
     ? desktops
     : [];
   const conditions = listings.flatMap((item) => item.conditions);
@@ -52,7 +58,7 @@ export async function evaluateGuidedModalities(
       ? [{ desktopId, revision, profiles: model.profiles }]
       : [];
   });
-  return evaluatePurchaseModalities({
+  const decision = evaluatePurchaseModalities({
     ...input,
     desktopCatalog,
     revisions: listings.map((item) => item.revision),
@@ -60,4 +66,8 @@ export async function evaluateGuidedModalities(
     conditions,
     evidence,
   });
+  return {
+    ...decision,
+    comparison: purchaseComparison(decision, snapshot, catalog),
+  };
 }

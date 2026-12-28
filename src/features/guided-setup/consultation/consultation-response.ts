@@ -65,7 +65,7 @@ function showDesktop(
   choice: GuidedChoice,
   displayed?: PurchaseModality,
 ) {
-  if (displayed === "parts" && result.status === "recommended") return false;
+  if (displayed === "parts") return false;
   if (displayed === "desktop" && choice.desktop.status === "recommended")
     return true;
   if (choice.requiresUserChoiceForAlternative)
