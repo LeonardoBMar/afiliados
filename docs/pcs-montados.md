@@ -43,6 +43,8 @@ Perguntar “Como prefere comprar?” com “PC montado”, “Peças separadas�
 
 Em Comparar, favorecer inicialmente o PC montado adequado pela praticidade. Destacar a opção por peças diante de limitações relevantes, instalação interna ou diferença comercial importante. Evitar percentuais arbitrários para conveniência. Com preferência explícita, informar o impedimento naquela modalidade e oferecer a outra mediante escolha.
 
+No PCM07, a instalação interna obrigatória e as limitações de prontidão do catálogo têm precedência sobre o argumento de preço. Se o PC estiver pronto e sem limitações, um PIX menor nas peças só muda o destaque com parecer editorial da fonte de dados, separado das respostas do usuário. Exigir fonte consultável e justificativa para o mesmo perfil, IDs e revisões do PC e da configuração, ofertas selecionadas e totais atuais. Por exemplo, o parecer pode documentar que a diferença cobre a montagem cotada para aquelas peças. A ordem das ofertas não interfere. Desconsiderar parecer ausente, inválido ou divergente, empate e comissão. A validação confere referências e valores, enquanto a revisão editorial confirma o conteúdo da fonte e a relevância para a pessoa. A diferença não garante economia final.
+
 | Em Comparar                     | Resultado                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Ambas elegíveis dentro do teto  | Oferecer as duas. Identificar a principal e permitir alternar                                       |
