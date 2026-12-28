@@ -21,7 +21,9 @@ export function compareId(a: string, b: string) {
   return a > b ? 1 : 0;
 }
 
-export function compareOffers(a: Offer, b: Offer) {
+type PricedOffer = Pick<Offer, "pixCents" | "checkedAt" | "id">;
+export class UnsafeTotalError extends RangeError {}
+export function compareOffers(a: PricedOffer, b: PricedOffer) {
   return (
     a.pixCents - b.pixCents ||
     Date.parse(b.checkedAt) - Date.parse(a.checkedAt) ||
@@ -353,7 +355,7 @@ function buildTowerCandidate(
     if (!best) return [];
     totalCents += best.pixCents;
     if (!Number.isSafeInteger(totalCents))
-      throw new RangeError("Total fora do intervalo seguro");
+      throw new UnsafeTotalError("Total fora do intervalo seguro");
     items.push({
       model: toTowerModel(model),
       quantity: item.quantity,

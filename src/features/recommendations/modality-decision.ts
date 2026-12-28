@@ -1,7 +1,6 @@
 import { profileKey } from "@/features/catalog/schemas";
 import { classifyCommercialCosts } from "./modality-coherence";
 import {
-  commercialAdditionalCostSchema,
   commercialComparisonDesktopContextSchema,
   commercialPriceComparisonSchema,
   commercialReviewSchema,
@@ -349,10 +348,7 @@ export function compareCommercialTotals(
       desktopTotal.totalCents,
       partsTotal.totalCents,
     ),
-    ...classifyCommercialCosts(
-      commercialAdditionalCostSchema.options,
-      desktopContext,
-    ),
+    ...classifyCommercialCosts(desktopContext),
     promisesFinalSavings: false,
     impliesHardwareEquivalence: false,
     impliesPerformanceEquivalence: false,

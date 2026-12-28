@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UnsafeTotalError } from "@/features/catalog/availability";
 import { revisionKey } from "@/features/catalog/desktop-composition";
 import { desktopDeliveryReadiness } from "@/features/catalog/desktop-readiness";
 import { desktopRevisionEvidenceSchema } from "@/features/catalog/desktop-revision";
@@ -59,10 +60,7 @@ function classifyExpectedModalityError(
   if (error instanceof ModalitySourceError) return error.reason;
   if (error instanceof CatalogReadError) return "service-unavailable";
   if (error instanceof z.ZodError) return "invalid-response";
-  if (
-    error instanceof RangeError &&
-    error.message === "Total fora do intervalo seguro"
-  ) {
+  if (error instanceof UnsafeTotalError) {
     return "invalid-response";
   }
   return undefined;
@@ -277,9 +275,9 @@ function desktopPackageCostState(
 }
 
 export function classifyCommercialCosts(
-  allAdditionalCosts: readonly CommercialAdditionalCostKey[],
   desktopContext?: DesktopCommercialContext,
 ) {
+  const allAdditionalCosts = commercialAdditionalCostSchema.options;
   const outsidePartsTotal = [...allAdditionalCosts];
   if (!desktopContext) {
     return {

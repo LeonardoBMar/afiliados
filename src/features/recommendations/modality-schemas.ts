@@ -147,12 +147,7 @@ export const commercialTotalSchema = z.discriminatedUnion("kind", [
 
 export const commercialCostItemSchema = z.enum([
   "hardware",
-  "assembly",
-  "operating-system-license",
-  "shipping",
-  "monitor",
-  "keyboard",
-  "mouse",
+  ...commercialAdditionalCostSchema.options,
 ]);
 
 export const commercialComparisonDesktopContextSchema = z.strictObject({

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   comparableBenchmark,
   compareId,
+  compareOffers,
 } from "@/features/catalog/availability";
 import {
   isDesktopModel,
@@ -79,15 +80,6 @@ const deliveryOrder: Record<DesktopAssembly["status"], number> = {
   unconfirmed: 4,
 };
 
-function compareOfferTieBreak(
-  a: { checkedAt: string; id: string },
-  b: { checkedAt: string; id: string },
-) {
-  return (
-    Date.parse(b.checkedAt) - Date.parse(a.checkedAt) || compareId(a.id, b.id)
-  );
-}
-
 function compareInBudgetOffers(
   a: DesktopRecommendationCandidate,
   b: DesktopRecommendationCandidate,
@@ -95,8 +87,7 @@ function compareInBudgetOffers(
   return (
     deliveryOrder[a.assembly.status] - deliveryOrder[b.assembly.status] ||
     Number(b.readyToUse) - Number(a.readyToUse) ||
-    a.pixCents - b.pixCents ||
-    compareOfferTieBreak(a.offer, b.offer)
+    compareOffers(a.offer, b.offer)
   );
 }
 
@@ -202,7 +193,7 @@ function collectReviewedDesktops(
     evidenceByRevision,
     profile: requestedProfile,
   }: ReturnType<typeof parseDesktopModalityInput>,
-  baselines: readonly DesktopRevision[],
+  { baselines, catalog }: DesktopModalityEvaluationInput,
 ): ReviewedDesktop[] {
   const requestedKey = profileKey(requestedProfile);
   const publishedRevisions = new Map(
@@ -223,6 +214,7 @@ function collectReviewedDesktops(
     const evidence = evidenceByRevision.get(key);
     if (!evidence) continue;
     const profile = confirmedDesktopProfiles(
+      catalog,
       { ...desktop, profiles: evidence.profiles },
       revision,
       references.get(key),
@@ -271,11 +263,7 @@ export function rankEligibleDesktopCandidates(
   const desktopModels = input.catalog.models.filter(isDesktopModel);
   if (desktopModels.length === 0 || revisions.length === 0)
     return { status: "unavailable", reason: "empty-catalog" };
-  const reviewed = collectReviewedDesktops(
-    desktopModels,
-    parsed,
-    input.baselines,
-  );
+  const reviewed = collectReviewedDesktops(desktopModels, parsed, input);
   if (reviewed.length === 0)
     return { status: "unavailable", reason: "no-profile-evidence" };
   const ctx: CandidateContext = {

@@ -373,6 +373,58 @@ describe("G36 · Decisão principal em Comparar por praticidade, limitações e 
     },
   );
 
+  it.each(["soquete", "revisão física"])(
+    "retira o PC por %s e mantém a alternativa por peças",
+    (reason) => {
+      const input = createModalityScenario();
+      for (const model of input.catalog.models) {
+        if (!("role" in model)) continue;
+        if (
+          reason === "soquete" &&
+          ((model.role === "cpu" && model.id === "cpu-b") ||
+            (model.role === "motherboard" && model.id === "motherboard"))
+        ) {
+          Object.assign(model, {
+            technical: {
+              ...model.technical,
+              socket: {
+                value: model.role === "cpu" ? "AM5" : "AM4",
+                source: { kind: "manufacturer", reference: "Ficha técnica" },
+              },
+            },
+          });
+        }
+        if (reason === "revisão física" && model.id === "flux-d32")
+          model.hardwareRevision = "v2";
+      }
+      expect(
+        evaluatePurchaseModalities({
+          ...input,
+          request: { ...cs2Profile, budgetCents: 449_000 },
+        }),
+      ).toMatchObject({
+        primaryModality: "parts",
+        modalities: { desktop: { status: "unavailable" } },
+      });
+    },
+  );
+
+  it("isola o estouro do total das peças sem ocultar o PC", () => {
+    const input = createModalityScenario();
+    for (const offer of input.catalog.offers)
+      if (offer.modelId === "motherboard")
+        offer.pixCents = Number.MAX_SAFE_INTEGER;
+    expect(
+      evaluatePurchaseModalities({
+        ...input,
+        request: { ...cs2Profile, budgetCents: 449_000 },
+      }),
+    ).toMatchObject({
+      primaryModality: "desktop",
+      partialFailure: { modality: "parts", reason: "invalid-response" },
+    });
+  });
+
   it("isola o preço inválido do PC e recupera a comparação após correção da fonte", () => {
     const input = {
       ...createModalityScenario(),
