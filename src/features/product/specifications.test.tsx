@@ -134,3 +134,28 @@ test("atribui a composição do kit às fontes da contagem e da capacidade", () 
     screen.getByText("Fabricante · Ficha simulada de flux-d32").textContent,
   ).toContain("Módulos, Capacidade total");
 });
+
+test("apresenta lacunas de composição variável no lugar da ficha genérica", () => {
+  render(
+    <ProductSpecifications
+      model={model("atlas-g")}
+      desktop={{
+        revision: 2,
+        composition: "Composição variável",
+        components: [
+          {
+            id: "gap-storage",
+            label: "Armazenamento",
+            value: "SSD conforme estoque",
+          },
+        ],
+        expansion: "Expansão não confirmada",
+        performance: "Sem avaliação",
+      }}
+    />,
+  );
+  screen.getByRole("region", { name: "Composição do PC" });
+  screen.getByText("Composição variável");
+  screen.getByText("SSD conforme estoque");
+  expect(screen.queryByText("Não informado")).toBeNull();
+});

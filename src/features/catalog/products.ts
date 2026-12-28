@@ -2,10 +2,10 @@ import { z } from "zod";
 import { validateCatalogReferences } from "./catalog-integrity";
 import {
   catalogSchema,
-  evidenceSchema,
   modelSchema,
   modelStatusSchema,
   otherCategorySchema,
+  usageEvidenceSchema,
   validateConfigurations,
 } from "./schemas";
 import { validateSellers } from "./sellers";
@@ -58,7 +58,7 @@ const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
     })
     .optional(),
   kind: z.enum(["peripheral", "accessory", "desktop"]),
-  profiles: z.array(evidenceSchema).optional(),
+  profiles: z.array(usageEvidenceSchema).optional(),
 });
 
 // O catálogo valida a ficha na origem. A projeção de exibição tolera atributos extras

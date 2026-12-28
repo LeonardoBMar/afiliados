@@ -139,8 +139,9 @@ function searchCandidates(
 }
 
 async function loadProducts() {
-  const { createProductCatalog } = await import("../../mocks/products");
-  return createProductCatalog();
+  const { createMultiSellerCatalog } =
+    await import("../../mocks/desktop-offers");
+  return createMultiSellerCatalog();
 }
 
 async function loadBuild(input: unknown, detail?: unknown) {

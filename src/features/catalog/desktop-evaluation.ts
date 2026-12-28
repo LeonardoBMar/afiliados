@@ -25,6 +25,7 @@ function offerConditionKey({
     offer.sellerId,
     offer.fulfilledBy,
     condition.source !== undefined,
+    condition.source && condition.warranty,
     assembly.status === "partial-assembly"
       ? {
           ...assembly,
