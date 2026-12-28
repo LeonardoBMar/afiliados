@@ -1,3 +1,4 @@
+import { sellerIdSchema } from "@/features/catalog/sellers";
 import { guidedDesktopCatalog } from "@/server/catalog/development-source";
 import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "../../../mocks/catalog";
@@ -845,4 +846,33 @@ it("compara preços da mesma tentativa sem expor o catálogo", async () => {
     },
   });
   expect(JSON.stringify(result.choice)).not.toMatch(/modelId|https?:/);
+});
+
+it("distingue homônimos da mesma loja e agrupa ofertas do mesmo vendedor", async () => {
+  const catalog = createCatalog();
+  const memory = catalog.offers.find((item) => item.id === "oferta-memory");
+  const store = catalog.stores.find((item) => item.id === memory?.storeId);
+  const seller = store?.sellers.find((item) => item.id === memory?.sellerId);
+  if (!memory || !store || !seller) throw new Error("Vendedor ausente");
+  memory.sellerId = sellerIdSchema.parse("outro");
+  store.sellers.push({ ...seller, id: memory.sellerId, isPlatform: false });
+  const clock = () => new Date();
+  const read = createGuidedConsultationAction(
+    () => ({ load: async () => catalog, clock: catalogClock }),
+    createGuidedQuoteStore(clock),
+    clock,
+  );
+  const result = await read("homonimos", {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 442000,
+    },
+  });
+  if (result.status !== "recommended") throw new Error("Peças ausentes");
+  const offers = result.configuration.items.map((item) => item.offers[0]);
+  expect(new Set(offers.map((offer) => offer.seller)).size).toBe(1);
+  expect(new Set(offers.map((offer) => offer.sellerKey)).size).toBe(2);
 });

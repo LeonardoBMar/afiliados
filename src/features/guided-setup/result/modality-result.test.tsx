@@ -148,11 +148,28 @@ test("identifica a instalação que fica com o comprador", async () => {
 
 test("mostra o custo das duas compras sem alegar ganho de desempenho", async () => {
   const result = await parts();
+  if (result.status !== "recommended") throw new Error("Sem torre");
+  result.configuration.items.forEach(({ offers }, index) => {
+    offers[0].sellerKey = index === 0 ? 1 : 2;
+  });
   panel({
     ...result,
     choice: {
       ...choice,
+      desktop: {
+        status: "recommended",
+        desktop: {
+          ...pc,
+          benchmark: {
+            fps: 98,
+            metric: "average-fps",
+            preset: "Alto",
+            reference: { simulated: true },
+          },
+        },
+      },
       comparison: {
+        warranty: "12 meses",
         level: "goal",
         components: [{ label: "CPU", value: "Exemplo" }],
         delivery: "Montado",
@@ -161,6 +178,9 @@ test("mostra o custo das duas compras sem alegar ganho de desempenho", async () 
       },
     },
   });
+  expect(screen.getByText(/2 vendedores/)).toBeTruthy();
+  expect(screen.getByText(/Consulte prazo/)).toBeTruthy();
+  expect(screen.getByText(/PC montado · 98 FPS/)).toBeTruthy();
   expect(screen.getByText("Mesmo objetivo")).toBeTruthy();
   expect(screen.getByText(/Diferença no PIX/).textContent).toContain("130,00");
   expect(screen.getByText(/Sem protocolos comparáveis/)).toBeTruthy();

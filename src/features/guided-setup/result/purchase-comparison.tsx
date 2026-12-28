@@ -7,6 +7,7 @@ import { compareCommercialTotals } from "@/features/recommendations/modality-dec
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { selectedOffer, totalOfChoices } from "../offers/offer-selection";
 import { restoreChoices } from "../offers/restore-offers";
+import { EvidenceSource } from "./guided-evidence";
 import type { Configuration } from "../offers/offer-recheck";
 import type { GuidedChoice } from "../schemas";
 import type { GuidedSavedSelection } from "../session/guided-session";
@@ -62,14 +63,23 @@ export function PurchaseComparison(props: Props) {
             </summary>
             <div className="grid gap-2">
               <p>
-                {desktop.name} · Revisão {desktop.revision} ·{" "}
-                {desktop.offer.store} · {desktop.offer.seller}
+                {desktop.name} · Revisão {desktop.revision} · Loja ·{" "}
+                {desktop.offer.store} · Vendedor · {desktop.offer.seller}
               </p>
               <p>{comparison.peripherals}</p>
+              {desktop.benchmark && (
+                <div>
+                  <p>
+                    PC montado · {desktop.benchmark.fps} FPS médios ·{" "}
+                    {desktop.benchmark.preset}
+                  </p>
+                  <EvidenceSource kind="medição" source={desktop.benchmark} />
+                </div>
+              )}
+
               <p>
-                Garantia do PC ·{" "}
-                {comparison.warranty ??
-                  "Consulte prazo, responsável e cobertura na loja."}
+                Garantia do PC · {comparison.warranty ?? "Não informada."}{" "}
+                Consulte prazo, responsável, condições e cobertura na loja.
               </p>
               <p>
                 Peças · Somente hardware. Montagem, licença e periféricos ficam
@@ -109,7 +119,9 @@ function Prices({ prices }: { prices: ReturnType<typeof currentPrices> }) {
             {formatBrlFromCents(prices.partsCents)}
           </strong>
           {prices.stores} {prices.stores === 1 ? "loja" : "lojas"} ·{" "}
-          {prices.sellers} {prices.sellers === 1 ? "vendedor" : "vendedores"}
+          {prices.sellers === undefined
+            ? "Vendedores não confirmados"
+            : sellerCount(prices.sellers)}
         </div>
       </div>
       <p className="font-semibold">
@@ -200,9 +212,13 @@ function currentPrices({ configuration, desktop, selection }: Props) {
     return {
       ...prices,
       stores: new Set(offers.map((item) => item.storeId)).size,
-      sellers: new Set(
-        offers.map((item) => JSON.stringify([item.storeId, item.seller])),
-      ).size,
+      sellers: offers.every((item) => item.sellerKey !== undefined)
+        ? new Set(
+            offers.map((item) =>
+              JSON.stringify([item.storeId, item.sellerKey]),
+            ),
+          ).size
+        : undefined,
     };
   } catch {
     return;
@@ -219,4 +235,8 @@ function performanceSummary({ configuration, desktop, comparison }: Props) {
   return `FPS médios no mesmo protocolo · PC ${
     comparison.measurement.desktop
   } · Peças ${comparison.measurement.parts}`;
+}
+
+function sellerCount(count: number) {
+  return count === 1 ? "1 vendedor" : `${count} vendedores`;
 }

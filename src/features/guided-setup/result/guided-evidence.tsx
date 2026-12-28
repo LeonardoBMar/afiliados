@@ -5,6 +5,10 @@ type Evidence = Configuration["evidence"];
 type Benchmark = Extract<Evidence, { game: string }>["benchmark"];
 type SourceData = Pick<Evidence, "reference" | "date" | "methodology">;
 const fpsFormat = new Intl.NumberFormat("pt-BR");
+type EvidenceSourceProps = {
+  kind: "avaliação" | "medição";
+  source: SourceData;
+};
 type GuidedEvidenceProps = {
   configuration: Configuration;
   budgetCents: number;
@@ -64,6 +68,27 @@ export function GuidedEvidence({
     </div>
   );
 }
+export function EvidenceSource({ kind, source }: EvidenceSourceProps) {
+  const { reference, date, methodology } = source;
+  const label = `Fonte da ${kind}`;
+  return (
+    <div className="grid gap-gutter-xs">
+      {reference.simulated ? (
+        <p className="text-label-lg text-on-surface">{label} simulada</p>
+      ) : (
+        <a
+          data-guided-focus={`fonte-${kind}`}
+          className="w-fit rounded-control py-2 text-label-lg text-info underline underline-offset-2"
+          href={reference.url}
+        >
+          {label}
+        </a>
+      )}
+      {date && <time dateTime={date}>{formatUtcCalendarDate(date)}</time>}
+      {knownText(methodology) && <p>{methodology}</p>}
+    </div>
+  );
+}
 function Measurement({
   benchmark,
   profile,
@@ -97,33 +122,6 @@ function Measurement({
         </p>
       ))}
     </>
-  );
-}
-function EvidenceSource({
-  kind,
-  source,
-}: {
-  kind: "avaliação" | "medição";
-  source: SourceData;
-}) {
-  const { reference, date, methodology } = source;
-  const label = `Fonte da ${kind}`;
-  return (
-    <div className="grid gap-gutter-xs">
-      {reference.simulated ? (
-        <p className="text-label-lg text-on-surface">{label} simulada</p>
-      ) : (
-        <a
-          data-guided-focus={`fonte-${kind}`}
-          className="w-fit rounded-control py-2 text-label-lg text-info underline underline-offset-2"
-          href={reference.url}
-        >
-          {label}
-        </a>
-      )}
-      {date && <time dateTime={date}>{formatUtcCalendarDate(date)}</time>}
-      {knownText(methodology) && <p>{methodology}</p>}
-    </div>
   );
 }
 function knownText(value?: string) {

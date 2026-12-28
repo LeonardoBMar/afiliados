@@ -188,6 +188,7 @@ const guidedDesktopSchema = z
     limitations: z.array(desktopLimitationSchema),
     offer: guidedOfferSchema.pick({ store: true, seller: true }),
     rationale: evidenceSchema.shape.rationale,
+    benchmark: guidedMeasurementSchema.optional(),
   })
   .refine(
     (pc) =>

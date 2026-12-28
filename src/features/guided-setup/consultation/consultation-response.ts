@@ -60,11 +60,7 @@ export function validateConsultationResponse(
   return parsed.data;
 }
 
-function showDesktop(
-  result: GuidedConsultationResult,
-  choice: GuidedChoice,
-  displayed?: PurchaseModality,
-) {
+function showDesktop(choice: GuidedChoice, displayed?: PurchaseModality) {
   if (displayed === "parts") return false;
   if (displayed === "desktop" && choice.desktop.status === "recommended")
     return true;
@@ -80,7 +76,5 @@ export function presentedResult(
   displayed?: PurchaseModality,
 ) {
   const { choice } = result;
-  return choice && showDesktop(result, choice, displayed)
-    ? choice.desktop
-    : result;
+  return choice && showDesktop(choice, displayed) ? choice.desktop : result;
 }

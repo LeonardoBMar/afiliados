@@ -45,6 +45,19 @@ type OfferRecoveryViewProps = {
 };
 export function GuidedResult(props: GuidedResultProps) {
   const { choice } = props.result;
+  const comparison = !props.offersDisabled &&
+    props.result.status === "recommended" &&
+    choice &&
+    choice.comparison &&
+    choice.desktop.status === "recommended" &&
+    choice.preference === "compare" && (
+      <PurchaseComparison
+        configuration={props.result.configuration}
+        desktop={choice.desktop.desktop}
+        comparison={choice.comparison}
+        selection={props.restoredSelection}
+      />
+    );
   const desktop =
     presentedResult(props.result, props.displayed) !== props.result;
   return (
@@ -53,19 +66,7 @@ export function GuidedResult(props: GuidedResultProps) {
       <Activity mode={desktop ? "hidden" : "visible"}>
         <PartsResult {...props} />
       </Activity>
-      {!props.offersDisabled &&
-        props.result.status === "recommended" &&
-        choice &&
-        choice.comparison &&
-        choice.desktop.status === "recommended" &&
-        choice.preference === "compare" && (
-          <PurchaseComparison
-            configuration={props.result.configuration}
-            desktop={choice.desktop.desktop}
-            comparison={choice.comparison}
-            selection={props.restoredSelection}
-          />
-        )}
+      {comparison}
     </>
   );
 }
