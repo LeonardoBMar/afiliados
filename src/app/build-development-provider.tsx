@@ -1,4 +1,6 @@
 "use client";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { themeCookie } from "@/features/appearance/theme.mts";
 import {
   DevelopmentBuild,
@@ -14,6 +16,8 @@ import {
 } from "@/features/search/global-search";
 import { ClearHistoryContext } from "@/features/search/search-start";
 import { useSearchDialog } from "@/features/search/use-search-dialog";
+import { DesktopAccessContext } from "@/lib/desktop-access";
+import { desktopNavigation } from "./desktop-navigation";
 import type { ReactNode } from "react";
 type BuildDevelopmentProviderProps = {
   children: ReactNode;
@@ -42,12 +46,24 @@ export function BuildDevelopmentProvider({
               }
             >
               <SearchAccessContext value={<GlobalSearch />}>
-                {children}
+                <Suspense fallback={children}>
+                  <DesktopNavigation>{children}</DesktopNavigation>
+                </Suspense>
               </SearchAccessContext>
             </ClearHistoryContext>
           </BuildAccessContext>
         )}
       />
     </GlobalSearchContext>
+  );
+}
+
+function DesktopNavigation({ children }: BuildDevelopmentProviderProps) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  return (
+    <DesktopAccessContext value={desktopNavigation(pathname, params)}>
+      {children}
+    </DesktopAccessContext>
   );
 }
