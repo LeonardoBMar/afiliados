@@ -122,10 +122,35 @@ async function loadSearch(input: unknown) {
   for (const t of towers) for (const item of t.items) ids.add(item.modelId);
   return structuredClone({
     ...recordsForModels(catalog, ids),
+    ...desktopRecords(catalog, ids),
     configurations: towers,
     brands: publishedBrands(catalog.models),
     storeOptions: catalog.stores.map(({ id, name }) => ({ id, name })),
   });
+}
+function desktopRecords(
+  catalog: Awaited<ReturnType<typeof loadProducts>>,
+  ids: ReadonlySet<string>,
+) {
+  const desktops = catalog.desktops.filter(({ revision }) =>
+    ids.has(revision.desktopId),
+  );
+  const components = new Set<string>();
+  for (const { revision, conditions } of desktops) {
+    for (const item of revision.composition.items) components.add(item.modelId);
+    for (const part of conditions.flatMap(({ bundle }) =>
+      Object.values(bundle),
+    )) {
+      if (part.status === "included" && part.modelId)
+        components.add(part.modelId);
+    }
+  }
+  return {
+    desktops,
+    desktopModels: catalog.models.filter(
+      ({ id }) => components.has(id) && !ids.has(id),
+    ),
+  };
 }
 function searchCandidates(
   catalog: Awaited<ReturnType<typeof loadProducts>>,

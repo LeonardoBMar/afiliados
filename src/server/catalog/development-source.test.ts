@@ -410,3 +410,42 @@ it("limita anúncios e modelos ao recorte solicitado pela busca e pelas sugestõ
     (await suggest("cs2")).filter((s) => s.kind === "configuration"),
   ).toHaveLength(3);
 });
+
+it("usa a mesma ficha do Atlas G no detalhe e na Busca sem publicar as peças como resultados", async () => {
+  const request = {
+    kind: "search",
+    query: "",
+    suggestions: false,
+    preview: { item: "atlas-g" },
+  } as const;
+  const source = developmentCatalog({ journey: "search" });
+  const detail = await developmentCatalog({ journey: "detail" }).load({
+    kind: "detail",
+    modelId: "atlas-g",
+  });
+  if (!detail || typeof detail !== "object" || !("desktop" in detail))
+    throw new Error("Ficha ausente");
+  expect(detail.desktop).toMatchObject({
+    revision: {
+      connectivity: { wifi: { state: "present", standard: "Wi-Fi 6" } },
+    },
+    conditions: expect.arrayContaining(
+      ["configured", "partial-assembly", "without-os"].map((status) =>
+        expect.objectContaining({
+          assembly: expect.objectContaining({ status }),
+        }),
+      ),
+    ),
+  });
+  expect(await source.load(request)).toMatchObject({
+    models: [{ id: "atlas-g" }],
+    desktopModels: expect.arrayContaining([
+      expect.objectContaining({ id: "gpu-4060" }),
+      expect.objectContaining({ id: "cpu-b" }),
+    ]),
+    desktops: [detail.desktop],
+  });
+  expect(
+    await source.load({ ...request, preview: { item: "gpu-4060" } }),
+  ).toMatchObject({ desktops: [], desktopModels: [] });
+});

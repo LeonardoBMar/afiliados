@@ -3,7 +3,7 @@ import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
 import { towerInclusions } from "./catalog-specifications";
-import { createDesktopMarket } from "./desktop-offers";
+import { createMultiSellerCatalog } from "./desktop-offers";
 import { createAtlasCondition, createAtlasRevision } from "./desktop-revision";
 import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
@@ -134,9 +134,10 @@ function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
 }
 
 function desktopSlice(modelId: string, scenario?: DetailScenario) {
-  const { catalog, conditions } = createDesktopMarket("alternative");
+  const catalog = createMultiSellerCatalog();
   const desktop =
-    modelId === "atlas-g-flex" ? flexDesktop() : configuredDesktop(conditions);
+    modelId === "atlas-g-flex" ? flexDesktop() : catalog.desktops[0];
+  if (!desktop) throw new Error("Ficha do Atlas G ausente");
   catalog.models.push({
     id: "atlas-g-flex",
     familyId: "atlas",
@@ -196,46 +197,6 @@ function flexDesktop() {
     revision: variable,
     conditions: [
       { ...base, desktopId: modelId, offerId: "oferta-atlas-g-flex" },
-    ],
-  };
-}
-
-function configuredDesktop(
-  conditions: ReturnType<typeof createDesktopMarket>["conditions"],
-) {
-  const base = createAtlasCondition();
-  return {
-    revision: createAtlasRevision(),
-    baseline: createAtlasRevision(),
-    conditions: [
-      ...conditions.map((item) =>
-        item.offerId === base.offerId
-          ? {
-              ...item,
-              warranty:
-                "Loja A · 12 meses contra defeitos de fabricação mediante nota fiscal (termo simulado do vendedor).",
-            }
-          : {
-              ...item,
-              source: {
-                kind: "seller",
-                reference: "Anúncio simulado da Orbital",
-              },
-            },
-      ),
-      {
-        ...base,
-        offerId: "oferta-atlas-g-loja-b",
-        storeId: "loja-b",
-        source: {
-          kind: "seller",
-          reference: "Anúncio simulado da loja B",
-        },
-        assembly: {
-          status: "partial-assembly",
-          pendingInstallations: ["graphics"],
-        },
-      },
     ],
   };
 }
