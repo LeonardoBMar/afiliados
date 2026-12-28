@@ -49,3 +49,20 @@ it("mantém o teto válido mesmo com erros de preço mínimo e estoque", () => {
     maxPriceCents: 185000,
   });
 });
+
+it("preserva somente o cenário explícito de comparação ao gerar o retorno da busca", () => {
+  const route = "categoria=computador&cenario=comparacao";
+  const result = readFilters(new URLSearchParams(route));
+  if (!result.success) throw result.error;
+  expect(searchUrl("", undefined, undefined, result.data)).toBe(
+    "/busca?" + route,
+  );
+  for (const query of [
+    "cenario=falha",
+    "cenario=comparacao&cenario=comparacao",
+  ]) {
+    const parsed = readFilters(new URLSearchParams(query));
+    if (!parsed.success) throw parsed.error;
+    expect(searchUrl("", undefined, undefined, parsed.data)).toBe("/busca");
+  }
+});

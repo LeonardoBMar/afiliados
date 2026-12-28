@@ -4,6 +4,7 @@ import { storeIdSchema } from "@/features/catalog/sellers";
 import { createCatalog } from "./catalog";
 import { dataSheet } from "./catalog-specifications";
 import {
+  atlasWarranty,
   createAtlasCondition,
   createAtlasRevision,
   manualSource,
@@ -201,8 +202,7 @@ export function createSearchCatalog() {
     conditions: [
       desktopOfferConditionSchema.parse({
         ...createAtlasCondition(),
-        warranty:
-          "Loja A · 12 meses contra defeitos de fabricação mediante nota fiscal (termo simulado do vendedor).",
+        warranty: atlasWarranty(12),
       }),
     ],
   };

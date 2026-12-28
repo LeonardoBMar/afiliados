@@ -32,6 +32,10 @@ export const excludedBundle = {
   mouse: { status: "excluded" as const },
 };
 
+export function atlasWarranty(months: number) {
+  return `Loja A · ${months} meses contra defeitos de fabricação mediante nota fiscal (termo simulado do vendedor).`;
+}
+
 export function createAtlasCondition() {
   return {
     offerId: "oferta-atlas-g",
