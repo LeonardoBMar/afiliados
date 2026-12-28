@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createMultiSellerCatalog } from "@/mocks/desktop-offers";
 import {
   createAtlasCondition,
   createAtlasRevision,
@@ -25,28 +26,6 @@ import type { DesktopOfferCondition } from "./desktop-offer-conditions";
 
 const atlasRevision: DesktopRevision = createAtlasRevision();
 const baseCondition = createAtlasCondition();
-
-function createMultiSellerCatalog() {
-  const catalog = createProductCatalog();
-  catalog.offers.push(
-    {
-      ...mockOffer("atlas-g", 1, 449_000),
-      id: "oferta-atlas-g-orbital",
-      storeId: storeIdSchema.parse("orbital"),
-      sellerId: partnerId,
-      fulfilledBy: "platform",
-      url: "https://orbital.example/atlas-g",
-    },
-    {
-      ...mockOffer("atlas-g", 1, 489_000),
-      id: "oferta-atlas-g-loja-b",
-      storeId: storeIdSchema.parse("loja-b"),
-      sellerId: directId,
-      url: "https://loja-b.example/atlas-g",
-    },
-  );
-  return catalog;
-}
 
 describe("Montagem e entrega", () => {
   it("aceita os cinco estados de montagem e rejeita campos extras ou pendências inválidas", () => {

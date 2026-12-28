@@ -335,29 +335,45 @@ export function resolveDesktopOfferCondition(
   conditions: readonly DesktopOfferCondition[],
   offerId: string,
 ): ResolvedDesktopOfferCondition | undefined {
-  const candidates = conditions.filter(
-    (condition) => condition.offerId === offerId,
-  );
-  if (candidates.length !== 1) return undefined;
+  return indexDesktopOfferConditions(catalog, revisions, conditions)(offerId);
+}
+
+export function indexDesktopOfferConditions(
+  catalog: ProductCatalog,
+  revisions: readonly DesktopRevision[],
+  conditions: readonly DesktopOfferCondition[],
+) {
   const context = createValidationContext(catalog, revisions);
-  const parsed = conditionValidator(context).safeParse(candidates[0]);
-  if (!parsed.success) return undefined;
-  const revision = context.revisions.get(revisionKey(parsed.data));
-  if (!revision || !validateDesktopRevision(catalog, revision).success)
-    return undefined;
-  const parsedOffer = offerSchema.safeParse(context.offers.get(offerId));
-  if (!parsedOffer.success) return undefined;
-  const offer = parsedOffer.data;
-  const seller = context.findSeller(offer);
-  if (!seller) return undefined;
-  return {
-    offer,
-    seller,
-    condition: parsed.data,
-    packagePixCents: offer.pixCents,
-    includedPeripherals: resolveIncludedPeripherals(
-      context.models,
-      parsed.data.bundle,
-    ),
+  const byId = indexUnique(conditions, (condition) => condition.offerId);
+  const validator = conditionValidator(context);
+  const validated = new Map<DesktopRevision, boolean>();
+  return (offerId: string): ResolvedDesktopOfferCondition | undefined => {
+    const candidate = byId.get(offerId);
+    if (!candidate) return undefined;
+    const parsed = validator.safeParse(candidate);
+    if (!parsed.success) return undefined;
+    const revision = context.revisions.get(revisionKey(parsed.data));
+    if (!revision) return undefined;
+    if (!validated.has(revision))
+      validated.set(
+        revision,
+        validateDesktopRevision(catalog, revision).success,
+      );
+    if (!validated.get(revision)) return undefined;
+    const parsedOffer = offerSchema.safeParse(context.offers.get(offerId));
+    if (!parsedOffer.success) return undefined;
+    const offer = parsedOffer.data;
+    const seller = context.findSeller(offer);
+    if (!seller) return undefined;
+    return {
+      offer,
+      seller,
+      condition: parsed.data,
+      packagePixCents: offer.pixCents,
+      includedPeripherals: resolveIncludedPeripherals(
+        context.models,
+        parsed.data.bundle,
+      ),
+    };
   };
 }
