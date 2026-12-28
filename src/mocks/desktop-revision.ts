@@ -5,7 +5,7 @@ export const listingSource = {
 
 export const exactItems = [
   { role: "cpu", modelId: "cpu-b", quantity: 1 },
-  { role: "motherboard", modelId: "motherboard", quantity: 1 },
+  { role: "motherboard", modelId: "board-am5", quantity: 1 },
   { role: "memory", modelId: "flux-d32", quantity: 1 },
   { role: "storage", modelId: "storage", quantity: 1 },
   { role: "powerSupply", modelId: "powerSupply", quantity: 1 },

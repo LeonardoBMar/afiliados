@@ -4,6 +4,10 @@ import { desktopOfferConditionSchema } from "@/features/catalog/desktop-offer-co
 import { productCatalogSchema } from "@/features/catalog/products";
 import { storeIdSchema } from "@/features/catalog/sellers";
 import { expiredAtBoundary, referenceTime } from "@/mocks/catalog";
+import {
+  exactItems as atlasExactItems,
+  excludedBundle,
+} from "@/mocks/desktop-revision";
 import { createProductCatalog } from "@/mocks/products";
 import { directId, offer as mockOffer, partnerId } from "@/mocks/stores";
 import {
@@ -163,22 +167,6 @@ const listingSource = {
   kind: "seller",
   reference: "Anúncio simulado de PCs montados",
 } as const;
-const excludedBundle = {
-  monitor: { status: "excluded" as const },
-  keyboard: { status: "excluded" as const },
-  mouse: { status: "excluded" as const },
-};
-const atlasExactItems = [
-  { role: "cpu", modelId: "cpu-b", quantity: 1 },
-  { role: "motherboard", modelId: "motherboard", quantity: 1 },
-  { role: "memory", modelId: "flux-d32", quantity: 1 },
-  { role: "storage", modelId: "storage", quantity: 1 },
-  { role: "powerSupply", modelId: "powerSupply", quantity: 1 },
-  { role: "case", modelId: "case", quantity: 1 },
-  { role: "graphics", modelId: "gpu-4060", quantity: 1 },
-  { role: "cooling", modelId: "cooling", quantity: 1 },
-] as const;
-
 function createDesktopModalityFixture() {
   const base = createProductCatalog();
   const catalog = productCatalogSchema.parse({
@@ -479,7 +467,7 @@ describe("G33 · Elegibilidade de PCs montados para o Modo Guiado", () => {
 
     for (const entry of fixture.catalog.offers) {
       if (
-        ["cpu-b", "gpu-4060", "storage", "motherboard"].includes(entry.modelId)
+        ["cpu-b", "gpu-4060", "storage", "board-am5"].includes(entry.modelId)
       ) {
         entry.inStock = false;
       }

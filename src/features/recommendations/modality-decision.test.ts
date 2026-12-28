@@ -382,7 +382,7 @@ describe("G36 · Decisão principal em Comparar por praticidade, limitações e 
         if (
           reason === "soquete" &&
           ((model.role === "cpu" && model.id === "cpu-b") ||
-            (model.role === "motherboard" && model.id === "motherboard"))
+            (model.role === "motherboard" && model.id === "board-am5"))
         ) {
           Object.assign(model, {
             technical: {

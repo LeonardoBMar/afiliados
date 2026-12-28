@@ -109,7 +109,7 @@ describe("Montagem e entrega", () => {
       inclusions: {
         graphics: {
           cpu: { id: "cpu" },
-          motherboard: { id: "motherboard" },
+          motherboard: { id: "board-am5" },
           usable: true,
           source: { kind: "manual", reference: "Manual técnico simulado" },
         },

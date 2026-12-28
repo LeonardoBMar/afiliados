@@ -272,11 +272,11 @@ describe("Pronto para usar", () => {
     ]);
 
     // Conflito de slots de memória (4 módulos em placa de 2 slots)
-    const board = catalog.models.find((m) => m.id === "motherboard");
+    const board = catalog.models.find((m) => m.id === "board-am5");
     if (!board || !("role" in board) || board.role !== "motherboard")
       throw new Error("Placa-mãe ausente");
     board.technical = {
-      socket: { value: "AM4", source: manualSource },
+      socket: { value: "AM5", source: manualSource },
       memorySlots: { value: 2, unit: "slots", source: manualSource },
     };
     const slotConflict = evaluateDesktopReadiness(
@@ -297,7 +297,7 @@ describe("Pronto para usar", () => {
     expect(slotConflict.reasons).toEqual(["memory-slot-conflict"]);
 
     // Slots de memória não informados na placa-mãe não bloqueiam prontidão sozinhos
-    board.technical = { socket: { value: "AM4", source: manualSource } };
+    board.technical = { socket: { value: "AM5", source: manualSource } };
     const unverifiedSlots = evaluateDesktopReadiness(
       catalog,
       atlasRevision,
