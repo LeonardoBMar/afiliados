@@ -1,11 +1,16 @@
 "use client";
+import { Compass, Wrench } from "lucide-react";
 import { createContext, useContext, useSyncExternalStore } from "react";
+import { categoryIcons } from "@/components/catalog/category-icons";
 import { ThemeSwitch } from "@/features/appearance/theme-switch";
+import { DesktopAccessContext } from "@/lib/desktop-access";
 import { focusWithinViewport } from "@/lib/focus";
 import { BuildShortcut } from "./build-access";
+import { BuildMenu } from "./build-menu";
 import { NavigationDrawer } from "./navigation-drawer";
 import { navigationLinkFor } from "./navigation-link";
 import type { NavigationLink } from "./navigation-link";
+import type { DesktopAccess } from "@/lib/desktop-access";
 import type { ReactNode } from "react";
 export const SearchAccessContext = createContext<ReactNode>(null);
 const shortcuts = [
@@ -27,27 +32,27 @@ export function HeaderControls({
   guidedAvailable = false,
   benchAvailable = false,
 }: HeaderControlsProps) {
+  const desktop = useContext(DesktopAccessContext);
   const search = useContext(SearchAccessContext);
   const active = useSyncExternalStore(
     subscribeToHash,
     currentSection,
     () => "",
   );
-  const links: readonly NavigationLink[] = home
-    ? [
-        ...(guidedAvailable ? [guidedShortcut] : []),
-        ...(benchAvailable ? [benchShortcut] : []),
-        ...shortcuts,
-      ].map((link) => ({
-        ...link,
-        current: link.href === active ? "location" : undefined,
-      }))
+  const destinationsForPage = home
+    ? homeDestinations(active, guidedAvailable, benchAvailable)
     : destinations;
+  const { modes, links } = navigationDestinations(desktop, destinationsForPage);
 
   return (
     <>
       {links.length > 0 && (
-        <ul className="hidden gap-1 lg:flex">
+        <ul className="hidden items-center gap-1 lg:flex">
+          {modes.length > 0 && (
+            <li>
+              <BuildMenu links={modes} />
+            </li>
+          )}
           {links.map(({ href, name, current }) => {
             const DesktopLink = navigationLinkFor(href);
             return (
@@ -80,12 +85,71 @@ export function HeaderControls({
                   ? "page"
                   : undefined,
             },
+            ...modes,
             ...links,
           ]}
         />
       </div>
     </>
   );
+}
+function homeDestinations(
+  active: string,
+  guidedAvailable: boolean,
+  benchAvailable: boolean,
+): NavigationLink[] {
+  return [
+    ...(guidedAvailable ? [guidedShortcut] : []),
+    ...(benchAvailable ? [benchShortcut] : []),
+    ...shortcuts,
+  ].map((link) => ({
+    ...link,
+    current: link.href === active ? "location" : undefined,
+  }));
+}
+function navigationDestinations(
+  desktop: DesktopAccess | null,
+  destinationsForPage: readonly NavigationLink[],
+) {
+  if (!desktop) return { modes: [], links: destinationsForPage };
+  const modes: NavigationLink[] = [
+    {
+      ...guidedShortcut,
+      current: destinationsForPage.find(
+        (link) => link.href === guidedShortcut.href,
+      )?.current,
+      support: { icon: Compass, description: "Encontre o PC ideal para você" },
+    },
+    {
+      ...benchShortcut,
+      current: destinationsForPage.find(
+        (link) => link.href === benchShortcut.href,
+      )?.current,
+      support: { icon: Wrench, description: "Escolha peça por peça" },
+    },
+    {
+      href: desktop.href,
+      name: "PCs montados",
+      current: desktop.section === "build" ? "location" : undefined,
+      support: {
+        icon: categoryIcons.computador,
+        description: "Compare computadores completos",
+      },
+    },
+  ];
+
+  const links: NavigationLink[] = [
+    {
+      href: "/busca?ofertas=1",
+      name: "Ofertas",
+      current: desktop.section === "offers" ? "location" : undefined,
+    },
+    ...destinationsForPage.filter(
+      (link) =>
+        link.href !== guidedShortcut.href && link.href !== benchShortcut.href,
+    ),
+  ];
+  return { modes, links };
 }
 function currentSection() {
   const hash = window.location.hash;
