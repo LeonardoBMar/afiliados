@@ -2,11 +2,11 @@ import { desktopOfferConditionSchema } from "@/features/catalog/desktop-offer-co
 import { storeIdSchema } from "@/features/catalog/sellers";
 import { referenceTime } from "./catalog-clock";
 import { createAtlasCondition, createAtlasRevision } from "./desktop-revision";
-import { createProductCatalog } from "./products";
+import { createProductCatalog, createSearchCatalog } from "./products";
 import { directId, offer as mockOffer, partnerId } from "./stores";
 import type { DesktopRevision } from "@/features/catalog/desktop-composition";
 export function createMultiSellerCatalog() {
-  const catalog = createProductCatalog();
+  const catalog = createSearchCatalog();
   catalog.offers.push(
     {
       ...mockOffer("atlas-g", 1, 449_000),
@@ -24,7 +24,35 @@ export function createMultiSellerCatalog() {
       url: "https://loja-b.example/atlas-g",
     },
   );
+  const [atlas] = catalog.desktops;
+  if (!atlas) throw new Error("Ficha do Atlas G ausente");
+  const base = createAtlasCondition();
+  atlas.conditions.push(
+    partnerCondition(),
+    desktopOfferConditionSchema.parse({
+      ...base,
+      offerId: "oferta-atlas-g-loja-b",
+      storeId: "loja-b",
+      source: { kind: "seller", reference: "Anúncio simulado da loja B" },
+      assembly: {
+        status: "partial-assembly",
+        pendingInstallations: ["graphics"],
+      },
+    }),
+  );
   return catalog;
+}
+
+function partnerCondition() {
+  return desktopOfferConditionSchema.parse({
+    ...createAtlasCondition(),
+    offerId: "oferta-atlas-g-orbital",
+    storeId: "orbital",
+    sellerId: partnerId,
+    assembly: { status: "without-os" },
+    operatingSystem: { installed: "absent" },
+    source: { kind: "seller", reference: "Anúncio simulado da Orbital" },
+  });
 }
 
 type Scenario =
@@ -44,18 +72,7 @@ export function createDesktopMarket(scenario: Scenario = "current") {
   const revisions: DesktopRevision[] = [atlas];
   const base = createAtlasCondition();
   const conditions = [desktopOfferConditionSchema.parse(base)];
-  if (scenario === "alternative") {
-    conditions.push(
-      desktopOfferConditionSchema.parse({
-        ...base,
-        offerId: "oferta-atlas-g-orbital",
-        storeId: "orbital",
-        sellerId: "partner",
-        assembly: { status: "without-os" },
-        operatingSystem: { installed: "absent" },
-      }),
-    );
-  }
+  if (scenario === "alternative") conditions.push(partnerCondition());
   if (scenario === "archived") {
     revisions.unshift({ ...atlas, status: "archived" });
     atlas.revision = 2;

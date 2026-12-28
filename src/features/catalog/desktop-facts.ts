@@ -7,7 +7,7 @@ import { isSimulatedReference } from "./references";
 import type { DesktopRevision } from "./desktop-composition";
 import type { ProductCatalog } from "./products";
 
-const compositionLabels = {
+export const compositionLabels = {
   exact: "Composição exata",
   partial: "Composição parcial",
   variable: "Composição variável",
@@ -72,6 +72,26 @@ export function desktopFacts(
     ),
   };
 }
+export function confirmedDesktopProfiles(
+  model: ProductCatalog["models"][number] | undefined,
+  revision: DesktopRevision,
+  baseline?: DesktopRevision,
+) {
+  if (
+    !baseline ||
+    !isDesktopModel(model) ||
+    !model.profiles?.length ||
+    revision.composition.kind !== "exact"
+  )
+    return [];
+  const evidence = {
+    desktopId: model.id,
+    revision: baseline.revision,
+    profiles: model.profiles,
+  };
+  if (!isRevisionEvidenceValid(evidence, revision, baseline)) return [];
+  return model.profiles;
+}
 function performanceSummary(
   model: ProductCatalog["models"][number] | undefined,
   revision: DesktopRevision,
@@ -79,21 +99,9 @@ function performanceSummary(
 ) {
   const unavailable =
     "Adequação e desempenho não verificados para esta revisão.";
-  if (
-    !baseline ||
-    !isDesktopModel(model) ||
-    !model.profiles?.length ||
-    revision.composition.kind !== "exact"
-  )
-    return unavailable;
-  const evidence = {
-    desktopId: model.id,
-    revision: baseline.revision,
-    profiles: model.profiles,
-  };
-  if (!isRevisionEvidenceValid(evidence, revision, baseline))
-    return unavailable;
-  return model.profiles
+  const profiles = confirmedDesktopProfiles(model, revision, baseline);
+  if (!profiles.length) return unavailable;
+  return profiles
     .map((profile) => {
       if (profile.purpose === "study-work")
         return [

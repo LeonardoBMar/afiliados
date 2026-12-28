@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { catalogClock, createCatalog } from "@/mocks/catalog";
 import { graphicsEvidence } from "@/mocks/offer-evidence";
-import { createProductCatalog } from "@/mocks/products";
+import { createSearchCatalog } from "@/mocks/products";
 import { discount } from "./facets";
 import { createSearchQuery, markHighlights } from "./queries";
 import { filterPreview, filterPreviewSchema } from "./result-schemas";
@@ -37,7 +37,7 @@ it.each(["cs2", "valorant"])(
   },
 );
 it("usa o perfil padrão da vitrine mesmo com evidências fora de ordem", async () => {
-  const catalog = createProductCatalog();
+  const catalog = createSearchCatalog();
   for (const tower of catalog.configurations) tower.profiles.reverse();
   const read = createSearchQuery({
     load: async () => catalog,
@@ -56,7 +56,7 @@ it("usa o perfil padrão da vitrine mesmo com evidências fora de ordem", async 
   );
 });
 const search = createSearchQuery({
-  load: async () => createProductCatalog(),
+  load: async () => createSearchCatalog(),
   clock: catalogClock,
 });
 it.each([
@@ -76,7 +76,7 @@ it.each([
   expect((await search(term)).items.map((item) => item.id)).toContain(id);
 });
 it("distingue preço pendente, publicação e correção opcional", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   data.offers = data.offers.filter((o) => o.modelId !== "gpu-4060-ti");
   const search = createSearchQuery({
     load: async () => data,
@@ -113,7 +113,7 @@ it("valida antes da leitura, reaproveita o catálogo e não confunde zero result
 });
 
 it("oferece apenas marcas publicadas e exige evidência de jogo dos PCs", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   for (const model of data.models) {
     if (model.brand === "Arc") model.status = "archived";
     if ("kind" in model && model.kind === "desktop") delete model.profiles;
@@ -136,7 +136,7 @@ it("oferece apenas marcas publicadas e exige evidência de jogo dos PCs", async 
   });
 });
 it("separa produtos e revisões de configuração com o mesmo ID e valida antes da leitura", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   data.configurations[0]!.id = "gpu-4060";
   const load = vi.fn(async () => data);
   const read = createSearchQuery({ load, clock: catalogClock });
@@ -181,7 +181,7 @@ it("separa ausência de texto, limite e estoque e projeta só os filtros", async
 });
 
 it("sem texto oferece mais de quatro modelos e descarta ofertas vencidas sem ocultar a peça na busca livre", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   for (const offer of data.offers)
     if (offer.modelId === "gpu-4060")
       offer.sourceExpiresAt = catalogClock().toISOString();
@@ -203,7 +203,7 @@ it("sem texto oferece mais de quatro modelos e descarta ofertas vencidas sem ocu
 });
 
 it("exige cobertura diária autorizada e cupom vigente da oferta representativa", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   const best = (await search("RTX4060")).items[0]!;
   const daily = Array.from({ length: 90 }, (_, i) => ({
     date: new Date(catalogClock().getTime() - (i + 1) * 86400000)
@@ -275,7 +275,7 @@ it("exige cobertura diária autorizada e cupom vigente da oferta representativa"
 it.each([false, true])(
   "separa a prova de cada loja da série do modelo, inversão %s",
   async (reverse) => {
-    const data = createProductCatalog();
+    const data = createSearchCatalog();
     const { modelId, proofs, evidence } = graphicsEvidence(data.offers);
     if (reverse) evidence.reverse();
     const query = createSearchQuery({

@@ -1,14 +1,10 @@
 import { z } from "zod";
 import { compareId, indexOffers } from "./availability";
 import { evidenceSchema, presentedBenefits } from "./benefits";
-import {
-  desktopRevisionSchema,
-  isDesktopModel,
-  validateDesktopRevision,
-} from "./desktop-composition";
-import { selectDesktopOffers } from "./desktop-evaluation";
+import { isDesktopModel, validateDesktopRevision } from "./desktop-composition";
+import { rankDesktopOffers, selectDesktopOffers } from "./desktop-evaluation";
 import { desktopFacts } from "./desktop-facts";
-import { desktopOfferConditionSchema } from "./desktop-offer-conditions";
+import { desktopListingSchema } from "./desktop-offer-conditions";
 import { evaluateDesktopReadiness } from "./desktop-readiness";
 import { offerIdentity, presentRankedOffers } from "./present-offer";
 import { isPublishedVariant, resolveProductVariant } from "./product-variant";
@@ -81,13 +77,7 @@ const modelImage = z.strictObject({
   rights: z.enum(["owned", "authorized"]),
 });
 export const detailSliceSchema = productCatalogSchema.safeExtend({
-  desktop: z
-    .strictObject({
-      revision: desktopRevisionSchema,
-      baseline: desktopRevisionSchema.optional(),
-      conditions: z.array(desktopOfferConditionSchema),
-    })
-    .optional(),
+  desktop: desktopListingSchema.optional(),
   evidence: z.array(evidenceSchema).optional(),
   modelId: modelSchema.shape.id,
   images: z.union([z.array(illustration).max(1), z.array(modelImage)]),
@@ -129,17 +119,7 @@ function desktopSelection(
     desktopId: revision.desktopId,
     revision: revision.revision,
   });
-  const ranked: RankedOffers = { offers: [], bestByStore: new Map() };
-  for (const { offer, seller } of selected.offers) {
-    const entry = {
-      ...offer,
-      seller: seller.name,
-      directSale: seller.isPlatform === true,
-    };
-    ranked.offers.push(entry);
-    if (!ranked.bestByStore.has(entry.storeId))
-      ranked.bestByStore.set(entry.storeId, entry);
-  }
+  const ranked = rankDesktopOffers(selected.offers);
   const choices = selected.offers.map(({ condition }) => ({
     condition: {
       offerId: condition.offerId,

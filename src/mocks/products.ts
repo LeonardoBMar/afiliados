@@ -1,7 +1,13 @@
+import { desktopOfferConditionSchema } from "@/features/catalog/desktop-offer-conditions";
 import { productCatalogSchema } from "@/features/catalog/products";
 import { storeIdSchema } from "@/features/catalog/sellers";
 import { createCatalog } from "./catalog";
 import { dataSheet } from "./catalog-specifications";
+import {
+  createAtlasCondition,
+  createAtlasRevision,
+  manualSource,
+} from "./desktop-revision";
 import { featuredProducts, radarListings } from "./radar";
 import { offer } from "./stores";
 import { towerCooler, towerCoolerOffer } from "./tower-cooler";
@@ -173,4 +179,32 @@ export function createProductCatalog() {
       offer("atlas-g", 1, 475_000),
     ],
   });
+}
+
+export function createSearchCatalog() {
+  const revision = createAtlasRevision();
+  const listing = {
+    revision: {
+      ...revision,
+      connectivity: {
+        desktopId: revision.desktopId,
+        revision: revision.revision,
+        scope: "exact-revision" as const,
+        wifi: {
+          state: "present" as const,
+          standard: "Wi-Fi 6",
+          source: { ...manualSource },
+        },
+      },
+    },
+    baseline: createAtlasRevision(),
+    conditions: [
+      desktopOfferConditionSchema.parse({
+        ...createAtlasCondition(),
+        warranty:
+          "Loja A · 12 meses contra defeitos de fabricação mediante nota fiscal (termo simulado do vendedor).",
+      }),
+    ],
+  };
+  return { ...createProductCatalog(), desktops: [listing] };
 }

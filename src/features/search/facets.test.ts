@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { createCatalogSample } from "../../mocks/catalog-sample";
 import { createPeripheralCatalog } from "../../mocks/peripheral-catalog";
-import { createProductCatalog } from "../../mocks/products";
+import { createSearchCatalog } from "../../mocks/products";
 import { facetLink } from "./facet-links";
 import { listUrl, readFilters, searchUrl } from "./navigation";
 import { createSearchQuery } from "./queries";
@@ -13,7 +13,7 @@ function from(text: string) {
   return parsed.data;
 }
 const search = createSearchQuery({
-  load: async () => createProductCatalog(),
+  load: async () => createSearchCatalog(),
   clock: catalogClock,
 });
 it("combina alternativas e grupos e conta cada opção sem restringir o próprio grupo", async () => {
@@ -156,7 +156,7 @@ it("considera categorias do texto ao remover atributos incompatíveis", () => {
   expect(removed.href).toContain("capacidade=32+GB");
 });
 it("reconhece a ficha de periféricos e PCs somente com a evidência estruturada", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   const source = { kind: "manufacturer" as const, reference: "Ficha simulada" };
   for (const m of data.models)
     if ("kind" in m) {

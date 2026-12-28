@@ -4,10 +4,16 @@ import { verifiedBenefits } from "./benefits";
 import type { Evidence } from "./benefits";
 import type { Catalog, Model, Offer } from "./schemas";
 
+function fingerprint(value: string) {
+  return createHash("sha256").update(value).digest("base64url");
+}
+export function sellerFacetKey({
+  storeId,
+  sellerId,
+}: Pick<Offer, "storeId" | "sellerId">) {
+  return fingerprint(JSON.stringify([storeId, sellerId]));
+}
 export function offerIdentity(offer: Offer) {
-  function fingerprint(value: string) {
-    return createHash("sha256").update(value).digest("base64url");
-  }
   return {
     id: offer.id,
     store: fingerprint(offer.storeId),

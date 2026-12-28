@@ -1,10 +1,16 @@
 import { z } from "zod";
-import { checkUnitOffer } from "@/features/catalog/present-offer";
+import { isDesktopModel } from "@/features/catalog/desktop-composition";
+import { rankDesktopOffers } from "@/features/catalog/desktop-evaluation";
+import {
+  checkUnitOffer,
+  presentRankedOffers,
+} from "@/features/catalog/present-offer";
 import {
   modelSchema,
   offerSchema,
   offerSelectionSchema,
 } from "@/features/catalog/schemas";
+import { searchDesktop } from "./desktop-search";
 import { inStores, searchSliceSchema } from "./queries";
 import { commercialSchema, offerResponseSchema } from "./result-schemas";
 import type { CatalogSource } from "@/features/catalog/read";
@@ -36,6 +42,24 @@ export function createOfferCheck({ load, clock }: CatalogSource) {
       (item) => item.id === modelId && item.status === "published",
     );
     const now = z.date().parse(clock()).getTime();
+    if (isDesktopModel(model)) {
+      const listing = searchDesktop(catalog, model.id, now);
+      const selected =
+        listing?.offers.filter(
+          ({ offer }) =>
+            !query.stores?.length || query.stores.includes(offer.storeId),
+        ) ?? [];
+      const offers = presentRankedOffers(
+        catalog,
+        model,
+        now,
+        rankDesktopOffers(selected),
+      );
+      return offerResponseSchema.parse({
+        status: !query.offerId && offers.length ? "available" : "unavailable",
+        offers,
+      });
+    }
     const { status, offers } = checkUnitOffer(
       inStores(catalog, query),
       model,

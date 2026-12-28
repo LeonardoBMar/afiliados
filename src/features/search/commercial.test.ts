@@ -1,13 +1,13 @@
 import { expect, it, vi } from "vitest";
 import { catalogClock, expiredAtBoundary } from "../../mocks/catalog";
-import { createProductCatalog } from "../../mocks/products";
+import { createSearchCatalog } from "../../mocks/products";
 import { offer, partnerId, marketplace } from "../../mocks/stores";
 import { storeIdSchema } from "../catalog/sellers";
 import { createSearchQuery } from "./queries";
 
 const second = storeIdSchema.parse("loja-b");
 function setup() {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   const load = vi.fn(async () => data);
   return {
     data,

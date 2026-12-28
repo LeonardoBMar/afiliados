@@ -39,13 +39,15 @@ export function isOfferExpired(offer: Offer, now: number) {
 }
 
 export function isOfferValid(offer: Offer, now: number) {
+  return offer.inStock && isCurrentListing(offer, now);
+}
+function isCurrentListing(offer: Offer, now: number) {
   const age = now - Date.parse(offer.checkedAt);
   return (
     age >= 0 &&
     !isOfferExpired(offer, now) &&
     offer.active &&
     !offer.sellerSuspended &&
-    offer.inStock &&
     !offer.conditional &&
     isOfferDestinationValid(offer)
   );
@@ -218,7 +220,14 @@ export function isApprovedOffer(
   now: number,
   seller: Seller | undefined,
 ): boolean {
-  return seller?.status === "approved" && isOfferValid(offer, now);
+  return offer.inStock && isApprovedListing(offer, now, seller);
+}
+export function isApprovedListing(
+  offer: Offer,
+  now: number,
+  seller: Seller | undefined,
+) {
+  return seller?.status === "approved" && isCurrentListing(offer, now);
 }
 
 export function eligibleOffers<T extends Offer>(
