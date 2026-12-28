@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { hasUniqueValues } from "@/lib/unique-values";
 import {
+  desktopRevisionSchema,
   desktopSourceSchema,
   isDesktopModel,
   revisionKey,
@@ -98,6 +99,11 @@ export const desktopOfferConditionSchema = z
   })
   .superRefine(validateOfferConditionCoherence);
 
+export const desktopListingSchema = z.strictObject({
+  revision: desktopRevisionSchema,
+  baseline: desktopRevisionSchema.optional(),
+  conditions: z.array(desktopOfferConditionSchema),
+});
 export type DesktopOfferCondition = z.infer<typeof desktopOfferConditionSchema>;
 
 export type DesktopBundlePeripheral = Extract<

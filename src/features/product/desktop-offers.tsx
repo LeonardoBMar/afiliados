@@ -6,6 +6,7 @@ import { OfferParties } from "@/components/catalog/offer-parties";
 import { FragmentFocus } from "@/components/fragment-focus";
 import { Card } from "@/components/ui/card";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
+import { assemblyLabels } from "@/features/catalog/desktop-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import type { PublishedProduct } from "./dal";
 import type {
@@ -17,13 +18,6 @@ type Choice = NonNullable<PublishedProduct["desktop"]>["choices"][number];
 type DesktopOffersProps = {
   offers: PublishedProduct["offers"];
   choices: Choice[];
-};
-const assemblyLabels = {
-  configured: "Montado e configurado",
-  "without-os": "Montado sem sistema",
-  "partial-assembly": "Montagem parcial",
-  "separate-parts": "Peças separadas",
-  unconfirmed: "Montagem não confirmada",
 };
 const licenseLabels = {
   licensed: "licença incluída",

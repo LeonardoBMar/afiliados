@@ -1,11 +1,10 @@
-import { compareId, isApprovedOffer } from "./availability";
+import { compareId } from "./availability";
 import {
   desktopRevisionContextSchema,
   isDesktopModel,
 } from "./desktop-composition";
-import { selectDesktopOffers } from "./desktop-evaluation";
+import { desktopMarket } from "./desktop-evaluation";
 import { compositionLabels, confirmedDesktopProfiles } from "./desktop-facts";
-import { indexDesktopOfferConditions } from "./desktop-offer-conditions";
 import { gameLabels, profileLabel } from "./profile-labels";
 import { profileKey } from "./schemas";
 import type { DesktopModel, DesktopRevision } from "./desktop-composition";
@@ -41,12 +40,9 @@ function hardwareAttributes(
   revision: DesktopRevision,
   integrated: boolean,
 ) {
-  const { items, gaps, kind } = revision.composition;
+  const { items, kind } = revision.composition;
   const names = new Map(catalog.models.map((model) => [model.id, model.name]));
   const attributes: Attributes = { composicao: [compositionLabels[kind]] };
-  const documented = new Set(
-    gaps.filter((gap) => gap.source && gap.summary).map((gap) => gap.role),
-  );
   const references = items.map((item) => ({
     role: item.role,
     name: names.get(item.modelId),
@@ -57,30 +53,15 @@ function hardwareAttributes(
     const values = references.flatMap((entry) =>
       entry.role === role && entry.name ? [entry.name] : [],
     );
-    if (!values.length && fallback) values.push(fallback);
-    if (!values.length && !documented.has(role)) return;
+    if (
+      fallback &&
+      (!values.length || values.some((value) => value.includes(fallback)))
+    )
+      values.push(fallback);
+    if (!values.length) return;
     if (facet && values.length) attributes[facet] = [...new Set(values)];
   }
   return attributes;
-}
-
-function hasSoldOutOffer(
-  catalog: ProductCatalog,
-  revision: DesktopRevision,
-  conditions: readonly DesktopOfferCondition[],
-  now: number,
-) {
-  const resolve = indexDesktopOfferConditions(catalog, [revision], conditions);
-  return conditions.some(({ offerId }) => {
-    const row = resolve(offerId);
-    if (!row || row.offer.inStock) return false;
-    const { status } = row.condition.assembly;
-    return (
-      status !== "unconfirmed" &&
-      status !== "separate-parts" &&
-      isApprovedOffer({ ...row.offer, inStock: true }, now, row.seller)
-    );
-  });
 }
 
 type DiscoveryInput = {
@@ -113,7 +94,7 @@ export function discoverDesktop({
     context.data.composition.integratedGraphics,
   );
   if (!attributes) return;
-  const { offers } = selectDesktopOffers({
+  const { offers, identified } = desktopMarket({
     catalog,
     desktopId: model.id,
     revision: revision.revision,
@@ -121,8 +102,7 @@ export function discoverDesktop({
     conditions,
     now,
   });
-  if (!offers.length && !hasSoldOutOffer(catalog, revision, conditions, now))
-    return;
+  if (!identified) return;
   const profiles = [
     ...confirmedDesktopProfiles(model, revision, baseline),
   ].sort((a, b) => compareId(profileKey(a), profileKey(b)));

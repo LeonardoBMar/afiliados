@@ -67,7 +67,7 @@ it.each([
       conditions,
       now,
     }),
-  ).toBeDefined();
+  ).toBeUndefined();
 });
 
 it("exige evidência para o vídeo integrado", () => {
