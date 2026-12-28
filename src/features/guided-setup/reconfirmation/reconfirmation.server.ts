@@ -7,7 +7,7 @@ import { developmentCatalog } from "@/server/catalog/development-source";
 import { guidedReadFailureReason } from "../consultation/consultation";
 import { toGuidedConsultationResult } from "../consultation/consultation-result";
 import { ExpiringMap } from "../consultation/expiring-map";
-import { guidedRecoveryMs } from "../schemas";
+import { guidedRecoveryMs, partsRequest } from "../schemas";
 import { createGuidedReconfirmationQuery } from "./reconfirmation";
 import {
   guidedDemoExitDestination,
@@ -49,6 +49,8 @@ function quoteKey({ scope, scenario, submission }: GuidedDemoRead) {
     attemptId,
     profileKey(request),
     request.budgetCents,
+    request.preference ?? "compare",
+    request.readyOnly ?? false,
   ]);
 }
 
@@ -114,7 +116,7 @@ export function createGuidedReconfirmationAction(
       });
       const reconfirm = createGuidedReconfirmationQuery(load, clock);
       const outcome = await reconfirm(
-        submission.request,
+        partsRequest(submission.request),
         { targetPartId, confirmedTotalCents, choices },
         previous.tower,
       );

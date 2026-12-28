@@ -6,6 +6,7 @@ import type {
 } from "../session/guided-session";
 import {
   decideClear,
+  decideDisplay,
   decideConfirmation,
   decideNavigation,
   shouldReadEntry,
@@ -321,5 +322,21 @@ describe("decideReconfirmation, decideSaveSelection e decideSavePosition", () =>
         position: { x: 0, y: 220, focus: "resumo" },
       },
     });
+  });
+});
+
+it("alternar preserva prazo e escolhas, ignora a resposta anterior e respeita o vencimento", () => {
+  const session = makeSession({ selection: savedSelection });
+  const active = makeAttempt({ session });
+  expect(decideDisplay(active, 1, "desktop", baseNow + oneDayMs - 1)).toEqual({
+    type: "save",
+    session: { ...session, displayed: "desktop" },
+  });
+  expect(decideDisplay(active, 1, "parts", baseNow + oneDayMs)).toEqual({
+    type: "expire",
+    session,
+  });
+  expect(decideDisplay(active, 0, "desktop", baseNow)).toEqual({
+    type: "ignore",
   });
 });

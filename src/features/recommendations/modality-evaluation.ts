@@ -17,7 +17,10 @@ import type { ProductCatalog } from "@/features/catalog/products";
 import type { Catalog } from "@/features/catalog/schemas";
 
 export type EvaluatePurchaseModalitiesInput = {
-  catalog: ProductCatalog;
+  catalog: ProductCatalog & { noProfileEvidence?: true };
+  readyOnly?: boolean;
+  desktopReadFailed?: boolean;
+  desktopCatalog?: ProductCatalog;
   baselines: readonly DesktopRevision[];
   review?: unknown;
   revisions: readonly DesktopRevision[];
@@ -54,23 +57,33 @@ export function evaluatePurchaseModalities(
     const partsCatalog = catalogSchema.parse(toPartsCatalog(input.catalog));
     return partsModalityOutcomeSchema.parse(
       recommendFromAvailability(
-        evaluateTowers(partsCatalog, profile, now),
+        evaluateTowers(
+          {
+            ...partsCatalog,
+            noProfileEvidence: input.catalog.noProfileEvidence,
+          },
+          profile,
+          now,
+        ),
         budgetCents,
       ),
     );
   });
-  const desktop = runIsolatedModality(() =>
-    evaluateDesktopModality({
-      catalog: input.catalog,
-      baselines: input.baselines,
-      revisions: input.revisions,
-      conditions: input.conditions,
-      evidence: input.evidence,
-      profile,
-      budgetCents,
-      now,
-    }),
-  );
+  const desktop = input.desktopReadFailed
+    ? ({ status: "error", reason: "service-unavailable" } as const)
+    : runIsolatedModality(() =>
+        evaluateDesktopModality({
+          catalog: input.desktopCatalog ?? input.catalog,
+          readyOnly: input.readyOnly,
+          baselines: input.baselines,
+          revisions: input.revisions,
+          conditions: input.conditions,
+          evidence: input.evidence,
+          profile,
+          budgetCents,
+          now,
+        }),
+      );
   return decidePurchaseModality({
     request: { ...profile, budgetCents, preference },
     desktop,

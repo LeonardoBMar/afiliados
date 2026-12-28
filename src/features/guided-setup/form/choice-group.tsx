@@ -31,7 +31,9 @@ export function ChoiceGroup<T extends string>({
       <legend className="mb-3">
         <h2 className="text-title-md">{title}</h2>
       </legend>
-      <div className="grid grid-cols-2 gap-1 rounded-lg border border-outline-control bg-surface-container-low p-1 inset-shadow-specular">
+      <div
+        className={`grid ${values.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"} gap-1 rounded-lg border border-outline-control bg-surface-container-low p-1 inset-shadow-specular`}
+      >
         {values.map((option, index) => {
           const { label, icon: Icon } = options[option];
           const description = options[option].description

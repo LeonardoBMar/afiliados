@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { afterEach, expect, test, vi } from "vitest";
+import { createMockQuery } from "../../../mocks/recommendations";
+import { presentedResult } from "../consultation/consultation-response";
+import { toGuidedConsultationResult } from "../consultation/consultation-result";
+import { GuidedResult } from "./guided-result";
+import type { GuidedChoice, GuidedConsultationResult } from "../schemas";
+import type { PurchaseModality } from "@/features/recommendations/modality-schemas";
+
+afterEach(cleanup);
+
+const pc = {
+  profile: { game: "cs2", priority: "fluidez", resolution: "1080p" } as const,
+  id: "atlas-g",
+  name: "Atlas G",
+  revision: 1,
+  pixCents: 475000,
+  requiresInternalInstallation: false,
+  readyToUse: true,
+  limitations: [],
+  offer: { store: "Loja A", seller: "Loja A" },
+  rationale: "Atende ao perfil confirmado.",
+};
+
+const choice: GuidedChoice = {
+  preference: "compare",
+  primaryModality: "desktop",
+  alternativeModality: "parts",
+  primaryReason: "desktop-practicality",
+  status: "both-eligible",
+  requiresUserChoiceForAlternative: false,
+  desktop: { status: "recommended", desktop: pc },
+};
+
+function panel(result: GuidedConsultationResult, budgetCents = 500000) {
+  const onEditBudget = vi.fn();
+  function Panel() {
+    const [displayed, setDisplayed] = useState<PurchaseModality>();
+    return (
+      <GuidedResult
+        result={result}
+        budgetCents={budgetCents}
+        profile="CS2 · Fluidez · 1080p"
+        shouldFocus
+        offersDisabled={false}
+        displayed={displayed}
+        onDisplay={setDisplayed}
+        onRecover={vi.fn()}
+        onEdit={vi.fn()}
+        onReconsult={vi.fn()}
+        onEditBudget={onEditBudget}
+      />
+    );
+  }
+  render(<Panel />);
+  return { user: userEvent.setup(), onEditBudget };
+}
+
+async function parts() {
+  return toGuidedConsultationResult(
+    await createMockQuery("available")({
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 500000,
+    }),
+  );
+}
+
+test("alterna por teclado entre o PC e as peças mantendo foco e ofertas abertas", async () => {
+  const { user } = panel({ ...(await parts()), choice });
+  const desktop = screen.getByRole("heading", {
+    name: "PC montado recomendado",
+  });
+  expect(document.activeElement).toBe(desktop);
+  expect(screen.getByText("Atlas G")).toBeTruthy();
+  expect(screen.getByText("Pronto para usar")).toBeTruthy();
+  expect(screen.getByText(/4.750,00/)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Ver ofertas das peças" }),
+  ).toBeNull();
+  screen.getByRole("button", { name: "Ver peças separadas" }).focus();
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: "Configuração recomendada" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Ver ofertas das peças" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Ver PC montado" }));
+  expect(document.activeElement).toBe(
+    screen.getByRole("heading", { name: "PC montado recomendado" }),
+  );
+  expect(
+    screen.queryByRole("heading", { name: "Ofertas das peças" }),
+  ).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Ver peças separadas" }));
+  expect(
+    screen.getByRole("heading", { name: "Ofertas das peças" }),
+  ).toBeTruthy();
+});
+
+test("a apresentação acompanha a modalidade visível mesmo com falha parcial", async () => {
+  const result = {
+    ...(await parts()),
+    choice: {
+      ...choice,
+      desktop: {
+        status: "error" as const,
+        reason: "invalid-response" as const,
+      },
+      preference: "desktop" as const,
+      primaryModality: undefined,
+      requiresUserChoiceForAlternative: true,
+    },
+  };
+  expect(presentedResult(result).status).toBe("error");
+  expect(presentedResult(result, "parts").status).toBe("recommended");
+  const { user } = panel(result);
+  expect(screen.getByRole("alert").textContent).toContain("Falha");
+  await user.click(screen.getByRole("button", { name: "Ver peças separadas" }));
+  expect(
+    screen.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeTruthy();
+});
+
+test("identifica a instalação que fica com o comprador", async () => {
+  panel({
+    ...(await parts()),
+    choice: {
+      ...choice,
+      desktop: {
+        status: "recommended",
+        desktop: {
+          ...pc,
+          readyToUse: false,
+          requiresInternalInstallation: true,
+          pendingInstallations: ["graphics"],
+        },
+      },
+    },
+  });
+  expect(screen.getByText(/Instalar: Placa de vídeo/i)).toBeTruthy();
+});

@@ -10,7 +10,14 @@ import {
   referenceUrlSchema,
   studyWorkEvidenceSchema,
   unavailableSchema,
+  usageProfileSchema,
 } from "@/features/catalog/schemas";
+import {
+  desktopLimitationSchema,
+  modalityDecisionSchema,
+  modalityErrorSchema,
+  purchasePreferenceSchema,
+} from "@/features/recommendations/modality-schemas";
 import { recommendationPreviewScenarioSchema } from "@/features/recommendations/preview-scenarios";
 import { publicOfferSchema } from "@/features/recommendations/schemas";
 import { guidedReconfirmationScenarios } from "./reconfirmation/reconfirmation-scenarios";
@@ -27,15 +34,40 @@ export function matchesBudget(
 
 export const guidedRecoveryMs = 24 * 60 * 60 * 1000;
 
+const [gaming, study] = guidedRequestSchema.options;
+const purchase = {
+  preference: purchasePreferenceSchema.optional(),
+  readyOnly: z.boolean().optional(),
+};
+export const guidedPurchaseRequestSchema = z
+  .discriminatedUnion("purpose", [
+    gaming.extend(purchase),
+    study.extend(purchase),
+  ])
+  .refine(
+    (request) => !request.readyOnly || request.preference === "desktop",
+    "Prontidão exige PC montado.",
+  );
+export type GuidedPurchaseRequest = z.infer<typeof guidedPurchaseRequestSchema>;
+
+export function partsRequest(request: GuidedPurchaseRequest) {
+  const parts = { ...request };
+  delete parts.preference;
+  delete parts.readyOnly;
+  return parts;
+}
+
 export const guidedSubmissionSchema = z.strictObject({
   attemptId: z.uuidv4(),
-  request: guidedRequestSchema,
+  request: guidedPurchaseRequestSchema,
 });
 export type GuidedSubmission = z.infer<typeof guidedSubmissionSchema>;
 
 export const guidedDemoScenarioSchema = z.enum([
   ...recommendationPreviewScenarioSchema.options,
   ...guidedReconfirmationScenarios,
+  "falha-montado",
+  "montagem-parcial",
   "demora",
   "timeout",
   "servico-indisponivel",
@@ -145,20 +177,52 @@ export const guidedRecommendedSchema = z.strictObject({
     }, "O total deve corresponder à soma das peças em centavos."),
 });
 
-export const guidedConsultationResultSchema = z.discriminatedUnion("status", [
-  guidedRecommendedSchema,
-  overBudgetSchema,
-  unavailableSchema.partial({ reason: true }),
-  z.strictObject({
-    status: z.literal("error"),
-    reason: z.enum([
-      "timeout",
-      "offline",
-      "service-unavailable",
-      "invalid-response",
-      "rejected",
+const guidedDesktopSchema = z
+  .strictObject({
+    profile: usageProfileSchema,
+    ...configurationSchema.pick({ id: true, revision: true, name: true }).shape,
+    pixCents: centsSchema,
+    readyToUse: z.boolean(),
+    requiresInternalInstallation: z.boolean(),
+    pendingInstallations: z.array(modelSchema.shape.role).min(1).optional(),
+    limitations: z.array(desktopLimitationSchema),
+    offer: guidedOfferSchema.pick({ store: true, seller: true }),
+    rationale: evidenceSchema.shape.rationale,
+  })
+  .refine(
+    (pc) =>
+      pc.requiresInternalInstallation === Boolean(pc.pendingInstallations) &&
+      !(pc.readyToUse && pc.requiresInternalInstallation),
+    "Prontidão incoerente",
+  );
+export const guidedChoiceSchema = modalityDecisionSchema
+  .pick({
+    preference: true,
+    primaryModality: true,
+    alternativeModality: true,
+    primaryReason: true,
+    requiresUserChoiceForAlternative: true,
+    status: true,
+    budgetSummary: true,
+  })
+  .extend({
+    desktop: z.discriminatedUnion("status", [
+      overBudgetSchema,
+      unavailableSchema,
+      modalityErrorSchema,
+      z.strictObject({
+        status: z.literal("recommended"),
+        desktop: guidedDesktopSchema,
+      }),
     ]),
-  }),
+  });
+export type GuidedChoice = z.infer<typeof guidedChoiceSchema>;
+const choice = guidedChoiceSchema.optional();
+export const guidedConsultationResultSchema = z.discriminatedUnion("status", [
+  guidedRecommendedSchema.extend({ choice }),
+  overBudgetSchema.extend({ choice }),
+  unavailableSchema.partial({ reason: true }).extend({ choice }),
+  modalityErrorSchema.extend({ choice }),
 ]);
 export type GuidedConsultationResult = z.infer<
   typeof guidedConsultationResultSchema

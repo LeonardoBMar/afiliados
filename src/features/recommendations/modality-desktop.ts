@@ -51,6 +51,7 @@ import type { Offer, UsageProfile } from "@/features/catalog/schemas";
 export type { DesktopAvailabilityResult };
 
 export type DesktopModalityEvaluationInput = {
+  readyOnly?: boolean;
   catalog: ProductCatalog;
   revisions: readonly DesktopRevision[];
   baselines: readonly DesktopRevision[];
@@ -161,13 +162,14 @@ function guidedOffer(
 function buildDesktopVariants(
   reviewed: ReviewedDesktop,
   ctx: CandidateContext,
+  readyOnly = false,
 ): DesktopRecommendationCandidate[] {
   const { desktop, revision, profile } = reviewed;
   const discovered = discoverDesktop({ ...ctx, revision });
   if (!discovered) return [];
-  const offers = discovered.offers.flatMap((entry) =>
-    guidedOffer(entry, revision, ctx),
-  );
+  const offers = discovered.offers
+    .flatMap((entry) => guidedOffer(entry, revision, ctx))
+    .filter((entry) => !readyOnly || entry.readyToUse);
   const shared = {
     id: desktop.id,
     familyId: desktop.familyId,
@@ -276,7 +278,7 @@ export function rankEligibleDesktopCandidates(
   const offersByDesktop = new Map<string, DesktopRecommendationCandidate[]>();
   const offerIdsByDesktop = new Map<string, string[]>();
   for (const item of reviewed) {
-    const variants = buildDesktopVariants(item, ctx);
+    const variants = buildDesktopVariants(item, ctx, input.readyOnly);
     if (!variants[0]) continue;
     desktops.push(variants[0]);
     offersByDesktop.set(variants[0].id, variants);

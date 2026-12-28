@@ -7,11 +7,15 @@ function normalizeAnswers({
   game,
   priority,
   budgetCents,
+  preference,
+  readyOnly,
 }: GuidedAnswers): GuidedAnswers {
-  if (purpose === "study-work") return { purpose, workload, budgetCents };
+  const purchase = { preference, readyOnly };
+  if (purpose === "study-work")
+    return { purpose, workload, budgetCents, ...purchase };
   if (game || priority || purpose === "gaming")
-    return { purpose: "gaming", game, priority, budgetCents };
-  return { budgetCents };
+    return { purpose: "gaming", game, priority, budgetCents, ...purchase };
+  return { budgetCents, ...purchase };
 }
 type Field = keyof GuidedAnswers;
 type Draft = {
@@ -70,6 +74,8 @@ function reduceDraft(state: Draft, action: Action): Draft {
           answers: {
             budgetCents: state.answers.budgetCents,
             purpose: action.answers.purpose,
+            preference: state.answers.preference,
+            readyOnly: state.answers.readyOnly,
           },
         };
       return {

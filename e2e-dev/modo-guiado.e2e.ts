@@ -24,6 +24,7 @@ test("abre o Modo Guiado como demonstração sem antecipar a recomendação", as
   await expect(questions.getByRole("heading", { level: 2 })).toHaveText([
     "Para que você vai usar o PC?",
     "Qual é seu orçamento máximo?",
+    "Como prefere comprar?",
   ]);
   await page.getByRole("radio", { name: "Jogar" }).press("Space");
   await expect(questions.getByRole("heading", { level: 2 })).toHaveText([
@@ -31,6 +32,7 @@ test("abre o Modo Guiado como demonstração sem antecipar a recomendação", as
     "1. Qual é o seu jogo principal?",
     "2. Qual é seu orçamento máximo?",
     "3. O que você prefere em 1080p?",
+    "Como prefere comprar?",
   ]);
 
   const result = main.getByRole("region", {
@@ -205,6 +207,8 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   await expect(
     page.getByText("Está em dúvida?", { exact: true }),
   ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Comparar" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Encontrar meu PC" }),

@@ -1,12 +1,15 @@
+import { presentedResult } from "./consultation-response";
 import type { ExitOutcome } from "../offers/use-guided-exit";
-import type { GuidedConsultationResult } from "../schemas";
+import type {
+  GuidedConsultationResult,
+  GuidedPurchaseRequest as GuidedRequest,
+} from "../schemas";
 import type {
   GuidedDemoContext,
   GuidedSession,
 } from "../session/guided-session";
 import type { ActiveAttempt } from "./attempt-lifecycle";
 import type { WaitStage } from "./consultation-runner";
-import type { GuidedRequest } from "@/features/catalog/schemas";
 
 export type Outcome = {
   demo?: GuidedDemoContext;
@@ -59,7 +62,13 @@ export function activeAttempt(state: ConsultationState): ActiveAttempt | null {
   if (state.phase === "pending" && !state.interrupted)
     return { ...state.attempt, status: "pending" };
   if (state.phase === "settled")
-    return { ...state.attempt, status: state.outcome.result.status };
+    return {
+      ...state.attempt,
+      status: presentedResult(
+        state.outcome.result,
+        state.attempt.session.displayed,
+      ).status,
+    };
   return null;
 }
 
@@ -73,6 +82,7 @@ export function consultationView(state: ConsultationState) {
   return {
     metricsScope: state.metricsScope,
     outcome: visibleOutcome(state),
+    displayed: state.attempt?.session.displayed,
     selection: state.attempt?.session.selection,
     canUndo: state.phase === "cleared",
     expired: state.phase === "expired",
@@ -104,8 +114,16 @@ function updateSession(
 ): ConsultationState {
   if (isPending(state, runId))
     return { ...state, attempt: { ...state.attempt, session } };
-  if (state.phase === "settled" && state.attempt.runId === runId)
-    return { ...state, attempt: { ...state.attempt, session } };
+  if (state.phase === "settled" && state.attempt.runId === runId) {
+    const changed = state.attempt.session.displayed !== session.displayed;
+    return {
+      ...state,
+      attempt: { ...state.attempt, session },
+      outcome: changed
+        ? { ...state.outcome, shouldFocus: true }
+        : state.outcome,
+    };
+  }
   return state;
 }
 
@@ -125,7 +143,9 @@ function reconfirm(
       ...state.outcome,
       hasOpened:
         state.outcome.hasOpened === true || lastExit.status === "opened",
-      result,
+      result: state.outcome.result.choice
+        ? { ...result, choice: state.outcome.result.choice }
+        : result,
       shouldFocus: result.status !== "recommended",
       lastExit,
     },
@@ -190,4 +210,13 @@ export function consultationReducer(
     case "reconfirmed":
       return reconfirm(state, action);
   }
+}
+
+// Uma mudança apenas de rolagem ou foco não altera o conteúdo do painel.
+export function changesPresentation(action: Action, saved?: GuidedSession) {
+  return (
+    action.type !== "session-updated" ||
+    action.session.selection !== saved?.selection ||
+    action.session.displayed !== saved?.displayed
+  );
 }

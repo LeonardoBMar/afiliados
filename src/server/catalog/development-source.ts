@@ -167,6 +167,13 @@ function searchCandidates(
   return expansion ? matchingIds(catalog, expansion) : exact;
 }
 
+export async function guidedDesktopCatalog() {
+  if (!isDevelopment)
+    throw new Error("Simulações disponíveis apenas em desenvolvimento.");
+  const { createSearchCatalog } = await import("../../mocks/products");
+  return createSearchCatalog();
+}
+
 async function loadProducts(comparison = false) {
   if (comparison) {
     const { createComparisonCatalog } =

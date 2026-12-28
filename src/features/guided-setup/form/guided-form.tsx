@@ -13,6 +13,7 @@ import { GuidedFormControls } from "./form-actions";
 import {
   GameGroup,
   PriorityGroup,
+  PurchaseGroup,
   PurposeGroup,
   WorkloadGroup,
 } from "./guided-preferences";
@@ -163,6 +164,7 @@ function PreferenceForm({
           </CardBody>
         </Card>
         {draft.answers.purpose === "gaming" && <PriorityGroup draft={draft} />}
+        <PurchaseGroup draft={draft} />
         <GuidedFormControls {...controls} onDiscard={discard} />
       </form>
     </section>
@@ -196,6 +198,9 @@ function GuidedResultSection({
       <GuidedResult
         key={runId}
         result={result}
+        displayed={consultation.displayed}
+        readyOnly={request.readyOnly}
+        onDisplay={(mode) => consultation.display(runId, mode)}
         restoring={Boolean(restore || consultation.selection)}
         restoredSelection={consultation.selection}
         onSaveSelection={(selection) => saveSelection(runId, selection)}
