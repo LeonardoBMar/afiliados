@@ -1,5 +1,5 @@
-import { createMultiSellerCatalog } from "@/mocks/desktop-offers";
 import { describe, expect, it } from "vitest";
+import { createMultiSellerCatalog } from "@/mocks/desktop-offers";
 import {
   createAtlasCondition,
   createAtlasRevision,
