@@ -188,3 +188,57 @@ it("ordena perfis, componentes e ofertas sem depender da ordem de entrada", () =
     if ("profiles" in model) model.profiles?.reverse();
   expect(discoverDesktop(input)).toEqual(before);
 });
+
+it("suspende perfis ao trocar a revisão física sem remover a oferta da Busca", () => {
+  const { catalog, conditions, now } = createDesktopMarket();
+  const revision = createAtlasRevision();
+  const baseline = createAtlasRevision();
+  const input = { catalog, conditions, now, revision, baseline };
+  for (const model of catalog.models) {
+    if (model.id === "flux-d32" && "role" in model)
+      model.hardwareRevision = "B";
+  }
+  const stale = discoverDesktop(input);
+  expect(stale?.games).toEqual([]);
+  expect(stale?.offers).toHaveLength(1);
+  const updated = {
+    ...revision,
+    composition: {
+      ...revision.composition,
+      items: revision.composition.items.map((item) =>
+        item.role === "memory" ? { ...item, hardwareRevision: "B" } : item,
+      ),
+    },
+  };
+  expect(discoverDesktop({ ...input, revision: updated })?.games).toEqual([]);
+  expect(
+    discoverDesktop({ ...input, revision: updated, baseline: updated })?.games,
+  ).toEqual(["cs2", "valorant"]);
+});
+
+it("retira a adequação ao perfil diante de conflito de soquete documentado, preservando o anúncio", () => {
+  const { catalog, conditions, now } = createDesktopMarket();
+  const revision = createAtlasRevision();
+  for (const model of catalog.models) {
+    if (!("role" in model)) continue;
+    if (model.role === "cpu")
+      model.technical = {
+        ...model.technical,
+        socket: { value: "AM5", source: manualSource },
+      };
+    if (model.role === "motherboard")
+      model.technical = {
+        ...model.technical,
+        socket: { value: "AM4", source: manualSource },
+      };
+  }
+  const result = discoverDesktop({
+    catalog,
+    conditions,
+    now,
+    revision,
+    baseline: revision,
+  });
+  expect(result?.games).toEqual([]);
+  expect(result?.offers).toHaveLength(1);
+});
