@@ -221,3 +221,16 @@ export function decideSavePosition(
     session: { ...current.session, position: { ...position, focus } },
   };
 }
+
+export function decideDisplay(
+  current: ActiveAttempt | null,
+  runId: number,
+  displayed: NonNullable<GuidedSession["displayed"]>,
+  now: number,
+) {
+  if (!current || current.runId !== runId || current.status === "pending")
+    return { type: "ignore" } as const;
+  if (guidedSessionExpired(current.session, now))
+    return { type: "expire", session: current.session } as const;
+  return { type: "save", session: { ...current.session, displayed } } as const;
+}

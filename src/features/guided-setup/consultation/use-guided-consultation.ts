@@ -5,6 +5,7 @@ import { metricProfile } from "../metrics/metrics-schemas";
 import { useGuidedHistory } from "../session/use-guided-history";
 import {
   decideConfirmation,
+  decideDisplay,
   decideReconfirmation,
   decideReconsult,
   decideRecovery,
@@ -14,6 +15,7 @@ import {
 import { execute, readerFor } from "./consultation-execution";
 import {
   activeAttempt,
+  changesPresentation,
   consultationReducer,
   consultationView,
 } from "./consultation-reducer";
@@ -72,11 +74,9 @@ function useConsultationMachine(demo?: GuidedDemoContext) {
   function send(action: Action) {
     const next = consultationReducer(stateRef.current, action);
     if (next === stateRef.current) return;
-    const saved = stateRef.current.attempt?.session.selection;
+    const saved = stateRef.current.attempt?.session;
     stateRef.current = next;
-    // A seleção precisa sobreviver à troca de finalidade. Rolagem não exige renderização.
-    if (action.type !== "session-updated" || action.session.selection !== saved)
-      setView(consultationView(next));
+    if (changesPresentation(action, saved)) setView(consultationView(next));
   }
   function stopRunner() {
     runnerRef.current?.stop?.();
@@ -235,6 +235,16 @@ export function useGuidedConsultation({
     clear: history.clear,
     undoClear: history.undoClear,
     ...createAttemptActions(machine, history, run, demo),
+    display(runId: number, displayed: NonNullable<GuidedSession["displayed"]>) {
+      const decision = decideDisplay(
+        machine.currentAttempt(),
+        runId,
+        displayed,
+        Date.now(),
+      );
+      if (decision.type === "expire") history.expire(decision.session);
+      if (decision.type === "save") persistSession(runId, decision.session);
+    },
     saveSelection(runId: number, selection: GuidedSavedSelection) {
       const decision = decideSaveSelection(
         machine.currentAttempt(),

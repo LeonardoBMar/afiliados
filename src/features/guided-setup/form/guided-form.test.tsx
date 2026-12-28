@@ -64,7 +64,9 @@ test("limpar durante a primeira consulta devolve o foco à finalidade e ignora a
   expect(document.activeElement).toBe(purpose);
   expect(consult.mock.calls[0]?.[1].aborted).toBe(true);
   expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();
-  expect(screen.queryAllByRole("radio", { checked: true })).toHaveLength(0);
+  expect(screen.getByRole("radio", { checked: true })).toBe(
+    screen.getByRole("radio", { name: "Comparar" }),
+  );
   expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("");
   expect(window.location.search).toBe("");
 
@@ -96,7 +98,7 @@ test("editar foca o jogo escolhido e descartar restaura os centavos e a priorida
     screen.getByRole("button", { name: "Atualizar recomendação" }),
   );
   expect(
-    screen.getByText("Informe quanto você pode gastar nas peças da torre."),
+    screen.getByText("Informe quanto você pode gastar no PC."),
   ).toBeTruthy();
   expect(
     screen.getByText(/Esta consulta é para Valorant/).textContent,
@@ -109,7 +111,7 @@ test("editar foca o jogo escolhido e descartar restaura os centavos e a priorida
     screen.getByRole("radio", { name: "Melhor imagem", checked: true }),
   ).toBeTruthy();
   expect(
-    screen.queryByText("Informe quanto você pode gastar nas peças da torre."),
+    screen.queryByText("Informe quanto você pode gastar no PC."),
   ).toBeNull();
   expect(screen.queryByText(/Esta consulta é para/)).toBeNull();
   expect(document.activeElement).toBe(
@@ -183,7 +185,9 @@ test("mantém uma parada de tabulação por grupo e envia as opções escolhidas
   );
   await user.keyboard("[Space]");
   const radios = screen.getAllByRole<HTMLInputElement>("radio");
-  expect(radios.map((input) => input.tabIndex)).toEqual([0, -1, 0, -1, 0, -1]);
+  expect(radios.map((input) => input.tabIndex)).toEqual([
+    0, -1, 0, -1, 0, -1, -1, -1, 0,
+  ]);
   await user.tab();
   expect(document.activeElement).toBe(
     screen.getByRole("radio", { name: /CS2/ }),
@@ -205,7 +209,9 @@ test("mantém uma parada de tabulação por grupo e envia as opções escolhidas
       checked: true,
     }),
   );
-  expect(radios.map((input) => input.tabIndex)).toEqual([0, -1, -1, 0, -1, 0]);
+  expect(radios.map((input) => input.tabIndex)).toEqual([
+    0, -1, -1, 0, -1, 0, -1, -1, 0,
+  ]);
   expect(consult).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Encontrar meu PC" }));
   await screen.findByRole("heading", { name: "Configuração indisponível" });

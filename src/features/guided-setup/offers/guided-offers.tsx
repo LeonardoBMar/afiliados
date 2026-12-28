@@ -3,6 +3,7 @@ import { createContext, useContext, useId } from "react";
 import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { GuidedParts } from "../result/guided-parts";
+import { partsRequest } from "../schemas";
 import { selectedOffer } from "./offer-selection";
 import { OfferTotals } from "./offer-totals";
 import { PartOffers } from "./part-offers";
@@ -227,7 +228,7 @@ function recommendationReference({
   choices,
   total,
 }: SelectionProps) {
-  const { budgetCents, ...profile } = context.submission.request;
+  const { budgetCents, ...profile } = partsRequest(context.submission.request);
   return {
     origin: { id: configuration.id, revision: configuration.revision },
     profile,

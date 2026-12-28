@@ -85,6 +85,8 @@ test("E05 corrige os erros na ordem do formulário e confirma sem perder as resp
   await expect(page.getByText(/se prefere partidas competitivas/)).toBeHidden();
   await expect(qualidade).toBeChecked();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Comparar" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(submit).toBeFocused();
   await expect(page.getByText("Respostas confirmadas.")).toBeHidden();
   await expect(result).toBeVisible();

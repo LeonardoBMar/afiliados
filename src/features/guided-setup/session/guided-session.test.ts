@@ -363,6 +363,34 @@ describe("limpeza do armazenamento da aba", () => {
 });
 
 describe("leitura, identidade, recuperação e ciclo de vida", () => {
+  test("vincula a sessão à preferência confirmada e restaura a alternativa exibida separadamente", () => {
+    const session = makeSession(1, { displayed: "parts" });
+    session.submission.request = {
+      purpose: "study-work",
+      workload: "cotidiano",
+      budgetCents: 470_000,
+      preference: "desktop",
+      readyOnly: true,
+    };
+    session.entryKey = writeGuidedEntry("pushState", session.submission);
+    expect(window.location.search).toBe(
+      "?uso=estudo&perfil=cotidiano&orcamento=4700&modalidade=montado&pronto=1",
+    );
+    saveGuidedSession(new Map(), session, baseNow);
+    expect(readGuidedEntry(new Map(), baseNow).session).toEqual(session);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.search.replace("&pronto=1", ""),
+    );
+    expect(readGuidedEntry(new Map(), baseNow).session).toBeUndefined();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.search.replace("montado", "pecas"),
+    );
+    expect(readGuidedEntry(new Map(), baseNow).session).toBeUndefined();
+  });
   test.each(metricProfiles)(
     "restaura %j sem renovar a confirmação original",
     (profile) => {

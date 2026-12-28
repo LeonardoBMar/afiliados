@@ -1,11 +1,34 @@
 import { expect, it } from "vitest";
-import { readGuidedAnswers } from "./url-answers";
+import { desktopContext, readGuidedAnswers } from "./url-answers";
 
 it("abre as três respostas quando a URL do Guiado está vazia", () => {
   expect(readGuidedAnswers(new URLSearchParams())).toStrictEqual({});
 });
 
+it("preserva a escolha de compra sem contaminar o perfil compartilhado", () => {
+  const params = new URLSearchParams(
+    "uso=estudo&perfil=cotidiano&orcamento=4300&modalidade=montado&pronto=1",
+  );
+  const profile = { purpose: "study-work", workload: "cotidiano" };
+  expect(readGuidedAnswers(params)).toStrictEqual({
+    ...profile,
+    budgetCents: 430000,
+    preference: "desktop",
+    readyOnly: true,
+  });
+  expect(desktopContext("/modo-guiado", params)).toStrictEqual({
+    profile,
+    budgetCents: 430000,
+  });
+});
+
 it.each([
+  ["modalidade=montado&pronto=1&pronto=1", { preference: "desktop" }],
+  ["modalidade=montado&modalidade=pecas&pronto=1", {}],
+  ["modalidade=pecas&pronto=1", { preference: "parts" }],
+  ["modalidade=comparar", { preference: "compare" }],
+  ["modalidade=invalida", {}],
+  ["jogo=cs2&modalidade=montado", { game: "cs2", preference: "desktop" }],
   [
     "uso=estudo&perfil=multitarefa&orcamento=4620.01",
     { purpose: "study-work", workload: "multitarefa", budgetCents: 462001 },

@@ -1,6 +1,11 @@
 import { z } from "zod";
-import { readGuidedAnswers } from "@/features/recommendations/url-answers";
-import { formatDecimalBudget } from "@/lib/brl-budget";
+import { purchaseModalitySchema } from "@/features/recommendations/modality-schemas";
+import {
+  guidedParams,
+  readGuidedAnswers,
+  samePurchase,
+} from "@/features/recommendations/url-answers";
+
 import { dialogEntry, nativeEntryKey } from "@/lib/dialog-history";
 import {
   guidedHistoryKey as historyKey,
@@ -12,7 +17,7 @@ import {
   guidedRecoveryMs,
   guidedSubmissionSchema,
 } from "../schemas";
-import type { GuidedRequest } from "@/features/catalog/schemas";
+import type { GuidedPurchaseRequest } from "../schemas";
 import type { GuidedAnswers } from "@/features/recommendations/url-answers";
 
 const savedSelectionSchema = guidedReconfirmationSelectionSchema
@@ -44,6 +49,7 @@ export type GuidedPosition = z.infer<typeof positionSchema>;
 const sessionSchema = z.strictObject({
   entryKey: z.string().min(1),
   submission: guidedSubmissionSchema,
+  displayed: purchaseModalitySchema.optional(),
   startedAt: z.int().nonnegative(),
   demo: demoSchema.optional(),
   selection: z.unknown().optional(),
@@ -62,12 +68,13 @@ const entrySchema = z.object({
   [historyKey]: z.uuidv4().optional(),
 });
 export function sameGuidedAnswers(
-  request: GuidedRequest | null,
+  request: GuidedPurchaseRequest | null,
   answers: GuidedAnswers,
 ) {
   return (
     request !== null &&
     request.budgetCents === answers.budgetCents &&
+    samePurchase(request, answers) &&
     (request.purpose === "study-work"
       ? answers.purpose === "study-work" &&
         request.workload === answers.workload
@@ -96,18 +103,8 @@ export function writeGuidedEntry(
 ): string | undefined;
 export function writeGuidedEntry(mode: Mode, submission?: Submission) {
   const { pathname } = window.location;
-  const params = new URLSearchParams();
   const request = submission?.request;
-  if (request) {
-    if (request.purpose === "study-work") {
-      params.set("uso", "estudo");
-      params.set("perfil", request.workload);
-    } else {
-      params.set("jogo", request.game);
-      params.set("prioridade", request.priority);
-    }
-    params.set("orcamento", formatDecimalBudget(request.budgetCents));
-  }
+  const params = request ? guidedParams(request) : undefined;
   const url = request ? `${pathname}?${params}` : pathname;
   window.history[mode]({ [historyKey]: submission?.attemptId }, "", url);
   return entryKey() ?? submission?.attemptId;

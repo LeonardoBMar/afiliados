@@ -1,16 +1,17 @@
 "use client";
-import { useId } from "react";
+import { Activity, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
-import { focusAndScroll } from "@/lib/focus";
+import { presentedResult } from "../consultation/consultation-response";
 import { GuidedOffers } from "../offers/guided-offers";
-
 import { GuidedEvidence } from "./guided-evidence";
+import { ChoiceNotice, DesktopResult, focusHeading } from "./modality-result";
 import { ResultSummary } from "./result-summary";
 import { useOfferRecovery } from "./use-offer-recovery";
 import type { ExitContext } from "../offers/use-guided-exit";
 import type { GuidedConsultationResult } from "../schemas";
 import type { GuidedSavedSelection } from "../session/guided-session";
+import type { ModalityPanelProps } from "./modality-result";
 import type { ReactElement } from "react";
 const titles = {
   recommended: "Configuração recomendada",
@@ -18,21 +19,13 @@ const titles = {
   unavailable: "Configuração indisponível",
   error: "Não conseguimos consultar as configurações",
 } satisfies Record<GuidedConsultationResult["status"], string>;
-type GuidedResultProps = {
-  result: GuidedConsultationResult;
-  profile: string;
+type GuidedResultProps = ModalityPanelProps & {
   budgetCents: number;
-  shouldFocus: boolean;
-  offersDisabled: boolean;
   exitContext?: ExitContext;
   restoring?: boolean;
   restoredSelection?: GuidedSavedSelection;
   onSaveSelection?: (snapshot: GuidedSavedSelection) => void;
   exitStopped?: boolean;
-  onEdit: () => void;
-  onReconsult: () => void;
-  onRecover: () => void;
-  onEditBudget: (suggestedCents?: number) => void;
 };
 type ResultHeadingProps = {
   props: GuidedResultProps;
@@ -50,6 +43,19 @@ type OfferRecoveryViewProps = {
   reconsult: ReactElement;
 };
 export function GuidedResult(props: GuidedResultProps) {
+  const { choice } = props.result;
+  const desktop =
+    choice && presentedResult(props.result, props.displayed) === choice.desktop;
+  return (
+    <>
+      {desktop && <DesktopResult {...props} choice={choice} />}
+      <Activity mode={desktop ? "hidden" : "visible"}>
+        <PartsResult {...props} />
+      </Activity>
+    </>
+  );
+}
+function PartsResult(props: GuidedResultProps) {
   const { result, budgetCents, offersDisabled, profile, onReconsult } = props;
   const { recovery, state, retry } = useOfferRecovery(props);
   const titleId = useId();
@@ -92,6 +98,7 @@ export function GuidedResult(props: GuidedResultProps) {
             missingId={missingId}
             stoppedId={stoppedId}
           />
+          {result.choice && <ChoiceNotice {...props} choice={result.choice} />}
           <ResultSummary
             props={props}
             missingId={missingId}
@@ -193,7 +200,4 @@ function OfferRecoveryView({
       )}
     </Card>
   );
-}
-function focusHeading(heading: HTMLHeadingElement | null) {
-  focusAndScroll(heading, "start", heading?.closest("section") ?? heading);
 }

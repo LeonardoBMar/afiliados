@@ -454,6 +454,14 @@ it("não registra cotação para resultados não recomendados, expiração duran
       request: { ...baseSubmission.request, budgetCents: 441999 },
     }),
   ).resolves.toEqual({
+    choice: expect.objectContaining({
+      status: "both-over-budget",
+      desktop: {
+        status: "over-budget",
+        minimumCents: 475000,
+        missingCents: 33001,
+      },
+    }),
     status: "over-budget",
     minimumCents: 442000,
     missingCents: 1,
@@ -696,4 +704,111 @@ it("propaga exceção inesperada do relógio durante a aquisição da sessão", 
     consult("escopo-relogio", baseSubmission, "available"),
   ).rejects.toThrow("Relógio indisponível na aquisição");
   expect(load).not.toHaveBeenCalled();
+});
+
+it("compara no mesmo teto, protege a tentativa e não expõe os dados internos da oferta do PC", async () => {
+  const scope = crypto.randomUUID();
+  const submission = {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 475_000,
+    },
+  } as const;
+  const result = await consultGuidedSetup(scope, submission);
+  expect(result).toMatchObject({
+    status: "recommended",
+    choice: {
+      preference: "compare",
+      primaryModality: "desktop",
+      alternativeModality: "parts",
+      desktop: {
+        status: "recommended",
+        desktop: { id: "atlas-g", pixCents: 475_000 },
+      },
+    },
+  });
+  const failure = { status: "error", reason: "invalid-response" };
+  expect(
+    validateConsultationResponse(result, {
+      ...submission.request,
+      preference: "parts",
+    }),
+  ).toEqual(failure);
+  if (result.choice?.desktop.status !== "recommended")
+    throw new Error("PC ausente");
+  const desktop = result.choice.desktop.desktop;
+  for (const invalid of [
+    { ...desktop, pixCents: 475001 },
+    { ...desktop, profile: { ...desktop.profile, game: "valorant" } },
+  ]) {
+    expect(
+      validateConsultationResponse(
+        {
+          ...result,
+          choice: {
+            ...result.choice,
+            desktop: { status: "recommended", desktop: invalid },
+          },
+        },
+        submission.request,
+      ),
+    ).toEqual(failure);
+  }
+  expect(JSON.stringify(result.choice)).not.toMatch(
+    /https?:|checkedAt|affiliate|modelId/,
+  );
+  expect(
+    await consultGuidedSetup(scope, {
+      ...submission,
+      request: { ...submission.request, preference: "parts" },
+    }),
+  ).toEqual({ status: "error", reason: "rejected" });
+});
+
+it("filtra instalação pendente antes de oferecer o PC pronto e isola falha do montado", async () => {
+  const request = {
+    game: "cs2",
+    priority: "fluidez",
+    resolution: "1080p",
+    budgetCents: 475000,
+    preference: "desktop",
+  } as const;
+  async function read(scenario: GuidedDemoScenario, readyOnly: boolean) {
+    return consultGuidedSetup(
+      crypto.randomUUID(),
+      { attemptId: crypto.randomUUID(), request: { ...request, readyOnly } },
+      scenario,
+    );
+  }
+  expect((await read("montagem-parcial", false)).choice?.desktop).toMatchObject(
+    { status: "recommended", desktop: { requiresInternalInstallation: true } },
+  );
+  expect((await read("montagem-parcial", true)).choice).toMatchObject({
+    requiresUserChoiceForAlternative: true,
+    desktop: { status: "unavailable" },
+  });
+  expect(await read("falha-montado", false)).toMatchObject({
+    status: "recommended",
+    choice: { desktop: { status: "error" }, alternativeModality: "parts" },
+  });
+});
+
+it("repete a leitura do PC após falha parcial na mesma tentativa", async () => {
+  const scope = crypto.randomUUID();
+  const submission = {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 475000,
+      preference: "desktop",
+    },
+  } as const;
+  const read = () => consultGuidedSetup(scope, submission, "falha-montado");
+  expect((await read()).choice?.desktop.status).toBe("error");
+  expect((await read()).choice?.desktop.status).toBe("recommended");
 });

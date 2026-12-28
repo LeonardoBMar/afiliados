@@ -1,5 +1,10 @@
 import { isSimulatedReference } from "@/features/catalog/schemas";
 import { guidedConsultationResultSchema } from "../schemas";
+import type { GuidedChoice } from "../schemas";
+import type {
+  DesktopRecommendationCandidate,
+  ModalityDecision,
+} from "@/features/recommendations/modality-schemas";
 import type { Recommendation } from "@/features/recommendations/schemas";
 
 const roleOrder = [
@@ -117,4 +122,62 @@ function publicParts(
       };
     })
     .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role));
+}
+
+export function publicChoice(decision: ModalityDecision): GuidedChoice {
+  const {
+    preference,
+    primaryModality,
+    alternativeModality,
+    primaryReason,
+    requiresUserChoiceForAlternative,
+    status,
+    budgetSummary,
+    modalities: { desktop },
+  } = decision;
+  return {
+    preference,
+    primaryModality,
+    alternativeModality,
+    primaryReason,
+    requiresUserChoiceForAlternative,
+    status,
+    budgetSummary,
+    desktop:
+      desktop.status === "recommended"
+        ? { status: "recommended", desktop: publicDesktop(desktop.desktop) }
+        : desktop,
+  };
+}
+
+function publicDesktop({
+  id,
+  name,
+  revision,
+  pixCents,
+  readyToUse,
+  requiresInternalInstallation,
+  limitations,
+  offer,
+  profile,
+}: DesktopRecommendationCandidate) {
+  return {
+    id,
+    name,
+    revision,
+    pixCents,
+    readyToUse,
+    requiresInternalInstallation,
+    limitations,
+    offer: { store: offer.store, seller: offer.seller },
+    profile:
+      profile.purpose === "study-work"
+        ? { purpose: profile.purpose, workload: profile.workload }
+        : {
+            game: profile.game,
+            priority: profile.priority,
+            resolution: profile.resolution,
+          },
+    rationale: profile.rationale,
+  };
 }

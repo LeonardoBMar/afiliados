@@ -70,9 +70,11 @@ test("E13 preserva os três envios no histórico, inclusive após recarregar o d
   const update = page.getByRole("button", { name: "Atualizar recomendação" });
   await budget.fill("5000");
   await update.click();
+  await page.getByRole("button", { name: "Ver peças separadas" }).click();
   await expect(profile.getByText(/Torre B/).first()).toBeVisible();
   await page.getByRole("radio", { name: "Valorant" }).press("Space");
   await update.click();
+  await page.getByRole("button", { name: "Ver peças separadas" }).click();
   await expect(profile).toContainText("Valorant · Mais FPS");
   const url = page.url();
   expect(new URL(url).search).toBe(

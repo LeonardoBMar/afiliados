@@ -28,7 +28,9 @@ async function expectCleanForm(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Sua configuração começa aqui" }),
   ).toBeVisible();
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(page.getByRole("radio", { checked: true })).toHaveAccessibleName(
+    "Comparar",
+  );
   await expect(budgetField(page)).toHaveValue("");
 }
 

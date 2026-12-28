@@ -1,22 +1,30 @@
 import "server-only";
 import { z } from "zod";
-import { readRecommendation } from "@/features/recommendations/queries";
+import { readCatalog } from "@/features/catalog/read";
+import { profileRequest } from "@/features/catalog/slices";
+import { modalityErrorSchema } from "@/features/recommendations/modality-schemas";
 import { recommendationSchema } from "@/features/recommendations/schemas";
 import { isDevelopment } from "@/lib/env/server";
 import { developmentCatalog } from "@/server/catalog/development-source";
+import { evaluateGuidedModalities } from "@/server/catalog/guided-modalities";
 import { presentedTower } from "../reconfirmation/reconfirmation";
 import { guidedQuoteStore } from "../reconfirmation/reconfirmation.server";
 import {
+  guidedChoiceSchema,
   guidedDemoScenarioSchema,
   guidedRecoveryMs,
   guidedSubmissionSchema,
+  partsRequest,
 } from "../schemas";
 import {
   createGuidedConsultation,
   GuidedReadError,
   guidedReadFailureReason,
 } from "./consultation";
-import { toGuidedConsultationResult } from "./consultation-result";
+import {
+  publicChoice,
+  toGuidedConsultationResult,
+} from "./consultation-result";
 import { ExpiringMap } from "./expiring-map";
 import type { GuidedQuoteStore } from "../reconfirmation/reconfirmation.server";
 import type {
@@ -34,7 +42,8 @@ type Session = {
 };
 
 const guidedQuoteSchema = z.strictObject({
-  recommendation: recommendationSchema,
+  recommendation: z.union([recommendationSchema, modalityErrorSchema]),
+  choice: guidedChoiceSchema.optional(),
   revisionToken: z.uuidv4().optional(),
 });
 
@@ -89,8 +98,7 @@ export function createGuidedConsultationAction(
     if ("status" in session) return session;
     try {
       const quote = await session.consult(submission, signal, restoring);
-      const { revisionToken, ...recommendation } = quote;
-      return toGuidedConsultationResult(recommendation, revisionToken);
+      return publicQuote(quote);
     } catch (error: unknown) {
       const reason = guidedReadFailureReason(error);
       return { status: "error", reason } as const;
@@ -113,8 +121,7 @@ function createScenarioQuery(
   return function scenarioQuery(scope: string, scenario: GuidedDemoScenario) {
     return createGuidedConsultation(
       async (request, { readNumber, signal, attemptId, expiresAt }) => {
-        const { catalog, recommendation } = await readRecommendation(
-          request,
+        const { catalog, now } = await readCatalog(
           source({
             journey: "guided",
             stage: "initial",
@@ -122,23 +129,44 @@ function createScenarioQuery(
             readNumber,
             signal,
           }),
+          profileRequest(partsRequest(request)),
         );
+        signal.throwIfAborted();
+        const decision = await evaluateGuidedModalities(
+          catalog,
+          now,
+          request,
+          scenario === "falha-montado" && readNumber > 1
+            ? "available"
+            : scenario,
+        );
+        const recommendation = decision.modalities.parts;
+        const choice =
+          decision.modalities.desktop.status === "unavailable" &&
+          decision.preference !== "desktop"
+            ? undefined
+            : publicChoice(decision);
         signal.throwIfAborted();
         if (attemptClock().getTime() >= expiresAt)
           throw new GuidedReadError(
             "rejected",
             "O prazo da tentativa terminou.",
           );
-        if (recommendation.status !== "recommended") return { recommendation };
+        if (recommendation.status !== "recommended")
+          return { recommendation, choice };
         const tower = presentedTower(recommendation.configuration, catalog);
         const binding = { scope, scenario, submission: { request, attemptId } };
         const revisionToken = quotes.remember(binding, tower, expiresAt);
-        return { recommendation, revisionToken };
+        return { recommendation, revisionToken, choice };
       },
       attemptClock,
       (output) => {
         const quote = guidedQuoteSchema.parse(output);
-        return { ...quote.recommendation, revisionToken: quote.revisionToken };
+        return {
+          ...quote.recommendation,
+          choice: quote.choice,
+          revisionToken: quote.revisionToken,
+        };
       },
     );
   };
@@ -155,4 +183,13 @@ function validRequest(
     guidedDemoScenarioSchema.safeParse(scenario).success &&
     guidedSubmissionSchema.safeParse(submission).success
   );
+}
+
+function publicQuote(quote: Awaited<ReturnType<Session["consult"]>>) {
+  const { revisionToken, choice, ...recommendation } = quote;
+  const result =
+    recommendation.status === "error"
+      ? recommendation
+      : toGuidedConsultationResult(recommendation, revisionToken);
+  return choice ? { ...result, choice } : result;
 }
