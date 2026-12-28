@@ -2,6 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { catalogClock } from "@/mocks/catalog-clock";
+import { createComparisonCatalog } from "@/mocks/desktop-comparison";
+import { createSearchQuery } from "./queries";
 import { ComparisonTable } from "./comparison-table";
 import { CompareProducts, CompareToggle } from "./compare-products";
 import type { ResultItem } from "./result-schemas";
@@ -162,4 +165,39 @@ it("mantém a célula vinculada ao modelo quando a ordem das colunas muda", () =
   rerender(<ComparisonTable items={[second, first]} {...props} />);
   expect(screen.getByRole("cell", { name: "Atlas" })).toBe(atlas);
   expect(atlas.previousElementSibling?.textContent).toBe("Nova");
+});
+
+it("atualiza a comparação aberta quando o PC perde as ofertas", async () => {
+  const data = createComparisonCatalog();
+  const read = createSearchQuery({
+    load: async () => data,
+    clock: catalogClock,
+  });
+  const user = userEvent.setup();
+  function list(items: ResultItem[]) {
+    return (
+      <CompareProducts available={items} query="Atlas" filters={{}}>
+        {items.map((item) => (
+          <CompareToggle key={item.id} item={item} />
+        ))}
+      </CompareProducts>
+    );
+  }
+  const { rerender, container } = render(list((await read("Atlas")).items));
+  for (const name of [/Atlas G$/, /Atlas Pro/])
+    await user.click(screen.getByRole("checkbox", { name }));
+  const dialog = container.querySelector("dialog");
+  if (!dialog) throw new Error("Comparação ausente");
+  Object.assign(dialog, { showModal: () => dialog.setAttribute("open", "") });
+  await user.click(screen.getByRole("button", { name: "Comparar" }));
+  expect(screen.getByRole("combobox")).toBeTruthy();
+  for (const offer of data.offers)
+    if (offer.modelId === "atlas-g") offer.inStock = false;
+  rerender(list((await read("Atlas")).items));
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(screen.getByText("Preço pendente")).toBeTruthy();
+  expect(screen.queryByText(/4\.490,00/)).toBeNull();
+  rerender(list([]));
+  expect(screen.getAllByText("Preço pendente")).toHaveLength(2);
+  expect(screen.queryByText(/5\.190,00/)).toBeNull();
 });

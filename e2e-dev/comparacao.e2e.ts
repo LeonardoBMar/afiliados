@@ -241,3 +241,23 @@ test("compara quatro PCs pelo teclado, troca a oferta e preserva seleção e mon
   await expect(choice("atlas-home")).not.toBeChecked();
   expect(await readBuild()).toBe(build);
 });
+
+test("mantém o seletor da última coluna visível ao estreitar a comparação", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto("/busca?categoria=computador&cenario=comparacao");
+  for (const slug of ["atlas-pro", "atlas-plus", "atlas-g-flex", "atlas-g"]) {
+    await page
+      .getByRole("article")
+      .filter({ has: page.locator(`a[href="/produto/${slug}"]`) })
+      .getByRole("checkbox")
+      .check();
+  }
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  const offer = page.getByRole("combobox", { name: "Oferta de Atlas G" });
+  await offer.focus();
+  await page.setViewportSize({ width: 320, height: 760 });
+  await expect(offer).toBeFocused();
+  await expect(offer).toBeInViewport({ ratio: 1 });
+});

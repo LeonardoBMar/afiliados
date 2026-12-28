@@ -62,7 +62,11 @@ export function ComparisonTable(props: ComparisonTableProps) {
     if (!node || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       const focused = document.activeElement;
-      if (focused instanceof HTMLButtonElement && node.contains(focused))
+      if (
+        (focused instanceof HTMLButtonElement ||
+          focused instanceof HTMLSelectElement) &&
+        node.contains(focused)
+      )
         reveal(focused);
     });
     observer.observe(node);
@@ -94,7 +98,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
             Comparação de {items.length} modelos
           </caption>
           <ModelHead items={items} query={query} filters={filters} />
-          {items[0]?.desktopComparison ? (
+          {items.some((item) => item.desktopComparison) ? (
             <DesktopSpecifications items={items} />
           ) : (
             <Specifications items={items} />

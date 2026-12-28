@@ -37,10 +37,21 @@ export function CompareProducts({
   query,
   filters,
 }: CompareProductsProps) {
-  const [{ items, notice }, dispatch] = useReducer(reduceComparison, {
+  const [{ items: selected, notice }, dispatch] = useReducer(reduceComparison, {
     status: "ready",
     items: [],
     notice: "",
+  });
+  const items = selected.map((item): ResultItem => {
+    if (item.kind !== "desktop") return item;
+    const current = available.find((model) => model.id === item.id);
+    if (current?.desktopComparison) return current;
+    return {
+      id: item.id,
+      name: item.name,
+      kind: item.kind,
+      category: item.category,
+    };
   });
   function toggle(item: ResultItem) {
     dispatch({
