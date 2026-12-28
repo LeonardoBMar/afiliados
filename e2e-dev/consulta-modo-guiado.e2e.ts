@@ -62,7 +62,11 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
   await expect(page.getByText(/^Torre .+ \(simulação\)$/)).toHaveText(
     "Torre B (simulação)",
   );
-  await expect(page.getByText(/Revisão 1\b/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Configuração recomendada" })
+      .getByText(/Revisão 1\b/),
+  ).toBeVisible();
   await expect(
     page.getByText("CS2 · Mais FPS · 1080p", { exact: true }),
   ).toBeVisible();
@@ -124,7 +128,11 @@ test("a escolha explícita conserva a tentativa e exige aceitar a alternativa", 
     .getByRole("checkbox", { name: "Exigir PC pronto para usar" })
     .check();
   await page.getByRole("button", { name: "Encontrar meu PC" }).click();
-  await expect(page.getByText(/PC montado acima do teto/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Consulta de PC montado" })
+      .getByText(/PC montado acima do teto/),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Configuração recomendada" }),
   ).toHaveCount(0);
