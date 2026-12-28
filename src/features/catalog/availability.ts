@@ -317,7 +317,16 @@ function towerPricing(
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   const select = indexOffers(catalog, now);
 
-  return { stores, models, select };
+  // Chave local à consulta, sem expor o identificador privado do vendedor.
+  const sellers = new Map(
+    catalog.stores.map((store) => [
+      store.id,
+      new Map(
+        store.sellers.map(({ id }, index) => [id, { sellerKey: index + 1 }]),
+      ),
+    ]),
+  );
+  return { stores, models, select, sellers };
 }
 
 function toTowerModel(model: Model): Model {
@@ -328,7 +337,7 @@ function toTowerModel(model: Model): Model {
 function buildTowerCandidate(
   tower: Configuration,
   profile: Configuration["profiles"][number],
-  { stores, models, select }: ReturnType<typeof towerPricing>,
+  { stores, models, select, sellers }: ReturnType<typeof towerPricing>,
   choices?: ReadonlyMap<string, string>,
 ) {
   const items = [];
@@ -343,6 +352,7 @@ function buildTowerCandidate(
     ).offers.map((entry) => ({
       id: entry.id,
       seller: entry.seller,
+      ...sellers.get(entry.storeId)?.get(entry.sellerId),
       directSale: entry.directSale,
       fulfilledBy: entry.fulfilledBy,
       storeId: entry.storeId,

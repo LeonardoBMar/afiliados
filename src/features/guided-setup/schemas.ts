@@ -188,6 +188,7 @@ const guidedDesktopSchema = z
     limitations: z.array(desktopLimitationSchema),
     offer: guidedOfferSchema.pick({ store: true, seller: true }),
     rationale: evidenceSchema.shape.rationale,
+    benchmark: guidedMeasurementSchema.optional(),
   })
   .refine(
     (pc) =>
@@ -195,6 +196,26 @@ const guidedDesktopSchema = z
       !(pc.readyToUse && pc.requiresInternalInstallation),
     "Prontidão incoerente",
   );
+const comparisonSchema = z.strictObject({
+  level: z.enum(["exact", "similar", "goal"]),
+  components: z
+    .array(
+      z.strictObject({ label: z.string().min(1), value: z.string().min(1) }),
+    )
+    .min(1),
+  delivery: z.string(),
+  system: z.string(),
+  warranty: z.string().optional(),
+  peripherals: z.string(),
+  measurement: z
+    .strictObject({
+      desktop: z.number().positive(),
+      parts: z.number().positive(),
+    })
+    .optional(),
+  methodology: z.string().optional(),
+  date: z.string().optional(),
+});
 export const guidedChoiceSchema = modalityDecisionSchema
   .pick({
     preference: true,
@@ -206,6 +227,7 @@ export const guidedChoiceSchema = modalityDecisionSchema
     budgetSummary: true,
   })
   .extend({
+    comparison: comparisonSchema.optional(),
     desktop: z.discriminatedUnion("status", [
       overBudgetSchema,
       unavailableSchema,

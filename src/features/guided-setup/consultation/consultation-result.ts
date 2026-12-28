@@ -57,17 +57,7 @@ export function toGuidedConsultationResult(
               resolution: profile.resolution,
               preset: profile.preset,
               gameVersion: profile.gameVersion,
-              benchmark: profile.benchmark && {
-                fps: profile.benchmark.fps,
-                metric: profile.benchmark.metric,
-                preset: profile.benchmark.preset,
-                date: profile.benchmark.date,
-                methodology: profile.benchmark.methodology,
-                gameVersion: profile.benchmark.gameVersion,
-                upscaling: profile.benchmark.upscaling,
-                frameGeneration: profile.benchmark.frameGeneration,
-                reference: publicReference(profile.benchmark),
-              },
+              benchmark: publicMeasurement(profile.benchmark),
             }),
       },
     },
@@ -105,11 +95,13 @@ function publicParts(
             affiliate,
             checkedAt,
             seller,
+            sellerKey,
             directSale,
             fulfilledBy,
           }) => ({
             id,
             seller,
+            sellerKey,
             directSale,
             fulfilledBy,
             storeId,
@@ -124,7 +116,9 @@ function publicParts(
     .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role));
 }
 
-export function publicChoice(decision: ModalityDecision): GuidedChoice {
+export function publicChoice(
+  decision: ModalityDecision & Pick<GuidedChoice, "comparison">,
+): GuidedChoice {
   const {
     preference,
     primaryModality,
@@ -143,6 +137,7 @@ export function publicChoice(decision: ModalityDecision): GuidedChoice {
     requiresUserChoiceForAlternative,
     status,
     budgetSummary,
+    comparison: decision.comparison,
     desktop:
       desktop.status === "recommended"
         ? { status: "recommended", desktop: publicDesktop(desktop.desktop) }
@@ -184,5 +179,30 @@ function publicDesktop({
             resolution: profile.resolution,
           },
     rationale: profile.rationale,
+    benchmark:
+      profile.purpose === "study-work"
+        ? undefined
+        : publicMeasurement(profile.benchmark),
   };
+}
+
+function publicMeasurement(
+  benchmark: Extract<
+    DesktopRecommendationCandidate["profile"],
+    { game: string }
+  >["benchmark"],
+) {
+  return (
+    benchmark && {
+      fps: benchmark.fps,
+      metric: benchmark.metric,
+      preset: benchmark.preset,
+      date: benchmark.date,
+      methodology: benchmark.methodology,
+      gameVersion: benchmark.gameVersion,
+      upscaling: benchmark.upscaling,
+      frameGeneration: benchmark.frameGeneration,
+      reference: publicReference(benchmark),
+    }
+  );
 }

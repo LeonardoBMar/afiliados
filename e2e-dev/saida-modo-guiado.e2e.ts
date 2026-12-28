@@ -238,3 +238,50 @@ test("editar respostas cancela uma saída em andamento", async ({
   await expect(exit).toBeDisabled();
   expect(context.pages()).toHaveLength(1);
 });
+
+test(
+  "E2E-07 @guided-purchase compara na mesma tentativa e retira a diferença sem preço",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    let reads = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/modo-guiado/consulta")
+        reads++;
+    });
+    await page.goto(
+      "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4750&guiadoCenario=comparar-compras",
+    );
+    await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+    const comparison = page.getByRole("region", {
+      name: "PC montado ou peças?",
+    });
+    await expect(comparison).toContainText(/4[.]490,00.*4[.]220,00/);
+    await expect(comparison).toContainText(/Diferença no PIX.*270,00/);
+    await page
+      .getByRole("button", { name: "Ver peças separadas" })
+      .press("Enter");
+    await expect(comparison).toContainText("270,00");
+    await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+    const memory = page
+      .getByRole("region", { name: "Ofertas das peças" })
+      .getByRole("article", { name: /Módulo DDR4/ });
+    await memory.getByText("Ver mais 1 oferta", { exact: true }).click();
+    await memory.getByRole("radio", { name: /Escolher Loja B/ }).check();
+    await expect(comparison).toContainText("2 lojas · 2 vendedores");
+    await expect(comparison).toContainText(/Diferença no PIX.*260,00/);
+    await page.getByRole("button", { name: "Confirmar escolha" }).click();
+    await page.getByRole("button", { name: "Ver PC montado" }).click();
+    await expect(comparison).toContainText("4.230,00");
+    await page.getByRole("button", { name: "Ver peças separadas" }).click();
+    expect(reads).toBe(1);
+    await page
+      .getByRole("region", { name: "Ofertas das peças" })
+      .getByRole("article", { name: /SSD NVMe/ })
+      .getByRole("button", { name: /Ir para Loja A.*nova aba/ })
+      .click();
+    await expect(
+      page.getByText(/Peças indisponíveis|Configuração indisponível/).first(),
+    ).toBeVisible();
+    await expect(page.getByText(/Diferença no PIX/)).toHaveCount(0);
+  },
+);

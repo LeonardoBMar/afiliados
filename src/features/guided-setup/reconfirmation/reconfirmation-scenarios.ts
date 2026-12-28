@@ -12,5 +12,6 @@ export const guidedReconfirmationScenarios = [
   "stock-lost-on-exit",
   "configuration-withdrawn",
   "all-configurations-withdrawn",
+  "comparar-compras",
   "reconfirmation-failure",
 ] as const;

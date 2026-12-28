@@ -3,9 +3,20 @@ import { checkJourneys, requiredJourneys } from "./check-journeys.mjs";
 
 const report = [
   "Execução: current",
-  ...["01", "02", "03", "04", "05", "06", "08", "09", "10", "11", "12"].map(
-    (id) => "## E2E-" + id,
-  ),
+  ...[
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+  ].map((id) => "## E2E-" + id),
 ].join("\r\n");
 const tests = requiredJourneys.map((key) => ({
   title: key + " descrição alterada",
@@ -28,7 +39,11 @@ it("exige os dois perfis de estudo no inventário", () => {
 
 it("exige confirmação e concorrência nas trocas do Guiado", () => {
   expect(requiredJourneys).toEqual(
-    expect.arrayContaining(["E2E-06 @guided-swap", "E2E-08 @guided-stale"]),
+    expect.arrayContaining([
+      "E2E-06 @guided-swap",
+      "E2E-07 @guided-purchase",
+      "E2E-08 @guided-stale",
+    ]),
   );
 });
 it("exige cabeçalhos completos mesmo com referências no corpo", () => {

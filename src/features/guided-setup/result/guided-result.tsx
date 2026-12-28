@@ -6,6 +6,7 @@ import { presentedResult } from "../consultation/consultation-response";
 import { GuidedOffers } from "../offers/guided-offers";
 import { GuidedEvidence } from "./guided-evidence";
 import { ChoiceNotice, DesktopResult, focusHeading } from "./modality-result";
+import { PurchaseComparison } from "./purchase-comparison";
 import { ResultSummary } from "./result-summary";
 import { useOfferRecovery } from "./use-offer-recovery";
 import type { ExitContext } from "../offers/use-guided-exit";
@@ -44,14 +45,28 @@ type OfferRecoveryViewProps = {
 };
 export function GuidedResult(props: GuidedResultProps) {
   const { choice } = props.result;
+  const comparison = !props.offersDisabled &&
+    props.result.status === "recommended" &&
+    choice &&
+    choice.comparison &&
+    choice.desktop.status === "recommended" &&
+    choice.preference === "compare" && (
+      <PurchaseComparison
+        configuration={props.result.configuration}
+        desktop={choice.desktop.desktop}
+        comparison={choice.comparison}
+        selection={props.restoredSelection}
+      />
+    );
   const desktop =
-    choice && presentedResult(props.result, props.displayed) === choice.desktop;
+    presentedResult(props.result, props.displayed) !== props.result;
   return (
     <>
-      {desktop && <DesktopResult {...props} choice={choice} />}
+      {desktop && choice && <DesktopResult {...props} choice={choice} />}
       <Activity mode={desktop ? "hidden" : "visible"}>
         <PartsResult {...props} />
       </Activity>
+      {comparison}
     </>
   );
 }

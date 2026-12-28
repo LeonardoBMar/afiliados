@@ -145,3 +145,79 @@ test("identifica a instalação que fica com o comprador", async () => {
   });
   expect(screen.getByText(/Instalar: Placa de vídeo/i)).toBeTruthy();
 });
+
+test("mostra o custo das duas compras sem alegar ganho de desempenho", async () => {
+  const result = await parts();
+  if (result.status !== "recommended") throw new Error("Sem torre");
+  result.configuration.items.forEach(({ offers }, index) => {
+    offers[0].sellerKey = index === 0 ? 1 : 2;
+  });
+  panel({
+    ...result,
+    choice: {
+      ...choice,
+      desktop: {
+        status: "recommended",
+        desktop: {
+          ...pc,
+          benchmark: {
+            fps: 98,
+            metric: "average-fps",
+            preset: "Alto",
+            reference: { simulated: true },
+          },
+        },
+      },
+      comparison: {
+        warranty: "12 meses",
+        level: "goal",
+        components: [{ label: "CPU", value: "Exemplo" }],
+        delivery: "Montado",
+        system: "Sem sistema",
+        peripherals: "Monitor à parte",
+      },
+    },
+  });
+  expect(screen.getByText(/2 vendedores/)).toBeTruthy();
+  expect(screen.getByText(/Consulte prazo/)).toBeTruthy();
+  expect(screen.getByText(/PC montado · 98 FPS/)).toBeTruthy();
+  expect(screen.getByText("Mesmo objetivo")).toBeTruthy();
+  expect(screen.getByText(/Diferença no PIX/).textContent).toContain("130,00");
+  expect(screen.getByText(/Sem protocolos comparáveis/)).toBeTruthy();
+});
+
+test.each(["cotidiano", "multitarefa"] as const)(
+  "compara atividades de %s sem FPS",
+  async (workload) => {
+    const profile = { purpose: "study-work", workload } as const;
+    const result = toGuidedConsultationResult(
+      await createMockQuery("available")({ ...profile, budgetCents: 500000 }),
+    );
+    expect(result.status).toBe("recommended");
+    panel({
+      ...result,
+      choice: {
+        ...choice,
+        desktop: {
+          status: "recommended",
+          desktop: {
+            ...pc,
+            profile,
+            rationale: "Atende às atividades solicitadas.",
+          },
+        },
+        comparison: {
+          level: "goal",
+          components: [{ label: "Processador", value: "Exemplo" }],
+          delivery: "Montado",
+          system: "Sem sistema",
+          peripherals: "Monitor à parte",
+        },
+      },
+    });
+    expect(
+      screen.getByText(/PC · Atende às atividades solicitadas.*Peças ·/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/FPS/i)).toBeNull();
+  },
+);
