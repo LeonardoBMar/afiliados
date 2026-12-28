@@ -69,7 +69,9 @@ function otherMatch(
 ): ResultItem | undefined {
   const { id, familyId, name, kind, category, brand, terms = [] } = model;
   if (game) {
-    const evidence = model.profiles?.find((p) => p.game === game);
+    const evidence = model.profiles?.find(
+      (p) => p.purpose !== "study-work" && p.game === game,
+    );
     if (kind === "desktop" && evidence)
       return {
         id,

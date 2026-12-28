@@ -2,7 +2,7 @@ import { evaluateBuildCompatibility } from "./build-evaluation";
 import { categoryLabels } from "./category-labels";
 import { isDesktopModel } from "./desktop-composition";
 import { isRevisionEvidenceValid } from "./desktop-revision";
-import { gameLabels, priorityLabels } from "./profile-labels";
+import { gameLabels, priorityLabels, profileLabel } from "./profile-labels";
 import { isSimulatedReference } from "./references";
 import type { DesktopRevision } from "./desktop-composition";
 import type { ProductCatalog } from "./products";
@@ -95,6 +95,12 @@ function performanceSummary(
     return unavailable;
   return model.profiles
     .map((profile) => {
+      if (profile.purpose === "study-work")
+        return [
+          isSimulatedReference(profile) ? "Avaliação simulada" : "Avaliação",
+          profileLabel(profile),
+          profile.rationale,
+        ].join(" · ");
       const { benchmark } = profile;
       const simulated =
         isSimulatedReference(profile) ||
@@ -103,7 +109,7 @@ function performanceSummary(
       const measurement = benchmark
         ? `${benchmark.fps.toLocaleString("pt-BR")} FPS em média (${benchmark.preset})`
         : "Sem medição de FPS";
-      return `${label} para ${gameLabels[profile.game]} · ${profile.resolution} · ${priorityLabels[profile.priority]} · ${measurement}.`;
+      return `${label} para ${gameLabels[profile.game]} · ${profile.resolution} · ${priorityLabels[profile.priority]} · ${measurement}. ${profile.rationale}`;
     })
     .join(" ");
 }

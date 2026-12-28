@@ -66,7 +66,7 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
                         name="oferta-montado"
                         checked={offer.id === selected.offer.id}
                         onChange={() => setSelectedId(offer.id)}
-                        aria-describedby={id}
+                        aria-describedby={`${id} ${id}-hora ${id}-link`}
                         className="shrink-0 accent-primary"
                       />
                       <span className="flex min-w-0 grow flex-wrap items-center justify-between gap-2">
@@ -85,6 +85,9 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
                       </span>
                     </label>
                     <OfferParties id={id} offer={offer} showDirectSale />
+                    <div className="text-label-sm text-on-surface-variant">
+                      <OfferDisclosure id={id} offer={offer} />
+                    </div>
                   </div>
                 );
               })}
@@ -99,9 +102,6 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
                 {formatBrlFromCents(selected.offer.pixCents)}
               </h3>
               <Delivery key={selected.offer.id} {...selected.choice} />
-              <div className="text-on-surface-variant">
-                <OfferDisclosure id="oferta-montado" offer={selected.offer} />
-              </div>
             </div>
           </>
         ) : (

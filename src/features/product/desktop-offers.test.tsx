@@ -33,7 +33,10 @@ function example() {
 it("mantém preço e entrega do mesmo vendedor ao comparar pelo teclado", async () => {
   const user = userEvent.setup();
   render(<DesktopOffers {...example()} />);
-  const first = screen.getByRole("radio", { name: /Montado sem sistema/ });
+  const first = screen.getByRole("radio", {
+    name: /Montado sem sistema/,
+    description: /Orbital.*Conferida.*Brasília.*Sem link de afiliado/,
+  });
   expect(first.closest("label")?.textContent).toMatch(/4\.490,00/);
   screen.getByText(/Requer instalação do sistema/);
   expect(screen.queryByText("Pronto para usar")).toBeNull();
@@ -42,6 +45,7 @@ it("mantém preço e entrega do mesmo vendedor ao comparar pelo teclado", async 
   await user.keyboard("{ArrowDown}");
   const second = screen.getByRole("radio", {
     name: /Montado e configurado/,
+    description: /Loja A.*Conferida.*Brasília.*Sem link de afiliado/,
     checked: true,
   });
   expect(document.activeElement).toBe(second);

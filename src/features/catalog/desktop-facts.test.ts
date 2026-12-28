@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { createAtlasRevision } from "@/mocks/desktop-revision";
 import { createProductCatalog } from "@/mocks/products";
 import { desktopFacts } from "./desktop-facts";
+import { productCatalogSchema } from "./products";
 
 it("mostra as peças e os slots usados sem extrapolar a expansão ou o desempenho", () => {
   const facts = desktopFacts(createProductCatalog(), createAtlasRevision());
@@ -57,6 +58,8 @@ it("mostra a média somente para a configuração medida", () => {
   if (!model || !("profiles" in model) || !model.profiles?.[0])
     throw new Error("Perfil do Atlas ausente");
   const profile = model.profiles[0];
+  if (profile.purpose === "study-work")
+    throw new Error("Perfil de jogo ausente");
   profile.benchmark = {
     configurationId: model.id,
     revision: 1,
@@ -81,3 +84,31 @@ it("mostra a média somente para a configuração medida", () => {
       .performance,
   ).not.toContain("88 FPS");
 });
+
+it.each(["cotidiano", "multitarefa"])(
+  "apresenta a justificativa de %s sem inventar FPS",
+  (workload) => {
+    const catalog = createProductCatalog();
+    const profile = {
+      purpose: "study-work",
+      workload,
+      rank: 1,
+      rationale: "Memória para os aplicativos avaliados.",
+      source: "https://referencia.example/trabalho",
+    };
+    const data = productCatalogSchema.parse({
+      ...catalog,
+      models: catalog.models.map((model) =>
+        model.id === "atlas-g" ? { ...model, profiles: [profile] } : model,
+      ),
+    });
+    const { performance } = desktopFacts(
+      data,
+      createAtlasRevision(),
+      createAtlasRevision(),
+    );
+    expect(performance).toContain(workload);
+    expect(performance).toContain(profile.rationale);
+    expect(performance).not.toContain("FPS");
+  },
+);
