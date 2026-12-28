@@ -75,13 +75,13 @@ export function towerInclusions(ids: ReadonlySet<string>) {
     graphics: {
       cpu: { id: "cpu" },
       motherboard: { id: "motherboard" },
-      usable: true,
+      usable: true as const,
       source: dataSheet("vídeo integrado da Torre A"),
     },
     cooling: id
       ? {
           cpu: { id },
-          adequate: true,
+          adequate: true as const,
           source: dataSheet(`dimensionamento do cooler de ${id}`),
         }
       : undefined,

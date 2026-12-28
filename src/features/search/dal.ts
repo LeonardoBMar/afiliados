@@ -14,21 +14,18 @@ export function readResults(
   preview?: Preview,
   filters?: CommercialFilters,
 ): Promise<SearchResult> {
-  return createSearchQuery(developmentCatalog({ journey: "search" }))(
-    query,
-    preview,
-    filters,
-  );
+  return createSearchQuery(
+    developmentCatalog({ journey: "search", scenario: filters?.scenario }),
+  )(query, preview, filters);
 }
 
 export function readSuggestions(
   query: string,
   filters?: CommercialFilters,
 ): Promise<SearchOption[]> {
-  return createSuggestionQuery(developmentCatalog({ journey: "search" }))(
-    query,
-    filters,
-  );
+  return createSuggestionQuery(
+    developmentCatalog({ journey: "search", scenario: filters?.scenario }),
+  )(query, filters);
 }
 
 export async function readDemoTower(): Promise<
