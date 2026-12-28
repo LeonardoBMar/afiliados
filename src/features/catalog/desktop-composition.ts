@@ -12,6 +12,7 @@ import {
   modelSchema,
   modelStatusSchema,
   providedRoles,
+  reviewConditionsSchema,
 } from "./schemas";
 import { technicalSourceSchema, unitQuantity } from "./specifications";
 import type { ProductCatalog } from "./products";
@@ -34,6 +35,7 @@ export const desktopSourceSchema = technicalSourceSchema.extend({
 export const desktopCompositionItemSchema = z.strictObject({
   role: modelSchema.shape.role,
   modelId: text,
+  hardwareRevision: reviewConditionsSchema.shape.hardwareRevision,
   quantity: positive,
 });
 
