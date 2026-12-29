@@ -2,7 +2,7 @@
 
 A seleção inicial de [CI04](https://github.com/LeonardoBMar/afiliados/issues/204) corresponde aos 38 casos de referência em `5204fc1`. As 19 jornadas obrigatórias receberam as chaves estáveis de CI01. Os demais 19 cobrem riscos nas fronteiras entre páginas, navegação e decisões comerciais. A seleção por linha incluía seis parametrizações extras.
 
-Com PCM09, o inventário reúne 52 casos essenciais, incluindo 33 jornadas obrigatórias. A revisão de GUI12 mantém essas chaves. Mudanças locais na Busca também selecionam os testes de personalização e sessão do Guiado para cobrir filtros, cancelamento, foco e retorno com a montagem salva. Mudanças em `guided-personalization` afetam também a Minha Build e acionam a regressão integral.
+Com PCM12, o inventário reúne 52 casos essenciais, incluindo 33 jornadas obrigatórias. A revisão preserva as chaves existentes. Mudanças locais na Busca também selecionam os testes de personalização e sessão do Guiado para cobrir filtros, cancelamento, foco e retorno com a montagem salva. Mudanças em `guided-personalization` afetam também a Minha Build e acionam a regressão integral.
 
 Use `npm run test:e2e:dev -- --list --grep=@smoke` para comparar os nomes após uma mudança. A listagem serve para revisão. O aceite depende do relatório de execução. Preserve as duas variantes com e sem Web Locks, apenas o vendedor entre as mudanças parametrizadas de Produto e apenas o vencimento entre as interrupções E11 do Guiado.
 
@@ -64,3 +64,9 @@ Use `npm run test:e2e:dev -- --list --grep=@smoke` para comparar os nomes após 
 ## Bancada
 
 A regressão integral cobre restauração, conflitos, retorno da visão rápida e posições vazias em `bancada.e2e.ts`. No feedback rápido, incluir esses casos nas mudanças locais da Busca, Produto e Guiado. A rota e o estado compartilhado da montagem continuam acionando a regressão integral.
+
+## PCs montados
+
+E2E-07 `@guided-purchase` acompanha a comparação no mesmo teto e a retirada da diferença quando falta preço. A regressão integral também cobre a prévia, o cancelamento e a confirmação da importação em `personalizar-modo-guiado`, a revisão pelo mesmo preço em `produto` e a deduplicação por tentativa em `metricas-modo-guiado`. São riscos distintos da comparação.
+
+No feedback rápido, a seleção do Guiado inclui os arquivos de saída, recuperação e métricas pelo sufixo `modo-guiado`. A seleção do Produto inclui `saida-produto` e `produto`. Alterações compartilhadas em catálogo, recomendação, personalização ou servidor exigem a suíte integral. Consulte a [matriz de aceite](aceite-m08.md).

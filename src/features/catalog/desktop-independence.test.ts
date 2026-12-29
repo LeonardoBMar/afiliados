@@ -4,6 +4,7 @@ import { createAtlasCondition } from "@/mocks/desktop-revision";
 import { offer } from "@/mocks/stores";
 import { evaluateTowers } from "./availability";
 import { selectDesktopOffers } from "./desktop-evaluation";
+import { compareDesktopExit, desktopExitSnapshot } from "./desktop-exit";
 import { desktopOfferConditionSchema } from "./desktop-offer-conditions";
 import type { DesktopOfferCondition } from "./desktop-offer-conditions";
 import type { ProductCatalog } from "./products";
@@ -16,6 +17,17 @@ const unavailable = {
   eligibleOfferIds: [],
   bestDesktopOfferPixCents: undefined,
 };
+
+function atlasExit(input: ReturnType<typeof createDesktopMarket>) {
+  const [revision] = input.revisions;
+  if (!revision) throw new Error("Revisão ausente");
+  return desktopExitSnapshot(
+    input.catalog,
+    { revision, conditions: input.conditions },
+    direct,
+    input.now,
+  );
+}
 
 function componentTowers({
   catalog,
@@ -201,14 +213,43 @@ describe("Disponibilidade do conjunto", () => {
     expect(selectDesktopOffers(input).eligibleOfferIds).toEqual(expected);
   });
 
-  it("retirar peças avulsas impede a torre por peças e preserva o montado", () => {
+  it("retirar somente a oferta da fonte impede a torre por peças e preserva a saída do Atlas G", () => {
     const input = createDesktopMarket();
+    const before = atlasExit(input);
     expect(componentTowers(input).status).toBe("available");
-    input.catalog.offers = input.catalog.offers.filter(
-      (entry) => entry.modelId !== "storage" && entry.modelId !== "gpu-4060",
+    const offers = input.catalog.offers;
+    input.catalog.offers = offers.filter(
+      ({ modelId }) => modelId !== "powerSupply",
     );
+    expect(input.catalog.offers).toHaveLength(offers.length - 1);
     expect(componentTowers(input).status).toBe("unavailable");
     expect(selectDesktopOffers(input).bestDesktopOfferPixCents).toBe(475_000);
+    expect(compareDesktopExit(before, atlasExit(input))).toMatchObject({
+      status: "confirmed",
+    });
+  });
+
+  it("trocar só a revisão do Atlas G pelo mesmo preço bloqueia a saída e mantém as peças", () => {
+    const input = createDesktopMarket();
+    const before = atlasExit(input);
+    const towers = componentTowers(input);
+    expect(towers.status).toBe("available");
+    const offers = structuredClone(input.catalog.offers);
+    const [revision] = input.revisions;
+    const [condition] = input.conditions;
+    if (!revision || !condition) throw new Error("Ficha ausente");
+    revision.revision++;
+    condition.revision++;
+    input.revision++;
+    const after = atlasExit(input);
+    expect(after?.row.offer.pixCents).toBe(475_000);
+    expect(before?.row.offer.pixCents).toBe(475_000);
+    expect(compareDesktopExit(before, after)).toEqual({
+      status: "changed",
+      reason: "variant",
+    });
+    expect(input.catalog.offers).toEqual(offers);
+    expect(componentTowers(input)).toEqual(towers);
   });
 
   it("sem preço do conjunto a consulta por peças permanece idêntica", () => {

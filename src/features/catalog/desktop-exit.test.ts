@@ -63,20 +63,6 @@ it("prioriza a mudança da licença mesmo quando o preço também muda", () => {
     reason: "conditions",
   });
 });
-it("interrompe a saída por revisão alterada sem variação de preço", () => {
-  const before = snapshot();
-  const data = createMultiSellerCatalog();
-  const listing = data.desktops[0];
-  const condition = listing?.conditions[0];
-  if (!listing || !condition) throw new Error("Ficha ausente");
-  listing.revision.revision++;
-  listing.revision.connectivity.revision++;
-  condition.revision++;
-  expect(compareDesktopExit(before, snapshot(data))).toEqual({
-    status: "changed",
-    reason: "variant",
-  });
-});
 
 it.each([
   { inStock: false },
