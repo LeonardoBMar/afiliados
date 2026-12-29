@@ -15,7 +15,7 @@ import { matchingIds, publishedBrands } from "@/features/search/queries";
 import { suggestionExpansion } from "@/features/search/suggestions";
 import { isDevelopment } from "@/lib/env/server";
 import { catalogClock, guidedDemoClock } from "@/mocks/catalog-clock";
-import { desktopImportSnapshot } from "./desktop-import";
+import { desktopBuildOrigin, desktopImportSnapshot } from "./desktop-import";
 import type { CatalogSource } from "@/features/catalog/read";
 import type { BuildOrigin } from "@/features/catalog/recommendation-reference";
 import type { Configuration } from "@/features/catalog/schemas";
@@ -184,12 +184,14 @@ export async function guidedDesktopCatalog(scenario?: GuidedDemoScenario) {
 export async function loadDesktopImport(
   origin: BuildOrigin,
   scenario?: GuidedDemoScenario,
+  offerId?: string,
 ) {
   if (!isDevelopment || origin.kind !== "desktop") return;
   return desktopImportSnapshot(
     await guidedDesktopCatalog(scenario),
     origin,
     catalogClock().getTime(),
+    offerId,
   );
 }
 
@@ -336,25 +338,19 @@ async function buildOrigin(
   origin: ReturnType<typeof modelsRequestSchema.parse>["origin"],
   configurations: Configuration[],
 ) {
-  const desktop =
-    origin?.kind === "desktop" ? await loadDesktopImport(origin) : undefined;
-  return {
-    desktopOrigin: desktop
-      ? {
-          name: desktop.name,
-          slug: desktop.slug,
-          priceCents: desktop.priceCents,
-        }
-      : undefined,
-    originalItems:
-      origin?.kind === "desktop"
-        ? desktop?.items.map(({ modelId, quantity }) => ({ modelId, quantity }))
-        : origin &&
-          configurations.find(
-            (t) =>
-              t.id === origin.id &&
-              t.revision === origin.revision &&
-              t.status === "published",
-          )?.items,
-  };
+  if (!origin) return {};
+  if (origin.kind !== "desktop")
+    return {
+      originalItems: configurations.find(
+        (tower) =>
+          tower.id === origin.id &&
+          tower.revision === origin.revision &&
+          tower.status === "published",
+      )?.items,
+    };
+  return desktopBuildOrigin(
+    await guidedDesktopCatalog(),
+    origin,
+    catalogClock().getTime(),
+  );
 }

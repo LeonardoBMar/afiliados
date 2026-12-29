@@ -188,7 +188,7 @@ const guidedDesktopSchema = z
     requiresInternalInstallation: z.boolean(),
     pendingInstallations: z.array(modelSchema.shape.role).min(1).optional(),
     limitations: z.array(desktopLimitationSchema),
-    offer: guidedOfferSchema.pick({ store: true, seller: true }),
+    offer: guidedOfferSchema.pick({ id: true, store: true, seller: true }),
     rationale: evidenceSchema.shape.rationale,
     benchmark: guidedMeasurementSchema.optional(),
   })

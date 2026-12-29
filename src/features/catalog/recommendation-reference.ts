@@ -38,7 +38,10 @@ export const buildOriginSchema = configurationSchema
 export type BuildOrigin = z.infer<typeof buildOriginSchema>;
 export const desktopImportReferenceSchema = recommendationReferenceSchema
   .pick({ profile: true, budgetCents: true })
-  .extend({ origin: buildOriginSchema.required() });
+  .extend({
+    origin: buildOriginSchema.required(),
+    offerId: offerSchema.shape.id,
+  });
 export type DesktopImportReference = z.infer<
   typeof desktopImportReferenceSchema
 >;

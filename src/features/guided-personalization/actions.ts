@@ -27,9 +27,17 @@ export async function readImport(
   };
   const desktop = desktopImportReferenceSchema.safeParse(reference).data;
   if (desktop) {
-    const snapshot = await loadDesktopImport(desktop.origin, scenario);
+    const base = recordSchema
+      .partial({ updatedAt: true })
+      .safeParse(current).data;
+    if (!base) return;
+    const snapshot = await loadDesktopImport(
+      desktop.origin,
+      scenario,
+      desktop.offerId,
+    );
     if (!snapshot) return;
-    return reviewDesktopImport(services, desktop, current, snapshot);
+    return reviewDesktopImport(services, desktop, base, snapshot);
   }
   return reviewImport(
     {

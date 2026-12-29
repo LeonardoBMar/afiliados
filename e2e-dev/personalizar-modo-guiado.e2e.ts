@@ -90,6 +90,10 @@ test("PC montado exige confirmação até com a montagem vazia e devolve o foco 
     ]),
   });
   expect(build.items).toHaveLength(8);
+  const removeStorage = page.getByRole("button", { name: /Remover SSD/ });
+  await removeStorage.click();
+  await expect.poll(async () => (await saved(page)).items).toHaveLength(7);
+  await expect(removeStorage).toHaveCount(0);
   await page.getByText("Mais opções", { exact: true }).click();
   await expect(page.getByText(/PC montado de origem/)).toBeVisible();
   await expect(
@@ -99,6 +103,7 @@ test("PC montado exige confirmação até com a montagem vazia e devolve o foco 
     .getByRole("button", { name: "Restaurar configuração recomendada" })
     .click();
   await page.getByRole("button", { name: "Confirmar restauração" }).click();
+  await expect(removeStorage).toBeVisible();
   await expect.poll(async () => (await saved(page)).items).toEqual(build.items);
 });
 

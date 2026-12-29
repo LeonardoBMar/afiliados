@@ -1,8 +1,10 @@
 import "server-only";
 import { expect, it, vi } from "vitest";
-import { loadDesktopImport, guidedDesktopCatalog } from "./development-source";
+import { catalogClock } from "@/mocks/catalog-clock";
+import { createMultiSellerCatalog } from "@/mocks/desktop-offers";
+import { guidedDesktopCatalog, loadDesktopImport } from "./development-source";
 import { desktopImportSnapshot } from "./desktop-import";
-import { catalogClock } from "../../mocks/catalog-clock";
+
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 const origin = { kind: "desktop", id: "atlas-g", revision: 1 } as const;
@@ -45,3 +47,15 @@ it.each(["partial", "variable", "retired", "changed"] as const)(
     ).toBeUndefined();
   },
 );
+
+it("mantém o preço da oferta anunciada mesmo com vendedor mais barato", () => {
+  const catalog = createMultiSellerCatalog();
+  const now = catalogClock().getTime();
+  expect(
+    desktopImportSnapshot(catalog, origin, now, "oferta-atlas-g-loja-b")
+      ?.priceCents,
+  ).toBe(489_000);
+  expect(
+    desktopImportSnapshot(catalog, origin, now, "retirada")?.priceCents,
+  ).toBeUndefined();
+});

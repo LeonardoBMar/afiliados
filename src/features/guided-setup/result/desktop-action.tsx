@@ -32,6 +32,7 @@ export function DesktopAction({
     disabled,
     reference: {
       origin: { kind: "desktop", id, revision },
+      offerId: desktop.offer.id,
       profile,
       budgetCents: context.submission.request.budgetCents,
     },

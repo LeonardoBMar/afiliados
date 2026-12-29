@@ -14,9 +14,7 @@ type CostSummary = {
 };
 export type DesktopPreview = {
   name: string;
-  slug: string;
   revision: number;
-  budgetCents: number;
   priceCents?: number;
   items: {
     modelId: string;

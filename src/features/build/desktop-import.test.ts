@@ -1,14 +1,13 @@
 import { expect, it, vi } from "vitest";
 
 import { catalogClock } from "@/mocks/catalog";
-import { openBuildStore } from "./local-store";
-import { readBuildPrices } from "./pricing";
-import { importRecommendation } from "./recommendation-import";
 import { exactItems } from "@/mocks/desktop-revision";
 import { developmentCatalog } from "@/server/catalog/development-source";
 import { readWorkbenchCompatibility } from "./actions";
 import { reviewDesktopImport } from "./desktop-import";
-
+import { openBuildStore } from "./local-store";
+import { readBuildPrices } from "./pricing";
+import { importRecommendation } from "./recommendation-import";
 import type { Build } from "./schemas";
 
 vi.mock("server-only", () => ({}));
@@ -17,13 +16,13 @@ vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 const prices = developmentCatalog({ journey: "build" });
 const services = { prices, diagnose: readWorkbenchCompatibility };
 const reference = {
+  offerId: "oferta-atlas-g",
   origin: { kind: "desktop", id: "atlas-g", revision: 1 },
   profile: { game: "cs2", resolution: "1080p", priority: "fluidez" },
   budgetCents: 475_000,
-};
+} as const;
 const desktop = {
   name: "Atlas G",
-  slug: "atlas-g",
   priceCents: 475_000,
   items: exactItems.map(({ modelId, quantity }) => ({
     modelId,
@@ -37,13 +36,17 @@ const empty: Build = { formatVersion: 1, editRevision: 0, items: [] };
 it("prévia da composição exata exige confirmação e admite peças sem oferta", async () => {
   const result = await reviewDesktopImport(services, reference, empty, desktop);
   expect(result).toMatchObject({
-    command: { type: "import", confirm: true, ...reference },
+    command: {
+      type: "import",
+      confirm: true,
+      origin: reference.origin,
+      budgetCents: reference.budgetCents,
+    },
     impact: {
       desktop: {
         name: "Atlas G",
         revision: 1,
         priceCents: 475_000,
-        budgetCents: 475_000,
       },
       pc: { status: "subtotal", knownCents: 445_901, pending: 2 },
     },

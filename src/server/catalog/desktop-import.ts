@@ -10,14 +10,14 @@ import type { desktopListingSchema } from "@/features/catalog/desktop-offer-cond
 import type { ProductCatalog } from "@/features/catalog/products";
 import type { BuildOrigin } from "@/features/catalog/recommendation-reference";
 import type { z } from "zod";
-type Origin = BuildOrigin;
 type DesktopCatalog = ProductCatalog & {
   desktops: z.infer<typeof desktopListingSchema>[];
 };
 export function desktopImportSnapshot(
   catalog: DesktopCatalog,
-  origin: Origin,
+  origin: BuildOrigin,
   now: number,
+  offerId?: string,
 ) {
   const desktop = catalog.models.find((model) => model.id === origin.id);
   if (!isDesktopModel(desktop) || desktop.status !== "published") return;
@@ -31,7 +31,10 @@ export function desktopImportSnapshot(
     desktopId: origin.id,
     revision: origin.revision,
     revisions: [revision],
-    conditions: listing.conditions,
+    conditions:
+      offerId === undefined
+        ? listing.conditions
+        : listing.conditions.filter((item) => item.offerId === offerId),
     now,
   });
   return {
@@ -66,18 +69,9 @@ function verifiedItems(
   return items;
 }
 
-function exactListing(catalog: DesktopCatalog, origin: Origin) {
-  const listings = catalog.desktops.filter(
-    ({ revision }) =>
-      revision.desktopId === origin.id && revision.status === "published",
-  );
-  const [listing] = listings;
-  if (
-    !listing ||
-    listings.length !== 1 ||
-    listing.revision.revision !== origin.revision
-  )
-    return;
+function exactListing(catalog: DesktopCatalog, origin: BuildOrigin) {
+  const listing = publishedListing(catalog, origin.id);
+  if (!listing || listing.revision.revision !== origin.revision) return;
   const revision = validateDesktopRevision(catalog, listing.revision).data;
   if (
     !revision ||
@@ -87,4 +81,62 @@ function exactListing(catalog: DesktopCatalog, origin: Origin) {
   )
     return;
   return { ...listing, revision };
+}
+
+export function desktopBuildOrigin(
+  catalog: DesktopCatalog,
+  origin: BuildOrigin,
+  now: number,
+) {
+  const desktop = desktopImportSnapshot(catalog, origin, now);
+  if (!desktop)
+    return { desktopOrigin: currentDesktop(catalog, origin.id, now) };
+  return {
+    desktopOrigin: {
+      name: desktop.name,
+      slug: desktop.slug,
+      revision: origin.revision,
+      verified: true,
+      priceCents: desktop.priceCents,
+    },
+    originalItems: desktop.items.map(({ modelId, quantity }) => ({
+      modelId,
+      quantity,
+    })),
+  };
+}
+
+function currentDesktop(
+  catalog: DesktopCatalog,
+  desktopId: string,
+  now: number,
+) {
+  const model = catalog.models.find((item) => item.id === desktopId);
+  if (!isDesktopModel(model) || model.status !== "published") return;
+  const listing = publishedListing(catalog, desktopId);
+  if (!listing) return;
+  const { revision, conditions } = listing;
+  const market = desktopMarket({
+    catalog,
+    desktopId,
+    revision: revision.revision,
+    revisions: [revision],
+    conditions,
+    now,
+  });
+  return {
+    name: model.name,
+    slug: model.id,
+    revision: revision.revision,
+    verified: false,
+    priceCents: market.offers[0]?.packagePixCents,
+  };
+}
+
+function publishedListing(catalog: DesktopCatalog, desktopId: string) {
+  const listings = catalog.desktops.filter(
+    ({ revision }) =>
+      revision.desktopId === desktopId && revision.status === "published",
+  );
+  if (listings.length === 1) return listings[0];
 }

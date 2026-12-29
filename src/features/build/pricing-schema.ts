@@ -24,6 +24,8 @@ export const sliceSchema = z
       .strictObject({
         name: modelSchema.shape.name,
         slug: modelSchema.shape.id,
+        revision: configurationSchema.shape.revision,
+        verified: z.boolean(),
         priceCents: offerSchema.shape.pixCents.optional(),
       })
       .optional(),

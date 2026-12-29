@@ -171,7 +171,7 @@ function publicDesktop({
         ? assembly.pendingInstallations
         : undefined,
     limitations,
-    offer: { store: offer.store, seller: offer.seller },
+    offer: { id: offer.id, store: offer.store, seller: offer.seller },
     profile:
       profile.purpose === "study-work"
         ? { purpose: profile.purpose, workload: profile.workload }

@@ -1,5 +1,4 @@
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
-import { desktopImportReferenceSchema } from "@/features/catalog/recommendation-reference";
 import { priceComparison } from "./pricing";
 import { diagnoseImport } from "./recommendation-import";
 import {
@@ -8,18 +7,18 @@ import {
   recommendationSchema,
   restoreComponents,
 } from "./schemas";
-import { recordSchema } from "./stored-record";
 import type { DesktopPreview } from "./build-impact";
 import type {
   readRecommendationImport,
   reviewImport,
 } from "./recommendation-import";
 
+import type { Build } from "./schemas";
+import type { DesktopImportReference } from "@/features/catalog/recommendation-reference";
 import type { Model } from "@/features/catalog/schemas";
 
 type Desktop = {
   name: string;
-  slug: string;
   priceCents: number | undefined;
   items: {
     modelId: string;
@@ -54,15 +53,11 @@ export async function reviewDesktopImport(
     prices,
     diagnose,
   }: Pick<Parameters<typeof reviewImport>[0], "prices" | "diagnose">,
-  reference: unknown,
-  current: unknown,
+  { origin, profile, budgetCents }: DesktopImportReference,
+  base: Build,
   desktop: Desktop,
 ): ReturnType<typeof readRecommendationImport> {
-  const base = recordSchema
-    .partial({ updatedAt: true })
-    .safeParse(current).data;
-  const request = desktopImportReferenceSchema.safeParse(reference).data;
-  if (!base || !request) return;
+  const request = { origin, profile, budgetCents };
   const recommendation = recommendationSchema.safeParse({
     ...request,
     items: restoreComponents(base.items, desktop.items),
@@ -81,10 +76,8 @@ export async function reviewDesktopImport(
   if (!preview) return;
   impact.desktop = {
     name: desktop.name,
-    slug: desktop.slug,
     revision: request.origin.revision,
     priceCents: desktop.priceCents,
-    budgetCents: request.budgetCents,
     items: preview,
   };
   if (impact.pc.status !== "total") delete impact.differenceCents;

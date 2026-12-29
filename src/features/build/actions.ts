@@ -265,7 +265,12 @@ function matchesOrigin(
   >,
   origin: NonNullable<ReturnType<typeof buildSchema.parse>["origin"]>,
 ) {
-  if (origin.kind === "desktop") return Boolean(prices.desktopOrigin);
+  if (origin.kind === "desktop")
+    return (
+      prices.desktopOrigin?.verified &&
+      prices.desktopOrigin.slug === origin.id &&
+      prices.desktopOrigin.revision === origin.revision
+    );
   return (
     prices.evidence?.id === origin.id &&
     prices.evidence.revision === origin.revision

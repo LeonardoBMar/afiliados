@@ -511,3 +511,28 @@ it("mantém a ficha do Atlas Plus sem liberar preço nem oferta", async () => {
     desktop: { choices: [] },
   });
 });
+
+it("identifica e precifica a revisão publicada sem atribuí-la à composição histórica", async () => {
+  const result = await readBuildPrices(
+    developmentCatalog({ journey: "build" }),
+    {
+      formatVersion: 1,
+      editRevision: 1,
+      origin: { kind: "desktop", id: "atlas-g", revision: 2 },
+      items: [
+        { kind: "component", modelId: "cpu-b", quantity: 1, mode: "buy" },
+      ],
+    },
+  );
+  expect(result).toMatchObject({
+    status: "available",
+    desktopOrigin: {
+      slug: "atlas-g",
+      name: "Atlas G",
+      revision: 1,
+      priceCents: 475000,
+      verified: false,
+    },
+    personalized: false,
+  });
+});
