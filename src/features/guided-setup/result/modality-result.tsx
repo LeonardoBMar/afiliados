@@ -118,6 +118,7 @@ export function DesktopResult(props: DesktopResultProps) {
           />
           {recommended && props.exitContext && (
             <DesktopAction
+              onReconsult={onReconsult}
               context={props.exitContext}
               disabled={offersDisabled}
               desktop={pc.desktop}

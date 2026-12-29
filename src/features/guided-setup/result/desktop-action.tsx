@@ -1,21 +1,44 @@
 "use client";
 import { useContext } from "react";
 import { PersonalizationContext } from "../offers/guided-offers";
+import { DesktopExit } from "./desktop-exit";
 import type { ExitContext } from "../offers/use-guided-exit";
-import type { GuidedChoice } from "../schemas";
+import type { GuidedDesktop } from "../schemas";
 type DesktopActionProps = {
   context: ExitContext;
-  desktop: Extract<
-    GuidedChoice["desktop"],
-    { status: "recommended" }
-  >["desktop"];
+  desktop: GuidedDesktop;
   disabled: boolean;
+  onReconsult: () => void;
 };
 export function DesktopAction({
   context,
   desktop,
   disabled,
+  onReconsult,
 }: DesktopActionProps) {
+  return (
+    <>
+      {desktop.revisionToken && !disabled && (
+        <DesktopExit
+          key={desktop.revisionToken}
+          desktop={desktop}
+          context={context}
+          onReconsult={onReconsult}
+        />
+      )}
+      <DesktopPersonalization
+        disabled={disabled}
+        desktop={desktop}
+        context={context}
+      />
+    </>
+  );
+}
+function DesktopPersonalization({
+  desktop,
+  context,
+  disabled,
+}: Omit<DesktopActionProps, "onReconsult">) {
   const render = useContext(PersonalizationContext);
   if (!render) return null;
   const { id, revision, profile, compositionKind } = desktop;

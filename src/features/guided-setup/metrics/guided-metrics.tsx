@@ -77,6 +77,10 @@ function Summary({ data, profile, gaming }: SummaryProps) {
     data.profiles.find((p) => profileKey(p) === profile) ?? data.total;
   const entries = {
     Tentativas: counts.attempts,
+    "Preferência por comparar": counts.comparePreferences,
+    "Comparações apresentadas": counts.comparisons,
+    ...modalityEntries("Montado", counts.desktop),
+    ...modalityEntries("Peças", counts.parts),
     ...(gaming &&
       "fpsCoverage" in counts && {
         "Cobertura de FPS": rate(counts.fpsCoverage),
@@ -155,7 +159,9 @@ function Report({ scope, purpose }: GuidedMetricsProps) {
         com uma ou mais saídas conta uma vez. Uma saída indica intenção de
         compra e não comprova venda. Cada ação de personalização conta uma vez
         por tentativa e categoria. O custo compara a peça escolhida com a
-        recomendada.
+        recomendada. Contamos abandono quando a consulta é interrompida para a
+        opção pedida ou a tentativa vence sem saída nem abertura da Bancada para
+        uma recomendação visitada.
       </p>
       <div className="grid items-end gap-gutter-sm sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid min-w-0 gap-1">
@@ -216,6 +222,23 @@ function Report({ scope, purpose }: GuidedMetricsProps) {
       )}
     </div>
   );
+}
+function modalityEntries(
+  label: string,
+  counts: GuidedMetricsSummary["total"]["desktop"],
+) {
+  return {
+    [`${label} · preferência inicial`]: counts.preferences,
+    [`${label} · recomendações`]: counts.recommendations,
+    [`${label} · acima do teto`]: counts.overBudget,
+    [`${label} · indisponíveis`]: counts.unavailable,
+    [`${label} · erros`]: counts.errors,
+    [`${label} · alternâncias para esta opção`]: counts.switches,
+    [`${label} · saídas`]: counts.exits,
+    [`${label} · aberturas da Bancada`]: counts.workbench,
+    [`${label} · cancelamentos`]: counts.cancellations,
+    [`${label} · abandonos`]: counts.abandoned,
+  };
 }
 function rate(value: number | null) {
   return value === null ? "Sem dados" : percent.format(value);

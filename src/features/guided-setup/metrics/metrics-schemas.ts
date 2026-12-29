@@ -5,6 +5,10 @@ import {
   prioritySchema,
   studyWorkProfileSchema,
 } from "@/features/catalog/schemas";
+import {
+  purchaseModalitySchema,
+  purchasePreferenceSchema,
+} from "@/features/recommendations/modality-schemas";
 import { guidedReconfirmationChangeSchema } from "../reconfirmation/reconfirmation-schemas";
 import { guidedSubmissionSchema } from "../schemas";
 
@@ -42,9 +46,12 @@ export const metricProfiles = [
   })),
 ];
 const attemptId = guidedSubmissionSchema.shape.attemptId;
+const outcome = z.enum(["recommended", "over-budget", "unavailable", "error"]);
+const modality = purchaseModalitySchema.optional();
 const started = z.strictObject({
   type: z.literal("started"),
   attemptId,
+  preference: purchasePreferenceSchema.optional(),
   confirmedAt: z.iso.datetime().optional(),
 });
 export const guidedMetricsEventSchema = z.union([
@@ -55,10 +62,18 @@ export const guidedMetricsEventSchema = z.union([
     attemptId,
     measured: z.literal(true).optional(),
     band: priceBandSchema.optional(),
-    result: z.enum(["recommended", "over-budget", "unavailable", "error"]),
+    result: outcome,
+    displayed: modality,
+    outcomes: z.record(purchaseModalitySchema, outcome).optional(),
+    comparison: z.literal(true).optional(),
   }),
-  z.strictObject({ type: z.literal("cancelled"), attemptId }),
-  z.strictObject({ type: z.literal("opened"), attemptId }),
+  z.strictObject({
+    type: z.literal("switched"),
+    attemptId,
+    modality: purchaseModalitySchema,
+  }),
+  z.strictObject({ type: z.literal("cancelled"), modality, attemptId }),
+  z.strictObject({ type: z.literal("opened"), modality, attemptId }),
   z.strictObject({
     type: z.literal("customized"),
     attemptId,
@@ -66,9 +81,10 @@ export const guidedMetricsEventSchema = z.union([
     cost: z.enum(["higher", "lower", "equal"]).optional(),
   }),
   z.strictObject({ type: z.literal("interrupted"), attemptId }),
-  z.strictObject({ type: z.literal("exited"), attemptId }),
+  z.strictObject({ type: z.literal("exited"), attemptId, modality }),
   z.strictObject({
     type: z.literal("blocked"),
+    modality,
     deliveryId: z.uuidv4().optional(),
     attemptId,
     reason: guidedExitDiagnosticSchema,
@@ -80,6 +96,8 @@ const countSchema = z.int().nonnegative();
 const rateSchema = z.number().min(0).max(1).nullable();
 const numericCountsSchema = z.strictObject({
   attempts: countSchema,
+  comparePreferences: countSchema,
+  comparisons: countSchema,
   recommendations: countSchema,
   overBudget: countSchema,
   unavailable: countSchema,
@@ -94,7 +112,36 @@ const numericCountsSchema = z.strictObject({
   costIncreases: countSchema,
   costDecreases: countSchema,
 });
+const modalityCounts = z.strictObject({
+  preferences: countSchema,
+  recommendations: countSchema,
+  overBudget: countSchema,
+  unavailable: countSchema,
+  errors: countSchema,
+  switches: countSchema,
+  exits: countSchema,
+  abandoned: countSchema,
+  workbench: countSchema,
+  cancellations: countSchema,
+});
+export function emptyModality() {
+  return {
+    preferences: 0,
+    recommendations: 0,
+    overBudget: 0,
+    unavailable: 0,
+    errors: 0,
+    switches: 0,
+    exits: 0,
+    abandoned: 0,
+    workbench: 0,
+    cancellations: 0,
+  };
+}
+export const modalityCountKeys = modalityCounts.keyof().options;
 const countsSchema = numericCountsSchema.extend({
+  desktop: modalityCounts,
+  parts: modalityCounts,
   roles: z.partialRecord(modelSchema.shape.role, countSchema),
   exitDiagnostics: z.record(guidedExitDiagnosticSchema, countSchema),
 });

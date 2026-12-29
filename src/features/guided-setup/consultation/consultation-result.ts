@@ -1,3 +1,4 @@
+import { offerDisclosure } from "@/features/catalog/offer-exit";
 import { isSimulatedReference } from "@/features/catalog/schemas";
 import { guidedConsultationResultSchema } from "../schemas";
 import type { GuidedChoice } from "../schemas";
@@ -171,7 +172,12 @@ function publicDesktop({
         ? assembly.pendingInstallations
         : undefined,
     limitations,
-    offer: { id: offer.id, store: offer.store, seller: offer.seller },
+    offer: {
+      id: offer.id,
+      disclosure: offerDisclosure(offer.affiliate),
+      store: offer.store,
+      seller: offer.seller,
+    },
     profile:
       profile.purpose === "study-work"
         ? { purpose: profile.purpose, workload: profile.workload }

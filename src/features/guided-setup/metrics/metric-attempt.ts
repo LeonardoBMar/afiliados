@@ -10,15 +10,26 @@ import type { Model } from "@/features/catalog/schemas";
 type Presented = Extract<GuidedMetricsEvent, { type: "presented" }>;
 type ExitEvent = Extract<GuidedMetricsEvent, { type: "exited" | "blocked" }>;
 
+type Modality = NonNullable<Presented["displayed"]>;
+type Path = {
+  switches: number;
+  exited?: boolean;
+  opened?: boolean;
+  cancelled?: boolean;
+  visited?: boolean;
+};
 export type Attempt = Profile & {
   startedAt: number;
   day: number;
   status: "processing" | "interrupted" | Presented["result"];
-  hasExited: boolean;
+  preference: Started["preference"];
+  displayed?: Modality;
+  outcomes?: Presented["outcomes"];
+  comparison?: boolean;
+  desktop: Path;
+  parts: Path;
   measured?: boolean;
   band?: Presented["band"];
-  opened?: boolean;
-  cancelled?: boolean;
   roles?: Partial<Record<Model["role"], true>>;
   increased?: boolean;
   decreased?: boolean;
@@ -41,7 +52,9 @@ export function startAttempt(
     startedAt,
     day: brasiliaDay(startedAt),
     status: "processing",
-    hasExited: false,
+    preference: event.preference,
+    desktop: { switches: 0 },
+    parts: { switches: 0 },
     exitDiagnostics: {},
   };
 }
@@ -56,18 +69,49 @@ export function transition(
       ? { ...attempt, status: "interrupted" }
       : undefined;
   if (event.type === "presented") return present(attempt, event);
-  if (status !== "recommended") return;
-  if (event.type === "cancelled")
-    return attempt.cancelled ? undefined : { ...attempt, cancelled: true };
-  if (event.type === "opened")
-    return attempt.opened ? undefined : { ...attempt, opened: true };
-  if (event.type === "customized") return customize(attempt, event);
+  if (event.type === "switched") return switchTo(attempt, event.modality);
+  if (event.type === "customized")
+    return attempt.parts.visited ? customize(attempt, event) : undefined;
+  return interact(attempt, event);
+}
+function interact(
+  attempt: Attempt,
+  event:
+    ExitEvent | Extract<GuidedMetricsEvent, { type: "opened" | "cancelled" }>,
+) {
+  const modality = event.modality ?? "parts";
+  const path = attempt[modality];
+  if (!path.visited) return;
+  if (event.type === "cancelled" || event.type === "opened")
+    return path[event.type]
+      ? undefined
+      : { ...attempt, [modality]: { ...path, [event.type]: true } };
   return recordExit(attempt, event);
 }
 
+function switchTo(attempt: Attempt, modality: Modality): Attempt | undefined {
+  if (
+    attempt.displayed === modality ||
+    attempt.outcomes?.[modality] !== "recommended"
+  )
+    return;
+  const path = attempt[modality];
+  return {
+    ...attempt,
+    status: attempt.status === "error" ? "recommended" : attempt.status,
+    displayed: modality,
+    [modality]: { ...path, visited: true, switches: path.switches + 1 },
+  };
+}
 function recordExit(attempt: Attempt, event: ExitEvent): Attempt | undefined {
-  if (event.type === "exited")
-    return attempt.hasExited ? undefined : { ...attempt, hasExited: true };
+  const modality = event.modality ?? "parts";
+  if (attempt.outcomes && attempt.outcomes[modality] !== "recommended") return;
+  if (event.type === "exited") {
+    const path = attempt[modality];
+    return path.exited
+      ? undefined
+      : { ...attempt, [modality]: { ...path, exited: true } };
+  }
   const { deliveryId, reason } = event;
   if (deliveryId && deliveryId === attempt.lastBlockedDelivery) return;
   return {
@@ -87,9 +131,18 @@ function present(attempt: Attempt, event: Presented): Attempt | undefined {
     ("workload" in attempt || event.result !== "recommended")
   )
     return;
+  const displayed = event.displayed ?? "parts";
+  if (event.outcomes && event.outcomes[displayed] !== event.result) return;
   return {
     ...attempt,
+    [displayed]: {
+      ...attempt[displayed],
+      visited: event.result === "recommended",
+    },
     status: event.result,
+    displayed,
+    outcomes: event.outcomes,
+    comparison: event.comparison,
     measured: event.measured,
     band: event.band,
   };
@@ -108,7 +161,7 @@ function customize(
     return;
   return {
     ...attempt,
-    opened: true,
+    parts: { ...attempt.parts, opened: true },
     increased,
     decreased,
     roles: { ...attempt.roles, [role]: true },

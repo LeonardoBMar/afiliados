@@ -730,3 +730,96 @@ it.each([
 ] as const)("classifica a diferença de %s centavos", (amount, direction) =>
   expect(costChange(amount)).toBe(direction),
 );
+it("preserva uma tentativa e uma saída geral para as duas modalidades", () => {
+  const { metrics, elapse } = simulation();
+  const id = attemptId(1);
+  const record = (event: object) => metrics.record({ attemptId: id, ...event });
+  expect(
+    record({
+      type: "started",
+      game: "cs2",
+      priority: "fluidez",
+      preference: "compare",
+    }),
+  ).toBe(true);
+  record({
+    type: "presented",
+    result: "recommended",
+    displayed: "desktop",
+    outcomes: { desktop: "recommended", parts: "recommended" },
+    comparison: true,
+  });
+  expect(record({ type: "exited", modality: "desktop" })).toBe(true);
+  expect(record({ type: "switched", modality: "parts" })).toBe(true);
+  expect(record({ type: "switched", modality: "parts" })).toBe(false);
+  expect(record({ type: "exited" })).toBe(true);
+  expect(record({ type: "exited" })).toBe(false);
+  record({ type: "switched", modality: "desktop" });
+  elapse(31 * dayMs);
+  const summary = guidedMetricsSummarySchema.parse(metrics.summarize("all"));
+  expect(summary.total).toMatchObject({
+    attempts: 1,
+    exits: 1,
+    exitRate: 1,
+    comparePreferences: 1,
+    comparisons: 1,
+    desktop: { recommendations: 1, switches: 1, exits: 1, abandoned: 0 },
+    parts: { recommendations: 1, switches: 1, exits: 1, abandoned: 0 },
+  });
+});
+it("atribui a importação ao montado e o abandono à modalidade visitada sem saída após 24 horas", () => {
+  const { metrics, elapse } = simulation();
+  const id = attemptId(1);
+  const record = (event: object) => metrics.record({ attemptId: id, ...event });
+  record({
+    type: "started",
+    game: "cs2",
+    priority: "fluidez",
+    preference: "desktop",
+  });
+  record({
+    type: "presented",
+    result: "recommended",
+    displayed: "desktop",
+    outcomes: { desktop: "recommended", parts: "recommended" },
+  });
+  expect(record({ type: "opened", modality: "desktop" })).toBe(true);
+  expect(record({ type: "opened", modality: "desktop" })).toBe(false);
+  record({ type: "switched", modality: "parts" });
+  expect(metrics.summarize("all").total.parts.abandoned).toBe(0);
+  elapse(dayMs);
+  expect(metrics.summarize("all").total).toMatchObject({
+    workbench: 1,
+    exits: 0,
+    desktop: { preferences: 1, workbench: 1, abandoned: 0 },
+    parts: { workbench: 0, abandoned: 1 },
+  });
+});
+it("preserva o primeiro desfecho ao aceitar uma alternativa recomendada", () => {
+  const { metrics } = simulation();
+  const id = attemptId(1);
+  const record = (event: object) => metrics.record({ attemptId: id, ...event });
+  record({
+    type: "started",
+    game: "cs2",
+    priority: "fluidez",
+    preference: "desktop",
+  });
+  record({
+    type: "presented",
+    result: "unavailable",
+    displayed: "desktop",
+    outcomes: { desktop: "unavailable", parts: "recommended" },
+  });
+  expect(record({ type: "exited" })).toBe(false);
+  expect(record({ type: "switched", modality: "parts" })).toBe(true);
+  expect(record({ type: "exited" })).toBe(true);
+  expect(metrics.summarize("all").total).toMatchObject({
+    unavailable: 1,
+    commercialResults: 1,
+    exitRate: 1,
+    exits: 1,
+    desktop: { unavailable: 1 },
+    parts: { recommendations: 1, exits: 1 },
+  });
+});

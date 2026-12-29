@@ -4,7 +4,11 @@ import { guidedSessionExpired } from "../session/guided-session";
 import { requestGuidedConsultation } from "./consultation-client";
 import { presentedResult } from "./consultation-response";
 import { startConsultation } from "./consultation-runner";
-import type { GuidedConsultationAction, GuidedSubmission } from "../schemas";
+import type {
+  GuidedConsultationAction,
+  GuidedConsultationResult,
+  GuidedSubmission,
+} from "../schemas";
 import type { GuidedSession } from "../session/guided-session";
 import type { Action, AttemptRecord } from "./consultation-reducer";
 
@@ -72,8 +76,7 @@ export function execute(
         recordMetric(attemptDemo.scope, {
           type: "presented",
           attemptId: submission.attemptId,
-          result: visible.status,
-          ...presentationMetrics(visible),
+          ...resultMetrics(result, visible),
         });
       const focus = document.activeElement;
       send({
@@ -94,6 +97,23 @@ export function execute(
   });
 }
 
+function resultMetrics(
+  result: GuidedConsultationResult,
+  visible: ReturnType<typeof presentedResult>,
+) {
+  return {
+    result: visible.status,
+    displayed: visible === result ? ("parts" as const) : ("desktop" as const),
+    outcomes: result.choice
+      ? { desktop: result.choice.desktop.status, parts: result.status }
+      : undefined,
+    comparison:
+      result.choice?.comparison && result.choice.preference === "compare"
+        ? (true as const)
+        : undefined,
+    ...presentationMetrics(visible),
+  };
+}
 function presentationMetrics(result: ReturnType<typeof presentedResult>) {
   if (result.status !== "recommended") return;
   if ("desktop" in result)

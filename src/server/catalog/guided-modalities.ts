@@ -1,10 +1,11 @@
 import "server-only";
 import { isDesktopModel } from "@/features/catalog/desktop-composition";
+import { desktopExitSnapshot } from "@/features/catalog/desktop-exit";
 import { evaluatePurchaseModalities } from "@/features/recommendations/modality-evaluation";
 import { purchaseComparison } from "./purchase-comparison";
 import type { guidedDesktopCatalog } from "./development-source";
+import type { DesktopExitSnapshot } from "@/features/catalog/desktop-exit";
 import type { Catalog } from "@/features/catalog/schemas";
-
 import type {
   GuidedChoice,
   GuidedDemoScenario,
@@ -13,11 +14,18 @@ import type {
 import type { ModalityDecision } from "@/features/recommendations/modality-schemas";
 
 export async function evaluateGuidedModalities(
-  { catalog, now }: { catalog: Catalog; now: number },
+  {
+    catalog,
+    now,
+    previous,
+  }: { catalog: Catalog; now: number; previous?: DesktopExitSnapshot },
   request: GuidedPurchaseRequest,
   scenario: GuidedDemoScenario,
   readDesktops?: typeof guidedDesktopCatalog,
-): Promise<ModalityDecision & Pick<GuidedChoice, "comparison">> {
+): Promise<
+  ModalityDecision &
+    Pick<GuidedChoice, "comparison"> & { desktopSnapshot?: DesktopExitSnapshot }
+> {
   const { readyOnly, ...answers } = request;
   const input = { catalog, now, request: answers, readyOnly };
   const snapshot = readDesktops
@@ -34,6 +42,39 @@ export async function evaluateGuidedModalities(
       baselines: [],
       evidence: [],
     });
+  const { listings, conditions, evidence, desktopCatalog } = desktopSources(
+    snapshot,
+    previous && scenario === "falha-montado" ? "available" : scenario,
+  );
+  const decision = evaluatePurchaseModalities({
+    ...input,
+    desktopCatalog,
+    revisions: listings.map((item) => item.revision),
+    baselines: listings.map((item) => item.baseline),
+    conditions,
+    evidence,
+  });
+  const selected = selectedOffer(decision.modalities.desktop, previous);
+  return {
+    ...decision,
+    desktopSnapshot: selected
+      ? desktopExitSnapshot(
+          desktopCatalog,
+          listings.find((item) => item.revision.desktopId === selected.id),
+          selected.offer.id,
+          now,
+        )
+      : undefined,
+    comparison: previous
+      ? undefined
+      : purchaseComparison(decision, snapshot, catalog),
+  };
+}
+
+function desktopSources(
+  snapshot: Awaited<ReturnType<typeof guidedDesktopCatalog>>,
+  scenario: GuidedDemoScenario,
+) {
   const { desktops, ...desktopCatalog } = snapshot;
   const listings = [
     "available",
@@ -58,16 +99,14 @@ export async function evaluateGuidedModalities(
       ? [{ desktopId, revision, profiles: model.profiles }]
       : [];
   });
-  const decision = evaluatePurchaseModalities({
-    ...input,
-    desktopCatalog,
-    revisions: listings.map((item) => item.revision),
-    baselines: listings.map((item) => item.baseline),
-    conditions,
-    evidence,
-  });
-  return {
-    ...decision,
-    comparison: purchaseComparison(decision, snapshot, catalog),
-  };
+  return { listings, conditions, evidence, desktopCatalog };
+}
+
+function selectedOffer(
+  result: ModalityDecision["modalities"]["desktop"],
+  previous?: DesktopExitSnapshot,
+) {
+  if (previous)
+    return { id: previous.revision.desktopId, offer: previous.row.offer };
+  if (result.status === "recommended") return result.desktop;
 }

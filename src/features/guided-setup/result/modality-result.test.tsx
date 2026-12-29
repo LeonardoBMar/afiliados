@@ -21,7 +21,12 @@ const pc = {
   requiresInternalInstallation: false,
   readyToUse: true,
   limitations: [],
-  offer: { id: "oferta-atlas-g", store: "Loja A", seller: "Loja A" },
+  offer: {
+    id: "oferta-atlas-g",
+    disclosure: "Sem link de afiliado." as const,
+    store: "Loja A",
+    seller: "Loja A",
+  },
   rationale: "Atende ao perfil confirmado.",
 };
 
@@ -35,12 +40,29 @@ const choice: GuidedChoice = {
   desktop: { status: "recommended", desktop: pc },
 };
 
-function panel(result: GuidedConsultationResult, budgetCents = 500000) {
+function panel(
+  result: GuidedConsultationResult,
+  budgetCents = 500000,
+  demo = false,
+) {
   const onEditBudget = vi.fn();
   function Panel() {
     const [displayed, setDisplayed] = useState<PurchaseModality>();
     return (
       <GuidedResult
+        exitContext={
+          demo
+            ? {
+                scope: crypto.randomUUID(),
+                scenario: "available",
+                submission: {
+                  attemptId: crypto.randomUUID(),
+                  request: { ...pc.profile, budgetCents },
+                },
+                apply: vi.fn(),
+              }
+            : undefined
+        }
         result={result}
         budgetCents={budgetCents}
         profile="CS2 · Fluidez · 1080p"
@@ -221,3 +243,41 @@ test.each(["cotidiano", "multitarefa"] as const)(
     expect(screen.queryByText(/FPS/i)).toBeNull();
   },
 );
+
+test("PC montado exige nova escolha se a revisão mudou e não abre aba", async () => {
+  const original = await parts();
+  const fetchDemo = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ status: "changed", reason: "variant" }),
+    );
+  vi.stubGlobal("fetch", fetchDemo);
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    const { user } = panel(
+      {
+        ...original,
+        choice: {
+          ...choice,
+          desktop: {
+            status: "recommended",
+            desktop: { ...pc, revisionToken: crypto.randomUUID() },
+          },
+        },
+      },
+      500_000,
+      true,
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Comprar PC montado/ }),
+    );
+    expect(await screen.findByText(/recomendação suspensa/i)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Comprar PC montado/ }),
+    ).toBeNull();
+    expect(open).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  }
+});

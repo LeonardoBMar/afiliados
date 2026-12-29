@@ -732,7 +732,11 @@ it("compara no mesmo teto, protege a tentativa e não expõe os dados internos d
       alternativeModality: "parts",
       desktop: {
         status: "recommended",
-        desktop: { id: "atlas-g", pixCents: 475_000 },
+        desktop: {
+          id: "atlas-g",
+          pixCents: 475_000,
+          offer: { disclosure: "Sem link de afiliado." },
+        },
       },
     },
   });
@@ -875,4 +879,33 @@ it("distingue homônimos da mesma loja e agrupa ofertas do mesmo vendedor", asyn
   const offers = result.configuration.items.map((item) => item.offers[0]);
   expect(new Set(offers.map((offer) => offer.seller)).size).toBe(1);
   expect(new Set(offers.map((offer) => offer.sellerKey)).size).toBe(2);
+});
+
+it("emite a referência do conjunto mesmo sem ofertas de peças", async () => {
+  const catalog = createCatalog();
+  catalog.offers = [];
+  const read = createGuidedConsultationAction(
+    () => ({ load: async () => catalog, clock: catalogClock }),
+    createGuidedQuoteStore(catalogClock),
+    catalogClock,
+    guidedDesktopCatalog,
+  );
+  const result = await read(crypto.randomUUID(), {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      resolution: "1080p",
+      priority: "fluidez",
+      budgetCents: 475000,
+    },
+  });
+  expect(result).toMatchObject({
+    status: "unavailable",
+    choice: {
+      desktop: {
+        status: "recommended",
+        desktop: { id: "atlas-g", revisionToken: expect.any(String) },
+      },
+    },
+  });
 });

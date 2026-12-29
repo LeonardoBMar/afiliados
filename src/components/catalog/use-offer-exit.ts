@@ -5,7 +5,11 @@ import { openDemo, productExitDestination } from "@/lib/open-demo";
 type Choice = { offerId: string; modelId: string };
 type Changed = { status: "changed" };
 type ExitResult<T extends Changed> =
-  | (Choice & { status: "confirmed"; affiliate: boolean })
+  | (Choice & {
+      status: "confirmed";
+      affiliate: boolean;
+      destination?: Parameters<typeof openDemo>[0]["destination"];
+    })
   | T
   | { status: "unavailable" | "failure" | "invalid-input" };
 type State<T extends Changed> = { offerId: string } & (
@@ -24,6 +28,7 @@ type State<T extends Changed> = { offerId: string } & (
 export function useOfferExit<C extends Choice, T extends Changed>(
   check: (choice: C, signal: AbortSignal) => Promise<ExitResult<T>>,
   onOpened?: () => void,
+  onStopped?: (state: State<T>) => void,
 ) {
   const [state, setState] = useState<State<T>>();
   const active = useRef<AbortController>(null);
@@ -42,6 +47,11 @@ export function useOfferExit<C extends Choice, T extends Changed>(
       active.current = null;
     };
   }, []);
+  function report(next: State<T>) {
+    setState(next);
+    if (next.status === "opened") onOpened?.();
+    else if (next.status !== "verified") onStopped?.(next);
+  }
   async function confirm(choice: C, verifyOnly: boolean) {
     if (active.current) return;
     const { offerId } = choice;
@@ -51,11 +61,11 @@ export function useOfferExit<C extends Choice, T extends Changed>(
     try {
       const result = await check(choice, controller.signal);
       if (controller.signal.aborted) return;
-      const next = decide(result, choice, verifyOnly);
-      setState(next);
-      if (next.status === "opened") onOpened?.();
+      report(decide(result, choice, verifyOnly));
     } catch {
-      if (!controller.signal.aborted) setState({ offerId, status: "failed" });
+      if (!controller.signal.aborted) {
+        report({ offerId, status: "failed" });
+      }
     } finally {
       if (active.current === controller) active.current = null;
     }
@@ -83,7 +93,7 @@ function decide<T extends Changed>(
     return { offerId, status: "failed" };
   if (verifyOnly) return { offerId, status: "verified" };
   const opened = openDemo({
-    destination: productExitDestination,
+    destination: result.destination ?? productExitDestination,
     affiliate: result.affiliate,
   });
   return { offerId, status: opened ? "opened" : "blocked" };
