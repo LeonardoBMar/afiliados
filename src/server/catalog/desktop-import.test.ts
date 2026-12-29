@@ -1,3 +1,4 @@
+import "server-only";
 import { expect, it, vi } from "vitest";
 import { loadDesktopImport, guidedDesktopCatalog } from "./development-source";
 import { desktopImportSnapshot } from "./desktop-import";
