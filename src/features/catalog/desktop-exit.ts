@@ -61,15 +61,25 @@ export function compareDesktopExit(
     !sameVariant(previous.model, current.model)
   )
     return { status: "changed", reason: "variant" } as const;
-  if (JSON.stringify(previous.condition) !== JSON.stringify(current.condition))
-    return { status: "changed", reason: "conditions" } as const;
-  if (previous.row.selection !== current.row.selection)
-    return {
-      status: "changed",
-      reason: offerChangeReason(previous, current.row.offer, current.identity),
-    } as const;
+  const reason = desktopOfferChange(previous, current);
+  if (reason) return { status: "changed", reason } as const;
   return {
     status: "confirmed",
     affiliate: current.row.offer.affiliate,
   } as const;
+}
+
+function desktopOfferChange(
+  previous: DesktopExitSnapshot,
+  current: DesktopExitSnapshot,
+) {
+  const reason =
+    previous.row.selection !== current.row.selection
+      ? offerChangeReason(previous, current.row.offer, current.identity)
+      : undefined;
+  if (reason && reason !== "price-increased" && reason !== "price-decreased")
+    return reason;
+  if (JSON.stringify(previous.condition) !== JSON.stringify(current.condition))
+    return "conditions";
+  return reason;
 }
