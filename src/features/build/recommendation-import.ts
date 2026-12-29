@@ -24,9 +24,8 @@ import type { readWorkbenchCompatibility } from "./actions";
 import type { PartExchange } from "./build-impact";
 import type { Context } from "./coordination";
 import type { openBuildStore } from "./local-store";
-import type { ImportCommand } from "./operations";
 import type { Choice } from "./part-selection";
-import type { Build, BuildItem } from "./schemas";
+import type { Build, BuildItem, ImportCommand } from "./schemas";
 import type { CatalogSource } from "@/features/catalog/read";
 import type { Catalog, Model } from "@/features/catalog/schemas";
 

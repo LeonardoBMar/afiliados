@@ -98,7 +98,7 @@ function PartsActions({
       <ImportRecommendationButton
         desktop
         productPath={productUrl(modelId)}
-        disabled={pending}
+        disabled={false}
         read={(base) => prepareDesktop(reference, scenario, base)}
       />
     </div>

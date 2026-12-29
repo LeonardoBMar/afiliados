@@ -82,3 +82,41 @@ export function restoreComponents(
       : { ...part, kind: "component", mode: "buy" };
   });
 }
+
+const target = catalogItemSchema.pick({ modelId: true });
+export const commandSchema = z
+  .discriminatedUnion("type", [
+    recommendationSchema.extend({
+      type: z.literal("import"),
+      confirm: z.boolean(),
+      exchange: z.literal(true).optional(),
+    }),
+    target.extend({ type: z.literal("remove") }),
+    z.strictObject({ type: z.literal("clear") }),
+    z.strictObject({
+      type: z.literal("restore"),
+      origin: buildSchema.shape.origin.unwrap(),
+      items: buildSchema.shape.items.min(1),
+    }),
+    z.strictObject({
+      type: z.literal("budget"),
+      budgetCents: buildSchema.shape.budgetCents,
+    }),
+    z.strictObject({ type: z.enum(["add", "select"]), item: buildItemSchema }),
+    target.extend({ type: z.literal("replace"), item: buildItemSchema }),
+    catalogItemSchema.extend({ type: z.literal("quantity") }),
+    target.extend({
+      type: z.literal("offer"),
+      offerId: offerSchema.shape.id.nullable(),
+    }),
+    target.extend({ type: z.literal("mode"), mode: z.enum(["buy", "reuse"]) }),
+  ])
+  .or(
+    desktopRecommendationSchema.extend({
+      type: z.literal("import"),
+      confirm: z.literal(true),
+      exchange: z.never().optional(),
+    }),
+  );
+export type Command = z.infer<typeof commandSchema>;
+export type ImportCommand = Extract<Command, { type: "import" }>;

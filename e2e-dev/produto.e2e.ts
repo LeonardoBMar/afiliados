@@ -628,12 +628,29 @@ test("a ficha compara as peças da oferta escolhida sem gravar e importa só ap�
   const customize = page.getByRole("button", {
     name: "Personalizar na Bancada",
   });
-  await customize.press("Enter");
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    "**/produto/atlas-g",
+    async (route) => {
+      await release.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await customize.press("Enter");
+    await expect(page.getByText("Conferindo a configuração…")).toBeVisible();
+    await compare.press("Enter");
+    await expect(page.getByText("Conferindo preços das peças…")).toBeVisible();
+  } finally {
+    release.resolve();
+  }
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("4.750,00");
   expect(await saved()).toBeNull();
   await page.keyboard.press("Escape");
   await expect(customize).toBeFocused();
+  await expect(preview).toContainText("4.750,00");
   expect(await saved()).toBeNull();
   await customize.click();
   await dialog.getByRole("button", { name: "Confirmar importação" }).click();
@@ -643,4 +660,11 @@ test("a ficha compara as peças da oferta escolhida sem gravar e importa só ap�
   expect(build.items).toHaveLength(8);
   expect(build.profile).toBeUndefined();
   expect(build.budgetCents).toBeUndefined();
+  const previous = await saved();
+  await page.goto("/produto/atlas-g");
+  await customize.click();
+  await expect(dialog).toContainText("4.490,00");
+  await dialog.getByRole("button", { name: "Substituir configuração" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  expect(await saved()).toBe(previous);
 });
