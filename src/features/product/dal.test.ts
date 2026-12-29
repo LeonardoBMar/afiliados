@@ -90,8 +90,45 @@ it.each([
   ).toMatchObject({ status: "confirmed" });
 });
 
-it("não autoriza a saída avulsa de uma oferta de PC montado", async () => {
+const desktop = { modelId: "atlas-g", offerId: "oferta-atlas-g" };
+it("reconfere o conjunto inteiro e rejeita preço ou oferta de outro modelo", async () => {
+  expect(await verifyProductExit(desktop)).toEqual({
+    ...desktop,
+    status: "confirmed",
+    affiliate: false,
+    destination: "/produto/saida-simulada",
+  });
+  expect(await verifyProductExit({ ...desktop, pixCents: 100 })).toEqual({
+    status: "invalid-input",
+  });
   expect(
-    await verifyProductExit({ modelId: "atlas-g", offerId: "oferta-atlas-g" }),
+    await verifyProductExit({ ...desktop, offerId: "quartz-g8-orbital" }),
   ).toEqual({ status: "unavailable" });
 });
+
+it("exige ciência da montagem parcial no servidor", async () => {
+  const partial = { ...desktop, offerId: "oferta-atlas-g-loja-b" };
+  expect(await verifyProductExit(partial)).toEqual({ status: "invalid-input" });
+  expect(
+    await verifyProductExit({ ...partial, acceptedPartialAssembly: true }),
+  ).toMatchObject({ status: "confirmed" });
+});
+
+it.each([
+  ["variante", "variant"],
+  ["vendedor", "seller"],
+  ["preco", "price-increased"],
+  ["afiliacao", "affiliate"],
+  ["destino", "destination"],
+] as const)(
+  "interrompe e reconfere o PC após troca de %s",
+  async (change, reason) => {
+    const choice = { ...desktop, offerId: "oferta-atlas-g-orbital" };
+    expect(
+      await verifyProductExit({ ...choice, scenario: "troca-" + change }),
+    ).toEqual({ status: "changed", reason });
+    expect(
+      await verifyProductExit({ ...choice, scenario: "atual-" + change }),
+    ).toMatchObject({ status: "confirmed" });
+  },
+);

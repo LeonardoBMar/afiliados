@@ -2,8 +2,10 @@ import { modelSchema } from "@/features/catalog/schemas";
 import { canRecover } from "./metrics-calendar";
 import {
   countKeys,
+  emptyModality,
   guidedExitDiagnosticSchema,
   metricProfiles,
+  modalityCountKeys,
   priceBandSchema,
 } from "./metrics-schemas";
 import type { Attempt } from "./metric-attempt";
@@ -15,6 +17,7 @@ import type {
   ProfileKey,
 } from "./metrics-schemas";
 type Totals = Counts & {
+  shown: number;
   games: number;
   measured: number;
   fpsByPrice: GuidedMetricsSummary["total"]["fpsByPrice"];
@@ -23,12 +26,17 @@ export type ProfileCounts = Map<ProfileKey, Totals>;
 function emptyCounts(): Totals {
   return {
     attempts: 0,
+    comparePreferences: 0,
+    comparisons: 0,
+    desktop: emptyModality(),
+    parts: emptyModality(),
     workbench: 0,
     customizations: 0,
     cancellations: 0,
     costIncreases: 0,
     costDecreases: 0,
     roles: {},
+    shown: 0,
     games: 0,
     fpsByPrice: {},
     measured: 0,
@@ -60,7 +68,7 @@ function emptyCounts(): Totals {
   };
 }
 
-function withRates({ games, measured, ...counts }: Totals) {
+function withRates({ shown, games, measured, ...counts }: Totals) {
   const commercialResults =
     counts.recommendations + counts.overBudget + counts.unavailable;
   const completed = commercialResults + counts.technicalFailures;
@@ -69,7 +77,7 @@ function withRates({ games, measured, ...counts }: Totals) {
     fpsCoverage: rate(measured, games),
     commercialResults,
     coverageRate: rate(counts.recommendations, commercialResults),
-    exitRate: rate(counts.exits, counts.recommendations),
+    exitRate: rate(counts.exits, shown),
     technicalFailureRate: rate(counts.technicalFailures, completed),
   };
 }
@@ -99,14 +107,50 @@ export function countAttempt(
   const key =
     attempt.status === "error" ? failureKey : statusCounts[attempt.status];
   counts[key]++;
-  if (attempt.hasExited) counts.exits++;
+  countInteractions(counts, attempt);
+  countModalities(counts, attempt, now);
   countGamingCoverage(counts, attempt);
   countPersonalization(counts, attempt);
   for (const reason of guidedExitDiagnosticSchema.options) {
     counts.exitDiagnostics[reason] += attempt.exitDiagnostics[reason] ?? 0;
   }
 }
+function countInteractions(counts: Totals, attempt: Attempt) {
+  if (attempt.parts.visited || attempt.desktop.visited) counts.shown++;
+  if (attempt.parts.exited || attempt.desktop.exited) counts.exits++;
+  if (attempt.parts.opened || attempt.desktop.opened) counts.workbench++;
+  if (attempt.parts.cancelled || attempt.desktop.cancelled)
+    counts.cancellations++;
+}
+function countModalities(counts: Totals, attempt: Attempt, now: number) {
+  if (attempt.preference === "compare") counts.comparePreferences++;
+  if (attempt.comparison) counts.comparisons++;
+  for (const mode of ["desktop", "parts"] as const) {
+    const path = attempt[mode];
+    const bucket = counts[mode];
+    if (attempt.preference === mode) bucket.preferences++;
+    const outcome = attempt.outcomes?.[mode];
+    if (outcome)
+      bucket[outcome === "error" ? "errors" : statusCounts[outcome]]++;
+    bucket.switches += path.switches;
+    bucket.exits += Number(!!path.exited);
+    bucket.workbench += Number(!!path.opened);
+    bucket.cancellations += Number(!!path.cancelled);
+    if (abandoned(attempt, mode, now)) bucket.abandoned++;
+  }
+}
 
+function abandoned(attempt: Attempt, mode: "desktop" | "parts", now: number) {
+  if (attempt.status === "interrupted") return attempt.preference === mode;
+  const path = attempt[mode];
+  return (
+    attempt.outcomes &&
+    path.visited &&
+    !path.exited &&
+    !path.opened &&
+    !canRecover(attempt.startedAt, now)
+  );
+}
 export function profileKey(profile: Profile): ProfileKey {
   return "workload" in profile
     ? profile.workload
@@ -132,8 +176,6 @@ function countGamingCoverage(counts: Totals, attempt: Attempt) {
 }
 
 function countPersonalization(counts: Totals, attempt: Attempt) {
-  if (attempt.opened) counts.workbench++;
-  if (attempt.cancelled) counts.cancellations++;
   if (attempt.increased) counts.costIncreases++;
   if (attempt.decreased) counts.costDecreases++;
   if (attempt.roles) {
@@ -160,6 +202,11 @@ function addCounts(total: Totals, counts: Totals) {
     const value = counts.fpsByPrice[band];
     if (value) addBand(total, band, value);
   }
+  for (const key of modalityCountKeys) {
+    total.desktop[key] += counts.desktop[key];
+    total.parts[key] += counts.parts[key];
+  }
+  total.shown += counts.shown;
   total.games += counts.games;
   total.measured += counts.measured;
   for (const role of modelSchema.shape.role.options) {

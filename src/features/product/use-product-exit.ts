@@ -5,7 +5,12 @@ import { recordSearchEvent } from "@/lib/search-metrics";
 import { exitResponseSchema } from "./exit-schema";
 import type { ExitResponse } from "./exit-schema";
 
-type Choice = { modelId: string; offerId: string; scenario?: string };
+type Choice = {
+  modelId: string;
+  offerId: string;
+  scenario?: string;
+  acceptedPartialAssembly?: boolean;
+};
 type Changed = Extract<ExitResponse, { status: "changed" }>;
 
 export function useProductExit(modelId: string, scenario?: string) {
@@ -14,8 +19,15 @@ export function useProductExit(modelId: string, scenario?: string) {
   );
   return {
     state: controls.state,
-    confirm(offerId: string, verifyOnly: boolean) {
-      return controls.confirm({ modelId, offerId, scenario }, verifyOnly);
+    confirm(
+      offerId: string,
+      verifyOnly: boolean,
+      acceptedPartialAssembly?: boolean,
+    ) {
+      return controls.confirm(
+        { modelId, offerId, scenario, acceptedPartialAssembly },
+        verifyOnly,
+      );
     },
     cancel: controls.cancelPending,
   };

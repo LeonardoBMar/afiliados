@@ -1,5 +1,5 @@
 "use client";
-import { Activity, useId } from "react";
+import { Activity, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { presentedResult } from "../consultation/consultation-response";
@@ -45,6 +45,28 @@ type OfferRecoveryViewProps = {
 };
 export function GuidedResult(props: GuidedResultProps) {
   const { choice } = props.result;
+  const [notice, setNotice] = useState<string>();
+  const desktop =
+    presentedResult(props.result, props.displayed) !== props.result;
+  return (
+    <>
+      {desktop && choice && (
+        <DesktopResult
+          {...props}
+          choice={choice}
+          notice={notice}
+          onStop={setNotice}
+        />
+      )}
+      <Activity mode={desktop ? "hidden" : "visible"}>
+        <PartsResult {...props} />
+      </Activity>
+      {!notice && <ResultComparison {...props} />}
+    </>
+  );
+}
+function ResultComparison(props: GuidedResultProps) {
+  const { choice } = props.result;
   const comparison = !props.offersDisabled &&
     props.result.status === "recommended" &&
     choice &&
@@ -58,17 +80,7 @@ export function GuidedResult(props: GuidedResultProps) {
         selection={props.restoredSelection}
       />
     );
-  const desktop =
-    presentedResult(props.result, props.displayed) !== props.result;
-  return (
-    <>
-      {desktop && choice && <DesktopResult {...props} choice={choice} />}
-      <Activity mode={desktop ? "hidden" : "visible"}>
-        <PartsResult {...props} />
-      </Activity>
-      {comparison}
-    </>
-  );
+  return comparison;
 }
 function PartsResult(props: GuidedResultProps) {
   const { result, budgetCents, offersDisabled, profile, onReconsult } = props;

@@ -1,5 +1,10 @@
 import "server-only";
 import { cache } from "react";
+import { z } from "zod";
+import {
+  compareDesktopExit,
+  desktopExitSnapshot,
+} from "@/features/catalog/desktop-exit";
 import {
   detailScenarioSchema,
   reviewedScenario,
@@ -11,6 +16,7 @@ import {
 } from "@/features/catalog/offer-exit";
 import {
   createProductDetailQuery,
+  detailSliceSchema,
   offerReference,
 } from "@/features/catalog/product-detail";
 import { createProductOfferCheck } from "@/features/catalog/product-offer-check";
@@ -19,10 +25,10 @@ import { developmentCatalog } from "@/server/catalog/development-source";
 import { exitResponseSchema } from "./exit-schema";
 import type { ExitResponse } from "./exit-schema";
 import type { ProductOfferResult } from "@/features/catalog/product-offer-check";
-import type { z } from "zod";
 
 const exitRequest = productChoiceSchema.extend({
   scenario: detailScenarioSchema,
+  acceptedPartialAssembly: z.literal(true).optional(),
 });
 
 type ProductDetail = Awaited<
@@ -67,24 +73,30 @@ export async function verifyProductExit(input: unknown): Promise<ExitResponse> {
   const product = await readProduct(modelId, scenario);
   if (product.status === "unavailable" || product.status === "invalid-response")
     return { status: "failure" };
-  if (
-    product.status !== "available" ||
-    ("kind" in product.model && product.model.kind === "desktop")
-  )
-    return { status: "unavailable" };
+  if (product.status !== "available") return { status: "unavailable" };
   const row = product.offers.find((item) => item.offer.id === offerId);
   if (!row) return { status: "unavailable" };
-  const result = await checkProductOffer(
-    { modelId, offerId },
-    offerReference(product, row),
-    reviewedScenario(scenario),
-  );
+  if (!product.desktop && parsed.data.acceptedPartialAssembly)
+    return { status: "invalid-input" };
+  const result = product.desktop
+    ? await checkDesktopOffer(parsed.data)
+    : await checkProductOffer(
+        { modelId, offerId },
+        offerReference(product, row),
+        reviewedScenario(scenario),
+      );
+  return exitResponse(result, parsed.data);
+}
+function exitResponse(
+  result: ProductOfferResult | Awaited<ReturnType<typeof checkDesktopOffer>>,
+  { modelId, offerId }: z.infer<typeof exitRequest>,
+): ExitResponse {
   if (result.status === "confirmed")
     return exitResponseSchema.parse({
       status: result.status,
       modelId,
       offerId,
-      affiliate: result.offer.affiliate,
+      affiliate: "offer" in result ? result.offer.affiliate : result.affiliate,
       destination: productExitDestination,
     });
   if (result.status === "changed")
@@ -93,4 +105,44 @@ export async function verifyProductExit(input: unknown): Promise<ExitResponse> {
       reason: result.reason,
     });
   return result;
+}
+
+async function checkDesktopOffer({
+  modelId,
+  offerId,
+  scenario,
+  acceptedPartialAssembly,
+}: z.infer<typeof exitRequest>) {
+  async function snapshot(key: z.infer<typeof detailScenarioSchema>) {
+    const { load, clock } = detailSource(key);
+    const data = detailSliceSchema.parse(
+      await load({ kind: "detail", modelId }),
+    );
+    if (
+      data.modelId !== modelId ||
+      data.desktop?.revision.desktopId !== modelId
+    )
+      return;
+    return desktopExitSnapshot(
+      data,
+      data.desktop,
+      offerId,
+      z.date().parse(clock()).getTime(),
+    );
+  }
+  try {
+    const previous = await snapshot(scenario);
+    if (
+      previous &&
+      (previous.condition.assembly.status === "partial-assembly") !==
+        Boolean(acceptedPartialAssembly)
+    )
+      return { status: "invalid-input" } as const;
+    const current = await snapshot(
+      detailScenarioSchema.parse(reviewedScenario(scenario)),
+    );
+    return compareDesktopExit(previous, current);
+  } catch {
+    return { status: "failure" } as const;
+  }
 }

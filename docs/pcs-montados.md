@@ -105,6 +105,8 @@ Usar a mesma administração para identificação, composição, variantes, entr
 
 Contar uma tentativa por consulta confirmada. Alternar resultados, abrir comparação, consultar peças ou visitar várias lojas preserva a tentativa. Novo perfil ou teto confirmado em nova consulta inicia outra. Separar preferência inicial, comparação, alternâncias, desfechos, saídas e abandono por modalidade. Deduplicar a saída geral por tentativa, mesmo com saídas nas duas opções. Medir cobertura por finalidade e personalização de montados. Separar intenção de compra e vendas atribuídas.
 
+Na demonstração, contar a preferência na confirmação e a comparação quando apresentada. A importação confirmada registra abertura da Bancada na modalidade de origem. Registrar abandono por modalidade quando a pessoa interrompe uma consulta com preferência explícita ou quando a tentativa vence após 24 horas sem saída nem importação da recomendação visitada. Cancelar a prévia não encerra a tentativa.
+
 Validar com simulações determinísticas, testes de domínio, componentes e jornadas. Cobrir entrada sem jogo e sem FPS, entrada direta por jogo, todas as combinações de teto, indisponibilidade e falha parcial, ausência de sistema, montagem parcial, composição variável ou alterada, modelo desconhecido, falta de preço, conversão com recálculo, cancelamento sem alteração e deduplicação entre modalidades.
 
 ## Sequência de entregas (Q65)

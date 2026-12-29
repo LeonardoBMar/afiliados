@@ -21,7 +21,15 @@ const pc = {
   requiresInternalInstallation: false,
   readyToUse: true,
   limitations: [],
-  offer: { id: "oferta-atlas-g", store: "Loja A", seller: "Loja A" },
+  offer: {
+    id: "oferta-atlas-g",
+    affiliate: false,
+    checkedAt: "2026-12-13T14:30:00Z",
+    directSale: true,
+    fulfilledBy: "seller" as const,
+    store: "Loja A",
+    seller: "Loja A",
+  },
   rationale: "Atende ao perfil confirmado.",
 };
 
@@ -35,12 +43,29 @@ const choice: GuidedChoice = {
   desktop: { status: "recommended", desktop: pc },
 };
 
-function panel(result: GuidedConsultationResult, budgetCents = 500000) {
+function panel(
+  result: GuidedConsultationResult,
+  budgetCents = 500000,
+  demo = false,
+) {
   const onEditBudget = vi.fn();
   function Panel() {
     const [displayed, setDisplayed] = useState<PurchaseModality>();
     return (
       <GuidedResult
+        exitContext={
+          demo
+            ? {
+                scope: crypto.randomUUID(),
+                scenario: "available",
+                submission: {
+                  attemptId: crypto.randomUUID(),
+                  request: { ...pc.profile, budgetCents },
+                },
+                apply: vi.fn(),
+              }
+            : undefined
+        }
         result={result}
         budgetCents={budgetCents}
         profile="CS2 · Fluidez · 1080p"
@@ -221,3 +246,120 @@ test.each(["cotidiano", "multitarefa"] as const)(
     expect(screen.queryByText(/FPS/i)).toBeNull();
   },
 );
+
+test("associa vendedor, entrega, horário e afiliação à compra do PC", async () => {
+  const desktop = {
+    ...pc,
+    revisionToken: crypto.randomUUID(),
+    offer: {
+      ...pc.offer,
+      affiliate: true,
+      directSale: false,
+      seller: "Parceira",
+      fulfilledBy: "platform" as const,
+    },
+  };
+  panel(
+    {
+      ...(await parts()),
+      choice: { ...choice, desktop: { status: "recommended", desktop } },
+    },
+    500_000,
+    true,
+  );
+  screen.getByRole("button", {
+    name: /Comprar PC montado/,
+    description:
+      /Vendido por Parceira.*Entregue por Loja A.*Conferida.*11:30.*Brasília.*Link de afiliado.*Podemos receber comissão/,
+  });
+});
+
+test("PC montado exige nova escolha se a revisão mudou e não abre aba", async () => {
+  const original = await parts();
+  const fetchDemo = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ status: "changed", reason: "variant" }),
+    );
+  vi.stubGlobal("fetch", fetchDemo);
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    const { user } = panel(
+      {
+        ...original,
+        choice: {
+          ...choice,
+          desktop: {
+            status: "recommended",
+            desktop: { ...pc, revisionToken: crypto.randomUUID() },
+          },
+        },
+      },
+      500_000,
+      true,
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Comprar PC montado/ }),
+    );
+    expect(await screen.findByText(/recomendação suspensa/i)).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: "PC montado recomendado" }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Ver peças separadas" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Ver PC montado" }));
+    expect(screen.getByText(/recomendação suspensa/i)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Comprar PC montado/ }),
+    ).toBeNull();
+    expect(open).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  }
+});
+
+test("ignora a aprovação de outra revisão do mesmo conjunto", async () => {
+  const original = await parts();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValueOnce(
+      Response.json({
+        status: "approved",
+        destination: "/modo-guiado/saida",
+        affiliate: false,
+        modelId: pc.id,
+        offerId: pc.offer.id,
+        revisionToken: crypto.randomUUID(),
+      }),
+    ),
+  );
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    const { user } = panel(
+      {
+        ...original,
+        choice: {
+          ...choice,
+          desktop: {
+            status: "recommended",
+            desktop: { ...pc, revisionToken: crypto.randomUUID() },
+          },
+        },
+      },
+      500_000,
+      true,
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Comprar PC montado/ }),
+    );
+    expect(
+      await screen.findByText(/Não foi possível conferir a oferta/),
+    ).toBeTruthy();
+    expect(open).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  }
+});

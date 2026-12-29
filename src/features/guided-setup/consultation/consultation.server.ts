@@ -161,22 +161,21 @@ function createScenarioQuery(
             "rejected",
             "O prazo da tentativa terminou.",
           );
+        const binding = { scope, scenario, submission: { request, attemptId } };
+        if (choice.desktop.status === "recommended" && decision.desktopSnapshot)
+          choice.desktop.desktop.revisionToken = quotes.rememberDesktop(
+            binding,
+            decision.desktopSnapshot,
+            expiresAt,
+          );
         if (recommendation.status !== "recommended")
           return { recommendation, choice };
         const tower = presentedTower(recommendation.configuration, catalog);
-        const binding = { scope, scenario, submission: { request, attemptId } };
         const revisionToken = quotes.remember(binding, tower, expiresAt);
         return { recommendation, revisionToken, choice };
       },
       attemptClock,
-      (output) => {
-        const quote = guidedQuoteSchema.parse(output);
-        return {
-          ...quote.recommendation,
-          choice: quote.choice,
-          revisionToken: quote.revisionToken,
-        };
-      },
+      parseQuote,
     );
   };
 }
@@ -201,4 +200,13 @@ function publicQuote(quote: Awaited<ReturnType<Session["consult"]>>) {
       ? recommendation
       : toGuidedConsultationResult(recommendation, revisionToken);
   return choice ? { ...result, choice } : result;
+}
+
+function parseQuote(output: unknown) {
+  const quote = guidedQuoteSchema.parse(output);
+  return {
+    ...quote.recommendation,
+    choice: quote.choice,
+    revisionToken: quote.revisionToken,
+  };
 }

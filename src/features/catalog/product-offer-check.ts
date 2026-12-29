@@ -94,7 +94,17 @@ function changeReason(
 ) {
   const source = data.offers.find((item) => item.id === current.id);
   if (!source) return "conditions";
-  const identity = offerIdentity(source);
+  return offerChangeReason(reference, current, offerIdentity(source));
+}
+
+export function offerChangeReason(
+  reference: {
+    identity: ReturnType<typeof offerIdentity>;
+    row: { offer: DisplayOffer };
+  },
+  current: DisplayOffer,
+  identity: ReturnType<typeof offerIdentity>,
+) {
   const previous = reference.row.offer;
   if (
     identity.store !== reference.identity.store ||
@@ -131,7 +141,7 @@ function factIdentity(
 }
 
 type Product = z.infer<typeof productDisplaySchema>;
-function sameVariant(before: Product, after: Product) {
+export function sameVariant(before: Product, after: Product) {
   function identity(model: Product) {
     const variant = productVariant(model);
     return {

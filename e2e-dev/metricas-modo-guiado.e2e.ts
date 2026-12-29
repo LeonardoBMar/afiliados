@@ -28,6 +28,7 @@ test("uma apresentação envia só a referência temporária e o perfil, sem or�
       scope: expect.any(String),
       event: {
         type: "started",
+        preference: "compare",
         confirmedAt: expect.any(String),
         attemptId: expect.any(String),
         game: "cs2",
@@ -38,6 +39,8 @@ test("uma apresentação envia só a referência temporária e o perfil, sem or�
       scope: expect.any(String),
       event: {
         type: "presented",
+        displayed: "parts",
+        outcomes: { parts: "recommended", desktop: "over-budget" },
         attemptId: expect.any(String),
         result: "recommended",
         measured: true,
@@ -302,3 +305,55 @@ for (const [key, scenario, reason] of [
     },
   );
 }
+
+test("saídas do PC e das peças preservam uma tentativa e uma intenção geral", async ({
+  page,
+  context,
+}) => {
+  await page.goto(url.replace("4500", "4750"));
+  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+  const buy = page.getByRole("button", { name: "Comprar PC montado" });
+  await page.route(
+    "**/api/modo-guiado/reconferencia",
+    (route) => route.abort(),
+    { times: 1 },
+  );
+  await buy.click();
+  await expect(
+    page.getByText(/Não foi possível conferir a oferta/),
+  ).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+  const popup = page.waitForEvent("popup");
+  await buy.dblclick();
+  const tab = await popup;
+  await tab.waitForURL("**/modo-guiado/saida");
+  expect(context.pages()).toHaveLength(2);
+  await tab.close();
+  await expect(buy).toBeDisabled();
+  await page.getByRole("button", { name: "Alabaster, tema claro" }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await expect(
+    page
+      .getByRole("region", { name: "PC montado recomendado" })
+      .getByRole("heading", { name: "Atlas G" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Ver peças separadas" }).click();
+  await page.getByRole("button", { name: "Ver ofertas das peças" }).click();
+  const second = page.waitForEvent("popup");
+  await page
+    .getByRole("article", { name: /SSD NVMe/ })
+    .getByRole("button", { name: /Ir para Loja A/ })
+    .click();
+  const shop = await second;
+  await shop.waitForURL("**/modo-guiado/saida");
+  await shop.close();
+  const metrics = await openMetrics(page);
+  for (const label of [
+    "Tentativas",
+    "Comparações apresentadas",
+    "Montado · saídas",
+    "Peças · saídas",
+    "Saídas únicas",
+  ])
+    await expectCount(metrics, label, "1");
+});

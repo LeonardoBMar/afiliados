@@ -3,6 +3,7 @@ import { desktopCompositionSchema } from "@/features/catalog/desktop-composition
 import {
   centsSchema,
   configurationSchema,
+  displayOfferSchema,
   evidenceSchema,
   guidedRequestSchema,
   modelSchema,
@@ -178,8 +179,10 @@ export const guidedRecommendedSchema = z.strictObject({
     }, "O total deve corresponder à soma das peças em centavos."),
 });
 
+export type GuidedDesktop = z.infer<typeof guidedDesktopSchema>;
 const guidedDesktopSchema = z
   .strictObject({
+    revisionToken: z.uuidv4().optional(),
     profile: usageProfileSchema,
     ...configurationSchema.pick({ id: true, revision: true, name: true }).shape,
     pixCents: centsSchema,
@@ -188,7 +191,7 @@ const guidedDesktopSchema = z
     requiresInternalInstallation: z.boolean(),
     pendingInstallations: z.array(modelSchema.shape.role).min(1).optional(),
     limitations: z.array(desktopLimitationSchema),
-    offer: guidedOfferSchema.pick({ id: true, store: true, seller: true }),
+    offer: z.strictObject(displayOfferSchema.omit({ pixCents: true }).shape),
     rationale: evidenceSchema.shape.rationale,
     benchmark: guidedMeasurementSchema.optional(),
   })

@@ -39,20 +39,23 @@ function renderPersonalization({
   context,
   disabled,
 }: PersonalizationProps) {
+  const desktop = "kind" in reference.origin;
   return (
     <ImportRecommendationButton
       key={JSON.stringify(reference)}
-      desktop={"kind" in reference.origin}
+      desktop={desktop}
       disabled={disabled}
       onCancel={() =>
         recordMetric(context.scope, {
           type: "cancelled",
+          modality: desktop ? "desktop" : "parts",
           attemptId: context.submission.attemptId,
         })
       }
       onImported={() =>
         recordMetric(context.scope, {
           type: "opened",
+          modality: desktop ? "desktop" : "parts",
           attemptId: context.submission.attemptId,
         })
       }

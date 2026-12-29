@@ -1,5 +1,9 @@
 import { z } from "zod";
 import {
+  offerChangeSchema,
+  productChoiceSchema,
+} from "@/features/catalog/offer-exit";
+import {
   centsSchema,
   overBudgetSchema,
   unavailableSchema,
@@ -102,4 +106,29 @@ export const guidedReconfirmationResultSchema = z.union([
 ]);
 export type GuidedReconfirmationResult = z.infer<
   typeof guidedReconfirmationResultSchema
+>;
+
+export const guidedDesktopExitInputSchema = guidedDemoReadSchema.extend({
+  revisionToken: z.uuidv4(),
+  acceptedPartialAssembly: z.literal(true).optional(),
+  desktopId: productChoiceSchema.shape.modelId,
+  offerId: productChoiceSchema.shape.offerId,
+});
+export const guidedDesktopExitResultSchema = z.discriminatedUnion("status", [
+  z.strictObject({
+    ...productChoiceSchema.shape,
+    revisionToken: z.uuidv4(),
+    status: z.literal("approved"),
+    destination: z.literal(guidedDemoExitDestination),
+    affiliate: z.boolean(),
+  }),
+  z.strictObject({ status: z.literal("changed"), reason: offerChangeSchema }),
+  z.strictObject({ status: z.literal("unavailable") }),
+  z.strictObject({
+    status: z.literal("error"),
+    reason: z.enum(["rejected", "service-unavailable", "invalid-response"]),
+  }),
+]);
+export type GuidedDesktopExitResult = z.infer<
+  typeof guidedDesktopExitResultSchema
 >;

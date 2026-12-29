@@ -147,6 +147,7 @@ function desktopSlice(modelId: string, scenario?: DetailScenario) {
   );
   const model = models[0];
   applyChange(offers, model, scenario);
+  applyDesktopChange(desktop, scenario);
   const ids = new Set<string>(
     desktop.revision.composition.items.map((item) => item.modelId),
   );
@@ -162,4 +163,20 @@ function desktopSlice(modelId: string, scenario?: DetailScenario) {
     images: model && scenario !== "missing-image" ? modelImages(model) : [],
     desktop,
   };
+}
+
+function applyDesktopChange(
+  desktop: ReturnType<typeof createComparisonCatalog>["desktops"][number],
+  scenario?: DetailScenario,
+) {
+  if (scenario === "vendedor")
+    for (const condition of desktop.conditions)
+      if (condition.sellerId === partnerId) condition.sellerId = directId;
+  if (scenario === "variante") {
+    desktop.revision.revision++;
+    for (const condition of desktop.conditions)
+      condition.revision = desktop.revision.revision;
+    for (const item of desktop.revision.composition.items)
+      if (item.role === "memory") item.quantity++;
+  }
 }
