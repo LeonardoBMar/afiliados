@@ -8,9 +8,16 @@ test("mantém o foco visível após fechar as sugestões em altura reduzida", as
   await page.goto("/busca");
   const input = page.getByRole("combobox");
   await input.fill("mo");
-  const option = page.getByRole("option", { name: /Vector M2/ });
-  await expect(option).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   await input.press("ArrowUp");
+  const option = page.getByRole("option", { selected: true });
+  await expect(option).toBeVisible();
+  await expect(input).toHaveAttribute(
+    "aria-activedescendant",
+    (await option.getAttribute("id")) ?? "",
+  );
   const header = await page.locator("header").first().boundingBox();
   const bottom = header!.y + header!.height;
   await expect
@@ -159,11 +166,15 @@ test("a busca mantém o termo ao explorar uma sugestão e voltar pelo teclado", 
   await expect(page.getByText("Catálogo simulado")).toBeVisible();
   const box = page.getByRole("combobox", { name: "Buscar produtos ou jogos" });
   await box.fill("mo");
-  await expect(page.getByRole("option", { name: /Vector M2/ })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   await box.press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await box.fill("mou");
-  await expect(page.getByRole("option", { name: /Vector M2/ })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   await box.press("ArrowDown");
   await box.press("ArrowDown");
   await box.press("Enter");
@@ -186,7 +197,9 @@ test("remove o teto sem perder o restante da busca e corrige apenas por escolha"
     page.getByRole("heading", { name: "Nenhum resultado" }),
   ).toBeVisible();
   await page.getByRole("link", { name: /Remover.*200/ }).click();
-  await expect(page.getByRole("link", { name: /Vector M2/ })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
@@ -314,7 +327,7 @@ test("mantém o foco ao restaurar relevância sem resultados", async ({
 test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   page,
 }) => {
-  await page.goto("/busca?categoria=mouse&precoMax=300&build=privado");
+  await page.goto("/busca?categoria=mouse&precoMax=250&build=privado");
   const cards = page.getByRole("article");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Vector M2");
@@ -330,9 +343,9 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await expect(page).toHaveURL(/pagina=2/);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "29 resultados encontrados" }),
+    page.getByRole("heading", { name: "37 resultados encontrados" }),
   ).toBeVisible();
-  await expect(cards).toHaveCount(5);
+  await expect(cards).toHaveCount(13);
   await cards.first().getByRole("link").click();
   await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(page).toHaveURL(/pagina=2/);
@@ -502,7 +515,7 @@ test("mostra preços da categoria e recupera filtros restritivos", async ({
   await page.getByRole("button", { name: "Aplicar faixa" }).click();
   await expect(page.getByText(/filtros atuais/)).toBeVisible();
   await page.getByRole("link", { name: /Remover Máximo/ }).click();
-  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toHaveCount(2);
 });
 test("pesquisa marcas, recolhe o grupo e preserva a consulta na recuperação", async ({
   page,

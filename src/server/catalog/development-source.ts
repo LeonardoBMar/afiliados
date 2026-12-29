@@ -196,14 +196,12 @@ export async function loadDesktopImport(
 }
 
 async function loadProducts(comparison = false) {
-  if (comparison) {
-    const { createComparisonCatalog } =
-      await import("../../mocks/desktop-comparison");
-    return createComparisonCatalog();
-  }
-  const { createMultiSellerCatalog } =
-    await import("../../mocks/desktop-offers");
-  return createMultiSellerCatalog();
+  const { addPeripherals } = await import("../../mocks/peripheral-catalog");
+  const catalog = comparison
+    ? (await import("../../mocks/desktop-comparison")).createComparisonCatalog()
+    : (await import("../../mocks/desktop-offers")).createMultiSellerCatalog();
+  addPeripherals(catalog);
+  return catalog;
 }
 
 async function loadBuild(input: unknown, detail?: unknown) {
