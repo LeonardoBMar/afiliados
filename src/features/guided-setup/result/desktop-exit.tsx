@@ -6,7 +6,7 @@ import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
 import { useOfferExit } from "@/components/catalog/use-offer-exit";
 import { Button } from "@/components/ui/button";
-
+import { focusNotice } from "@/lib/focus";
 import { HttpError, requestJson } from "@/lib/http";
 import { recordMetric } from "../metrics/metrics-client";
 import { guidedDesktopExitResultSchema } from "../reconfirmation/reconfirmation-schemas";
@@ -32,6 +32,10 @@ export function DesktopExit({ desktop, context, onStop }: Props) {
   );
   if (state.status === "changed" || state.status === "unavailable") return null;
   const pending = state.status === "pending";
+  const disabled =
+    pending ||
+    state.status === "opened" ||
+    (desktop.requiresInternalInstallation && !accepted);
   return (
     <div className="grid gap-2">
       {desktop.requiresInternalInstallation && (
@@ -54,25 +58,34 @@ export function DesktopExit({ desktop, context, onStop }: Props) {
       </p>
       <Button
         aria-describedby={`${id} ${id}-hora ${id}-link ${id}-saida`}
-        disabled={
-          pending ||
-          state.status === "opened" ||
-          (desktop.requiresInternalInstallation && !accepted)
-        }
+        aria-disabled={disabled}
         {...offerActivation(
-          () =>
-            void confirm(
-              { modelId: desktop.id, offerId: desktop.offer.id },
-              false,
-            ),
+          disabled
+            ? undefined
+            : () =>
+                void confirm(
+                  { modelId: desktop.id, offerId: desktop.offer.id },
+                  false,
+                ),
         )}
       >
         {pending ? "Conferindo o conjunto…" : "Comprar PC montado"}
       </Button>
-      <p role="status" className="empty:hidden">
-        {messages[state.status]}
-      </p>
+      <ExitStatus status={state.status} />
     </div>
+  );
+}
+function ExitStatus({ status }: { status: keyof typeof messages }) {
+  const interrupted = status === "failed" || status === "blocked";
+  return (
+    <p
+      role="status"
+      tabIndex={-1}
+      ref={interrupted ? focusNotice : undefined}
+      className="empty:hidden"
+    >
+      {messages[status]}
+    </p>
   );
 }
 function changeMessage(reason: Changed["reason"], rationale: string) {

@@ -313,15 +313,30 @@ test("saídas do PC e das peças preservam uma tentativa e uma intenção geral"
   await page.goto(url.replace("4500", "4750"));
   await page.getByRole("button", { name: "Encontrar meu PC" }).click();
   const buy = page.getByRole("button", { name: "Comprar PC montado" });
+  const release = Promise.withResolvers<void>();
   await page.route(
     "**/api/modo-guiado/reconferencia",
-    (route) => route.abort(),
+    async (route) => {
+      await release.promise;
+      await route.abort();
+    },
     { times: 1 },
   );
-  await buy.click();
-  await expect(
-    page.getByText(/Não foi possível conferir a oferta/),
-  ).toBeVisible();
+  await expect(buy).toBeEnabled();
+  await buy.press("Enter");
+  try {
+    const pending = page.getByRole("button", { name: /Conferindo o conjunto/ });
+    await expect(pending).toBeDisabled();
+    await expect(pending).toBeFocused();
+    await page.keyboard.press("Enter");
+  } finally {
+    release.resolve();
+  }
+  const notice = page.getByText(/Não foi possível conferir a oferta/);
+  await expect(notice).toBeVisible();
+  await expect(notice).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(buy).toBeFocused();
   expect(context.pages()).toHaveLength(1);
   const popup = page.waitForEvent("popup");
   await buy.dblclick();
