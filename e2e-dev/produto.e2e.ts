@@ -542,6 +542,7 @@ test("PC montado interrompe a saída após mudança de composição pelo mesmo p
   const buy = page.getByRole("button", { name: /Simular compra/ });
   const delivery = page.getByRole("heading", { name: /Oferta de/ });
   await expect(delivery).toContainText(/4\.490,00/);
+  await expect(buy).toBeEnabled();
   await buy.press("Enter");
   const warning = page.getByRole("main").getByRole("alert");
   await expect(warning).toContainText(/composição/);
@@ -558,6 +559,7 @@ test("PC montado interrompe a saída após mudança de composição pelo mesmo p
   await expect(delivery).toContainText(/4\.490,00/);
   expect(context.pages()).toHaveLength(1);
   const popup = page.waitForEvent("popup");
+  await expect(buy).toBeEnabled();
   await buy.press("Enter");
   const tab = await popup;
   await expect(tab).toHaveURL("/produto/saida-simulada");
