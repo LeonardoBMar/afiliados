@@ -87,3 +87,40 @@ export function towerInclusions(ids: ReadonlySet<string>) {
       : undefined,
   };
 }
+
+const scenario = {
+  id: "simultaneous-v1",
+  load: "Carga simultânea simulada da CPU e dos dispositivos USB",
+  methodology: {
+    state: "validated",
+    description:
+      "Medição por dispositivo na entrada de alimentação, sem incluir os demais dispositivos.",
+    source: dataSheet("ensaio simultâneo v1"),
+  },
+};
+
+function measurement(modelId: string, watts: number) {
+  return {
+    scenarioId: scenario.id,
+    basis: "measured",
+    scope: "unit",
+    source: dataSheet(modelId),
+    watts,
+  };
+}
+
+export function workbenchPower() {
+  return {
+    scenario,
+    components: { cpu: measurement("cpu", 65) },
+    accessories: {
+      "arc-hub": {
+        supply: "pc",
+        source: dataSheet("arc-hub"),
+        demand: measurement("arc-hub", 5),
+      },
+      "arc-base": { supply: "external", source: dataSheet("arc-base") },
+      "arc-desk": { supply: "pc", source: dataSheet("arc-desk") },
+    },
+  };
+}
