@@ -550,7 +550,11 @@ test("PC montado interrompe a saída após mudança de composição pelo mesmo p
   expect(context.pages()).toHaveLength(1);
   await page.getByRole("link", { name: "Rever ofertas" }).press("Enter");
   await expect(page).toHaveURL(/atual-variante#ofertas/);
-  await expect(page.getByText(/confira a revisão 2/)).toBeVisible();
+  const current = page.getByRole("main");
+  await expect(
+    current.getByRole("heading", { name: "Ofertas", exact: true }),
+  ).toBeFocused();
+  await expect(current.getByText(/confira a revisão 2/)).toBeVisible();
   await expect(delivery).toContainText(/4\.490,00/);
   expect(context.pages()).toHaveLength(1);
   const popup = page.waitForEvent("popup");
