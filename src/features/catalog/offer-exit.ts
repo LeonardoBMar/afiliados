@@ -23,12 +23,3 @@ export const offerChangeSchema = z.enum([
   "conditions",
   "variant",
 ]);
-
-const sponsored = "Link de afiliado. Podemos receber comissão.";
-const direct = "Sem link de afiliado.";
-export const offerDisclosureSchema = z.enum([sponsored, direct]);
-export function offerDisclosure(
-  affiliate: boolean,
-): z.infer<typeof offerDisclosureSchema> {
-  return affiliate ? sponsored : direct;
-}

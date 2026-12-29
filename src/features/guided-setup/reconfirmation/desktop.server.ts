@@ -62,6 +62,9 @@ export async function checkGuidedDesktop(
     ) {
       return {
         status: "approved",
+        modelId: previous.revision.desktopId,
+        offerId: previous.row.offer.id,
+        revisionToken,
         destination: guidedDemoExitDestination,
         affiliate: result.affiliate,
       };

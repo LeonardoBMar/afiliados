@@ -8,13 +8,13 @@ type DesktopActionProps = {
   context: ExitContext;
   desktop: GuidedDesktop;
   disabled: boolean;
-  onReconsult: () => void;
+  onStop: (message: string) => void;
 };
 export function DesktopAction({
   context,
   desktop,
   disabled,
-  onReconsult,
+  onStop,
 }: DesktopActionProps) {
   return (
     <>
@@ -23,7 +23,7 @@ export function DesktopAction({
           key={desktop.revisionToken}
           desktop={desktop}
           context={context}
-          onReconsult={onReconsult}
+          onStop={onStop}
         />
       )}
       <DesktopPersonalization
@@ -38,7 +38,7 @@ function DesktopPersonalization({
   desktop,
   context,
   disabled,
-}: Omit<DesktopActionProps, "onReconsult">) {
+}: Omit<DesktopActionProps, "onStop">) {
   const render = useContext(PersonalizationContext);
   if (!render) return null;
   const { id, revision, profile, compositionKind } = desktop;

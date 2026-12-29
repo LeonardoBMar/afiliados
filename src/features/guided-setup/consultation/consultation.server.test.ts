@@ -735,7 +735,12 @@ it("compara no mesmo teto, protege a tentativa e não expõe os dados internos d
         desktop: {
           id: "atlas-g",
           pixCents: 475_000,
-          offer: { disclosure: "Sem link de afiliado." },
+          offer: {
+            affiliate: false,
+            checkedAt: expect.any(String),
+            directSale: expect.any(Boolean),
+            fulfilledBy: expect.stringMatching(/^(seller|platform)$/),
+          },
         },
       },
     },
@@ -769,7 +774,7 @@ it("compara no mesmo teto, protege a tentativa e não expõe os dados internos d
     ).toEqual(failure);
   }
   expect(JSON.stringify(result.choice)).not.toMatch(
-    /https?:|checkedAt|affiliate|modelId/,
+    /https?:|destination|modelId|sellerId|storeId/,
   );
   expect(
     await consultGuidedSetup(scope, {

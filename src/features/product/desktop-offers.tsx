@@ -21,9 +21,14 @@ type DeliveryProps = {
   choice: Choice;
   offer: PublishedProduct["offers"][number]["offer"];
   id: string;
+  accepted: boolean;
+  onAcceptanceChange: (accepted: boolean) => void;
 };
 export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selection, setSelection] = useState<{
+    offerId: string;
+    accepted: boolean;
+  }>();
   const byOffer = new Map(
     choices.map((choice) => [choice.condition.offerId, choice]),
   );
@@ -32,7 +37,7 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
     return choice ? [{ offer, choice, id: `vendedor-${index}` }] : [];
   });
   const selected =
-    options.find(({ offer }) => offer.id === selectedId) ?? options[0];
+    options.find(({ offer }) => offer.id === selection?.offerId) ?? options[0];
   return (
     <section aria-labelledby="ofertas">
       <FragmentFocus sectionIds={["ofertas"]} />
@@ -52,7 +57,9 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
                         type="radio"
                         name="oferta-montado"
                         checked={offer.id === selected.offer.id}
-                        onChange={() => setSelectedId(offer.id)}
+                        onChange={() =>
+                          setSelection({ offerId: offer.id, accepted: false })
+                        }
                         aria-describedby={`${id} ${id}-hora ${id}-link`}
                         className="shrink-0 accent-primary"
                       />
@@ -79,7 +86,15 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
                 );
               })}
             </fieldset>
-            <Delivery key={selected.offer.id} {...selected} />
+            <Delivery
+              {...selected}
+              accepted={
+                selection?.offerId === selected.offer.id && selection.accepted
+              }
+              onAcceptanceChange={(accepted) =>
+                setSelection({ offerId: selected.offer.id, accepted })
+              }
+            />
           </>
         ) : (
           <p className="text-on-surface-variant">Sem oferta disponível</p>
@@ -93,8 +108,9 @@ function Delivery({
   choice: { condition, readyToUse },
   offer,
   id,
+  accepted,
+  onAcceptanceChange,
 }: DeliveryProps) {
-  const [accepted, setAccepted] = useState(false);
   const { assembly, bundle, operatingSystem } = condition;
   return (
     <>
@@ -123,7 +139,7 @@ function Delivery({
               <input
                 type="checkbox"
                 checked={accepted}
-                onChange={(event) => setAccepted(event.target.checked)}
+                onChange={(event) => onAcceptanceChange(event.target.checked)}
                 aria-describedby="instalacao-pendente"
                 className="size-5 shrink-0 accent-primary"
               />

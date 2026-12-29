@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { desktopCompositionSchema } from "@/features/catalog/desktop-composition";
-import { offerDisclosureSchema } from "@/features/catalog/offer-exit";
 import {
   centsSchema,
   configurationSchema,
+  displayOfferSchema,
   evidenceSchema,
   guidedRequestSchema,
   modelSchema,
@@ -191,9 +191,7 @@ const guidedDesktopSchema = z
     requiresInternalInstallation: z.boolean(),
     pendingInstallations: z.array(modelSchema.shape.role).min(1).optional(),
     limitations: z.array(desktopLimitationSchema),
-    offer: guidedOfferSchema
-      .pick({ id: true, store: true, seller: true })
-      .extend({ disclosure: offerDisclosureSchema }),
+    offer: z.strictObject(displayOfferSchema.omit({ pixCents: true }).shape),
     rationale: evidenceSchema.shape.rationale,
     benchmark: guidedMeasurementSchema.optional(),
   })

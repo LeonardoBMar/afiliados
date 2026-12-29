@@ -44,6 +44,9 @@ it("mantém preço e entrega do mesmo vendedor ao comparar pelo teclado", async 
     description: /Orbital.*Conferida.*Brasília.*Sem link de afiliado/,
   });
   expect(first.closest("label")?.textContent).toMatch(/4\.490,00/);
+  const announcement = screen
+    .getByRole("heading", { name: /Oferta de .*4\.490,00/ })
+    .closest('[aria-live="polite"]');
   screen.getByText(/Requer instalação do sistema/);
   expect(screen.queryByText("Pronto para usar")).toBeNull();
   await user.tab();
@@ -55,9 +58,11 @@ it("mantém preço e entrega do mesmo vendedor ao comparar pelo teclado", async 
     checked: true,
   });
   expect(document.activeElement).toBe(second);
+  expect(announcement?.contains(screen.getByText(/Windows 11 Home/))).toBe(
+    true,
+  );
   expect(second.closest("label")?.textContent).toMatch(/4\.750,00/);
   screen.getByText("Pronto para usar");
-  screen.getByText(/Windows 11 Home/);
   screen.getByText(/12 meses com a loja/);
   expect(screen.queryByRole("link")).toBeNull();
 });

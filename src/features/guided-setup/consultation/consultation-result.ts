@@ -1,4 +1,3 @@
-import { offerDisclosure } from "@/features/catalog/offer-exit";
 import { isSimulatedReference } from "@/features/catalog/schemas";
 import { guidedConsultationResultSchema } from "../schemas";
 import type { GuidedChoice } from "../schemas";
@@ -174,7 +173,10 @@ function publicDesktop({
     limitations,
     offer: {
       id: offer.id,
-      disclosure: offerDisclosure(offer.affiliate),
+      affiliate: offer.affiliate,
+      checkedAt: offer.checkedAt,
+      directSale: offer.directSale,
+      fulfilledBy: offer.fulfilledBy,
       store: offer.store,
       seller: offer.seller,
     },

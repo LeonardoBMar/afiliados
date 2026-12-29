@@ -116,6 +116,8 @@ export const guidedDesktopExitInputSchema = guidedDemoReadSchema.extend({
 });
 export const guidedDesktopExitResultSchema = z.discriminatedUnion("status", [
   z.strictObject({
+    ...productChoiceSchema.shape,
+    revisionToken: z.uuidv4(),
     status: z.literal("approved"),
     destination: z.literal(guidedDemoExitDestination),
     affiliate: z.boolean(),

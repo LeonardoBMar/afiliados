@@ -3,7 +3,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
-import { focusAndScroll } from "@/lib/focus";
+import { focusAndScroll, focusNotice } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { DesktopAction } from "./desktop-action";
 import type { ExitContext } from "../offers/use-guided-exit";
@@ -23,7 +23,11 @@ export type ModalityPanelProps = {
   onEditBudget: (suggestedCents?: number) => void;
 };
 type ChoiceProps = ModalityPanelProps & { choice: GuidedChoice };
-type DesktopResultProps = ChoiceProps & { exitContext?: ExitContext };
+type DesktopResultProps = ChoiceProps & {
+  exitContext?: ExitContext;
+  notice?: string;
+  onStop: (message: string) => void;
+};
 export function focusHeading(heading: HTMLHeadingElement | null) {
   focusAndScroll(heading, "start", heading?.closest("section") ?? heading);
 }
@@ -90,7 +94,7 @@ export function DesktopResult(props: DesktopResultProps) {
   } = props;
   const pc = choice.desktop;
   const title = useId();
-  const recommended = pc.status === "recommended";
+  const recommended = pc.status === "recommended" && !props.notice;
   return (
     <section aria-labelledby={title} className="min-w-0 scroll-mt-28">
       <Card className="max-sm:p-gutter-md">
@@ -110,15 +114,21 @@ export function DesktopResult(props: DesktopResultProps) {
           >
             {recommended ? "PC montado recomendado" : "Consulta de PC montado"}
           </h2>
-          <DesktopDetails
-            choice={choice}
-            readyOnly={props.readyOnly}
-            onEditBudget={props.onEditBudget}
-            offersDisabled={offersDisabled}
-          />
+          {props.notice ? (
+            <p role="alert" tabIndex={-1} ref={focusNotice}>
+              {props.notice} Escolha novamente antes de sair.
+            </p>
+          ) : (
+            <DesktopDetails
+              choice={choice}
+              readyOnly={props.readyOnly}
+              onEditBudget={props.onEditBudget}
+              offersDisabled={offersDisabled}
+            />
+          )}
           {recommended && props.exitContext && (
             <DesktopAction
-              onReconsult={onReconsult}
+              onStop={props.onStop}
               context={props.exitContext}
               disabled={offersDisabled}
               desktop={pc.desktop}

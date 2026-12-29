@@ -50,6 +50,9 @@ it("vincula a saída ao PC e às respostas confirmadas sem aceitar preço do nav
   const { input, signal, quotes } = await consultation();
   expect(await checkGuidedDesktop(input, signal, quotes)).toMatchObject({
     status: "approved",
+    modelId: input.desktopId,
+    offerId: input.offerId,
+    revisionToken: input.revisionToken,
     destination: "/modo-guiado/saida",
   });
   for (const change of [
