@@ -6,6 +6,7 @@ import {
   reviewedConfigurations,
 } from "@/features/catalog/availability";
 import { evidenceSchema, verifiedBenefits } from "@/features/catalog/benefits";
+import { categoryLabels } from "@/features/catalog/category-labels";
 import { modelThumbnail, productThumbnail } from "@/features/catalog/products";
 import {
   defaultGamingProfile,
@@ -40,10 +41,8 @@ import type { ProductCatalog } from "@/features/catalog/products";
 import type { CatalogSource } from "@/features/catalog/read";
 import type { Game } from "@/features/catalog/schemas";
 
-const labels: Record<string, string> = {
-  mouse: "mouse",
-  keyboard: "teclado",
-  desktop: "PC montado PCs montados",
+const kindTerms = {
+  desktop: "computador PCs montados",
   peripheral: "periférico periféricos",
   accessory: "acessório acessórios",
 };
@@ -87,8 +86,8 @@ function otherMatch(
   const fields = [
     name,
     brand,
-    labels[category] ?? category,
-    labels[kind],
+    categoryLabels[category],
+    kindTerms[kind],
     ...terms,
   ].join(" ");
   if (includesTerms(remainingQuery, fields))

@@ -3,31 +3,46 @@ import { productDisplaySchema } from "@/features/catalog/products";
 import { productCategory, specificationRows } from "./specification-rows";
 
 it.each([
-  ["mouse", "Mouse"],
-  ["keyboard", "Teclado"],
-  ["monitor", "Monitor"],
-  ["headset", "Headset"],
-  ["mousepad", "Mousepad"],
-])("identifica %s no cartão e na ficha do produto", (category, label) => {
-  const model = productDisplaySchema.parse({
-    id: "modelo",
-    familyId: "familia",
-    name: "Modelo",
-    status: "published",
-    kind: "peripheral",
-    category,
-  });
-  expect(productCategory(model)).toBe(label);
-  expect(specificationRows(model)).toContainEqual({
-    label: "Categoria",
-    value: label,
-  });
-});
+  ["peripheral", "mouse", "Mouse"],
+  ["peripheral", "keyboard", "Teclado"],
+  ["peripheral", "monitor", "Monitor"],
+  ["peripheral", "headset", "Headset"],
+  ["peripheral", "mousepad", "Mousepad"],
+  ["peripheral", "headphones", "Fone de ouvido"],
+  ["peripheral", "iem", "Fone intra-auricular (IEM)"],
+  ["accessory", "suporte", "Suporte"],
+  ["accessory", "thermal-paste", "Pasta térmica"],
+  ["accessory", "cable", "Cabo"],
+  ["accessory", "adapter", "Adaptador"],
+  ["accessory", "extension", "Extensão"],
+  ["accessory", "hub", "Hub"],
+  ["accessory", "lighting", "Iluminação"],
+  ["accessory", "organizer", "Organizador"],
+])(
+  "identifica %s de categoria %s no cartão e na ficha",
+  (kind, category, label) => {
+    const model = productDisplaySchema.parse({
+      id: "modelo",
+      familyId: "familia",
+      name: "Modelo",
+      status: "published",
+      kind,
+      category,
+    });
+    expect(productCategory(model)).toBe(label);
+    expect(specificationRows(model)).toContainEqual({
+      label: "Categoria",
+      value: label,
+    });
+  },
+);
 
 it.each([
   ["desktop", "monitor"],
   ["accessory", "computador"],
   ["peripheral", "suporte"],
+  ["accessory", "iem"],
+  ["peripheral", "cable"],
   ["peripheral", "desconhecida"],
 ])("recusa %s com categoria %s antes de exibir a ficha", (kind, category) => {
   expect(
