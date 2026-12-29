@@ -7,7 +7,7 @@ import { developmentCatalog } from "@/server/catalog/development-source";
 import { guidedReadFailureReason } from "../consultation/consultation";
 import { toGuidedConsultationResult } from "../consultation/consultation-result";
 import { ExpiringMap } from "../consultation/expiring-map";
-import { guidedRecoveryMs } from "../schemas";
+import { guidedRecoveryMs, partsRequest } from "../schemas";
 import { createGuidedReconfirmationQuery } from "./reconfirmation";
 import {
   guidedDemoExitDestination,
@@ -17,21 +17,37 @@ import {
 import type { GuidedDemoRead } from "../schemas";
 import type { presentedTower } from "./reconfirmation";
 import type { GuidedReconfirmationResult } from "./reconfirmation-schemas";
+import type { DesktopExitSnapshot } from "@/features/catalog/desktop-exit";
 import type { CatalogProvider } from "@/server/catalog/development-source";
 
 type Snapshot = {
   key: string;
-  tower: ReturnType<typeof presentedTower>;
   expiresAt: number;
-};
+} & (
+  | { tower: ReturnType<typeof presentedTower> }
+  | { desktop: DesktopExitSnapshot }
+);
 
 export type GuidedQuoteStore = {
   remember(
     binding: GuidedDemoRead,
-    tower: Snapshot["tower"],
+    tower: ReturnType<typeof presentedTower>,
     expiresAt?: number,
   ): ReturnType<typeof randomUUID>;
-  recover(binding: GuidedDemoRead, token: string): Snapshot | undefined;
+  recover(
+    binding: GuidedDemoRead,
+    token: string,
+  ): Extract<Snapshot, { tower: unknown }> | undefined;
+  rememberDesktop(
+    binding: GuidedDemoRead,
+    desktop: DesktopExitSnapshot,
+    expiresAt: number,
+  ): string;
+  invalidateDesktop(token: string): void;
+  recoverDesktop(
+    binding: GuidedDemoRead,
+    token: string,
+  ): DesktopExitSnapshot | undefined;
 };
 
 // Os dois Route Handlers de desenvolvimento podem ser carregados em módulos separados.
@@ -49,6 +65,8 @@ function quoteKey({ scope, scenario, submission }: GuidedDemoRead) {
     attemptId,
     profileKey(request),
     request.budgetCents,
+    request.preference ?? "compare",
+    request.readyOnly ?? false,
   ]);
 }
 
@@ -62,26 +80,38 @@ export function createGuidedQuoteStore(
     undefined,
     snapshots,
   );
+  function save(snapshot: Snapshot) {
+    entries.prune(clock().getTime());
+    const token = randomUUID();
+    entries.insert(token, snapshot);
+    return token;
+  }
+  function recover(binding: GuidedDemoRead, token: string) {
+    const snapshot = entries.get(token);
+    if (
+      snapshot?.key === quoteKey(binding) &&
+      snapshot.expiresAt > clock().getTime()
+    )
+      return snapshot;
+  }
   return {
-    remember(binding, tower, expiresAt) {
-      const now = clock().getTime();
-      entries.prune(now);
-      const token = randomUUID();
-      entries.insert(token, {
-        key: quoteKey(binding),
-        tower,
-        expiresAt: expiresAt ?? now + guidedRecoveryMs,
-      });
-      return token;
+    remember(binding, tower, expiresAt = clock().getTime() + guidedRecoveryMs) {
+      return save({ key: quoteKey(binding), tower, expiresAt });
     },
     recover(binding, token) {
-      const snapshot = entries.get(token);
-      if (
-        snapshot?.key === quoteKey(binding) &&
-        snapshot.expiresAt > clock().getTime()
-      )
-        return snapshot;
-      return undefined;
+      const snapshot = recover(binding, token);
+      if (snapshot && "tower" in snapshot) return snapshot;
+    },
+    rememberDesktop(binding, desktop, expiresAt) {
+      return save({ key: quoteKey(binding), desktop, expiresAt });
+    },
+    invalidateDesktop(token) {
+      const entry = entries.get(token);
+      if (entry && "desktop" in entry) snapshots.delete(token);
+    },
+    recoverDesktop(binding, token) {
+      const snapshot = recover(binding, token);
+      if (snapshot && "desktop" in snapshot) return snapshot.desktop;
     },
   };
 }
@@ -114,7 +144,7 @@ export function createGuidedReconfirmationAction(
       });
       const reconfirm = createGuidedReconfirmationQuery(load, clock);
       const outcome = await reconfirm(
-        submission.request,
+        partsRequest(submission.request),
         { targetPartId, confirmedTotalCents, choices },
         previous.tower,
       );

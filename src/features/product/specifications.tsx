@@ -1,9 +1,22 @@
 import { specificationRows } from "./specification-rows";
 import type { PublishedProduct } from "./dal";
-type ProductSpecificationsProps = { model: PublishedProduct["model"] };
+import type { DesktopFacts } from "@/features/catalog/desktop-facts";
+type ProductSpecificationsProps = {
+  model: PublishedProduct["model"];
+  desktop?: DesktopFacts;
+};
 
-export function ProductSpecifications({ model }: ProductSpecificationsProps) {
-  const rows = specificationRows(model);
+export function ProductSpecifications({
+  model,
+  desktop,
+}: ProductSpecificationsProps) {
+  const rows: ReturnType<typeof specificationRows> = desktop
+    ? [
+        { label: "Revisão", value: String(desktop.revision) },
+        { label: "Composição", value: desktop.composition },
+        ...desktop.components,
+      ]
+    : specificationRows(model);
   const description =
     "specifications" in model ? model.specifications : undefined;
   const sources = groupSources(rows);
@@ -13,12 +26,12 @@ export function ProductSpecifications({ model }: ProductSpecificationsProps) {
       className="grid min-w-0 gap-4 wrap-anywhere"
     >
       <h2 id="ficha" className="text-title-md">
-        Ficha técnica
+        {desktop ? "Composição do PC" : "Ficha técnica"}
       </h2>
       <dl className="divide-y divide-outline-variant text-body-sm">
-        {rows.map(({ label, value }) => (
+        {rows.map(({ id, label, value }) => (
           <div
-            key={label}
+            key={id ?? label}
             className="flex flex-wrap justify-between gap-2 py-3"
           >
             <dt className="text-on-surface-variant">{label}</dt>
@@ -26,6 +39,14 @@ export function ProductSpecifications({ model }: ProductSpecificationsProps) {
           </div>
         ))}
       </dl>
+      {desktop && (
+        <div className="grid gap-2 text-body-sm">
+          <h3 className="text-label-lg">Expansão</h3>
+          <p>{desktop.expansion}</p>
+          <h3 className="text-label-lg">Adequação e desempenho</h3>
+          <p>{desktop.performance}</p>
+        </div>
+      )}
       {description && (
         <p className="text-body-sm">
           {description.summary} {description.detail}

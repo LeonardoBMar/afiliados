@@ -12,6 +12,7 @@ import {
 
 export const publicOfferSchema = displayOfferSchema.extend({
   storeId: offerSchema.shape.storeId,
+  sellerKey: z.int().positive().optional(),
 });
 
 export const recommendationSchema = z.discriminatedUnion("status", [

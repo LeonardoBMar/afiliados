@@ -14,6 +14,9 @@ it("une smoke, produto e guiado em um único filtro", () => {
     "saida-produto.e2e.ts x",
     "modo-guiado-orcamento.e2e.ts x",
     "personalizar-modo-guiado.e2e.ts x",
+    "metricas-modo-guiado.e2e.ts x",
+    "recuperacao-modo-guiado.e2e.ts x",
+    "saida-modo-guiado.e2e.ts x",
   ])
     expect(name).toMatch(filter);
   expect("header.e2e.ts x").not.toMatch(filter);
@@ -52,6 +55,10 @@ it.each(
   [
     null,
     ["src/features/guided-personalization/actions.ts"],
+    ["src/features/product-personalization/actions.ts"],
+    ["src/features/catalog/desktop-exit.ts"],
+    ["src/features/recommendations/modality-decision.ts"],
+    ["src/server/catalog/guided-modalities.ts"],
     ["src/features/search/global-search.tsx"],
     ["src/features/navigation/logo.tsx"],
     ["src/components/ui/button.tsx"],

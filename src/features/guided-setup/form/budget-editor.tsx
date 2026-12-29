@@ -12,7 +12,7 @@ import { BudgetSlider } from "./budget-slider";
 import type { Ref } from "react";
 const budgetErrors = {
   ...brlBudgetErrors,
-  empty: "Informe quanto você pode gastar nas peças da torre.",
+  empty: "Informe quanto você pode gastar no PC.",
 };
 export type BudgetEditorHandle = { edit: (suggestedCents?: number) => void };
 type BudgetEditorProps = {
@@ -65,7 +65,8 @@ export function BudgetEditor(props: BudgetEditorProps) {
         data-error={Boolean(message) || undefined}
         className="min-h-9 text-body-sm text-on-surface-variant data-error:text-error-text @sm:min-h-4.5"
       >
-        {message ?? "Considere só o valor das peças da torre."}
+        {message ??
+          "Considere o valor do PC montado ou das peças no PIX, sem frete."}
       </p>
       <BudgetSlider cents={cents} onAdjust={applyBudget} />
       <div className="flex flex-wrap gap-gutter-xs">

@@ -25,6 +25,113 @@ function saved(page: Page) {
   );
 }
 
+async function seedBuild(page: Page) {
+  const initial = {
+    formatVersion: 1,
+    editRevision: 4,
+    updatedAt: "2026-12-01T00:00:00Z",
+    budgetCents: 300000,
+    items: [
+      { kind: "component", modelId: "video-b", quantity: 1, mode: "reuse" },
+      {
+        kind: "peripheral",
+        modelId: "vector-m2",
+        quantity: 1,
+        mode: "buy",
+      },
+    ],
+  };
+  await page.evaluate(
+    (data) =>
+      localStorage.setItem("kurotech:minha-build", JSON.stringify(data)),
+    initial,
+  );
+  await page.reload();
+  return initial;
+}
+
+async function recommendDesktop(page: Page) {
+  await page.goto("/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4750");
+  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+  const desktop = page.getByRole("region", { name: "PC montado recomendado" });
+  await expect(desktop).toContainText("Atlas G");
+  return desktop.getByRole("button", { name: "Personalizar na Bancada" });
+}
+
+test("PC montado exige confirmação até com a montagem vazia e devolve o foco ao cancelar", async ({
+  page,
+}) => {
+  const action = await recommendDesktop(page);
+  await expect(action).toBeVisible();
+  await action.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Atlas G");
+  await expect(dialog).toContainText("4.750,00");
+  await expect(dialog).toContainText(/peças/i);
+  await expect(dialog).toContainText(/subtotal/i);
+  await expect(dialog).toContainText("4.459,01");
+  await expect(dialog).toContainText("2 pendências");
+  await expect(dialog).not.toContainText(/(?:economia|economize).*R\$/i);
+  expect(await saved(page)).toBeNull();
+  await dialog.getByRole("button", { name: "Cancelar" }).press("Enter");
+  await expect(action).toBeFocused();
+  expect(await saved(page)).toBeNull();
+  await action.dblclick();
+  await dialog.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  const build = await saved(page);
+  expect(build).toMatchObject({
+    editRevision: 1,
+    origin: { kind: "desktop", id: "atlas-g", revision: 1 },
+    budgetCents: 475000,
+    items: expect.arrayContaining([
+      expect.objectContaining({ modelId: "board-am5", quantity: 1 }),
+      expect.objectContaining({ modelId: "flux-d32", quantity: 1 }),
+    ]),
+  });
+  expect(build.items).toHaveLength(8);
+  const removeStorage = page
+    .getByRole("table", { name: "Componentes da montagem" })
+    .getByRole("button", { name: /Remover SSD/ });
+  await removeStorage.click();
+  await expect.poll(async () => (await saved(page)).items).toHaveLength(7);
+  await expect(removeStorage).toHaveCount(0);
+  await page.getByText("Mais opções", { exact: true }).click();
+  await expect(page.getByText(/PC montado de origem/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Ver Atlas G original/ }),
+  ).toHaveAttribute("href", "/produto/atlas-g");
+  await page
+    .getByRole("button", { name: "Restaurar configuração recomendada" })
+    .click();
+  await page.getByRole("button", { name: "Confirmar restauração" }).click();
+  await expect(removeStorage).toBeVisible();
+  await expect.poll(async () => (await saved(page)).items).toEqual(build.items);
+});
+
+test("PC montado preserva periféricos e permite desfazer a substituição da montagem", async ({
+  page,
+}) => {
+  const action = await recommendDesktop(page);
+  const initial = await seedBuild(page);
+  await action.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Atlas G");
+  expect(await saved(page)).toEqual(initial);
+  await dialog.getByRole("button", { name: "Substituir configuração" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  expect((await saved(page)).items).toContainEqual(initial.items[1]);
+  await page.getByRole("button", { name: "Desfazer", exact: true }).click();
+  await expect
+    .poll(() => saved(page))
+    .toMatchObject({
+      editRevision: 6,
+      budgetCents: initial.budgetCents,
+      items: initial.items,
+    });
+  expect(await saved(page)).not.toHaveProperty("origin");
+});
+
 for (const study of [false, true]) {
   test(
     `E2E-06 @guided-${study ? "study" : "gaming"} importa perfil, escolhas e origem`,
@@ -96,27 +203,7 @@ test.describe("Toque", () => {
     { tag: "@smoke" },
     async ({ page }) => {
       const action = await recommend(page);
-      const initial = {
-        formatVersion: 1,
-        editRevision: 4,
-        updatedAt: "2026-12-01T00:00:00Z",
-        budgetCents: 300000,
-        items: [
-          { kind: "component", modelId: "video-b", quantity: 1, mode: "reuse" },
-          {
-            kind: "peripheral",
-            modelId: "vector-m2",
-            quantity: 1,
-            mode: "buy",
-          },
-        ],
-      };
-      await page.evaluate(
-        (data) =>
-          localStorage.setItem("kurotech:minha-build", JSON.stringify(data)),
-        initial,
-      );
-      await page.reload();
+      const initial = await seedBuild(page);
       await action.scrollIntoViewIfNeeded();
       const scroll = await page.evaluate(() => scrollY);
       await action.tap();
@@ -228,9 +315,12 @@ test("Sair do Guiado enquanto a gravação aguarda a trava abandona a importaç�
       ),
     )
     .toBe(true);
-  await page
+  const navigation = page.getByRole("navigation", {
+    name: "Navegação principal",
+  });
+  await navigation.getByRole("button", { name: "Montar PC" }).click();
+  await navigation
     .getByRole("link", { name: "Modo Bancada", exact: true })
-    .first()
     .click();
   await expect(page).toHaveURL(/bancada$/);
   await page.evaluate(() => window.dispatchEvent(new Event("release-import")));

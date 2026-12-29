@@ -2,6 +2,7 @@ import { recordMetric } from "../metrics/metrics-client";
 import { priceBand } from "../metrics/metrics-schemas";
 import { guidedSessionExpired } from "../session/guided-session";
 import { requestGuidedConsultation } from "./consultation-client";
+import { presentedResult } from "./consultation-response";
 import { startConsultation } from "./consultation-runner";
 import type {
   GuidedConsultationAction,
@@ -70,12 +71,12 @@ export function execute(
     },
     onFinish(result) {
       if (expired()) return expire(session);
+      const visible = presentedResult(result, session.displayed);
       if (attemptDemo)
         recordMetric(attemptDemo.scope, {
           type: "presented",
           attemptId: submission.attemptId,
-          result: result.status,
-          ...presentationMetrics(result),
+          ...resultMetrics(result, visible),
         });
       const focus = document.activeElement;
       send({
@@ -96,8 +97,29 @@ export function execute(
   });
 }
 
-function presentationMetrics(result: GuidedConsultationResult) {
+function resultMetrics(
+  result: GuidedConsultationResult,
+  visible: ReturnType<typeof presentedResult>,
+) {
+  return {
+    result: visible.status,
+    displayed: visible === result ? ("parts" as const) : ("desktop" as const),
+    outcomes: result.choice
+      ? { desktop: result.choice.desktop.status, parts: result.status }
+      : undefined,
+    comparison:
+      result.choice?.comparison && result.choice.preference === "compare"
+        ? (true as const)
+        : undefined,
+    ...presentationMetrics(visible),
+  };
+}
+function presentationMetrics(result: ReturnType<typeof presentedResult>) {
   if (result.status !== "recommended") return;
+  if ("desktop" in result)
+    return result.desktop.profile.purpose === "study-work"
+      ? undefined
+      : { band: priceBand(result.desktop.pixCents) };
   const { evidence, totalCents } = result.configuration;
   if (!("game" in evidence)) return;
   return {

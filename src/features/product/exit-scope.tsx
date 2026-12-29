@@ -22,6 +22,8 @@ type ExitButtonProps = {
   store: string;
   seller: string;
   primary: boolean;
+  desktop?: boolean;
+  acceptedPartialAssembly?: boolean;
 };
 type ExitWarningProps = { reviewHref: string; message: string };
 type ExitControls = ReturnType<typeof useProductExit> & { reviewHref: string };
@@ -39,6 +41,7 @@ export function ExitScope({
     <ExitContext value={{ ...controls, reviewHref }}>
       <div
         className="contents"
+        onChangeCapture={controls.cancel}
         onClickCapture={(event) => {
           if (
             event.target instanceof Element &&
@@ -61,16 +64,19 @@ export function ExitButton({
   store,
   seller,
   primary,
+  desktop,
+  acceptedPartialAssembly,
 }: ExitButtonProps) {
   const controls = useContext(ExitContext);
   const hydrated = useHydrated();
   const trigger = useRef<HTMLButtonElement>(null);
   if (!controls) return null;
   const { state, confirm, cancel, reviewHref } = controls;
-  const view = buttonState(state, offerId, hydrated);
+  const view = buttonState(state, offerId, hydrated, desktop);
   if (view.warning !== undefined)
     return <ExitWarning reviewHref={reviewHref} message={view.warning} />;
-  const { message, retry, pending, disabled, action } = view;
+  const { message, retry, pending, action } = view;
+  const disabled = view.disabled || acceptedPartialAssembly === false;
   return (
     <div className="grid gap-3 pt-2">
       <Button
@@ -80,7 +86,9 @@ export function ExitButton({
         aria-describedby={`${id} ${id}-hora ${id}-link`}
         aria-disabled={disabled}
         {...offerActivation(
-          disabled ? undefined : () => void confirm(offerId, retry),
+          disabled
+            ? undefined
+            : () => void confirm(offerId, retry, acceptedPartialAssembly),
         )}
       >
         {action}
@@ -130,15 +138,26 @@ function buttonState(
   state: ExitControls["state"],
   offerId: string,
   hydrated: boolean,
+  desktop?: boolean,
 ) {
-  const current = state?.offerId === offerId ? state : undefined;
-  if (current?.status === "changed")
-    return { warning: changes[current.reason] };
-  if (current?.status === "unavailable")
+  if (!state)
+    return { warning: undefined, ...actionState(undefined, false, hydrated) };
+  if (state.status === "changed") {
+    if (desktop && state.reason === "variant")
+      return { warning: "A revisão, a composição ou a variante do PC mudou." };
+    if (state.offerId === offerId) return { warning: changes[state.reason] };
+    return { warning: undefined, ...actionState(undefined, false, hydrated) };
+  }
+  if (state.offerId !== offerId)
+    return {
+      warning: undefined,
+      ...actionState(undefined, state.status === "pending", hydrated),
+    };
+  if (state.status === "unavailable")
     return { warning: "Oferta indisponível." };
   return {
     warning: undefined,
-    ...actionState(current?.status, state?.status === "pending", hydrated),
+    ...actionState(state.status, state.status === "pending", hydrated),
   };
 }
 function actionState(

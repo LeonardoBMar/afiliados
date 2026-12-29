@@ -43,6 +43,8 @@ Perguntar “Como prefere comprar?” com “PC montado”, “Peças separadas�
 
 Em Comparar, favorecer inicialmente o PC montado adequado pela praticidade. Destacar a opção por peças diante de limitações relevantes, instalação interna ou diferença comercial importante. Evitar percentuais arbitrários para conveniência. Com preferência explícita, informar o impedimento naquela modalidade e oferecer a outra mediante escolha.
 
+No PCM07, a instalação interna obrigatória e as limitações de prontidão do catálogo têm precedência sobre o argumento de preço. Se o PC estiver pronto e sem limitações, um PIX menor nas peças só muda o destaque com parecer editorial da fonte de dados, separado das respostas do usuário. Exigir fonte consultável e justificativa para o mesmo perfil, IDs e revisões do PC e da configuração, ofertas selecionadas e totais atuais. Por exemplo, o parecer pode documentar que a diferença cobre a montagem cotada para aquelas peças. A ordem das ofertas não interfere. Desconsiderar parecer ausente, inválido ou divergente, empate e comissão. A validação confere referências e valores, enquanto a revisão editorial confirma o conteúdo da fonte e a relevância para a pessoa. A diferença não garante economia final.
+
 | Em Comparar                     | Resultado                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Ambas elegíveis dentro do teto  | Oferecer as duas. Identificar a principal e permitir alternar                                       |
@@ -81,7 +83,11 @@ Separar “Comprar PC”, “Personalizar na loja” quando o configurador e o d
 
 Especializar `/produto/[slug]`. Apresentar nome, imagens, preço, compra, montagem e sistema, adequação ao perfil, desempenho aplicável, principais componentes, comparação entre vendedores e com peças, personalização, especificações e garantia. Usar galeria comercial quadrada com fotos autorizadas do modelo, frente, lateral, interior, conexões e embalagem quando disponíveis. Identificar ilustrações. Basear possibilidades de expansão nas mesmas regras da [Bancada](bancada.md).
 
-Incluir “PCs montados” em “Montar PC” e entrada pela [Busca](busca.md). Usar `/pcs-montados` para seleção editorial com catálogo e filtros compartilhados. Indexar a página própria quando houver cobertura e conteúdo suficientes. Manter buscas parametrizadas fora da indexação.
+Na ficha, “Comparar com peças” recota a composição exata como peças novas e mantém a oferta do vendedor escolhido. A comparação não grava dados na Minha Build. Se faltar preço, mostrar o subtotal e as pendências sem calcular diferença. A troca de vendedor descarta a comparação anterior. “Personalizar na Bancada” preserva perfil, teto e itens reaproveitados aplicáveis da Minha Build. Se não houver perfil ou teto, manter a ausência. A prévia mostra as condições recalculadas antes de confirmar. A compra integral continua independente.
+
+No M08, “PCs montados” em “Montar PC” abre a [Busca](busca.md) em `/busca?categoria=computador`. O mesmo filtro de categoria está disponível na pesquisa geral. Usar a mesma consulta, grade, ordenação, paginação e comparação. Preservar a finalidade, o perfil e o teto aplicáveis nas entradas contextuais. Manter a Busca e seus filtros fora da indexação e do sitemap.
+
+Adiar a rota `/pcs-montados` e dispensar redirecionamento no M08. Reavaliar uma página editorial indexável quando houver cobertura real e conteúdo próprio, como seleções por perfil com critérios documentados.
 
 Filtrar finalidade, preço, CPU, vídeo, RAM, armazenamento, montagem, sistema, composição, conectividade, lojas, vendedores, disponibilidade e desempenho comprovado. Comparar até quatro PCs com opção de destacar diferenças e marcar campos desconhecidos. Tratar o PC inteiro como indivisível. Apenas a conversão confirmada importa componentes para a montagem. Adiar favoritos.
 
@@ -101,6 +107,8 @@ Usar a mesma administração para identificação, composição, variantes, entr
 
 Contar uma tentativa por consulta confirmada. Alternar resultados, abrir comparação, consultar peças ou visitar várias lojas preserva a tentativa. Novo perfil ou teto confirmado em nova consulta inicia outra. Separar preferência inicial, comparação, alternâncias, desfechos, saídas e abandono por modalidade. Deduplicar a saída geral por tentativa, mesmo com saídas nas duas opções. Medir cobertura por finalidade e personalização de montados. Separar intenção de compra e vendas atribuídas.
 
+Na demonstração, contar a preferência na confirmação e a comparação quando apresentada. A importação confirmada registra abertura da Bancada na modalidade de origem. Registrar abandono por modalidade quando a pessoa interrompe uma consulta com preferência explícita ou quando a tentativa vence após 24 horas sem saída nem importação da recomendação visitada. Cancelar a prévia não encerra a tentativa.
+
 Validar com simulações determinísticas, testes de domínio, componentes e jornadas. Cobrir entrada sem jogo e sem FPS, entrada direta por jogo, todas as combinações de teto, indisponibilidade e falha parcial, ausência de sistema, montagem parcial, composição variável ou alterada, modelo desconhecido, falta de preço, conversão com recálculo, cancelamento sem alteração e deduplicação entre modalidades.
 
 ## Sequência de entregas (Q65)
@@ -111,7 +119,7 @@ Esta sequência descreve a jornada do produto. O [roadmap integrado](roadmap.md)
 2. Fluxo de estudo e trabalho com simulações.
 3. Produto montado, composição, revisão e oferta.
 4. Busca e detalhes do computador.
-5. Seleção editorial de PCs montados.
+5. Seleção de PCs montados elegíveis para recomendação por perfil.
 6. Preferência de compra no Guiado.
 7. Comparação comercial entre modalidades.
 8. Personalização na Bancada.

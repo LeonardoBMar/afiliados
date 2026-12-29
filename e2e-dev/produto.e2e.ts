@@ -467,3 +467,204 @@ test.describe("Comparação de ofertas", () => {
     await expect(extra).toBeHidden();
   });
 });
+
+test("PC montado troca condições junto com preço e mantém a montagem indivisível", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/produto/atlas-g");
+  const comparison = page.getByRole("group", { name: "Comparar ofertas" });
+  const bare = comparison.getByRole("radio", { name: /Montado sem sistema/i });
+  await expect(bare).toBeChecked();
+  await expect(
+    page.getByRole("heading", { name: "Composição do PC" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Imagem ilustrativa/).first()).toBeVisible();
+  await expect(page.getByText(/Requer instalação do sistema/)).toBeVisible();
+  const delivery = page.getByRole("heading", { name: /Oferta de/ });
+  await expect(delivery).toContainText(/4\.490,00/);
+  await bare.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    comparison.getByRole("radio", { name: /Montado e configurado/i }),
+  ).toBeChecked();
+  await expect(delivery).toContainText(/4\.750,00/);
+  await expect(page.getByText(/12 meses contra defeitos/)).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  const consent = page.getByRole("checkbox", { name: /Estou ciente/ });
+  await consent.check();
+  await expect(consent).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: /ir à loja|adicionar à minha build/i }),
+  ).toHaveCount(0);
+  await expect(delivery).toContainText(/4\.890,00/);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  expect(
+    (await new AxeBuilder({ page }).include("main").analyze()).violations,
+  ).toEqual([]);
+});
+
+test("PC montado mantém a ficha sem estoque e recupera falha antes de trocar a variante", async ({
+  page,
+}) => {
+  const response = await page.goto("/produto/atlas-g?cenario=sem-estoque");
+  expect(await response?.text()).toMatch(
+    /role="status"[^>]*>Carregando produto/,
+  );
+  await expect(page.getByText("Sem oferta disponível")).toBeVisible();
+  await expect(page.getByText("Composição exata")).toBeVisible();
+  await page.goto("/produto/atlas-g?cenario=falha");
+  await page.getByRole("link", { name: "Tentar novamente" }).press("Enter");
+  await expect(page.getByText(/Sem medição de FPS/)).toBeVisible();
+  const variant = page
+    .getByRole("navigation", { name: "Variantes" })
+    .getByRole("link", { name: "Atlas G Flex" });
+  await variant.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Atlas G Flex",
+  );
+  await expect(variant).toBeFocused();
+  await expect(page.getByText("Composição variável")).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: /Comparar com peças|Personalizar na Bancada/,
+    }),
+  ).toHaveCount(0);
+  await expect(page.getByText(/Modelo variável/)).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveAccessibleName(/4\.290,00/);
+  const sheet = page.getByRole("region", { name: "Composição do PC" });
+  await expect(sheet).toContainText("Adequação e desempenho não verificados");
+  await expect(sheet).not.toContainText("Sem medição de FPS");
+});
+
+test("PC montado interrompe a saída após mudança de composição pelo mesmo preço", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/produto/atlas-g?cenario=troca-variante");
+  await page.getByRole("button", { name: "Comparar com peças" }).click();
+  await expect(
+    page.getByText(/Não foi possível conferir esta oferta/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "PC montado ou peças?" }),
+  ).toHaveCount(0);
+  const buy = page.getByRole("button", { name: /Simular compra/ });
+  const delivery = page.getByRole("heading", { name: /Oferta de/ });
+  await expect(delivery).toContainText(/4\.490,00/);
+  await expect(buy).toBeEnabled();
+  await buy.press("Enter");
+  const warning = page.getByRole("main").getByRole("alert");
+  await expect(warning).toContainText(/composição/);
+  await expect(warning).toBeFocused();
+  await expect(buy).toHaveCount(0);
+  expect(context.pages()).toHaveLength(1);
+  await page.getByRole("link", { name: "Rever ofertas" }).press("Enter");
+  await expect(page).toHaveURL(/atual-variante#ofertas/);
+  const current = page.getByRole("main");
+  await expect(
+    current.getByRole("heading", { name: "Ofertas", exact: true }),
+  ).toBeFocused();
+  await expect(current.getByText(/confira a revisão 2/)).toBeVisible();
+  await expect(delivery).toContainText(/4\.490,00/);
+  expect(context.pages()).toHaveLength(1);
+  const popup = page.waitForEvent("popup");
+  await expect(buy).toBeEnabled();
+  await buy.press("Enter");
+  const tab = await popup;
+  await expect(tab).toHaveURL("/produto/saida-simulada");
+  await tab.close();
+});
+
+test("PC montado repete a conferência após falha de rede sem duplicar saídas", async ({
+  page,
+  context,
+}) => {
+  const api = "**/api/produto/reconferencia";
+  await page.route(api, (route) => route.abort(), { times: 1 });
+  await page.goto("/produto/atlas-g");
+  const buy = page.getByRole("button", { name: /Simular compra/ });
+  await page.getByRole("radio", { name: /Montagem parcial/ }).check();
+  await expect(buy).toBeDisabled();
+  await page.getByRole("checkbox", { name: /Estou ciente/ }).check();
+  await buy.click();
+  await expect(page.getByText(/Não foi possível conferir/)).toBeVisible();
+  await page.getByRole("button", { name: /Conferir novamente/ }).click();
+  await expect(page.getByText(/Oferta conferida/)).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+  const popup = page.waitForEvent("popup");
+  const sent = page.waitForRequest(api);
+  await buy.dblclick();
+  expect((await sent).postDataJSON()).toEqual({
+    modelId: "atlas-g",
+    offerId: "oferta-atlas-g-loja-b",
+    acceptedPartialAssembly: true,
+  });
+  const tab = await popup;
+  await expect(tab).toHaveURL("/produto/saida-simulada");
+  expect(context.pages()).toHaveLength(2);
+  await tab.close();
+});
+
+test("a ficha compara as peças da oferta escolhida sem gravar e importa só após confirmar", async ({
+  page,
+}) => {
+  await page.goto("/produto/atlas-g");
+  const saved = () =>
+    page.evaluate(() => localStorage.getItem("kurotech:minha-build"));
+  const compare = page.getByRole("button", { name: "Comparar com peças" });
+  await expect(compare).toBeEnabled();
+  await compare.press("Enter");
+  const preview = page.getByRole("region", { name: "PC montado ou peças?" });
+  await expect(preview).toContainText("4.490,00");
+  await expect(preview).toContainText("4.459,01");
+  await expect(preview).toContainText("2 pendências");
+  await expect(preview).not.toContainText("Diferença no PIX");
+  expect(await saved()).toBeNull();
+  await page.getByRole("radio", { name: /Montado e configurado/i }).check();
+  await expect(preview).toHaveCount(0);
+  const customize = page.getByRole("button", {
+    name: "Personalizar na Bancada",
+  });
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    "**/produto/atlas-g",
+    async (route) => {
+      await release.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await customize.press("Enter");
+    await expect(page.getByText("Conferindo a configuração…")).toBeVisible();
+    await compare.press("Enter");
+    await expect(page.getByText("Conferindo preços das peças…")).toBeVisible();
+  } finally {
+    release.resolve();
+  }
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("4.750,00");
+  expect(await saved()).toBeNull();
+  await page.keyboard.press("Escape");
+  await expect(customize).toBeFocused();
+  await expect(preview).toContainText("4.750,00");
+  expect(await saved()).toBeNull();
+  await customize.click();
+  await dialog.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  const build = JSON.parse((await saved()) ?? "null");
+  expect(build.origin).toEqual({ kind: "desktop", id: "atlas-g", revision: 1 });
+  expect(build.items).toHaveLength(8);
+  expect(build.profile).toBeUndefined();
+  expect(build.budgetCents).toBeUndefined();
+  const previous = await saved();
+  await page.goto("/produto/atlas-g");
+  await customize.click();
+  await expect(dialog).toContainText("4.490,00");
+  await dialog.getByRole("button", { name: "Substituir configuração" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  expect(await saved()).toBe(previous);
+});

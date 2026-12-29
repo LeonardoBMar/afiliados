@@ -58,6 +58,7 @@ function addMemoryAlternative(
   if (
     !cheaper &&
     scenario !== "promotion-ends-on-exit" &&
+    scenario !== "comparar-compras" &&
     scenario !== "stock-lost-on-exit"
   )
     return;
@@ -83,11 +84,28 @@ export function createGuidedDemoCatalog(
   const catalog = createMockRecommendationCatalog(
     recommendationPreviewScenarioSchema.catch("available").parse(scenario),
   );
-  const { offers, configurations } = catalog;
+  const { offers } = catalog;
+  if (scenario === "comparar-compras") {
+    const cpu = offers.find((entry) => entry.id === "oferta-cpu-b");
+    if (!cpu) throw new Error("CPU ausente na comparação.");
+    cpu.pixCents = 10_000;
+    if (stage === "initial") applyMemoryScenario(offers, scenario);
+  }
   if (usesExpirationBoundary(scenario)) prepareExpiration(offers);
   if (stage === "initial" && scenario !== "promotion-ends-on-exit")
     return catalog;
 
+  applyExitScenario(catalog, scenario);
+  return catalog;
+}
+
+function applyExitScenario(
+  {
+    offers,
+    configurations,
+  }: ReturnType<typeof createMockRecommendationCatalog>,
+  scenario: GuidedDemoScenario,
+) {
   applyMemoryScenario(offers, scenario);
   if (scenario === "configuration-withdrawn") {
     const tower = configurations.find(({ id }) => id === "torre-a");
@@ -96,8 +114,10 @@ export function createGuidedDemoCatalog(
       throw new Error("Torres A e B ausentes na demonstração.");
     tower.status = "archived";
     cpu.pixCents = 37_000;
-  } else if (scenario === "all-configurations-withdrawn") {
+  } else if (
+    scenario === "all-configurations-withdrawn" ||
+    scenario === "comparar-compras"
+  ) {
     for (const tower of configurations) tower.status = "archived";
   }
-  return catalog;
 }

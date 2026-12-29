@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DesktopAccessContext } from "@/lib/desktop-access";
 import { HeaderControls } from "./header-controls";
 import { BuildAccessContext } from "./build-access";
 
@@ -41,6 +42,55 @@ it("oferece o Modo Bancada no desktop e no menu móvel só quando disponível", 
   );
 });
 
+it("destaca PCs montados em Montar PC e no menu móvel com o destino contextual", () => {
+  const href = "/busca?categoria=computador&precoMax=3500";
+  render(
+    <DesktopAccessContext value={{ href, section: "build" }}>
+      <HeaderControls home={false} />
+    </DesktopAccessContext>,
+  );
+  const trigger = screen.getByRole("button", {
+    name: "Montar PC",
+    current: "location",
+  });
+  fireEvent.click(trigger);
+  const pc = { name: "PCs montados", current: "location" } as const;
+  const link = screen.getByRole("link", pc);
+  expect(link.getAttribute("href")).toBe(href);
+  link.focus();
+  fireEvent.keyDown(link, { key: "Escape" });
+  expect(document.activeElement).toBe(trigger);
+  const drawer = screen.getByRole("dialog", { hidden: true });
+  drawer.setAttribute("open", "");
+  expect(within(drawer).getByRole("link", pc).getAttribute("href")).toBe(href);
+});
+
+it("marca Ofertas nos dois menus e limpa a marca ao voltar para a busca geral", () => {
+  const href = "/busca?categoria=computador";
+  const { rerender } = render(
+    <DesktopAccessContext value={{ href, section: "offers" }}>
+      <HeaderControls home={false} />
+    </DesktopAccessContext>,
+  );
+  const offer = { name: "Ofertas", current: "location" } as const;
+  expect(screen.getByRole("link", offer).getAttribute("href")).toBe(
+    "/busca?ofertas=1",
+  );
+  const drawer = screen.getByRole("dialog", { hidden: true });
+  drawer.setAttribute("open", "");
+  expect(within(drawer).getByRole("link", offer)).toBeTruthy();
+  expect(
+    screen
+      .getByRole("button", { name: "Montar PC" })
+      .hasAttribute("aria-current"),
+  ).toBe(false);
+  rerender(
+    <DesktopAccessContext value={{ href, section: "search" }}>
+      <HeaderControls home={false} />
+    </DesktopAccessContext>,
+  );
+  expect(screen.queryByRole("link", offer)).toBeNull();
+});
 it.each([
   [0, ""],
   [1, "1"],

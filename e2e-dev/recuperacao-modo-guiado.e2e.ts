@@ -155,7 +155,7 @@ test("E12 interrompe a espera no prazo e recupera a mesma solicitação sem cria
     await page.clock.resume();
     await retry.press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Configuração recomendada" }),
+      page.getByRole("heading", { name: "PC montado recomendado" }),
     ).toBeFocused();
     expect(attempts).toHaveLength(2);
     expect(attempts[0]).toBeTruthy();
@@ -186,7 +186,7 @@ test("só repete automaticamente uma falha transitória e mantém a solicitaçã
   expect(bodies).toHaveLength(2);
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
+    page.getByRole("heading", { name: "PC montado recomendado" }),
   ).toBeFocused();
   expect(bodies[0]).toBeTruthy();
   expect(bodies).toEqual(Array(3).fill(bodies[0]));
@@ -212,7 +212,7 @@ test("não repete automaticamente uma resposta inválida e preserva os dados na 
   await page.getByRole("button", { name: "Atualizar consulta" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
+    page.getByRole("heading", { name: "PC montado recomendado" }),
   ).toBeFocused();
   expect(requests[0]).toBeTruthy();
   expect(requests).toEqual([requests[0], requests[0]]);
@@ -238,7 +238,7 @@ test("mantém o formulário disponível sem conexão e permite tentar novamente 
   }
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(
-    page.getByRole("heading", { name: "Configuração recomendada" }),
+    page.getByRole("heading", { name: "PC montado recomendado" }),
   ).toBeFocused();
 });
 

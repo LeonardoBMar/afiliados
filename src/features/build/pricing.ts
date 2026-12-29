@@ -191,6 +191,7 @@ function reviewBuild(build: Build, slice: Slice) {
       (!key || tower.profiles.some((entry) => profileKey(entry) === key)),
   );
   return {
+    desktopOrigin: slice.desktopOrigin,
     personalized: Boolean(
       build.origin && slice.originalItems && !sameParts(slice.originalItems),
     ),

@@ -466,3 +466,14 @@ it("permite conferir o impacto da quantidade antes de salvar na Bancada", () => 
     proposed: { quantity: 2 },
   });
 });
+
+it("não restaura uma torre por cima de um PC com o mesmo ID e revisão", () => {
+  const origin = { ...recommendation.origin, kind: "desktop" } as const;
+  const desktop = { ...base, origin, items: [cpu, mouse] };
+  expect(edit(desktop, { ...recommendation, items: [cpu2] }).status).toBe(
+    "invalid",
+  );
+  const pending = edit(desktop, { ...recommendation, origin, items: [cpu2] });
+  if (pending.status !== "confirmation") throw Error(pending.status);
+  expect(pending.proposedBuild).toMatchObject({ origin, items: [cpu2, mouse] });
+});

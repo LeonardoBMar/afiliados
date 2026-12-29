@@ -1,12 +1,17 @@
 "use server";
 import { readWorkbenchCompatibility } from "@/features/build/actions";
+import { reviewDesktopImport } from "@/features/build/desktop-import";
 import { partChoiceSchema } from "@/features/build/part-selection";
 import { reviewImport } from "@/features/build/recommendation-import";
 import { recordSchema } from "@/features/build/stored-record";
+import { desktopImportReferenceSchema } from "@/features/catalog/recommendation-reference";
 import { readGuidedParts } from "@/features/guided-setup/actions";
 import { guidedDemoScenarioSchema } from "@/features/guided-setup/schemas";
 import { isDevelopment } from "@/lib/env/server";
-import { developmentCatalog } from "@/server/catalog/development-source";
+import {
+  developmentCatalog,
+  loadDesktopImport,
+} from "@/server/catalog/development-source";
 
 export async function readImport(
   input: unknown,
@@ -16,15 +21,32 @@ export async function readImport(
   if (!isDevelopment) return;
   const scenario = guidedDemoScenarioSchema.safeParse(input).data;
   if (!scenario) return;
+  const services = {
+    prices: developmentCatalog({ journey: "build" }),
+    diagnose: readWorkbenchCompatibility,
+  };
+  const desktop = desktopImportReferenceSchema.safeParse(reference).data;
+  if (desktop) {
+    const base = recordSchema
+      .partial({ updatedAt: true })
+      .safeParse(current).data;
+    if (!base) return;
+    const snapshot = await loadDesktopImport(
+      desktop.origin,
+      scenario,
+      desktop.offerId,
+    );
+    if (!snapshot) return;
+    return reviewDesktopImport(services, desktop, base, snapshot);
+  }
   return reviewImport(
     {
+      ...services,
       source: developmentCatalog({
         journey: "guided",
         scenario,
         stage: "exit",
       }),
-      prices: developmentCatalog({ journey: "build" }),
-      diagnose: readWorkbenchCompatibility,
     },
     reference,
     current,

@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import { guidedRequestSchema } from "@/features/catalog/schemas";
 import { focusAndScroll } from "@/lib/focus";
 import { useHydrated } from "@/lib/use-hydrated";
+import { presentedResult } from "../consultation/consultation-response";
+import { guidedPurchaseRequestSchema } from "../schemas";
 import { sameGuidedAnswers } from "../session/guided-session";
 import type { useGuidedConsultation } from "../consultation/use-guided-consultation";
 import type { GuidedConsultationResult } from "../schemas";
@@ -18,15 +19,30 @@ const confirmationLabels = {
   error: "Respostas confirmadas",
 } satisfies Record<"pending" | GuidedConsultationResult["status"], string>;
 
+function parseAnswers({
+  purpose,
+  game,
+  priority,
+  workload,
+  budgetCents,
+  preference,
+  readyOnly,
+}: GuidedAnswers) {
+  const purchase = {
+    ...(preference && { preference }),
+    ...(readyOnly && { readyOnly }),
+  };
+  return guidedPurchaseRequestSchema.safeParse(
+    purpose === "study-work"
+      ? { purpose, workload, budgetCents, ...purchase }
+      : { game, priority, budgetCents, resolution: "1080p", ...purchase },
+  );
+}
 function validateAnswers(answers: GuidedAnswers) {
-  const { purpose, game, priority, workload, budgetCents } = answers;
+  const { purpose, game, workload } = answers;
   if (!purpose)
     return { field: { key: "purpose", name: "finalidade" } as const };
-  const parsed = guidedRequestSchema.safeParse(
-    purpose === "study-work"
-      ? { purpose, workload, budgetCents }
-      : { game, priority, budgetCents, resolution: "1080p" },
-  );
+  const parsed = parseAnswers(answers);
   if (parsed.success) return { request: parsed.data };
   if (purpose === "gaming" && !game)
     return { field: { key: "game", name: "jogo" } as const };
@@ -47,8 +63,11 @@ function submissionState(answers: GuidedAnswers, consultation: Consultation) {
   const { confirmed, wait, outcome } = consultation;
   const stillConfirmed = sameGuidedAnswers(confirmed, answers);
   const editing = stillConfirmed ? null : confirmed;
-  const announced = stillConfirmed && outcome?.result.status !== "error";
-  const status = outcome && !wait ? outcome.result.status : "pending";
+  const status =
+    outcome && !wait
+      ? presentedResult(outcome.result, consultation.displayed).status
+      : "pending";
+  const announced = stillConfirmed && status !== "error";
   const actionLabel = confirmed ? "Atualizar recomendação" : "Encontrar meu PC";
   const submitLabel = stillConfirmed ? confirmationLabels[status] : actionLabel;
 

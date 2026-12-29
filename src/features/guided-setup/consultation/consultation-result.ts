@@ -1,5 +1,10 @@
 import { isSimulatedReference } from "@/features/catalog/schemas";
 import { guidedConsultationResultSchema } from "../schemas";
+import type { GuidedChoice } from "../schemas";
+import type {
+  DesktopRecommendationCandidate,
+  ModalityDecision,
+} from "@/features/recommendations/modality-schemas";
 import type { Recommendation } from "@/features/recommendations/schemas";
 
 const roleOrder = [
@@ -52,17 +57,7 @@ export function toGuidedConsultationResult(
               resolution: profile.resolution,
               preset: profile.preset,
               gameVersion: profile.gameVersion,
-              benchmark: profile.benchmark && {
-                fps: profile.benchmark.fps,
-                metric: profile.benchmark.metric,
-                preset: profile.benchmark.preset,
-                date: profile.benchmark.date,
-                methodology: profile.benchmark.methodology,
-                gameVersion: profile.benchmark.gameVersion,
-                upscaling: profile.benchmark.upscaling,
-                frameGeneration: profile.benchmark.frameGeneration,
-                reference: publicReference(profile.benchmark),
-              },
+              benchmark: publicMeasurement(profile.benchmark),
             }),
       },
     },
@@ -100,11 +95,13 @@ function publicParts(
             affiliate,
             checkedAt,
             seller,
+            sellerKey,
             directSale,
             fulfilledBy,
           }) => ({
             id,
             seller,
+            sellerKey,
             directSale,
             fulfilledBy,
             storeId,
@@ -117,4 +114,105 @@ function publicParts(
       };
     })
     .sort((a, b) => roleOrder.indexOf(a.role) - roleOrder.indexOf(b.role));
+}
+
+export function publicChoice(
+  decision: ModalityDecision & Pick<GuidedChoice, "comparison">,
+): GuidedChoice {
+  const {
+    preference,
+    primaryModality,
+    alternativeModality,
+    primaryReason,
+    requiresUserChoiceForAlternative,
+    status,
+    budgetSummary,
+    modalities: { desktop },
+  } = decision;
+  return {
+    preference,
+    primaryModality,
+    alternativeModality,
+    primaryReason,
+    requiresUserChoiceForAlternative,
+    status,
+    budgetSummary,
+    comparison: decision.comparison,
+    desktop:
+      desktop.status === "recommended"
+        ? { status: "recommended", desktop: publicDesktop(desktop.desktop) }
+        : desktop,
+  };
+}
+
+function publicDesktop({
+  id,
+  name,
+  revision,
+  pixCents,
+  readyToUse,
+  requiresInternalInstallation,
+  compositionKind,
+  assembly,
+  limitations,
+  offer,
+  profile,
+}: DesktopRecommendationCandidate) {
+  return {
+    id,
+    name,
+    revision,
+    pixCents,
+    readyToUse,
+    requiresInternalInstallation,
+    compositionKind,
+    pendingInstallations:
+      assembly.status === "partial-assembly"
+        ? assembly.pendingInstallations
+        : undefined,
+    limitations,
+    offer: {
+      id: offer.id,
+      affiliate: offer.affiliate,
+      checkedAt: offer.checkedAt,
+      directSale: offer.directSale,
+      fulfilledBy: offer.fulfilledBy,
+      store: offer.store,
+      seller: offer.seller,
+    },
+    profile:
+      profile.purpose === "study-work"
+        ? { purpose: profile.purpose, workload: profile.workload }
+        : {
+            game: profile.game,
+            priority: profile.priority,
+            resolution: profile.resolution,
+          },
+    rationale: profile.rationale,
+    benchmark:
+      profile.purpose === "study-work"
+        ? undefined
+        : publicMeasurement(profile.benchmark),
+  };
+}
+
+function publicMeasurement(
+  benchmark: Extract<
+    DesktopRecommendationCandidate["profile"],
+    { game: string }
+  >["benchmark"],
+) {
+  return (
+    benchmark && {
+      fps: benchmark.fps,
+      metric: benchmark.metric,
+      preset: benchmark.preset,
+      date: benchmark.date,
+      methodology: benchmark.methodology,
+      gameVersion: benchmark.gameVersion,
+      upscaling: benchmark.upscaling,
+      frameGeneration: benchmark.frameGeneration,
+      reference: publicReference(benchmark),
+    }
+  );
 }

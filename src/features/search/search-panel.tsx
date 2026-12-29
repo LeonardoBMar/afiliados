@@ -17,8 +17,12 @@ import { useState } from "react";
 import { categoryLabels } from "@/features/catalog/category-labels";
 import { formatBrlBudget } from "@/lib/brl-budget";
 import { formatBrlFromCents } from "@/lib/format-currency";
-import { groupLabels, optionLabel } from "./facet-labels";
-import { facetLink } from "./facet-links";
+import {
+  groupLabels,
+  optionLabel,
+  removedCriteriaNotice,
+} from "./facet-labels";
+import { facetLink, optionLink } from "./facet-links";
 import { recognizedFacets } from "./facets";
 import { FilterFocus } from "./filter-focus";
 import { FilterGroup } from "./filter-group";
@@ -152,7 +156,7 @@ function FacetGroup({
       >
         {visible.map((value) => {
           const Icon = brandIcon(value);
-          const label = optionLabel(group, value);
+          const label = optionLabel(group, value, result.sellerLabels);
           return (
             <a
               key={value}
@@ -250,9 +254,9 @@ function Controls({
       <p
         id="criterios-atualizados"
         tabIndex={-1}
-        className="hidden scroll-mt-28 px-5 pb-4 text-body-sm target:block"
+        className="hidden scroll-mt-28 px-5 pb-4 text-body-sm target:block data-[active]:block"
       >
-        Removemos as especificações incompatíveis com a categoria selecionada.
+        {removedCriteriaNotice}
       </p>
       <div className="flex flex-wrap gap-2 px-5 pb-4 empty:hidden">
         {chips.map(({ label, href }) => (
@@ -351,28 +355,18 @@ function applied(result: FilterPreview) {
   const extra = additionalFilters(result);
   return chips.concat(extra, commercialChips(result));
 }
-function additionalFilters({ filters, query, criteria }: FilterPreview) {
+function additionalFilters(result: FilterPreview) {
+  const { filters, query, criteria, sellerLabels } = result;
   const recognized = recognizedFacets(criteria);
   const chips = [];
   for (const key of facetKeys)
     for (const value of filters.facets?.[key] ?? [])
       if (!(key === "categoria" && filters.origin) && recognized[key] !== value)
         chips.push({
-          label: `${groupLabels[key]} · ${optionLabel(key, value)}`,
+          label: `${groupLabels[key]} · ${optionLabel(key, value, sellerLabels)}`,
           href: facetLink(query, filters, key, value).href,
         });
   return chips;
-}
-function optionLink(
-  { query, filters }: FilterPreview,
-  key: FacetKey,
-  value: string,
-) {
-  const link = facetLink(query, filters, key, value);
-  return {
-    ...link,
-    href: link.href.includes("#") ? link.href : `${link.href}#filtro-${key}`,
-  };
 }
 function shownBrands(
   values: readonly string[],

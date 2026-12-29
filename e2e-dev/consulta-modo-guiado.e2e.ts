@@ -53,11 +53,20 @@ test("só consulta após confirmar e foca a única configuração recomendada", 
     release.resolve();
   }
 
+  await expectResultVisible(page, "PC montado recomendado");
+  await expect(page.getByText("Atlas G", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Ver peças separadas" })
+    .press("Enter");
   await expectResultVisible(page, "Configuração recomendada");
   await expect(page.getByText(/^Torre .+ \(simulação\)$/)).toHaveText(
     "Torre B (simulação)",
   );
-  await expect(page.getByText(/Revisão 1\b/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Configuração recomendada" })
+      .getByText(/Revisão 1\b/),
+  ).toBeVisible();
   await expect(
     page.getByText("CS2 · Mais FPS · 1080p", { exact: true }),
   ).toBeVisible();
@@ -107,3 +116,38 @@ test(
     await expect(panel).toContainText(/Falta R\$\s*0,01/);
   },
 );
+
+test("a escolha explícita conserva a tentativa e exige aceitar a alternativa", async ({
+  page,
+}) => {
+  await page.goto(
+    "/modo-guiado?jogo=cs2&prioridade=fluidez&orcamento=4620&modalidade=montado",
+  );
+  await expect(page.getByRole("radio", { name: "PC montado" })).toBeChecked();
+  await page
+    .getByRole("checkbox", { name: "Exigir PC pronto para usar" })
+    .check();
+  await page.getByRole("button", { name: "Encontrar meu PC" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Consulta de PC montado" })
+      .getByText(/PC montado acima do teto/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(/pronto=1/);
+  await page
+    .getByRole("button", { name: "Ver peças separadas" })
+    .press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeFocused();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Configuração recomendada" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "Exigir PC pronto para usar" }),
+  ).toBeChecked();
+});

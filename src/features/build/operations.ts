@@ -1,45 +1,16 @@
-import { z } from "zod";
-import { catalogItemSchema, offerSchema } from "@/features/catalog/schemas";
+import { catalogItemSchema } from "@/features/catalog/schemas";
 import {
-  buildItemSchema,
   buildSchema,
+  commandSchema,
   countBuildModels,
   recommendationChanges,
-  recommendationSchema,
 } from "./schemas";
 import type { BuildImpact } from "./build-impact";
+import type { z } from "zod";
 export type { BuildImpact } from "./build-impact";
-import type { Build, BuildItem } from "./schemas";
+import type { Build, BuildItem, Command } from "./schemas";
 import type { Catalog } from "@/features/catalog/schemas";
 
-const target = catalogItemSchema.pick({ modelId: true });
-const commandSchema = z.discriminatedUnion("type", [
-  recommendationSchema.extend({
-    type: z.literal("import"),
-    confirm: z.boolean(),
-    exchange: z.literal(true).optional(),
-  }),
-  target.extend({ type: z.literal("remove") }),
-  z.strictObject({ type: z.literal("clear") }),
-  z.strictObject({
-    type: z.literal("restore"),
-    origin: buildSchema.shape.origin.unwrap(),
-    items: buildSchema.shape.items.min(1),
-  }),
-  z.strictObject({
-    type: z.literal("budget"),
-    budgetCents: buildSchema.shape.budgetCents,
-  }),
-  z.strictObject({ type: z.enum(["add", "select"]), item: buildItemSchema }),
-  target.extend({ type: z.literal("replace"), item: buildItemSchema }),
-  catalogItemSchema.extend({ type: z.literal("quantity") }),
-  target.extend({
-    type: z.literal("offer"),
-    offerId: offerSchema.shape.id.nullable(),
-  }),
-  target.extend({ type: z.literal("mode"), mode: z.enum(["buy", "reuse"]) }),
-]);
-type Command = z.infer<typeof commandSchema>;
 type Placement = Extract<Command, { item: BuildItem }>;
 type Component = Catalog["models"][number];
 const modelIdSchema = catalogItemSchema.shape.modelId.brand<"ModelId">();
@@ -181,11 +152,7 @@ function applyRecommendation(
   modelFor: PositionSource,
 ) {
   const invalid = { status: "invalid", build } as const;
-  if (
-    command.type === "restore" &&
-    (build.origin?.id !== command.origin.id ||
-      build.origin.revision !== command.origin.revision)
-  )
+  if (command.type === "restore" && !sameOrigin(build.origin, command.origin))
     return invalid;
   if (!validComponents(command.items, modelFor)) return invalid;
   const { items, compositionChanged } = recommendationChanges(
@@ -198,7 +165,11 @@ function applyRecommendation(
     next.origin = command.origin;
     next.profile = command.profile;
     next.budgetCents = command.budgetCents;
-    if (!command.exchange && matches(next, JSON.stringify(build)))
+    if (
+      !command.exchange &&
+      command.origin.kind !== "desktop" &&
+      matches(next, JSON.stringify(build))
+    )
       return { status: "unchanged", build } as const;
   }
   return {
@@ -395,10 +366,24 @@ export function createBuildEditor({
           return { status: "cancelled", build: current } as const;
         if (!matches(current, snapshot))
           return { status: "stale", build: current } as const;
-        if (impact.exchange && matches(result.next, snapshot))
+        if (
+          (impact.exchange || impact.desktop) &&
+          matches(result.next, snapshot)
+        )
           return { status: "unchanged", build: current } as const;
         return apply(build, result, impact, clock);
       },
     } as const;
   };
+}
+
+function sameOrigin(
+  left: Build["origin"],
+  right: NonNullable<Build["origin"]>,
+) {
+  return (
+    left?.id === right.id &&
+    left.revision === right.revision &&
+    left.kind === right.kind
+  );
 }

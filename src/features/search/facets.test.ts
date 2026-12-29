@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { catalogClock } from "../../mocks/catalog-clock";
 import { createCatalogSample } from "../../mocks/catalog-sample";
 import { createPeripheralCatalog } from "../../mocks/peripheral-catalog";
-import { createProductCatalog } from "../../mocks/products";
-import { facetLink } from "./facet-links";
+import { createSearchCatalog } from "../../mocks/products";
+import { desktopFilters, facetLink } from "./facet-links";
 import { listUrl, readFilters, searchUrl } from "./navigation";
 import { createSearchQuery } from "./queries";
 
@@ -13,7 +13,7 @@ function from(text: string) {
   return parsed.data;
 }
 const search = createSearchQuery({
-  load: async () => createProductCatalog(),
+  load: async () => createSearchCatalog(),
   clock: catalogClock,
 });
 it("combina alternativas e grupos e conta cada opção sem restringir o próprio grupo", async () => {
@@ -104,6 +104,37 @@ it("pagina sem lacunas e com identidade estável sob permutação", async () => 
       .map((i) => i.id),
   );
 });
+it("preserva o tipo de PC escolhido ao abrir a categoria", () => {
+  const selected = desktopFilters(from("tipo=desktop&tipo=component"));
+  expect(selected.facets?.tipo).toEqual(["desktop"]);
+  expect(facetLink("", selected, "categoria", "computador").href).toBe(
+    "/busca?tipo=desktop",
+  );
+});
+
+it("abre a categoria de PCs com filtros compatíveis sem origem ou página", () => {
+  const filters = from(
+    "categoria=keyboard&tipo=peripheral&layout=ABNT2&loja=loja-a&precoMax=5000&ordem=nome&estoque=1&pagina=2",
+  );
+  expect(listUrl("", desktopFilters(filters))).toBe(
+    "/busca?loja=loja-a&precoMax=5000&estoque=1&categoria=computador&ordem=nome",
+  );
+  expect(filters.facets?.categoria).toEqual(["keyboard"]);
+});
+
+it("retira apenas critérios exclusivos ao sair de PCs montados", () => {
+  const filters = from(
+    "categoria=computador&montagem=Parcial&cpu=Ryzen&finalidade=Estudo&loja=loja-a&precoMax=5000&ordem=nome&estoque=1&marca=Atlas&pagina=2",
+  );
+  const link = facetLink("Atlas", filters, "categoria", "computador");
+  const url = new URL(link.href, "https://example.org");
+  expect(url.hash).toBe("#criterios-atualizados");
+  expect(url.searchParams.get("q")).toBe("Atlas");
+  expect(from(url.search)).toEqual(
+    from("loja=loja-a&precoMax=5000&ordem=nome&estoque=1&marca=Atlas"),
+  );
+});
+
 it("mantém atributos comuns e avisa quando a categoria invalida um filtro", () => {
   const before = from(
     "categoria=memory&categoria=storage&capacidade=32+GB&geracao=DDR5&marca=Flux",
@@ -156,7 +187,7 @@ it("considera categorias do texto ao remover atributos incompatíveis", () => {
   expect(removed.href).toContain("capacidade=32+GB");
 });
 it("reconhece a ficha de periféricos e PCs somente com a evidência estruturada", async () => {
-  const data = createProductCatalog();
+  const data = createSearchCatalog();
   const source = { kind: "manufacturer" as const, reference: "Ficha simulada" };
   for (const m of data.models)
     if ("kind" in m) {

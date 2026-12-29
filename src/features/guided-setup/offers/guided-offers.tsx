@@ -3,6 +3,7 @@ import { createContext, useContext, useId } from "react";
 import { offerActivation } from "@/components/catalog/offer-activation";
 import { Button } from "@/components/ui/button";
 import { GuidedParts } from "../result/guided-parts";
+import { partsRequest } from "../schemas";
 import { selectedOffer } from "./offer-selection";
 import { OfferTotals } from "./offer-totals";
 import { PartOffers } from "./part-offers";
@@ -13,6 +14,7 @@ import {
   useOffers,
 } from "./use-offers";
 import type { Props } from "./use-offers";
+import type { DesktopImportReference } from "@/features/catalog/recommendation-reference";
 import type { ReactNode } from "react";
 type OfferActionsProps = {
   sectionId: string;
@@ -27,7 +29,8 @@ type SelectionProps = {
   total: number;
 };
 export type PersonalizationProps = {
-  reference: ReturnType<typeof recommendationReference>;
+  reference:
+    ReturnType<typeof recommendationReference> | DesktopImportReference;
   context: SelectionProps["context"];
   disabled: boolean;
 };
@@ -227,7 +230,7 @@ function recommendationReference({
   choices,
   total,
 }: SelectionProps) {
-  const { budgetCents, ...profile } = context.submission.request;
+  const { budgetCents, ...profile } = partsRequest(context.submission.request);
   return {
     origin: { id: configuration.id, revision: configuration.revision },
     profile,

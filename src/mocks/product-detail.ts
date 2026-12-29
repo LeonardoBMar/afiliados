@@ -3,6 +3,10 @@ import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
 import { towerInclusions } from "./catalog-specifications";
+import {
+  createComparisonCatalog,
+  isComparisonModel,
+} from "./desktop-comparison";
 import { graphicsEvidence } from "./offer-evidence";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
@@ -56,6 +60,8 @@ export function createDetailSlice(
   includeMarketplace = false,
 ) {
   if (scenario === "failure") throw new Error("Falha simulada no catálogo.");
+  if (modelId === "atlas-g" || isComparisonModel(modelId))
+    return desktopSlice(modelId, scenario);
   const catalog = createDetailCatalog();
   const { offers, stores, models } = recordsForModels(
     catalog,
@@ -126,5 +132,51 @@ function applyOfferChange(offers: Offer[], scenario?: DetailScenario) {
     if (scenario === "expired") row.checkedAt = expiredAtBoundary;
     if (scenario === "estoque" || scenario === "out-of-stock")
       row.inStock = false;
+  }
+}
+
+function desktopSlice(modelId: string, scenario?: DetailScenario) {
+  const catalog = createComparisonCatalog();
+  const desktop = catalog.desktops.find(
+    ({ revision }) => revision.desktopId === modelId,
+  );
+  if (!desktop) throw new Error("Ficha do PC ausente");
+  const { models, offers, stores } = recordsForModels(
+    catalog,
+    new Set([modelId]),
+  );
+  const model = models[0];
+  applyChange(offers, model, scenario);
+  applyDesktopChange(desktop, scenario);
+  const ids = new Set<string>(
+    desktop.revision.composition.items.map((item) => item.modelId),
+  );
+  return {
+    modelId,
+    evidence: undefined,
+    configurations: [],
+    models: catalog.models.filter(
+      (item) => item.familyId === model?.familyId || ids.has(item.id),
+    ),
+    stores,
+    offers,
+    images: model && scenario !== "missing-image" ? modelImages(model) : [],
+    desktop,
+  };
+}
+
+function applyDesktopChange(
+  desktop: ReturnType<typeof createComparisonCatalog>["desktops"][number],
+  scenario?: DetailScenario,
+) {
+  if (scenario === "vendedor")
+    for (const condition of desktop.conditions)
+      if (condition.sellerId === partnerId) condition.sellerId = directId;
+  if (scenario === "variante") {
+    desktop.revision.revision++;
+    for (const condition of desktop.conditions)
+      condition.revision = desktop.revision.revision;
+    for (const item of desktop.revision.composition.items)
+      if (item.role === "memory") item.quantity++;
   }
 }

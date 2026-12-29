@@ -3,10 +3,13 @@ import {
   BookOpen,
   BriefcaseBusiness,
   Check,
+  Cpu,
   Gamepad2,
   Gauge,
   Image as ImageIcon,
   Layers,
+  Monitor,
+  Scale,
 } from "lucide-react";
 import { useId } from "react";
 import { GameScenery } from "@/components/games/game-scenery";
@@ -59,6 +62,11 @@ const workloads = {
   },
 };
 
+const purchaseOptions = {
+  desktop: { label: "PC montado", icon: Monitor },
+  parts: { label: "Peças separadas", icon: Cpu },
+  compare: { label: "Comparar", icon: Scale },
+};
 export function PurposeGroup({ draft }: GroupProps) {
   return (
     <ChoiceGroup
@@ -163,6 +171,34 @@ export function PriorityGroup({ draft }: GroupProps) {
           cenário.
         </p>
       </details>
+    </ChoiceGroup>
+  );
+}
+
+export function PurchaseGroup({ draft }: GroupProps) {
+  return (
+    <ChoiceGroup
+      name="modalidade"
+      title="Como prefere comprar?"
+      options={purchaseOptions}
+      selected={draft.answers.preference ?? "compare"}
+      onChoose={(preference) =>
+        draft.change({ preference, readyOnly: undefined })
+      }
+    >
+      {draft.answers.preference === "desktop" && (
+        <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-body-sm">
+          <input
+            type="checkbox"
+            className="size-5 accent-primary"
+            checked={Boolean(draft.answers.readyOnly)}
+            onChange={(event) =>
+              draft.change({ readyOnly: event.target.checked })
+            }
+          />
+          Exigir PC pronto para usar
+        </label>
+      )}
     </ChoiceGroup>
   );
 }

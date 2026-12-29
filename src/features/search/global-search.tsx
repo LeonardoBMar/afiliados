@@ -7,6 +7,7 @@ import {
   useEffectEvent,
   useRef,
 } from "react";
+import { DesktopAccessContext } from "@/lib/desktop-access";
 import { focusWithinViewport } from "@/lib/focus";
 import { useHydrated } from "@/lib/use-hydrated";
 import { SearchField } from "./search-field";
@@ -39,6 +40,7 @@ export function HeroSearch() {
   );
 }
 export function GlobalSearch() {
+  const access = useContext(DesktopAccessContext);
   const hydrated = useHydrated();
   const { open, show, dialog, requestClose, titleId } = useGlobalSearch();
   const button = useRef<HTMLButtonElement>(null);
@@ -49,10 +51,8 @@ export function GlobalSearch() {
     if (
       field?.getClientRects().length &&
       (shortcut || window.location.pathname === "/busca")
-    ) {
-      focusWithinViewport(field);
-      return;
-    }
+    )
+      return focusWithinViewport(field);
     const current = document.activeElement;
     if (
       current instanceof HTMLButtonElement &&
@@ -84,8 +84,9 @@ export function GlobalSearch() {
         ref={button}
         type="button"
         aria-label="Buscar peça..."
+        aria-current={access?.section === "search" ? "location" : undefined}
         aria-keyshortcuts="Control+k Meta+k"
-        className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-outline-control text-label-md hover:bg-surface-container-high disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled xl:w-auto xl:px-4"
+        className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full border border-outline-control text-label-md hover:bg-surface-container-high disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline xl:w-auto xl:px-4"
         onClick={() => activate()}
       >
         <Search aria-hidden="true" size={18} />

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { profileLabel } from "@/features/catalog/profile-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { DesktopPreview, pendingLabel } from "./desktop-preview";
 import type { BuildConfirmationRequest } from "./use-build-panel-editing";
 type ConfirmationDetails = Pick<
   BuildConfirmationRequest,
@@ -46,6 +47,7 @@ export function BuildPanelConfirmation({
       <h3 id={titleId} ref={title} tabIndex={-1} className="text-title-md">
         {heading}
       </h3>
+      {impact.desktop && <DesktopPreview desktop={impact.desktop} />}
       {impact.exchange && <ExchangeSummary exchange={impact.exchange} />}
       {clearing ? (
         <p>
@@ -200,12 +202,12 @@ function CompositionDetails({ request }: { request: ConfirmationDetails }) {
             </p>
           )}
           <p>Atual · {preferences(build)}</p>
-          <p>Recomendação · {preferences(proposedBuild)}</p>
+          <p>Após importar · {preferences(proposedBuild)}</p>
           {kept && <p>Permanecem na montagem · {kept}</p>}
         </>
       )}
       {removed && <p>Saem da montagem · {removed}</p>}
-      {added && <p>Entram na montagem · {added}</p>}
+      {!impact.desktop && added && <p>Entram na montagem · {added}</p>}
       {!added && !removed && (
         <p>As peças e quantidades permanecem as mesmas.</p>
       )}
@@ -264,7 +266,7 @@ function ImpactDetails({ request }: { request: ConfirmationDetails }) {
       <ConfirmationCosts request={request} />
       {impact.differenceCents !== undefined && (
         <p>
-          {impact.exchange
+          {impact.exchange || impact.desktop
             ? "Variação sobre a Minha Build"
             : "Diferença estimada"}
           : {formatBrlFromCents(impact.differenceCents)}
@@ -277,7 +279,7 @@ function ImpactDetails({ request }: { request: ConfirmationDetails }) {
         </p>
       )}
       {!!impact.pc?.pending && (
-        <p>Preços pendentes no PC · {impact.pc.pending}</p>
+        <p>{pendingLabel(impact.pc.pending, Boolean(impact.desktop))}</p>
       )}
       {impact.compatibility === "conflict" && (
         <p>{impact.conflicts.join(" · ")}</p>
@@ -287,20 +289,10 @@ function ImpactDetails({ request }: { request: ConfirmationDetails }) {
 }
 function confirmationText({ operation, impact, build }: ConfirmationDetails) {
   const replacing = build.items.some((item) => item.kind === "component");
-  if (impact.exchange) {
-    const action = impact.exchange.from
-      ? "Confirmar troca"
-      : "Confirmar adição";
-    return [`${action}?`, replacing ? "Substituir configuração" : action];
-  }
+  if (operation === "import") return importConfirmation(impact, replacing);
   switch (operation) {
     case "clear":
       return ["Limpar a montagem?", "Confirmar limpeza"];
-    case "import":
-      return [
-        "Personalizar meu PC?",
-        replacing ? "Substituir configuração" : "Confirmar importação",
-      ];
     case "restore":
       return ["Restaurar configuração recomendada?", "Confirmar restauração"];
     case "budget":
@@ -341,4 +333,20 @@ function modelLabel(labels: ConfirmationDetails["labels"], id: string) {
   return (
     labels?.find((model) => model.id === id)?.name ?? "Modelo sem identificação"
   );
+}
+
+function importConfirmation(
+  impact: ConfirmationDetails["impact"],
+  replacing: boolean,
+) {
+  if (impact.exchange) {
+    const action = impact.exchange.from
+      ? "Confirmar troca"
+      : "Confirmar adição";
+    return [`${action}?`, replacing ? "Substituir configuração" : action];
+  }
+  return [
+    impact.desktop ? "Personalizar na Bancada?" : "Personalizar meu PC?",
+    replacing ? "Substituir configuração" : "Confirmar importação",
+  ];
 }

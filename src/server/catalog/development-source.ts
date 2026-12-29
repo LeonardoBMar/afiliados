@@ -15,7 +15,10 @@ import { matchingIds, publishedBrands } from "@/features/search/queries";
 import { suggestionExpansion } from "@/features/search/suggestions";
 import { isDevelopment } from "@/lib/env/server";
 import { catalogClock, guidedDemoClock } from "@/mocks/catalog-clock";
+import { desktopBuildOrigin, desktopImportSnapshot } from "./desktop-import";
 import type { CatalogSource } from "@/features/catalog/read";
+import type { BuildOrigin } from "@/features/catalog/recommendation-reference";
+import type { Configuration } from "@/features/catalog/schemas";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 import type {
   RadarPhase,
@@ -24,7 +27,6 @@ import type {
 import type { RadarCatalog } from "@/features/radar/schemas";
 import type { Scenario } from "@/features/recommendations/preview-scenarios";
 import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
-
 import type { DetailScenario } from "@/mocks/product-detail";
 
 type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
@@ -37,7 +39,7 @@ type CatalogContext =
       scenario?: DetailScenario;
       includeMarketplace?: boolean;
     }
-  | { journey: "search" }
+  | { journey: "search"; scenario?: "comparacao" }
   | { journey: "build"; detail?: unknown }
   | { journey: "showcase"; scenario: ShowcaseScenario; retry: boolean }
   | { journey: "recommendation"; scenario: Scenario }
@@ -105,9 +107,13 @@ async function loadTowers(
 }
 
 let prepared: ReturnType<typeof loadProducts> | undefined;
-async function loadSearch(input: unknown) {
+let comparisonCatalog: ReturnType<typeof loadProducts> | undefined;
+async function loadSearch(input: unknown, scenario?: "comparacao") {
   const { query, suggestions, preview } = searchRequestSchema.parse(input);
-  const catalog = await (prepared ??= loadProducts());
+  const catalog =
+    scenario === "comparacao" || preview
+      ? await (comparisonCatalog ??= loadProducts(true))
+      : await (prepared ??= loadProducts());
   const { ids, towers } = preview
     ? {
         ids: new Set(preview.revisao ? [] : [preview.item]),
@@ -122,10 +128,35 @@ async function loadSearch(input: unknown) {
   for (const t of towers) for (const item of t.items) ids.add(item.modelId);
   return structuredClone({
     ...recordsForModels(catalog, ids),
+    ...desktopRecords(catalog, ids),
     configurations: towers,
     brands: publishedBrands(catalog.models),
     storeOptions: catalog.stores.map(({ id, name }) => ({ id, name })),
   });
+}
+function desktopRecords(
+  catalog: Awaited<ReturnType<typeof loadProducts>>,
+  ids: ReadonlySet<string>,
+) {
+  const desktops = catalog.desktops.filter(({ revision }) =>
+    ids.has(revision.desktopId),
+  );
+  const components = new Set<string>();
+  for (const { revision, conditions } of desktops) {
+    for (const item of revision.composition.items) components.add(item.modelId);
+    for (const part of conditions.flatMap(({ bundle }) =>
+      Object.values(bundle),
+    )) {
+      if (part.status === "included" && part.modelId)
+        components.add(part.modelId);
+    }
+  }
+  return {
+    desktops,
+    desktopModels: catalog.models.filter(
+      ({ id }) => components.has(id) && !ids.has(id),
+    ),
+  };
 }
 function searchCandidates(
   catalog: Awaited<ReturnType<typeof loadProducts>>,
@@ -138,9 +169,41 @@ function searchCandidates(
   return expansion ? matchingIds(catalog, expansion) : exact;
 }
 
-async function loadProducts() {
-  const { createProductCatalog } = await import("../../mocks/products");
-  return createProductCatalog();
+export async function guidedDesktopCatalog(scenario?: GuidedDemoScenario) {
+  if (!isDevelopment)
+    throw new Error("Simulações disponíveis apenas em desenvolvimento.");
+  const { createSearchCatalog } = await import("../../mocks/products");
+  const snapshot = createSearchCatalog();
+  if (scenario === "comparar-compras") {
+    const offer = snapshot.offers.find((item) => item.modelId === "atlas-g");
+    if (offer) offer.pixCents = 449_000;
+  }
+  return snapshot;
+}
+
+export async function loadDesktopImport(
+  origin: BuildOrigin,
+  scenario?: GuidedDemoScenario,
+  offerId?: string,
+) {
+  if (!isDevelopment || origin.kind !== "desktop") return;
+  return desktopImportSnapshot(
+    await guidedDesktopCatalog(scenario),
+    origin,
+    catalogClock().getTime(),
+    offerId,
+  );
+}
+
+async function loadProducts(comparison = false) {
+  if (comparison) {
+    const { createComparisonCatalog } =
+      await import("../../mocks/desktop-comparison");
+    return createComparisonCatalog();
+  }
+  const { createMultiSellerCatalog } =
+    await import("../../mocks/desktop-offers");
+  return createMultiSellerCatalog();
 }
 
 async function loadBuild(input: unknown, detail?: unknown) {
@@ -154,14 +217,7 @@ async function loadBuild(input: unknown, detail?: unknown) {
   const slice = recordsForModels(catalog, ids);
   return {
     ...slice,
-    originalItems:
-      origin &&
-      catalog.configurations.find(
-        (t) =>
-          t.id === origin.id &&
-          t.revision === origin.revision &&
-          t.status === "published",
-      )?.items,
+    ...(await buildOrigin(origin, catalog.configurations)),
     configurations: catalog.configurations.filter(
       (tower) =>
         tower.status === "published" &&
@@ -216,7 +272,12 @@ export function developmentCatalog(context: CatalogContext): CatalogSource {
       },
     };
   if (context.journey === "search")
-    return { clock: catalogClock, load: loadSearch };
+    return {
+      clock: catalogClock,
+      load(input) {
+        return loadSearch(input, context.scenario);
+      },
+    };
   if (context.journey === "build")
     return {
       clock: catalogClock,
@@ -270,5 +331,26 @@ export async function loadPublishedConfiguration(id: string, revision: number) {
       tower.id === id &&
       tower.revision === revision &&
       tower.status === "published",
+  );
+}
+
+async function buildOrigin(
+  origin: ReturnType<typeof modelsRequestSchema.parse>["origin"],
+  configurations: Configuration[],
+) {
+  if (!origin) return {};
+  if (origin.kind !== "desktop")
+    return {
+      originalItems: configurations.find(
+        (tower) =>
+          tower.id === origin.id &&
+          tower.revision === origin.revision &&
+          tower.status === "published",
+      )?.items,
+    };
+  return desktopBuildOrigin(
+    await guidedDesktopCatalog(),
+    origin,
+    catalogClock().getTime(),
   );
 }

@@ -1,4 +1,7 @@
 import "server-only";
+import { readResults } from "@/features/search/dal";
+import { createProductDetailQuery } from "@/features/catalog/product-detail";
+import { createOfferCheck } from "@/features/search/offers";
 import { readBuildPrices } from "@/features/build/pricing";
 import { highlightIds } from "@/features/radar/product-page";
 import {
@@ -409,4 +412,127 @@ it("limita anúncios e modelos ao recorte solicitado pela busca e pelas sugestõ
   expect(
     (await suggest("cs2")).filter((s) => s.kind === "configuration"),
   ).toHaveLength(3);
+});
+
+it("usa a mesma ficha do Atlas G no detalhe e na Busca sem publicar as peças como resultados", async () => {
+  const request = {
+    kind: "search",
+    query: "",
+    suggestions: false,
+    preview: { item: "atlas-g" },
+  } as const;
+  const source = developmentCatalog({ journey: "search" });
+  const detail = await developmentCatalog({ journey: "detail" }).load({
+    kind: "detail",
+    modelId: "atlas-g",
+  });
+  if (!detail || typeof detail !== "object" || !("desktop" in detail))
+    throw new Error("Ficha ausente");
+  expect(detail.desktop).toMatchObject({
+    revision: {
+      connectivity: { wifi: { state: "present", standard: "Wi-Fi 6" } },
+    },
+    conditions: expect.arrayContaining(
+      ["configured", "partial-assembly", "without-os"].map((status) =>
+        expect.objectContaining({
+          assembly: expect.objectContaining({ status }),
+        }),
+      ),
+    ),
+  });
+  expect(await source.load(request)).toMatchObject({
+    models: [{ id: "atlas-g" }],
+    desktopModels: expect.arrayContaining([
+      expect.objectContaining({ id: "gpu-4060" }),
+      expect.objectContaining({ id: "cpu-b" }),
+    ]),
+    desktops: [detail.desktop],
+  });
+  expect(
+    await source.load({ ...request, preview: { item: "gpu-4060" } }),
+  ).toMatchObject({ desktops: [], desktopModels: [] });
+});
+
+it("isola cinco PCs na simulação de comparação e mantém o modelo esgotado identificável", async () => {
+  const filters = { facets: { categoria: ["computador"] } };
+  const comparison = { ...filters, scenario: "comparacao" as const };
+  const normal = createSearchQuery(developmentCatalog({ journey: "search" }));
+  const result = await readResults("", undefined, comparison);
+  expect(
+    Object.fromEntries(result.items.map(({ id, pixCents }) => [id, pixCents])),
+  ).toStrictEqual({
+    "atlas-g": 449_000,
+    "atlas-g-flex": 429_000,
+    "atlas-home": 249_000,
+    "atlas-pro": 519_000,
+    "atlas-plus": undefined,
+  });
+  expect(
+    (await readResults("", undefined, { ...comparison, inStock: true })).total,
+  ).toBe(4);
+  expect((await normal("", undefined, filters)).items).toMatchObject([
+    { id: "atlas-g" },
+  ]);
+});
+
+it.each([
+  ["atlas-home", 249_000, 12],
+  ["atlas-pro", 519_000, 24],
+] as const)(
+  "mantém preço e garantia de %s entre a comparação e o detalhe",
+  async (modelId, pixCents, months) => {
+    const detail = createProductDetailQuery(
+      developmentCatalog({ journey: "detail" }),
+    );
+    const result = await detail({ modelId });
+    expect(result).toMatchObject({
+      status: "available",
+      offers: [{ offer: { pixCents } }],
+      desktop: {
+        choices: [
+          {
+            condition: { warranty: expect.stringContaining(`${months} meses`) },
+          },
+        ],
+      },
+    });
+    const check = createOfferCheck(developmentCatalog({ journey: "search" }));
+    if (result.status === "available")
+      expect((await check({ modelId })).offers).toEqual(result.offers);
+  },
+);
+
+it("mantém a ficha do Atlas Plus sem liberar preço nem oferta", async () => {
+  const detail = createProductDetailQuery(
+    developmentCatalog({ journey: "detail" }),
+  );
+  expect(await detail({ modelId: "atlas-plus" })).toMatchObject({
+    status: "no-price",
+    desktop: { choices: [] },
+  });
+});
+
+it("identifica e precifica a revisão publicada sem atribuí-la à composição histórica", async () => {
+  const result = await readBuildPrices(
+    developmentCatalog({ journey: "build" }),
+    {
+      formatVersion: 1,
+      editRevision: 1,
+      origin: { kind: "desktop", id: "atlas-g", revision: 2 },
+      items: [
+        { kind: "component", modelId: "cpu-b", quantity: 1, mode: "buy" },
+      ],
+    },
+  );
+  expect(result).toMatchObject({
+    status: "available",
+    desktopOrigin: {
+      slug: "atlas-g",
+      name: "Atlas G",
+      revision: 1,
+      priceCents: 475000,
+      verified: false,
+    },
+    personalized: false,
+  });
 });

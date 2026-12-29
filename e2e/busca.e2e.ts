@@ -14,10 +14,13 @@ test("a busca simulada e suas sugestões ficam fora do build público", async ({
     "/api/busca/filtros?q=mouse",
     "/busca?q=mouse",
     "/busca?ofertas=1",
+    "/busca?categoria=computador",
     "/api/busca/sugestoes?q=mouse",
   ]) {
     const response = await request.get(path);
     expect(response.status()).toBe(404);
-    expect(await response.text()).not.toContain("Vector M2");
+    const body = await response.text();
+    expect(body).not.toContain("Vector M2");
+    expect(body).not.toContain("Atlas G");
   }
 });

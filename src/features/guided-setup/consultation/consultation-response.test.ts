@@ -1,3 +1,4 @@
+import { guidedSubmissionSchema } from "../schemas";
 import { expect, it } from "vitest";
 import { createMockQuery } from "../../../mocks/recommendations";
 import { validateConsultationResponse } from "./consultation-response";
@@ -28,5 +29,28 @@ it("recusa uma diferença de orçamento incorreta por um centavo", () => {
   expect(validateConsultationResponse(result, request)).toEqual(result);
   expect(
     validateConsultationResponse({ ...result, missingCents: 2 }, request),
+  ).toEqual({ status: "error", reason: "invalid-response" });
+});
+
+it("valida compra e prontidão sem mudar o formato de links antigos", () => {
+  const submission = { attemptId: crypto.randomUUID(), request };
+  expect(guidedSubmissionSchema.parse(submission)).toEqual(submission);
+  const pc = {
+    ...submission,
+    request: { ...request, preference: "desktop", readyOnly: true },
+  };
+  expect(guidedSubmissionSchema.parse(pc)).toEqual(pc);
+  expect(
+    guidedSubmissionSchema.safeParse({
+      ...pc,
+      request: { ...pc.request, preference: "parts" },
+    }).success,
+  ).toBe(false);
+});
+
+it("não substitui o PC solicitado por peças quando a decisão está ausente", async () => {
+  const result = toGuidedConsultationResult(await createMockQuery()(request));
+  expect(
+    validateConsultationResponse(result, { ...request, preference: "desktop" }),
   ).toEqual({ status: "error", reason: "invalid-response" });
 });

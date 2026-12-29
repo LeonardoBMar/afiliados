@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { presentedBenefits } from "@/features/catalog/benefits";
+import { desktopComparisonSchema } from "@/features/catalog/desktop-comparison";
 import {
   centsSchema,
   gameSchema,
@@ -74,6 +75,13 @@ export const facetKeys = [
   "painel",
   "taxa",
   "sincronizacao",
+  "montagem",
+  "sistema",
+  "composicao",
+  "conectividade",
+  "finalidade",
+  "desempenho",
+  "vendedor",
   "beneficio",
 ] as const;
 export type FacetKey = (typeof facetKeys)[number];
@@ -89,6 +97,7 @@ const selections = z
 export const selectionOriginSchema = z.enum(["bancada", "guiado"]);
 export const commercialSchema = z
   .strictObject({
+    scenario: z.literal("comparacao").optional(),
     origin: selectionOriginSchema.optional(),
     stores: z.array(storeIdSchema).optional(),
     facets: selections.optional(),
@@ -124,6 +133,7 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   otherStoreCount: z.int().nonnegative().optional(),
   offerId: offerSchema.shape.id.optional(),
   store: modelSchema.shape.name.optional(),
+  desktopComparison: desktopComparisonSchema.optional(),
   hardwareRevision: modelSchema.shape.name.optional(),
   revision: z.int().positive().optional(),
   pixCents: centsSchema.optional(),
@@ -134,6 +144,7 @@ export const resultSchema = z.strictObject({
   query: searchInputSchema,
   filters: commercialSchema,
   stores: z.array(storeOptionSchema),
+  sellerLabels: z.record(z.string(), z.string()).optional(),
   criteria: searchCriteriaSchema,
   items: z.array(resultItem),
   emptyReason: z.enum(["stock", "filters", "text"]).optional(),

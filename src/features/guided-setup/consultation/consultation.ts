@@ -1,14 +1,19 @@
 import { CatalogReadError } from "@/features/catalog/read";
 import { profileKey } from "@/features/catalog/schemas";
 import { recommendationSchema } from "@/features/recommendations/schemas";
+import { samePurchase } from "@/features/recommendations/url-answers";
 import {
   guidedRecoveryMs,
   guidedSubmissionSchema,
   matchesBudget,
 } from "../schemas";
 import { ExpiringMap } from "./expiring-map";
-import type { GuidedSubmission } from "../schemas";
-import type { GuidedRequest } from "@/features/catalog/schemas";
+import type {
+  GuidedChoice,
+  GuidedPurchaseRequest as GuidedRequest,
+  GuidedSubmission,
+} from "../schemas";
+import type { ModalityError } from "@/features/recommendations/modality-schemas";
 import type { Recommendation } from "@/features/recommendations/schemas";
 
 const maxAttempts = 32;
@@ -28,7 +33,10 @@ export function guidedReadFailureReason(error: unknown) {
   return "invalid-response";
 }
 
-type GuidedQuote = Recommendation & { revisionToken?: string };
+type GuidedQuote = (Recommendation | ModalityError) & {
+  revisionToken?: string;
+  choice?: GuidedChoice;
+};
 type PendingRead = {
   controller: AbortController;
   promise: Promise<GuidedQuote>;
@@ -58,7 +66,8 @@ function reusableResult(
 ) {
   if (
     profileKey(attempt.answers) !== profileKey(request) ||
-    attempt.answers.budgetCents !== request.budgetCents
+    attempt.answers.budgetCents !== request.budgetCents ||
+    !samePurchase(attempt.answers, request)
   )
     throw new GuidedReadError(
       "rejected",
@@ -68,7 +77,7 @@ function reusableResult(
   if (attempt.current?.status === "recommended") return attempt.current;
 }
 
-function matchesAnswers(result: Recommendation, answers: GuidedRequest) {
+function matchesAnswers(result: GuidedQuote, answers: GuidedRequest) {
   if (result.status === "recommended")
     return (
       profileKey(result.configuration.profile) === profileKey(answers) &&
@@ -185,6 +194,12 @@ function startRead(
         const recommendation = parse(output);
         if (!matchesAnswers(recommendation, answers))
           throw new Error("Resultado incompatível com as respostas.");
+        if (
+          recommendation.status === "error" ||
+          (answers.preference === "desktop" &&
+            recommendation.choice?.desktop.status === "error")
+        )
+          return recommendation;
         attempt.result ??= recommendation;
         attempt.current = recommendation;
         return recommendation;

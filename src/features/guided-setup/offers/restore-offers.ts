@@ -29,7 +29,7 @@ export function saveOffers(
   return { ...display, revisionToken, ...selectedConditions(config, choices) };
 }
 
-function restoreChoices(
+export function restoreChoices(
   items: Configuration["items"],
   choices: GuidedSavedSelection["choices"],
   approvedTotalCents: number | undefined,

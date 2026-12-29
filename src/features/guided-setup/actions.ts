@@ -4,7 +4,7 @@ import { isDevelopment } from "@/lib/env/server";
 import { validateGuidedChoices } from "./reconfirmation/reconfirmation";
 import { guidedReconfirmationInputSchema } from "./reconfirmation/reconfirmation-schemas";
 import { guidedQuoteStore } from "./reconfirmation/reconfirmation.server";
-
+import { partsRequest } from "./schemas";
 import type { RecommendationReference } from "@/features/catalog/recommendation-reference";
 const alternativeSchema = guidedReconfirmationInputSchema.omit({
   targetPartId: true,
@@ -20,7 +20,7 @@ export async function readGuidedParts(
   try {
     const { id, revision, composition } = prior.tower;
     const selected = validateGuidedChoices(input, prior.tower);
-    const { budgetCents, ...profile } = input.submission.request;
+    const { budgetCents, ...profile } = partsRequest(input.submission.request);
     return recommendationReferenceSchema.parse({
       origin: { id, revision },
       budgetCents,

@@ -114,3 +114,150 @@ test("devolve o foco a Comparar ao fechar após voltar pelo link de detalhes", a
     .click();
   await expect(compare).toBeFocused();
 });
+
+test("compara quatro PCs pelo teclado, troca a oferta e preserva seleção e montagem no detalhe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const build = JSON.stringify(savedDiskBuild());
+  await page.addInitScript((value) => {
+    if (sessionStorage.getItem("montagem-inicial")) return;
+    localStorage.setItem("kurotech:minha-build", value);
+    sessionStorage.setItem("montagem-inicial", "1");
+  }, build);
+  const readBuild = () =>
+    page.evaluate(() => localStorage.getItem("kurotech:minha-build"));
+  const url = "/busca?categoria=computador&cenario=comparacao";
+  await page.goto(url);
+  const card = (slug: string) =>
+    page.getByRole("article").filter({
+      has: page.locator(`a[href="/produto/${slug}"]`),
+    });
+  const choice = (slug: string) =>
+    card(slug).getByRole("checkbox", { name: /Comparar/ });
+  for (const slug of ["atlas-g", "atlas-g-flex", "atlas-home", "atlas-pro"])
+    await choice(slug).press("Space");
+  await choice("atlas-plus").press("Space");
+  const bar = page.getByRole("region", { name: "Comparação de modelos" });
+  await expect(bar.getByRole("alert")).toContainText(
+    "Compare até quatro modelos",
+  );
+  await expect(choice("atlas-plus")).not.toBeChecked();
+  await bar.getByRole("button", { name: /Remover Atlas Home/ }).press("Enter");
+  await expect(
+    bar.getByRole("button", { name: /^Remover Atlas G (?!Flex)/ }),
+  ).toBeFocused();
+  await choice("atlas-plus").press("Space");
+  await bar
+    .getByRole("button", { name: "Comparar", exact: true })
+    .press("Enter");
+
+  const dialog = page.getByRole("dialog", { name: "Comparar modelos" });
+  await expect(dialog.getByRole("columnheader")).toContainText([
+    "Modelo",
+    "Atlas G",
+    "Atlas G Flex",
+    "Atlas Pro",
+    "Atlas Plus",
+  ]);
+  const row = (label: string) =>
+    dialog
+      .getByRole("row")
+      .filter({ has: page.getByRole("rowheader", { name: label }) });
+  const atlas = (label: string) => row(label).getByRole("cell").first();
+  await expect(row("Memória RAM").getByRole("rowheader")).toContainText(
+    "Diferença",
+  );
+  await expect(row("Memória RAM").getByRole("cell").last()).toContainText(
+    "2 × Flux D32",
+  );
+  await expect(row("Revisão").getByRole("rowheader")).toContainText(
+    "Diferença",
+  );
+  await expect(row("Wi-Fi").getByRole("cell").last()).toHaveText(
+    "Desconhecido",
+  );
+  await expect(row("Preço no PIX").getByRole("cell").last()).toContainText(
+    "Preço pendente",
+  );
+  const offer = dialog.getByRole("combobox", {
+    name: "Oferta de Atlas G",
+    exact: true,
+  });
+  await expect(offer).toHaveValue("oferta-atlas-g-orbital");
+  await expect(atlas("Preço no PIX")).toContainText("4.490,00");
+  await expect(atlas("Entrega")).toContainText("Montado sem sistema");
+  await expect(atlas("Vendedor")).toContainText("Parceiro Orbital");
+  await offer.focus();
+  await offer.press("ArrowDown");
+  await expect(offer).toHaveValue("oferta-atlas-g");
+  await expect(offer).toBeFocused();
+  await expect(offer).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const header = await row("Oferta")
+        .getByRole("rowheader")
+        .first()
+        .boundingBox();
+      const control = await offer.boundingBox();
+      return (
+        header &&
+        control &&
+        control.x >= header.x + header.width &&
+        control.x + control.width <= 320
+      );
+    })
+    .toBe(true);
+  await expect(atlas("Preço no PIX")).toContainText("4.750,00");
+  await expect(atlas("Vendedor")).toContainText("Loja A");
+  await expect(atlas("Entrega")).toContainText("Montado e configurado");
+  await expect(atlas("Sistema operacional")).toContainText("Windows 11 Home");
+  await expect(atlas("Garantia")).toContainText("12 meses");
+  await offer.press("ArrowDown");
+  await expect(offer).toHaveValue("oferta-atlas-g-loja-b");
+  await expect(atlas("Preço no PIX")).toContainText("4.890,00");
+  await expect(atlas("Entrega")).toContainText("Montagem parcial");
+  await expect(atlas("Vendedor")).toContainText("Loja B");
+  await expect(atlas("Garantia")).toHaveText("Desconhecido");
+  await expect(row("Preço no PIX").getByRole("cell").last()).toContainText(
+    "Preço pendente",
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  expect(await readBuild()).toBe(build);
+
+  await dialog
+    .getByRole("link", { name: "Atlas G", exact: true })
+    .press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Atlas G");
+  expect(await readBuild()).toBe(build);
+  await page.goBack();
+  await expect(page).toHaveURL(url);
+  await expect(card("atlas-g").getByRole("link")).toBeFocused();
+  for (const slug of ["atlas-g", "atlas-g-flex", "atlas-pro", "atlas-plus"])
+    await expect(choice(slug)).toBeChecked();
+  await expect(choice("atlas-home")).not.toBeChecked();
+  expect(await readBuild()).toBe(build);
+});
+
+test("mantém o seletor da última coluna visível ao estreitar a comparação", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await page.goto("/busca?categoria=computador&cenario=comparacao");
+  for (const slug of ["atlas-pro", "atlas-plus", "atlas-g-flex", "atlas-g"]) {
+    await page
+      .getByRole("article")
+      .filter({ has: page.locator(`a[href="/produto/${slug}"]`) })
+      .getByRole("checkbox")
+      .check();
+  }
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  const offer = page.getByRole("combobox", { name: "Oferta de Atlas G" });
+  await offer.focus();
+  await page.setViewportSize({ width: 320, height: 760 });
+  await expect(offer).toBeFocused();
+  await expect(offer).toBeInViewport({ ratio: 1 });
+});

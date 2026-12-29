@@ -29,7 +29,7 @@ export function GuidedSetup({ searchParams }: GuidedSetupProps) {
           Encontre o PC para o seu uso
         </h1>
         <p className="max-w-prose text-on-surface-variant">
-          Escolha como vai usar o PC e quanto quer gastar nas peças da torre.
+          Escolha como vai usar o PC e quanto quer gastar no PC.
         </p>
       </div>
 

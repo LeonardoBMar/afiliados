@@ -1,7 +1,12 @@
 import "server-only";
 import { expect, it, vi } from "vitest";
 import { offerReference } from "@/features/catalog/product-detail";
-import { checkProductOffer, readProduct, verifyProductExit } from "./dal";
+import {
+  readDesktopConversion,
+  checkProductOffer,
+  readProduct,
+  verifyProductExit,
+} from "./dal";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 
@@ -88,4 +93,80 @@ it.each([
   expect(
     await verifyProductExit({ ...choice, scenario: "atual-" + change }),
   ).toMatchObject({ status: "confirmed" });
+});
+
+const desktop = { modelId: "atlas-g", offerId: "oferta-atlas-g" };
+it("reconfere o conjunto inteiro e rejeita preço ou oferta de outro modelo", async () => {
+  expect(await verifyProductExit(desktop)).toEqual({
+    ...desktop,
+    status: "confirmed",
+    affiliate: false,
+    destination: "/produto/saida-simulada",
+  });
+  expect(await verifyProductExit({ ...desktop, pixCents: 100 })).toEqual({
+    status: "invalid-input",
+  });
+  expect(
+    await verifyProductExit({ ...desktop, offerId: "quartz-g8-orbital" }),
+  ).toEqual({ status: "unavailable" });
+});
+
+it("exige ciência da montagem parcial no servidor", async () => {
+  const partial = { ...desktop, offerId: "oferta-atlas-g-loja-b" };
+  expect(await verifyProductExit(partial)).toEqual({ status: "invalid-input" });
+  expect(
+    await verifyProductExit({ ...partial, acceptedPartialAssembly: true }),
+  ).toMatchObject({ status: "confirmed" });
+});
+
+it.each([
+  ["variante", "variant"],
+  ["vendedor", "seller"],
+  ["preco", "price-increased"],
+  ["afiliacao", "affiliate"],
+  ["destino", "destination"],
+] as const)(
+  "interrompe e reconfere o PC após troca de %s",
+  async (change, reason) => {
+    const choice = { ...desktop, offerId: "oferta-atlas-g-orbital" };
+    expect(
+      await verifyProductExit({ ...choice, scenario: "troca-" + change }),
+    ).toEqual({ status: "changed", reason });
+    expect(
+      await verifyProductExit({ ...choice, scenario: "atual-" + change }),
+    ).toMatchObject({ status: "confirmed" });
+  },
+);
+
+it("reconfere a oferta da ficha sem substituir vendedor, revisão ou preço", async () => {
+  const origin = { kind: "desktop", id: "atlas-g", revision: 1 };
+  for (const [offerId, priceCents] of [
+    ["oferta-atlas-g-orbital", 449000],
+    ["oferta-atlas-g", 475000],
+    ["oferta-atlas-g-loja-b", 489000],
+  ] as const) {
+    const ref = { origin, offerId };
+    expect(
+      (await readDesktopConversion(ref, undefined))?.desktop,
+    ).toMatchObject({
+      priceCents,
+    });
+  }
+  const chosen = { origin, offerId: "oferta-atlas-g-orbital" };
+  for (const scenario of [
+    "troca-variante",
+    "troca-preco",
+    "troca-vendedor",
+    "invalido",
+  ])
+    expect(await readDesktopConversion(chosen, scenario)).toBeUndefined();
+  expect(
+    await readDesktopConversion({ ...chosen, offerId: "ausente" }, undefined),
+  ).toBeUndefined();
+  expect(
+    await readDesktopConversion(
+      { ...chosen, origin: { ...origin, revision: 2 } },
+      undefined,
+    ),
+  ).toBeUndefined();
 });

@@ -1,7 +1,14 @@
+import { desktopOfferConditionSchema } from "@/features/catalog/desktop-offer-conditions";
 import { productCatalogSchema } from "@/features/catalog/products";
 import { storeIdSchema } from "@/features/catalog/sellers";
 import { createCatalog } from "./catalog";
 import { dataSheet } from "./catalog-specifications";
+import {
+  atlasWarranty,
+  createAtlasCondition,
+  createAtlasRevision,
+  manualSource,
+} from "./desktop-revision";
 import { featuredProducts, radarListings } from "./radar";
 import { offer } from "./stores";
 import { towerCooler, towerCoolerOffer } from "./tower-cooler";
@@ -38,6 +45,17 @@ function featuredModel(product: (typeof featuredProducts)[number]) {
 }
 
 const additionalModels = [
+  {
+    id: "board-am5",
+    familyId: "board-am5",
+    name: "Placa-mãe AM5",
+    role: "motherboard",
+    status: "published",
+    technical: {
+      socket: { value: "AM5", source: dataSheet("board-am5") },
+      memorySlots: { value: 4, unit: "slots", source: dataSheet("board-am5") },
+    },
+  },
   {
     id: "fan-120",
     familyId: "flux-fan",
@@ -173,4 +191,31 @@ export function createProductCatalog() {
       offer("atlas-g", 1, 475_000),
     ],
   });
+}
+
+export function createSearchCatalog() {
+  const revision = createAtlasRevision();
+  const listing = {
+    revision: {
+      ...revision,
+      connectivity: {
+        desktopId: revision.desktopId,
+        revision: revision.revision,
+        scope: "exact-revision" as const,
+        wifi: {
+          state: "present" as const,
+          standard: "Wi-Fi 6",
+          source: { ...manualSource },
+        },
+      },
+    },
+    baseline: createAtlasRevision(),
+    conditions: [
+      desktopOfferConditionSchema.parse({
+        ...createAtlasCondition(),
+        warranty: atlasWarranty(12),
+      }),
+    ],
+  };
+  return { ...createProductCatalog(), desktops: [listing] };
 }

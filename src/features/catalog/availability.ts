@@ -21,7 +21,9 @@ export function compareId(a: string, b: string) {
   return a > b ? 1 : 0;
 }
 
-export function compareOffers(a: Offer, b: Offer) {
+type PricedOffer = Pick<Offer, "pixCents" | "checkedAt" | "id">;
+export class UnsafeTotalError extends RangeError {}
+export function compareOffers(a: PricedOffer, b: PricedOffer) {
   return (
     a.pixCents - b.pixCents ||
     Date.parse(b.checkedAt) - Date.parse(a.checkedAt) ||
@@ -39,13 +41,15 @@ export function isOfferExpired(offer: Offer, now: number) {
 }
 
 export function isOfferValid(offer: Offer, now: number) {
+  return offer.inStock && isCurrentListing(offer, now);
+}
+function isCurrentListing(offer: Offer, now: number) {
   const age = now - Date.parse(offer.checkedAt);
   return (
     age >= 0 &&
     !isOfferExpired(offer, now) &&
     offer.active &&
     !offer.sellerSuspended &&
-    offer.inStock &&
     !offer.conditional &&
     isOfferDestinationValid(offer)
   );
@@ -218,7 +222,14 @@ export function isApprovedOffer(
   now: number,
   seller: Seller | undefined,
 ): boolean {
-  return seller?.status === "approved" && isOfferValid(offer, now);
+  return offer.inStock && isApprovedListing(offer, now, seller);
+}
+export function isApprovedListing(
+  offer: Offer,
+  now: number,
+  seller: Seller | undefined,
+) {
+  return seller?.status === "approved" && isCurrentListing(offer, now);
 }
 
 export function eligibleOffers<T extends Offer>(
@@ -306,7 +317,16 @@ function towerPricing(
   const stores = new Map(catalog.stores.map((store) => [store.id, store.name]));
   const select = indexOffers(catalog, now);
 
-  return { stores, models, select };
+  // Chave local à consulta, sem expor o identificador privado do vendedor.
+  const sellers = new Map(
+    catalog.stores.map((store) => [
+      store.id,
+      new Map(
+        store.sellers.map(({ id }, index) => [id, { sellerKey: index + 1 }]),
+      ),
+    ]),
+  );
+  return { stores, models, select, sellers };
 }
 
 function toTowerModel(model: Model): Model {
@@ -317,7 +337,7 @@ function toTowerModel(model: Model): Model {
 function buildTowerCandidate(
   tower: Configuration,
   profile: Configuration["profiles"][number],
-  { stores, models, select }: ReturnType<typeof towerPricing>,
+  { stores, models, select, sellers }: ReturnType<typeof towerPricing>,
   choices?: ReadonlyMap<string, string>,
 ) {
   const items = [];
@@ -332,6 +352,7 @@ function buildTowerCandidate(
     ).offers.map((entry) => ({
       id: entry.id,
       seller: entry.seller,
+      ...sellers.get(entry.storeId)?.get(entry.sellerId),
       directSale: entry.directSale,
       fulfilledBy: entry.fulfilledBy,
       storeId: entry.storeId,
@@ -344,7 +365,7 @@ function buildTowerCandidate(
     if (!best) return [];
     totalCents += best.pixCents;
     if (!Number.isSafeInteger(totalCents))
-      throw new RangeError("Total fora do intervalo seguro");
+      throw new UnsafeTotalError("Total fora do intervalo seguro");
     items.push({
       model: toTowerModel(model),
       quantity: item.quantity,

@@ -15,6 +15,10 @@ import type {
 import type { matchComponentQuery, SearchCriteria } from "./search-query";
 import type { ProductCatalog } from "@/features/catalog/products";
 
+export type SearchCandidate = ResultItem & {
+  desktopFacets?: Partial<Record<FacetKey, string[]>>;
+  desktopStore?: ProductCatalog["offers"][number]["storeId"];
+};
 type Match = ReturnType<typeof matchComponentQuery>;
 
 export function otherAttributes(
@@ -155,7 +159,7 @@ export function matchesBenefits(
   );
 }
 export function matchesFacets(
-  item: ResultItem,
+  item: SearchCandidate,
   filters: CommercialFilters,
   except?: FacetKey,
 ) {
@@ -166,24 +170,42 @@ export function matchesFacets(
     if (key === "beneficio") return matchesBenefits(item.benefits, filters);
     if (key === "categoria")
       return matchesCategory(item, group, filters.origin);
-    return group.includes(row[key] ?? "");
+    const options = item.desktopFacets?.[key];
+    return options
+      ? options.some((value) => group.includes(value))
+      : group.includes(row[key] ?? "");
   });
 }
-export function countsFor(items: ResultItem[], filters: CommercialFilters) {
+function facetOptions(item: SearchCandidate, key: FacetKey) {
+  if (key === "beneficio") return item.benefits ?? [];
+  const options = item.desktopFacets?.[key];
+  if (options) return options;
+  const value = values(item)[key];
+  if (!value) return [];
+  return key === "categoria" && item.subcategory
+    ? [value, item.subcategory]
+    : [value];
+}
+
+export function countsFor(
+  items: SearchCandidate[],
+  filters: CommercialFilters,
+) {
   return Object.fromEntries(
     facetKeys.map((key) => {
-      if (key === "beneficio") return [key, benefitCounts(items, filters)];
       const options = initialCounts(filters, key);
+      const counted = new Set<string>();
       for (const item of items) {
-        const value = values(item)[key];
-        if (!value) continue;
-        const count = Number(matchesFacets(item, filters, key));
-        options.set(value, (options.get(value) ?? 0) + count);
-        if (key === "categoria" && item.subcategory)
-          options.set(
-            item.subcategory,
-            (options.get(item.subcategory) ?? 0) + count,
-          );
+        const choices = facetOptions(item, key);
+        if (!choices.length) continue;
+        const matches = matchesFacets(item, filters, key);
+        for (const value of choices) {
+          if (!matches && key === "beneficio") continue;
+          const id = JSON.stringify([item.kind, item.id, value]);
+          if (counted.has(id)) continue;
+          options.set(value, (options.get(value) ?? 0) + Number(matches));
+          if (matches) counted.add(id);
+        }
       }
       return [key, Object.fromEntries(options)];
     }),
@@ -282,7 +304,9 @@ export function facetResults(
     return meetsPrice(item.pixCents, options, match.criteria.maxPriceCents);
   }
   const priced = items.filter((i) => within(i, filters));
-  const filtered = priced.filter((i) => matchesFacets(i, filters));
+  const filtered = distinctProducts(
+    priced.filter((i) => matchesFacets(i, filters)),
+  );
   const hasDiscount = filtered.some((item) => discount(item) > 0);
   const order =
     filters.order === "discount" && !hasDiscount ? undefined : filters.order;
@@ -296,16 +320,35 @@ export function facetResults(
   };
 }
 
-function benefitCounts(items: ResultItem[], filters: CommercialFilters) {
-  const options = new Map<string, number>();
-  for (const item of items) {
-    if (!item.benefits || !matchesFacets(item, filters, "beneficio")) continue;
-    for (const value of item.benefits)
-      options.set(value, (options.get(value) ?? 0) + 1);
+// A seleção comercial já ordenou as ofertas de cada revisão por PIX.
+function distinctProducts(candidates: SearchCandidate[]) {
+  const groups = Map.groupBy(candidates, (item) =>
+    item.kind === "desktop" ? item.id : item,
+  );
+  const items: ResultItem[] = [];
+  for (const group of groups.values()) {
+    const [first] = group;
+    if (!first) continue;
+    if (first.kind !== "desktop") {
+      items.push(first);
+      continue;
+    }
+    const item = { ...first };
+    delete item.desktopStore;
+    delete item.desktopFacets;
+    if (item.desktopComparison) {
+      item.desktopComparison = {
+        ...item.desktopComparison,
+        offers: group.flatMap((row) => row.desktopComparison?.offers ?? []),
+      };
+    }
+    if (first.desktopStore)
+      item.otherStoreCount =
+        new Set(group.map((row) => row.desktopStore)).size - 1;
+    items.push(item);
   }
-  return Object.fromEntries(options);
+  return items;
 }
-
 function initialCounts(filters: CommercialFilters, key: FacetKey) {
   const counts = new Map<string, number>();
   for (const value of filters.facets?.[key] ?? []) counts.set(value, 0);

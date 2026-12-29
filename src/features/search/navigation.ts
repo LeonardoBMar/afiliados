@@ -22,6 +22,7 @@ const orders = {
 const routeSchema = z
   .object({
     origin: commercialSchema.shape.origin,
+    scenario: commercialSchema.shape.scenario,
     stores: z
       .array(z.string().trim().min(1))
       .transform((ids) => (ids.length ? [...new Set(ids)] : undefined))
@@ -54,6 +55,7 @@ export function readFilters(params: URLSearchParams) {
       facets[key] = [...new Set(params.getAll(key).map((s) => s.trim()))];
   const raw = {
     origin: commercialSchema.shape.origin.safeParse(single("origem")).data,
+    scenario: commercialSchema.shape.scenario.safeParse(single("cenario")).data,
     page: single("pagina"),
     facets: Object.keys(facets).length ? facets : undefined,
     stores: params.getAll("loja"),
@@ -96,6 +98,7 @@ export function filterParams(filters: CommercialFilters = {}) {
   if (filters.inStock) params.set("estoque", "1");
   if (filters.offersOnly) params.set("ofertas", "1");
   appendSelections(params, filters);
+  if (filters.scenario) params.set("cenario", filters.scenario);
   if (filters.origin) params.set("origem", filters.origin);
   return params;
 }

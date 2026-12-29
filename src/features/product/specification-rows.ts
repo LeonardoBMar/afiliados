@@ -14,7 +14,12 @@ type Fact = Extract<
   Values<Model["technical"]>,
   { value: unknown } | { state: string } | undefined
 >;
-type Row = { label: string; value?: string; sources?: (Source | undefined)[] };
+type Row = {
+  id?: string;
+  label: string;
+  value?: string;
+  sources?: (Source | undefined)[];
+};
 const states = {
   present: "Presente",
   absent: "Ausente",

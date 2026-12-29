@@ -217,3 +217,48 @@ test("a contagem do cabeçalho usa modelos distintos e limita o indicador", asyn
     .analyze();
   expect(report.violations).toEqual([]);
 });
+
+test("Montar PC e Ofertas indicam a seção atual na cápsula e no menu móvel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  const { navigation, build } = headerControls(page);
+  await build.press("Enter");
+  const desktops = navigation.getByRole("link", { name: "PCs montados" });
+  await expect(desktops).toHaveAccessibleDescription(
+    "Compare computadores completos",
+  );
+  await desktops.click();
+  await expect(page).toHaveURL("/busca?categoria=computador");
+  await expect(build).toHaveAttribute("aria-current", "location");
+  await expect(build).toHaveAttribute("aria-expanded", "false");
+  await page.reload();
+  await expect(build).toHaveAttribute("aria-current", "location");
+  await page.setViewportSize({ width: 320, height: 720 });
+  const open = navigation.getByRole("button", { name: "Abrir menu" });
+  await open.click();
+  const drawer = page.getByRole("dialog", { name: "Menu" });
+  await expect(
+    drawer.getByRole("link", { name: "PCs montados" }),
+  ).toHaveAttribute("aria-current", "location");
+  await drawer.getByRole("link", { name: "Ofertas", exact: true }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL("/busca?ofertas=1");
+  await open.click();
+  await expect(
+    drawer.getByRole("link", { name: "Ofertas", exact: true }),
+  ).toHaveAttribute("aria-current", "location");
+  await expect(
+    drawer.getByRole("link", { name: "PCs montados" }),
+  ).not.toHaveAttribute("aria-current");
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(build).not.toHaveAttribute("aria-current");
+  await expect(
+    navigation.getByRole("link", { name: "Ofertas", exact: true }),
+  ).toHaveAttribute("aria-current", "location");
+  await page.goBack();
+  await expect(build).toHaveAttribute("aria-current", "location");
+});

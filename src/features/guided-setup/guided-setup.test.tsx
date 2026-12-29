@@ -63,7 +63,7 @@ test("associa e foca o erro de jogo após escolher a finalidade", async () => {
 });
 
 test.each([
-  ["", "Informe quanto você pode gastar nas peças da torre."],
+  ["", "Informe quanto você pode gastar no PC."],
   ["0", "Informe um valor maior que zero."],
   ["-4500", "Informe um valor maior que zero."],
   ["4500.50", "Use um valor em reais, como 4.500,50."],
@@ -1111,7 +1111,7 @@ test("escolhe a finalidade antes das perguntas específicas e conserva os centav
   const submit = screen.getByRole("button", { name: "Encontrar meu PC" });
   const play = screen.getByRole("radio", { name: "Jogar" });
   const study = screen.getByRole("radio", { name: "Estudar e trabalhar" });
-  expect(screen.getAllByRole("radio")).toHaveLength(2);
+  expect(screen.getAllByRole("radio")).toHaveLength(5);
   await user.click(submit);
   expect(document.activeElement).toBe(play);
   expect(play.getAttribute("aria-describedby")).toBe(

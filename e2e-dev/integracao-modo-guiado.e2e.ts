@@ -28,7 +28,9 @@ async function expectCleanForm(page: Page) {
   await expect(
     page.getByRole("heading", { name: "Sua configuração começa aqui" }),
   ).toBeVisible();
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(page.getByRole("radio", { checked: true })).toHaveAccessibleName(
+    "Comparar",
+  );
   await expect(budgetField(page)).toHaveValue("");
 }
 
@@ -57,6 +59,8 @@ test(
     await expect(
       main.getByRole("link", { name: /Modo Guiado.*Começar agora/ }),
     ).toHaveAttribute("href", "/modo-guiado");
+    const buildMenu = navigation.getByRole("button", { name: "Montar PC" });
+    await buildMenu.click();
     await expect(
       navigation.getByRole("link", { name: "Modo Guiado" }),
     ).toHaveAttribute("href", "/modo-guiado");
@@ -66,6 +70,7 @@ test(
     await expect(
       navigation.getByRole("link", { name: "Modo Bancada" }),
     ).toHaveAttribute("href", "/bancada");
+    await page.keyboard.press("Escape");
     await expect(main.getByRole("searchbox")).toHaveCount(0);
     await expect(
       footer.getByRole("heading", { name: "Plataforma" }),
@@ -94,9 +99,12 @@ test(
     await start.click();
     await expect(page).toHaveURL("/modo-guiado");
     await expectCleanForm(page);
+    await expect(buildMenu).toHaveAttribute("aria-current", "location");
+    await buildMenu.click();
     await expect(
       navigation.getByRole("link", { name: "Modo Guiado" }),
     ).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
     await expect(footer).toHaveCount(1);
     await expect(
       footer.getByRole("link", { name: "Privacidade" }),

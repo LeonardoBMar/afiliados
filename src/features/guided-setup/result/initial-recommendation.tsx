@@ -30,8 +30,8 @@ export function InitialRecommendation() {
             Sua configuração começa aqui
           </h2>
           <p className="max-w-prose text-on-surface-variant">
-            Com suas respostas, você poderá ver uma torre com peças revisadas,
-            entender por que ela foi escolhida e comparar os preços no PIX.
+            Compare um PC montado e peças separadas para seu perfil. Veja os
+            preços no PIX e entenda a recomendação.
           </p>
         </CardBody>
       </Card>

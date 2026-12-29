@@ -5,7 +5,9 @@ import { guidedRecoveryMs } from "../schemas";
 import {
   guidedMetricsEventSchema,
   guidedMetricsSummarySchema,
+  metricProfile,
 } from "./metrics-schemas";
+import type { GuidedSession } from "../session/guided-session";
 import type {
   GuidedMetricsEvent,
   GuidedMetricsPeriod,
@@ -75,6 +77,24 @@ function flush() {
     window.removeEventListener("online", flush);
   });
   return pending;
+}
+
+export function recordSessionMetric(
+  { demo, submission, startedAt, displayed }: GuidedSession,
+  type: "started" | "switched",
+) {
+  if (!demo) return;
+  const { request, attemptId } = submission;
+  if (type === "started") {
+    recordMetric(demo.scope, {
+      type,
+      attemptId,
+      confirmedAt: new Date(startedAt).toISOString(),
+      ...metricProfile(request),
+      preference: request.preference ?? "compare",
+    });
+  } else if (displayed)
+    recordMetric(demo.scope, { type, attemptId, modality: displayed });
 }
 
 export function recordMetric(scope: string, event: GuidedMetricsEvent) {

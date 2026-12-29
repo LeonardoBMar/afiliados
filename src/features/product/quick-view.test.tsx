@@ -66,7 +66,8 @@ it("permite consultar de novo após falha sem deixar o foco no fundo", async () 
   vi.mocked(readProduct)
     .mockRejectedValueOnce(Error())
     .mockResolvedValueOnce({ status: "not-found" });
-  render(<ProductQuickView modelId="arquivado" onClose={vi.fn()} />);
+  render(<ProductQuickView modelId="atlas-g" onClose={vi.fn()} />);
+  expect(screen.getByRole("status").textContent).toBe("Carregando produto…");
   await user.click(
     await screen.findByRole("button", { name: "Tentar novamente" }),
   );

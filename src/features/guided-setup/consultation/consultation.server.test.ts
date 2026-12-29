@@ -1,3 +1,5 @@
+import { sellerIdSchema } from "@/features/catalog/sellers";
+import { guidedDesktopCatalog } from "@/server/catalog/development-source";
 import { expect, it, vi } from "vitest";
 import { createCatalog, catalogClock } from "../../../mocks/catalog";
 import {
@@ -89,7 +91,10 @@ it.each([
       },
       scenario,
     );
-    expect(result).toEqual(expected);
+    const { choice, ...parts } = result;
+    expect(parts).toEqual(expected);
+    if (expected.status !== "error")
+      expect(choice?.desktop.status).toBe("unavailable");
   },
 );
 
@@ -445,6 +450,7 @@ it("não registra cotação para resultados não recomendados, expiração duran
     }),
     quotes,
     clock,
+    guidedDesktopCatalog,
   );
 
   // Resultado over-budget não registra cotação.
@@ -454,6 +460,14 @@ it("não registra cotação para resultados não recomendados, expiração duran
       request: { ...baseSubmission.request, budgetCents: 441999 },
     }),
   ).resolves.toEqual({
+    choice: expect.objectContaining({
+      status: "both-over-budget",
+      desktop: {
+        status: "over-budget",
+        minimumCents: 475000,
+        missingCents: 33001,
+      },
+    }),
     status: "over-budget",
     minimumCents: 442000,
     missingCents: 1,
@@ -696,4 +710,207 @@ it("propaga exceção inesperada do relógio durante a aquisição da sessão", 
     consult("escopo-relogio", baseSubmission, "available"),
   ).rejects.toThrow("Relógio indisponível na aquisição");
   expect(load).not.toHaveBeenCalled();
+});
+
+it("compara no mesmo teto, protege a tentativa e não expõe os dados internos da oferta do PC", async () => {
+  const scope = crypto.randomUUID();
+  const submission = {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 475_000,
+    },
+  } as const;
+  const result = await consultGuidedSetup(scope, submission);
+  expect(result).toMatchObject({
+    status: "recommended",
+    choice: {
+      preference: "compare",
+      primaryModality: "desktop",
+      alternativeModality: "parts",
+      desktop: {
+        status: "recommended",
+        desktop: {
+          id: "atlas-g",
+          pixCents: 475_000,
+          offer: {
+            affiliate: false,
+            checkedAt: expect.any(String),
+            directSale: expect.any(Boolean),
+            fulfilledBy: expect.stringMatching(/^(seller|platform)$/),
+          },
+        },
+      },
+    },
+  });
+  const failure = { status: "error", reason: "invalid-response" };
+  expect(
+    validateConsultationResponse(result, {
+      ...submission.request,
+      preference: "parts",
+    }),
+  ).toEqual(failure);
+  if (result.choice?.desktop.status !== "recommended")
+    throw new Error("PC ausente");
+  const desktop = result.choice.desktop.desktop;
+  for (const invalid of [
+    { ...desktop, requiresInternalInstallation: true },
+    { ...desktop, pixCents: 475001 },
+    { ...desktop, profile: { ...desktop.profile, game: "valorant" } },
+  ]) {
+    expect(
+      validateConsultationResponse(
+        {
+          ...result,
+          choice: {
+            ...result.choice,
+            desktop: { status: "recommended", desktop: invalid },
+          },
+        },
+        submission.request,
+      ),
+    ).toEqual(failure);
+  }
+  expect(JSON.stringify(result.choice)).not.toMatch(
+    /https?:|destination|modelId|sellerId|storeId/,
+  );
+  expect(
+    await consultGuidedSetup(scope, {
+      ...submission,
+      request: { ...submission.request, preference: "parts" },
+    }),
+  ).toEqual({ status: "error", reason: "rejected" });
+});
+
+it("filtra instalação pendente antes de oferecer o PC pronto e isola falha do montado", async () => {
+  const request = {
+    game: "cs2",
+    priority: "fluidez",
+    resolution: "1080p",
+    budgetCents: 475000,
+    preference: "desktop",
+  } as const;
+  async function read(scenario: GuidedDemoScenario, readyOnly: boolean) {
+    return consultGuidedSetup(
+      crypto.randomUUID(),
+      { attemptId: crypto.randomUUID(), request: { ...request, readyOnly } },
+      scenario,
+    );
+  }
+  expect((await read("montagem-parcial", false)).choice?.desktop).toMatchObject(
+    { status: "recommended", desktop: { requiresInternalInstallation: true } },
+  );
+  expect((await read("montagem-parcial", true)).choice).toMatchObject({
+    requiresUserChoiceForAlternative: true,
+    desktop: { status: "unavailable" },
+  });
+  expect(await read("falha-montado", false)).toMatchObject({
+    status: "recommended",
+    choice: { desktop: { status: "error" }, alternativeModality: "parts" },
+  });
+});
+
+it("repete a leitura do PC após falha parcial na mesma tentativa", async () => {
+  const scope = crypto.randomUUID();
+  const submission = {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 475000,
+      preference: "desktop",
+    },
+  } as const;
+  const read = () => consultGuidedSetup(scope, submission, "falha-montado");
+  expect((await read()).choice?.desktop.status).toBe("error");
+  expect((await read()).choice?.desktop.status).toBe("recommended");
+});
+
+it("compara preços da mesma tentativa sem expor o catálogo", async () => {
+  const result = await consultGuidedSetup(
+    crypto.randomUUID(),
+    {
+      attemptId: crypto.randomUUID(),
+      request: {
+        game: "cs2",
+        resolution: "1080p",
+        priority: "fluidez",
+        budgetCents: 475000,
+      },
+    },
+    "comparar-compras",
+  );
+  expect(result).toMatchObject({
+    status: "recommended",
+    configuration: { totalCents: 422000 },
+    choice: {
+      desktop: { desktop: { pixCents: 449000 } },
+      comparison: {
+        level: "goal",
+        system: expect.stringContaining("licença incluída"),
+      },
+    },
+  });
+  expect(JSON.stringify(result.choice)).not.toMatch(/modelId|https?:/);
+});
+
+it("distingue homônimos da mesma loja e agrupa ofertas do mesmo vendedor", async () => {
+  const catalog = createCatalog();
+  const memory = catalog.offers.find((item) => item.id === "oferta-memory");
+  const store = catalog.stores.find((item) => item.id === memory?.storeId);
+  const seller = store?.sellers.find((item) => item.id === memory?.sellerId);
+  if (!memory || !store || !seller) throw new Error("Vendedor ausente");
+  memory.sellerId = sellerIdSchema.parse("outro");
+  store.sellers.push({ ...seller, id: memory.sellerId, isPlatform: false });
+  const clock = () => new Date();
+  const read = createGuidedConsultationAction(
+    () => ({ load: async () => catalog, clock: catalogClock }),
+    createGuidedQuoteStore(clock),
+    clock,
+  );
+  const result = await read("homonimos", {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      priority: "fluidez",
+      resolution: "1080p",
+      budgetCents: 442000,
+    },
+  });
+  if (result.status !== "recommended") throw new Error("Peças ausentes");
+  const offers = result.configuration.items.map((item) => item.offers[0]);
+  expect(new Set(offers.map((offer) => offer.seller)).size).toBe(1);
+  expect(new Set(offers.map((offer) => offer.sellerKey)).size).toBe(2);
+});
+
+it("emite a referência do conjunto mesmo sem ofertas de peças", async () => {
+  const catalog = createCatalog();
+  catalog.offers = [];
+  const read = createGuidedConsultationAction(
+    () => ({ load: async () => catalog, clock: catalogClock }),
+    createGuidedQuoteStore(catalogClock),
+    catalogClock,
+    guidedDesktopCatalog,
+  );
+  const result = await read(crypto.randomUUID(), {
+    attemptId: crypto.randomUUID(),
+    request: {
+      game: "cs2",
+      resolution: "1080p",
+      priority: "fluidez",
+      budgetCents: 475000,
+    },
+  });
+  expect(result).toMatchObject({
+    status: "unavailable",
+    choice: {
+      desktop: {
+        status: "recommended",
+        desktop: { id: "atlas-g", revisionToken: expect.any(String) },
+      },
+    },
+  });
 });
