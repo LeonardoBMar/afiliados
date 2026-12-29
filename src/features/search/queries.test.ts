@@ -99,12 +99,14 @@ it("localiza categorias básicas em português sem atributos técnicos presumido
     load: async () => data,
     clock: catalogClock,
   });
-  expect((await read("fone")).items).toMatchObject([
-    { id: "nova-a", category: "iem", attributes: {} },
+  const phones = await read("fone");
+  const paste = await read("pasta térmica");
+  expect(phones.items).toMatchObject([{ id: "nova-a", category: "iem" }]);
+  expect(paste.items).toMatchObject([
+    { id: "nova-b", category: "thermal-paste" },
   ]);
-  expect((await read("pasta térmica")).items).toMatchObject([
-    { id: "nova-b", category: "thermal-paste", attributes: {} },
-  ]);
+  expect(phones.items[0]?.attributes).toStrictEqual({});
+  expect(paste.items[0]?.attributes).toStrictEqual({});
 });
 it("distingue preço pendente, publicação e correção opcional", async () => {
   const data = createSearchCatalog();

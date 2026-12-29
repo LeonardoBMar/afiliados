@@ -70,6 +70,12 @@ it("exibe peso, conexão e taxa de consulta de mouse com fontes e estado desconh
       weight: { value: 58, unit: "g", source },
       connection: { value: "Sem fio 2,4 GHz", source },
       pollingRate: { value: 4000, unit: "Hz", source },
+      sensor: { value: "Óptico", source },
+      shape: { value: "Simétrico", source },
+      length: { value: 120, unit: "mm", source },
+      width: { value: 62, unit: "mm", source },
+      height: { value: 38, unit: "mm", source },
+      battery: { value: 50, unit: "h", source },
     },
   });
   expect(specificationRows(model)).toEqual(
@@ -77,6 +83,12 @@ it("exibe peso, conexão e taxa de consulta de mouse com fontes e estado desconh
       { label: "Peso", value: "58 g", sources: [source] },
       { label: "Conexão", value: "Sem fio 2,4 GHz", sources: [source] },
       { label: "Taxa de consulta", value: "4000 Hz", sources: [source] },
+      { label: "Sensor", value: "Óptico", sources: [source] },
+      { label: "Formato", value: "Simétrico", sources: [source] },
+      { label: "Comprimento", value: "120 mm", sources: [source] },
+      { label: "Largura", value: "62 mm", sources: [source] },
+      { label: "Altura", value: "38 mm", sources: [source] },
+      { label: "Bateria", value: "50 h", sources: [source] },
     ]),
   );
   const unknown = productDisplaySchema.parse({
@@ -109,6 +121,7 @@ it("diferencia microfone e bateria ausentes de desconhecidos na ficha de headset
       connection: { value: "Sem fio 2,4 GHz", source },
       weight: { value: 265, unit: "g", source },
       microphone: { value: "Destacável", source },
+      drivers: { value: "Dinâmicos", source },
       battery: { value: 40, unit: "h", source },
     },
   });
@@ -117,6 +130,7 @@ it("diferencia microfone e bateria ausentes de desconhecidos na ficha de headset
       { label: "Conexão", value: "Sem fio 2,4 GHz", sources: [source] },
       { label: "Peso", value: "265 g", sources: [source] },
       { label: "Microfone", value: "Destacável", sources: [source] },
+      { label: "Transdutores", value: "Dinâmicos", sources: [source] },
       { label: "Bateria", value: "40 h", sources: [source] },
     ]),
   );
@@ -167,6 +181,8 @@ it("exibe diagonal e sincronização de monitor junto de resolução, painel e f
       panel: { value: "IPS", source },
       refreshRate: { value: 180, unit: "Hz", source },
       sync: { value: "FreeSync Premium", source },
+      ports: { value: "HDMI", source },
+      adjustments: { value: "Inclinação", source },
     },
   });
   expect(specificationRows(model)).toEqual(
@@ -176,6 +192,8 @@ it("exibe diagonal e sincronização de monitor junto de resolução, painel e f
       { label: "Painel", value: "IPS", sources: [source] },
       { label: "Taxa de atualização", value: "180 Hz", sources: [source] },
       { label: "Sincronização", value: "FreeSync Premium", sources: [source] },
+      { label: "Conexões", value: "HDMI", sources: [source] },
+      { label: "Ajustes", value: "Inclinação", sources: [source] },
     ]),
   );
 });
@@ -198,6 +216,8 @@ it("exibe tamanho, conexão e Rapid Trigger de teclado preservando layout e swit
       size: { value: "75%", source },
       connection: { value: "Com fio USB-C", source },
       rapidTrigger: { state: "present", source },
+      technology: { value: "Efeito Hall", source },
+      pollingRate: { value: 1000, unit: "Hz", source },
     },
   });
   expect(specificationRows(magnetic)).toEqual(
@@ -207,6 +227,8 @@ it("exibe tamanho, conexão e Rapid Trigger de teclado preservando layout e swit
       { label: "Tamanho", value: "75%", sources: [source] },
       { label: "Conexão", value: "Com fio USB-C", sources: [source] },
       { label: "Rapid Trigger", value: "Presente", sources: [source] },
+      { label: "Tecnologia", value: "Efeito Hall", sources: [source] },
+      { label: "Taxa de consulta", value: "1000 Hz", sources: [source] },
     ]),
   );
   const tactile = productDisplaySchema.parse({
