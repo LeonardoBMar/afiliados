@@ -61,13 +61,13 @@ export function compareDesktopExit(
     !sameVariant(previous.model, current.model)
   )
     return { status: "changed", reason: "variant" } as const;
+  if (JSON.stringify(previous.condition) !== JSON.stringify(current.condition))
+    return { status: "changed", reason: "conditions" } as const;
   if (previous.row.selection !== current.row.selection)
     return {
       status: "changed",
       reason: offerChangeReason(previous, current.row.offer, current.identity),
     } as const;
-  if (JSON.stringify(previous.condition) !== JSON.stringify(current.condition))
-    return { status: "changed", reason: "conditions" } as const;
   return {
     status: "confirmed",
     affiliate: current.row.offer.affiliate,
