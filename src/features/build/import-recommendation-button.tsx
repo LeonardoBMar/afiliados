@@ -10,6 +10,7 @@ import { editContext } from "./use-build-panel-editing";
 
 type ImportProps = {
   desktop?: boolean;
+  productPath?: string;
   disabled: boolean;
   onCancel?: () => void;
   onImported?: (differenceCents?: number) => void;
@@ -49,7 +50,7 @@ export function ImportRecommendationButton(props: ImportProps) {
         {props.exchange?.label ??
           (props.desktop ? "Personalizar na Bancada" : "Personalizar meu PC")}
       </Button>
-      {pending && !preview && <p role="status">Conferindo a recomendação…</p>}
+      {pending && !preview && <p role="status">Conferindo a configuração…</p>}
       {error && <p role="alert">{error}</p>}
       {preview && (
         <dialog
@@ -76,7 +77,7 @@ export function ImportRecommendationButton(props: ImportProps) {
   );
 }
 function useRecommendationImport(
-  { disabled, read, exchange }: ImportProps,
+  { disabled, read, exchange, productPath }: ImportProps,
   complete: (preview?: Preview) => void,
 ) {
   const edits = useBuildDemoEdits();
@@ -91,12 +92,11 @@ function useRecommendationImport(
     setPreview(undefined);
     trigger.current?.focus({ preventScroll: true });
   });
+  const path = productPath ?? (exchange ? "/busca" : "/modo-guiado");
   function active() {
-    return (
-      !!trigger.current?.isConnected &&
-      !trigger.current.disabled &&
-      window.location.pathname === (exchange ? "/busca" : "/modo-guiado")
-    );
+    const button = trigger.current;
+    if (!button?.isConnected || button.disabled) return false;
+    return window.location.pathname === path;
   }
   function finish(result: ImportResult) {
     if (!active()) return;
@@ -112,7 +112,7 @@ function useRecommendationImport(
     }
     setError(
       result.status === "unavailable"
-        ? "Não foi possível reconferir a recomendação. Consulte novamente."
+        ? "Não foi possível reconferir a configuração. Consulte novamente."
         : "A montagem ou as condições mudaram, ou a gravação falhou. Revise e tente novamente.",
     );
   }

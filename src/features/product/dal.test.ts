@@ -1,7 +1,12 @@
 import "server-only";
 import { expect, it, vi } from "vitest";
 import { offerReference } from "@/features/catalog/product-detail";
-import { checkProductOffer, readProduct, verifyProductExit } from "./dal";
+import {
+  readDesktopConversion,
+  checkProductOffer,
+  readProduct,
+  verifyProductExit,
+} from "./dal";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env/server", () => ({ isDevelopment: true }));
 
@@ -132,3 +137,36 @@ it.each([
     ).toMatchObject({ status: "confirmed" });
   },
 );
+
+it("reconfere a oferta da ficha sem substituir vendedor, revisão ou preço", async () => {
+  const origin = { kind: "desktop", id: "atlas-g", revision: 1 };
+  for (const [offerId, priceCents] of [
+    ["oferta-atlas-g-orbital", 449000],
+    ["oferta-atlas-g", 475000],
+    ["oferta-atlas-g-loja-b", 489000],
+  ] as const) {
+    const ref = { origin, offerId };
+    expect(
+      (await readDesktopConversion(ref, undefined))?.desktop,
+    ).toMatchObject({
+      priceCents,
+    });
+  }
+  const chosen = { origin, offerId: "oferta-atlas-g-orbital" };
+  for (const scenario of [
+    "troca-variante",
+    "troca-preco",
+    "troca-vendedor",
+    "invalido",
+  ])
+    expect(await readDesktopConversion(chosen, scenario)).toBeUndefined();
+  expect(
+    await readDesktopConversion({ ...chosen, offerId: "ausente" }, undefined),
+  ).toBeUndefined();
+  expect(
+    await readDesktopConversion(
+      { ...chosen, origin: { ...origin, revision: 2 } },
+      undefined,
+    ),
+  ).toBeUndefined();
+});

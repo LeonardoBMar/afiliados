@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { DesktopOffers } from "./desktop-offers";
+
 import { ExitScope } from "./exit-scope";
 import { Gallery } from "./gallery";
 import { Offers } from "./offers";
@@ -91,26 +91,15 @@ export function ProductDetail({
             scenario={scenario}
           >
             {variants}
-            {product.desktop ? (
-              <>
-                {product.variants.length > 1 && (
-                  <p className="text-body-sm text-on-surface-variant">
-                    Se a loja não mantiver a versão selecionada, escolha{" "}
-                    {model.name} e confira a revisão{" "}
-                    {product.desktop.facts.revision} antes da compra.
-                  </p>
-                )}
-                <DesktopOffers
-                  offers={product.offers}
-                  choices={product.desktop.choices}
-                />
-              </>
-            ) : (
-              <>
-                <Offers product={product} />
-                {children}
-              </>
+            {product.desktop && product.variants.length > 1 && (
+              <p className="text-body-sm text-on-surface-variant">
+                Se a loja não mantiver a versão selecionada, escolha{" "}
+                {model.name} e confira a revisão{" "}
+                {product.desktop.facts.revision} antes da compra.
+              </p>
             )}
+            {!product.desktop && <Offers product={product} />}
+            {children}
           </ExitScope>
           <ProductSpecifications
             model={model}

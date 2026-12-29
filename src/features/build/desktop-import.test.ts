@@ -4,7 +4,7 @@ import { catalogClock } from "@/mocks/catalog";
 import { exactItems } from "@/mocks/desktop-revision";
 import { developmentCatalog } from "@/server/catalog/development-source";
 import { readWorkbenchCompatibility } from "./actions";
-import { reviewDesktopImport } from "./desktop-import";
+import { compareDesktopParts, reviewDesktopImport } from "./desktop-import";
 import { openBuildStore } from "./local-store";
 import { readBuildPrices } from "./pricing";
 import { importRecommendation } from "./recommendation-import";
@@ -101,3 +101,40 @@ it.each(["concurrent", "failed", "changed"] as const)(
     store.close();
   },
 );
+
+it("a ficha preserva as preferências da montagem e permite ausência de perfil e teto", async () => {
+  const selection = { origin: reference.origin, offerId: reference.offerId };
+  for (const base of [
+    empty,
+    { ...empty, profile: reference.profile, budgetCents: 320000 },
+  ]) {
+    const result = await reviewDesktopImport(
+      services,
+      selection,
+      base,
+      desktop,
+    );
+    expect(result?.command).toMatchObject({
+      type: "import",
+      confirm: true,
+      origin: selection.origin,
+    });
+    expect(result?.command.profile).toEqual(base.profile);
+    expect(result?.command.budgetCents).toBe(base.budgetCents);
+  }
+});
+
+it("compara a oferta do vendedor com peças novas, sem importar ou somar o PC", async () => {
+  const preview = await compareDesktopParts(prices, reference.origin, {
+    ...desktop,
+    priceCents: 449000,
+  });
+  expect(preview?.desktop.priceCents).toBe(449000);
+  expect(preview?.desktop.items).toHaveLength(8);
+  expect(preview?.pc).toMatchObject({
+    status: "subtotal",
+    knownCents: 445901,
+    pending: 2,
+  });
+  expect(preview).not.toHaveProperty("command");
+});

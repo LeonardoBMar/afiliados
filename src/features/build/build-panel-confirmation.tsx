@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { profileLabel } from "@/features/catalog/profile-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { DesktopPreview, pendingLabel } from "./desktop-preview";
 import type { BuildConfirmationRequest } from "./use-build-panel-editing";
 type ConfirmationDetails = Pick<
   BuildConfirmationRequest,
@@ -85,38 +86,6 @@ export function BuildPanelConfirmation({
         </Button>
       </div>
     </section>
-  );
-}
-function DesktopPreview({
-  desktop,
-}: {
-  desktop: NonNullable<ConfirmationDetails["impact"]["desktop"]>;
-}) {
-  return (
-    <div className="grid gap-2 text-body-sm wrap-anywhere">
-      <p>
-        {desktop.name} · Revisão {desktop.revision} · PC montado{" "}
-        {desktop.priceCents === undefined
-          ? "sem preço atual"
-          : formatBrlFromCents(desktop.priceCents)}
-      </p>
-      <p>
-        Você passa a montar por peças. O preço do conjunto e os serviços da loja
-        não são transferidos. A confirmação altera a Minha Build e não realiza
-        uma compra.
-      </p>
-      <ul className="grid gap-2">
-        {desktop.items.map((item) => (
-          <li key={item.modelId}>
-            {item.quantity} × {item.name}
-            {item.unitsPerKit && ` · kit com ${item.unitsPerKit} unidades`}
-            {item.included.length > 0 &&
-              ` · inclui ${item.included.join(", ")}`}{" "}
-            · {partPrice(item)}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 function ExchangeSummary({
@@ -233,7 +202,7 @@ function CompositionDetails({ request }: { request: ConfirmationDetails }) {
             </p>
           )}
           <p>Atual · {preferences(build)}</p>
-          <p>Recomendação · {preferences(proposedBuild)}</p>
+          <p>Após importar · {preferences(proposedBuild)}</p>
           {kept && <p>Permanecem na montagem · {kept}</p>}
         </>
       )}
@@ -366,19 +335,6 @@ function modelLabel(labels: ConfirmationDetails["labels"], id: string) {
   );
 }
 
-function partPrice(
-  item: NonNullable<ConfirmationDetails["impact"]["desktop"]>["items"][number],
-) {
-  if (item.reused) return "Já possuo";
-  return item.priceCents === undefined
-    ? "Preço pendente"
-    : formatBrlFromCents(item.priceCents);
-}
-
-function pendingLabel(count: number, desktop: boolean) {
-  if (!desktop) return `Preços pendentes no PC · ${count}`;
-  return count === 1 ? "1 pendência de preço" : `${count} pendências de preço`;
-}
 function importConfirmation(
   impact: ConfirmationDetails["impact"],
   replacing: boolean,

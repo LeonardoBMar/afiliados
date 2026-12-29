@@ -3,16 +3,12 @@ import { priceComparison } from "./pricing";
 import { diagnoseImport } from "./recommendation-import";
 import {
   buildSchema,
+  desktopRecommendationSchema,
   recommendationChanges,
-  recommendationSchema,
   restoreComponents,
 } from "./schemas";
 import type { DesktopPreview } from "./build-impact";
-import type {
-  readRecommendationImport,
-  reviewImport,
-} from "./recommendation-import";
-
+import type { reviewImport } from "./recommendation-import";
 import type { Build } from "./schemas";
 import type { DesktopImportReference } from "@/features/catalog/recommendation-reference";
 import type { Model } from "@/features/catalog/schemas";
@@ -53,12 +49,48 @@ export async function reviewDesktopImport(
     prices,
     diagnose,
   }: Pick<Parameters<typeof reviewImport>[0], "prices" | "diagnose">,
-  { origin, profile, budgetCents }: DesktopImportReference,
+  reference:
+    DesktopImportReference | Pick<DesktopImportReference, "origin" | "offerId">,
   base: Build,
   desktop: Desktop,
-): ReturnType<typeof readRecommendationImport> {
-  const request = { origin, profile, budgetCents };
-  const recommendation = recommendationSchema.safeParse({
+) {
+  const quote = await desktopQuote(prices, reference, base, desktop);
+  if (!quote) return;
+  const { impact, proposed, lines, labels, recommendation, removed, preview } =
+    quote;
+  impact.desktop = preview;
+  if (impact.pc?.status !== "total") delete impact.differenceCents;
+  return diagnoseImport(diagnose, proposed, {
+    command: { type: "import", confirm: true, ...recommendation },
+    impact: { ...impact, quoteChange: undefined },
+    labels,
+    removed,
+    selections: lines.map((line) => line.offer?.selection),
+  });
+}
+
+export async function compareDesktopParts(
+  prices: Parameters<typeof priceComparison>[0],
+  origin: DesktopImportReference["origin"],
+  desktop: Desktop,
+) {
+  const result = await desktopQuote(
+    prices,
+    { origin },
+    { formatVersion: 1, editRevision: 0, items: [] },
+    desktop,
+  );
+  if (result) return { desktop: result.preview, pc: result.pc };
+}
+async function desktopQuote(
+  prices: Parameters<typeof priceComparison>[0],
+  reference: DesktopImportReference | Pick<DesktopImportReference, "origin">,
+  base: Build,
+  desktop: Desktop,
+) {
+  const { profile, budgetCents } = "profile" in reference ? reference : base;
+  const request = { origin: reference.origin, profile, budgetCents };
+  const recommendation = desktopRecommendationSchema.safeParse({
     ...request,
     items: restoreComponents(base.items, desktop.items),
   }).data;
@@ -74,18 +106,20 @@ export async function reviewDesktopImport(
   if (!lines || !impact.pc) return;
   const preview = previewItems(desktop, lines);
   if (!preview) return;
-  impact.desktop = {
+  const details = {
     name: desktop.name,
     revision: request.origin.revision,
     priceCents: desktop.priceCents,
     items: preview,
   };
-  if (impact.pc.status !== "total") delete impact.differenceCents;
-  return diagnoseImport(diagnose, proposed, {
-    command: { type: "import", confirm: true, ...recommendation },
-    impact: { ...impact, quoteChange: undefined },
+  return {
+    preview: details,
+    pc: impact.pc,
+    impact,
+    proposed,
+    lines,
     labels,
+    recommendation,
     removed,
-    selections: lines.map((line) => line.offer?.selection),
-  });
+  };
 }

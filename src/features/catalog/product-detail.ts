@@ -135,6 +135,7 @@ function desktopSelection(
     ranked,
     desktop: {
       facts: desktopFacts(data, revision, baseline),
+      exact: revision.composition.kind === "exact",
       choices,
     },
   };

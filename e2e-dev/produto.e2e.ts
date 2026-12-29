@@ -527,6 +527,11 @@ test("PC montado mantém a ficha sem estoque e recupera falha antes de trocar a 
   );
   await expect(variant).toBeFocused();
   await expect(page.getByText("Composição variável")).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: /Comparar com peças|Personalizar na Bancada/,
+    }),
+  ).toHaveCount(0);
   await expect(page.getByText(/Modelo variável/)).toBeVisible();
   await expect(page.getByRole("radio")).toHaveAccessibleName(/4\.290,00/);
   const sheet = page.getByRole("region", { name: "Composição do PC" });
@@ -539,6 +544,13 @@ test("PC montado interrompe a saída após mudança de composição pelo mesmo p
   context,
 }) => {
   await page.goto("/produto/atlas-g?cenario=troca-variante");
+  await page.getByRole("button", { name: "Comparar com peças" }).click();
+  await expect(
+    page.getByText(/Não foi possível conferir esta oferta/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "PC montado ou peças?" }),
+  ).toHaveCount(0);
   const buy = page.getByRole("button", { name: /Simular compra/ });
   const delivery = page.getByRole("heading", { name: /Oferta de/ });
   await expect(delivery).toContainText(/4\.490,00/);
@@ -594,4 +606,65 @@ test("PC montado repete a conferência após falha de rede sem duplicar saídas"
   await expect(tab).toHaveURL("/produto/saida-simulada");
   expect(context.pages()).toHaveLength(2);
   await tab.close();
+});
+
+test("a ficha compara as peças da oferta escolhida sem gravar e importa só após confirmar", async ({
+  page,
+}) => {
+  await page.goto("/produto/atlas-g");
+  const saved = () =>
+    page.evaluate(() => localStorage.getItem("kurotech:minha-build"));
+  const compare = page.getByRole("button", { name: "Comparar com peças" });
+  await expect(compare).toBeEnabled();
+  await compare.press("Enter");
+  const preview = page.getByRole("region", { name: "PC montado ou peças?" });
+  await expect(preview).toContainText("4.490,00");
+  await expect(preview).toContainText("4.459,01");
+  await expect(preview).toContainText("2 pendências");
+  await expect(preview).not.toContainText("Diferença no PIX");
+  expect(await saved()).toBeNull();
+  await page.getByRole("radio", { name: /Montado e configurado/i }).check();
+  await expect(preview).toHaveCount(0);
+  const customize = page.getByRole("button", {
+    name: "Personalizar na Bancada",
+  });
+  const release = Promise.withResolvers<void>();
+  await page.route(
+    "**/produto/atlas-g",
+    async (route) => {
+      await release.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await customize.press("Enter");
+    await expect(page.getByText("Conferindo a configuração…")).toBeVisible();
+    await compare.press("Enter");
+    await expect(page.getByText("Conferindo preços das peças…")).toBeVisible();
+  } finally {
+    release.resolve();
+  }
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("4.750,00");
+  expect(await saved()).toBeNull();
+  await page.keyboard.press("Escape");
+  await expect(customize).toBeFocused();
+  await expect(preview).toContainText("4.750,00");
+  expect(await saved()).toBeNull();
+  await customize.click();
+  await dialog.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  const build = JSON.parse((await saved()) ?? "null");
+  expect(build.origin).toEqual({ kind: "desktop", id: "atlas-g", revision: 1 });
+  expect(build.items).toHaveLength(8);
+  expect(build.profile).toBeUndefined();
+  expect(build.budgetCents).toBeUndefined();
+  const previous = await saved();
+  await page.goto("/produto/atlas-g");
+  await customize.click();
+  await expect(dialog).toContainText("4.490,00");
+  await dialog.getByRole("button", { name: "Substituir configuração" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  expect(await saved()).toBe(previous);
 });

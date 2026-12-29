@@ -55,6 +55,7 @@ it.each(
   [
     null,
     ["src/features/guided-personalization/actions.ts"],
+    ["src/features/product-personalization/actions.ts"],
     ["src/features/catalog/desktop-exit.ts"],
     ["src/features/recommendations/modality-decision.ts"],
     ["src/server/catalog/guided-modalities.ts"],

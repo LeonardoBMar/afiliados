@@ -1,5 +1,6 @@
 "use client";
 import { useId } from "react";
+import { PriceDifference } from "@/components/catalog/price-difference";
 import { Card, CardBody } from "@/components/ui/card";
 import { categoryLabels } from "@/features/catalog/category-labels";
 import { componentLabel } from "@/features/catalog/desktop-facts";
@@ -12,11 +13,6 @@ import type { Configuration } from "../offers/offer-recheck";
 import type { GuidedChoice } from "../schemas";
 import type { GuidedSavedSelection } from "../session/guided-session";
 
-const direction = {
-  parts: "a mais pelo PC",
-  desktop: "a mais pelas peças",
-  tie: "",
-};
 const relations = {
   exact: "Mesmos componentes",
   similar: "Configuração semelhante",
@@ -124,10 +120,7 @@ function Prices({ prices }: { prices: ReturnType<typeof currentPrices> }) {
             : sellerCount(prices.sellers)}
         </div>
       </div>
-      <p className="font-semibold">
-        Diferença no PIX · {formatBrlFromCents(prices.differenceCents)}{" "}
-        {direction[prices.cheaperModality]}
-      </p>
+      <PriceDifference prices={prices} />
       <p>
         Antes de montagem à parte, serviços e frete por destino. O custo final
         pode mudar.

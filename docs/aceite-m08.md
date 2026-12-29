@@ -27,6 +27,10 @@ A [especificação #271](https://github.com/LeonardoBMar/afiliados/issues/271) s
 
 Os dois testes partem de instâncias novas da mesma composição Atlas G. Retirar a única oferta da fonte deixa a torre por peças indisponível, mantendo o PC a R$ 4.750 e sua saída confirmada. No sentido inverso, avançar apenas a revisão e suas referências, mantendo o mesmo PIX, bloqueia a saída por mudança de variante. A lista de ofertas e o resultado da avaliação por peças permanecem idênticos. A [comparação de saída](../src/features/catalog/desktop-exit.test.ts) também distingue alteração de licença com aumento de preço.
 
+### Entrada pela ficha do PC
+
+A ficha permite comparar peças novas com o PC do vendedor escolhido. O Atlas G da Orbital a R$ 4.490 apresenta subtotal de R$ 4.459,01 e duas pendências. Trocar para a Loja A descarta a comparação. Na nova prévia o conjunto custa R$ 4.750. Cancelar devolve o foco sem editar. Confirmar importa oito componentes e preserva a ausência de perfil e teto. A variante Flex informa que a composição é variável e mantém as duas ações indisponíveis. O mesmo diálogo atende a ficha e o Guiado.
+
 ## QA e limites
 
 A Busca mantém grade e filtros compartilhados e identifica a compra integral no cartão. A comparação entre modalidades e a prévia de importação acrescentam ao Guiado informações exigidas pelo contrato, sem tela própria no Stitch.
