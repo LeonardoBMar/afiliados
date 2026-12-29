@@ -83,6 +83,8 @@ Separar “Comprar PC”, “Personalizar na loja” quando o configurador e o d
 
 Especializar `/produto/[slug]`. Apresentar nome, imagens, preço, compra, montagem e sistema, adequação ao perfil, desempenho aplicável, principais componentes, comparação entre vendedores e com peças, personalização, especificações e garantia. Usar galeria comercial quadrada com fotos autorizadas do modelo, frente, lateral, interior, conexões e embalagem quando disponíveis. Identificar ilustrações. Basear possibilidades de expansão nas mesmas regras da [Bancada](bancada.md).
 
+Na ficha, “Comparar com peças” recota a composição exata como peças novas e mantém a oferta do vendedor escolhido. A comparação não grava dados na Minha Build. Se faltar preço, mostrar o subtotal e as pendências sem calcular diferença. A troca de vendedor descarta a comparação anterior. “Personalizar na Bancada” preserva perfil, teto e itens reaproveitados aplicáveis da Minha Build. Se não houver perfil ou teto, manter a ausência. A prévia mostra as condições recalculadas antes de confirmar. A compra integral continua independente.
+
 No M08, “PCs montados” em “Montar PC” abre a [Busca](busca.md) em `/busca?categoria=computador`. O mesmo filtro de categoria está disponível na pesquisa geral. Usar a mesma consulta, grade, ordenação, paginação e comparação. Preservar a finalidade, o perfil e o teto aplicáveis nas entradas contextuais. Manter a Busca e seus filtros fora da indexação e do sitemap.
 
 Adiar a rota `/pcs-montados` e dispensar redirecionamento no M08. Reavaliar uma página editorial indexável quando houver cobertura real e conteúdo próprio, como seleções por perfil com critérios documentados.

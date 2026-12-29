@@ -20,7 +20,9 @@ import {
   offerReference,
 } from "@/features/catalog/product-detail";
 import { createProductOfferCheck } from "@/features/catalog/product-offer-check";
+import { desktopImportReferenceSchema } from "@/features/catalog/recommendation-reference";
 import { productExitDestination } from "@/lib/open-demo";
+import { desktopImportSnapshot } from "@/server/catalog/desktop-import";
 import { developmentCatalog } from "@/server/catalog/development-source";
 import { exitResponseSchema } from "./exit-schema";
 import type { ExitResponse } from "./exit-schema";
@@ -107,41 +109,81 @@ function exitResponse(
   return result;
 }
 
+const conversionSchema = z.strictObject({
+  reference: desktopImportReferenceSchema.pick({ origin: true, offerId: true }),
+  scenario: detailScenarioSchema,
+});
+export async function readDesktopConversion(
+  reference: unknown,
+  scenario: unknown,
+): Promise<
+  | {
+      reference: z.infer<typeof conversionSchema>["reference"];
+      desktop: NonNullable<ReturnType<typeof desktopImportSnapshot>>;
+    }
+  | undefined
+> {
+  const parsed = conversionSchema.safeParse({ reference, scenario }).data;
+  if (!parsed) return;
+  const { origin, offerId } = parsed.reference;
+  const previous = await desktopQuote(origin.id, offerId, parsed.scenario);
+  const current = await desktopQuote(
+    origin.id,
+    offerId,
+    detailScenarioSchema.parse(reviewedScenario(parsed.scenario)),
+  );
+  if (
+    !current ||
+    compareDesktopExit(previous?.snapshot, current.snapshot).status !==
+      "confirmed"
+  )
+    return;
+  const result = desktopImportSnapshot(
+    current.catalog,
+    origin,
+    current.now,
+    offerId,
+  );
+  if (result?.priceCents !== undefined)
+    return { reference: parsed.reference, desktop: result };
+}
+async function desktopQuote(
+  modelId: string,
+  offerId: string,
+  key: z.infer<typeof detailScenarioSchema>,
+) {
+  const { load, clock } = detailSource(key);
+  const data = detailSliceSchema.parse(await load({ kind: "detail", modelId }));
+  if (data.modelId !== modelId || data.desktop?.revision.desktopId !== modelId)
+    return;
+
+  const now = z.date().parse(clock()).getTime();
+  return {
+    catalog: { ...data, desktops: [data.desktop] },
+    now,
+    snapshot: desktopExitSnapshot(data, data.desktop, offerId, now),
+  };
+}
 async function checkDesktopOffer({
   modelId,
   offerId,
   scenario,
   acceptedPartialAssembly,
 }: z.infer<typeof exitRequest>) {
-  async function snapshot(key: z.infer<typeof detailScenarioSchema>) {
-    const { load, clock } = detailSource(key);
-    const data = detailSliceSchema.parse(
-      await load({ kind: "detail", modelId }),
-    );
-    if (
-      data.modelId !== modelId ||
-      data.desktop?.revision.desktopId !== modelId
-    )
-      return;
-    return desktopExitSnapshot(
-      data,
-      data.desktop,
-      offerId,
-      z.date().parse(clock()).getTime(),
-    );
-  }
   try {
-    const previous = await snapshot(scenario);
+    const previous = (await desktopQuote(modelId, offerId, scenario))?.snapshot;
     if (
       previous &&
       (previous.condition.assembly.status === "partial-assembly") !==
         Boolean(acceptedPartialAssembly)
     )
       return { status: "invalid-input" } as const;
-    const current = await snapshot(
+    const current = await desktopQuote(
+      modelId,
+      offerId,
       detailScenarioSchema.parse(reviewedScenario(scenario)),
     );
-    return compareDesktopExit(previous, current);
+    return compareDesktopExit(previous, current?.snapshot);
   } catch {
     return { status: "failure" } as const;
   }

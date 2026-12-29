@@ -41,6 +41,9 @@ export const recommendationSchema = buildSchema
   .pick({ origin: true, profile: true, budgetCents: true, items: true })
   .required()
   .extend({ items: buildSchema.shape.items.min(1) });
+export const desktopRecommendationSchema = recommendationSchema
+  .partial({ profile: true, budgetCents: true })
+  .extend({ origin: buildOriginSchema.required() });
 export type Build = z.infer<typeof buildSchema>;
 
 export function recommendationChanges(build: Build, parts: BuildItem[]) {

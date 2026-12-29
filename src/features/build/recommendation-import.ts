@@ -24,6 +24,7 @@ import type { readWorkbenchCompatibility } from "./actions";
 import type { PartExchange } from "./build-impact";
 import type { Context } from "./coordination";
 import type { openBuildStore } from "./local-store";
+import type { ImportCommand } from "./operations";
 import type { Choice } from "./part-selection";
 import type { Build, BuildItem } from "./schemas";
 import type { CatalogSource } from "@/features/catalog/read";
@@ -35,6 +36,12 @@ const importInputSchema = z.strictObject({
     choice: partChoiceSchema.optional(),
   }),
 });
+type Recommendation = NonNullable<
+  Awaited<ReturnType<typeof readRecommendationImport>>
+>;
+type PreparedImport = Omit<Recommendation, "command"> & {
+  command: ImportCommand;
+};
 type Reference = z.infer<typeof recommendationReferenceSchema>;
 function samePart(model: Model, expected: Reference["items"][number]) {
   return (
@@ -346,7 +353,7 @@ export async function reviewImport(
 export async function diagnoseImport(
   diagnose: typeof readWorkbenchCompatibility,
   proposed: Build,
-  result: NonNullable<Awaited<ReturnType<typeof readRecommendationImport>>>,
+  result: PreparedImport,
 ) {
   const report = await diagnose(proposed);
   if (!report) return;
@@ -366,7 +373,7 @@ export async function diagnoseImport(
 export async function importRecommendation(
   store: ReturnType<typeof openBuildStore>,
   context: Context,
-  read: (base: Build) => ReturnType<typeof readRecommendationImport>,
+  read: (base: Build) => Promise<PreparedImport | undefined>,
   valid?: () => boolean,
 ) {
   const base = store.getSnapshot().build;

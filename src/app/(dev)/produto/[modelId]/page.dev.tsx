@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { buildPosition } from "@/features/build/position";
+import { DesktopPurchase } from "@/features/product-personalization/desktop-purchase";
 import { readProduct } from "@/features/product/dal";
 import { ProductDetail, ProductNotice } from "@/features/product/detail";
 import { formatBrlFromCents } from "@/lib/format-currency";
@@ -44,7 +45,18 @@ async function Content(props: Props) {
     await lookup(props);
   return product ? (
     <ProductDetail returnId={returnId} product={product} scenario={scenario}>
-      {buildChoice(product, returnId)}
+      {product.desktop ? (
+        <DesktopPurchase
+          modelId={modelId}
+          revision={product.desktop.facts.revision}
+          exact={product.desktop.exact}
+          scenario={scenario}
+          offers={product.offers}
+          choices={product.desktop.choices}
+        />
+      ) : (
+        buildChoice(product, returnId)
+      )}
     </ProductDetail>
   ) : (
     <ProductNotice

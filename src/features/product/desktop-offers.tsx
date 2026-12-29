@@ -11,11 +11,12 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import { ExitButton } from "./exit-scope";
 import type { PublishedProduct } from "./dal";
 import type { DesktopBundleItem } from "@/features/catalog/desktop-offer-conditions";
-
+import type { ReactNode } from "react";
 type Choice = NonNullable<PublishedProduct["desktop"]>["choices"][number];
 type DesktopOffersProps = {
   offers: PublishedProduct["offers"];
   choices: Choice[];
+  renderActions?: (offerId: string) => ReactNode;
 };
 type DeliveryProps = {
   choice: Choice;
@@ -24,15 +25,15 @@ type DeliveryProps = {
   accepted: boolean;
   onAcceptanceChange: (accepted: boolean) => void;
 };
-export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
+export function DesktopOffers(props: DesktopOffersProps) {
   const [selection, setSelection] = useState<{
     offerId: string;
     accepted: boolean;
   }>();
   const byOffer = new Map(
-    choices.map((choice) => [choice.condition.offerId, choice]),
+    props.choices.map((choice) => [choice.condition.offerId, choice]),
   );
-  const options = offers.flatMap(({ offer }, index) => {
+  const options = props.offers.flatMap(({ offer }, index) => {
     const choice = byOffer.get(offer.id);
     return choice ? [{ offer, choice, id: `vendedor-${index}` }] : [];
   });
@@ -95,6 +96,7 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
                 setSelection({ offerId: selected.offer.id, accepted })
               }
             />
+            {props.renderActions?.(selected.offer.id)}
           </>
         ) : (
           <p className="text-on-surface-variant">Sem oferta disponível</p>
