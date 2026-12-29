@@ -533,3 +533,59 @@ test("PC montado mantém a ficha sem estoque e recupera falha antes de trocar a 
   await expect(sheet).toContainText("Adequação e desempenho não verificados");
   await expect(sheet).not.toContainText("Sem medição de FPS");
 });
+
+test("PC montado interrompe a saída após mudança de composição pelo mesmo preço", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/produto/atlas-g?cenario=troca-variante");
+  const buy = page.getByRole("button", { name: /Simular compra/ });
+  const delivery = page.getByRole("heading", { name: /Oferta de/ });
+  await expect(delivery).toContainText(/4\.490,00/);
+  await buy.press("Enter");
+  const warning = page.getByRole("main").getByRole("alert");
+  await expect(warning).toContainText(/composição/);
+  await expect(warning).toBeFocused();
+  await expect(buy).toHaveCount(0);
+  expect(context.pages()).toHaveLength(1);
+  await page.getByRole("link", { name: "Rever ofertas" }).press("Enter");
+  await expect(page).toHaveURL(/atual-variante#ofertas/);
+  await expect(page.getByText(/confira a revisão 2/)).toBeVisible();
+  await expect(delivery).toContainText(/4\.490,00/);
+  expect(context.pages()).toHaveLength(1);
+  const popup = page.waitForEvent("popup");
+  await buy.press("Enter");
+  const tab = await popup;
+  await expect(tab).toHaveURL("/produto/saida-simulada");
+  await tab.close();
+});
+
+test("PC montado repete a conferência após falha de rede sem duplicar saídas", async ({
+  page,
+  context,
+}) => {
+  const api = "**/api/produto/reconferencia";
+  await page.route(api, (route) => route.abort(), { times: 1 });
+  await page.goto("/produto/atlas-g");
+  const buy = page.getByRole("button", { name: /Simular compra/ });
+  await page.getByRole("radio", { name: /Montagem parcial/ }).check();
+  await expect(buy).toBeDisabled();
+  await page.getByRole("checkbox", { name: /Estou ciente/ }).check();
+  await buy.click();
+  await expect(page.getByText(/Não foi possível conferir/)).toBeVisible();
+  await page.getByRole("button", { name: /Conferir novamente/ }).click();
+  await expect(page.getByText(/Oferta conferida/)).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+  const popup = page.waitForEvent("popup");
+  const sent = page.waitForRequest(api);
+  await buy.dblclick();
+  expect((await sent).postDataJSON()).toEqual({
+    modelId: "atlas-g",
+    offerId: "oferta-atlas-g-loja-b",
+    acceptedPartialAssembly: true,
+  });
+  const tab = await popup;
+  await expect(tab).toHaveURL("/produto/saida-simulada");
+  expect(context.pages()).toHaveLength(2);
+  await tab.close();
+});

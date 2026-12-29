@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { assemblyLabels, systemLabel } from "@/features/catalog/desktop-labels";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { ExitButton } from "./exit-scope";
 import type { PublishedProduct } from "./dal";
 import type { DesktopBundleItem } from "@/features/catalog/desktop-offer-conditions";
 
@@ -16,14 +17,19 @@ type DesktopOffersProps = {
   offers: PublishedProduct["offers"];
   choices: Choice[];
 };
+type DeliveryProps = {
+  choice: Choice;
+  offer: PublishedProduct["offers"][number]["offer"];
+  id: string;
+};
 export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
   const [selectedId, setSelectedId] = useState<string>();
   const byOffer = new Map(
     choices.map((choice) => [choice.condition.offerId, choice]),
   );
-  const options = offers.flatMap(({ offer }) => {
+  const options = offers.flatMap(({ offer }, index) => {
     const choice = byOffer.get(offer.id);
-    return choice ? [{ offer, choice }] : [];
+    return choice ? [{ offer, choice, id: `vendedor-${index}` }] : [];
   });
   const selected =
     options.find(({ offer }) => offer.id === selectedId) ?? options[0];
@@ -38,8 +44,7 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
           <>
             <fieldset className="grid min-w-0 gap-3">
               <legend className="pb-3 text-label-lg">Comparar ofertas</legend>
-              {options.map(({ offer, choice }, index) => {
-                const id = `vendedor-${index}`;
+              {options.map(({ offer, choice, id }) => {
                 return (
                   <div key={offer.id} className="grid gap-1">
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-outline-control p-3 has-checked:border-primary has-checked:bg-surface-container-high has-focus-visible:outline-2 has-focus-visible:outline-primary">
@@ -74,17 +79,7 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
                 );
               })}
             </fieldset>
-            <div
-              aria-live="polite"
-              aria-atomic="true"
-              className="grid gap-3 border-t border-outline-variant pt-4 text-body-sm"
-            >
-              <h3 className="text-label-lg">
-                Oferta de {selected.offer.seller} ·{" "}
-                {formatBrlFromCents(selected.offer.pixCents)}
-              </h3>
-              <Delivery key={selected.offer.id} {...selected.choice} />
-            </div>
+            <Delivery key={selected.offer.id} {...selected} />
           </>
         ) : (
           <p className="text-on-surface-variant">Sem oferta disponível</p>
@@ -94,54 +89,81 @@ export function DesktopOffers({ offers, choices }: DesktopOffersProps) {
   );
 }
 
-function Delivery({ condition, readyToUse }: Choice) {
+function Delivery({
+  choice: { condition, readyToUse },
+  offer,
+  id,
+}: DeliveryProps) {
+  const [accepted, setAccepted] = useState(false);
   const { assembly, bundle, operatingSystem } = condition;
   return (
     <>
-      {assembly.status === "partial-assembly" && (
-        <div className="grid gap-2 rounded-md border border-outline-control bg-surface-container-high p-3">
-          <p className="text-label-lg">
-            Montagem parcial · Instalação por sua conta
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="grid gap-3 border-t border-outline-variant pt-4 text-body-sm"
+      >
+        <h3 className="text-label-lg">
+          Oferta de {offer.seller} · {formatBrlFromCents(offer.pixCents)}
+        </h3>
+        {assembly.status === "partial-assembly" && (
+          <div className="grid gap-2 rounded-md border border-outline-control bg-surface-container-high p-3">
+            <p className="text-label-lg">
+              Montagem parcial · Instalação por sua conta
+            </p>
+            <p id="instalacao-pendente">
+              Componentes que você precisa instalar ·{" "}
+              {assembly.pendingInstallations
+                .map((role) => fullCategoryLabels[role])
+                .join(", ")}
+              .
+            </p>
+            {assembly.notes && <p>{assembly.notes}</p>}
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label-md">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+                aria-describedby="instalacao-pendente"
+                className="size-5 shrink-0 accent-primary"
+              />
+              Estou ciente de que preciso concluir a instalação
+            </label>
+          </div>
+        )}
+        {readyToUse && (
+          <p className="w-fit rounded-full bg-success-container px-3 py-1 text-label-md text-on-success-container">
+            Pronto para usar
           </p>
-          <p id="instalacao-pendente">
-            Componentes que você precisa instalar ·{" "}
-            {assembly.pendingInstallations
-              .map((role) => fullCategoryLabels[role])
-              .join(", ")}
-            .
-          </p>
-          {assembly.notes && <p>{assembly.notes}</p>}
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label-md">
-            <input
-              type="checkbox"
-              aria-describedby="instalacao-pendente"
-              className="size-5 shrink-0 accent-primary"
-            />
-            Estou ciente de que preciso concluir a instalação
-          </label>
-        </div>
-      )}
-      {readyToUse && (
-        <p className="w-fit rounded-full bg-success-container px-3 py-1 text-label-md text-on-success-container">
-          Pronto para usar
+        )}
+        <p>{systemLabel(operatingSystem)}</p>
+        <p>
+          Monitor · {describeItem(bundle.monitor)}
+          <br />
+          Teclado · {describeItem(bundle.keyboard)}
+          <br />
+          Mouse · {describeItem(bundle.mouse)}
         </p>
-      )}
-      <p>{systemLabel(operatingSystem)}</p>
-      <p>
-        Monitor · {describeItem(bundle.monitor)}
-        <br />
-        Teclado · {describeItem(bundle.keyboard)}
-        <br />
-        Mouse · {describeItem(bundle.mouse)}
-      </p>
-      <p>
-        Garantia ·{" "}
-        {condition.warranty ??
-          "Consulte o vendedor para confirmar prazo e cobertura."}
-      </p>
-      {!condition.confirmed && (
-        <p>Condições de entrega sem confirmação do vendedor.</p>
-      )}
+        <p>
+          Garantia ·{" "}
+          {condition.warranty ??
+            "Consulte o vendedor para confirmar prazo e cobertura."}
+        </p>
+        {!condition.confirmed && (
+          <p>Condições de entrega sem confirmação do vendedor.</p>
+        )}
+      </div>
+      <ExitButton
+        id={id}
+        offerId={offer.id}
+        store={offer.store}
+        seller={offer.seller}
+        primary
+        desktop
+        acceptedPartialAssembly={
+          assembly.status === "partial-assembly" ? accepted : undefined
+        }
+      />
     </>
   );
 }
