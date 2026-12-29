@@ -32,6 +32,10 @@ export function DesktopExit({ desktop, context, onStop }: Props) {
   );
   if (state.status === "changed" || state.status === "unavailable") return null;
   const pending = state.status === "pending";
+  const disabled =
+    pending ||
+    state.status === "opened" ||
+    (desktop.requiresInternalInstallation && !accepted);
   return (
     <div className="grid gap-2">
       {desktop.requiresInternalInstallation && (
@@ -54,17 +58,15 @@ export function DesktopExit({ desktop, context, onStop }: Props) {
       </p>
       <Button
         aria-describedby={`${id} ${id}-hora ${id}-link ${id}-saida`}
-        disabled={
-          pending ||
-          state.status === "opened" ||
-          (desktop.requiresInternalInstallation && !accepted)
-        }
+        aria-disabled={disabled}
         {...offerActivation(
-          () =>
-            void confirm(
-              { modelId: desktop.id, offerId: desktop.offer.id },
-              false,
-            ),
+          disabled
+            ? undefined
+            : () =>
+                void confirm(
+                  { modelId: desktop.id, offerId: desktop.offer.id },
+                  false,
+                ),
         )}
       >
         {pending ? "Conferindo o conjunto…" : "Comprar PC montado"}
