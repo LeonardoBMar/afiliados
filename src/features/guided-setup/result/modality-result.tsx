@@ -5,6 +5,8 @@ import { Card, CardBody } from "@/components/ui/card";
 import { fullCategoryLabels } from "@/features/catalog/category-labels";
 import { focusAndScroll } from "@/lib/focus";
 import { formatBrlFromCents } from "@/lib/format-currency";
+import { DesktopAction } from "./desktop-action";
+import type { ExitContext } from "../offers/use-guided-exit";
 import type { GuidedChoice, GuidedConsultationResult } from "../schemas";
 import type { PurchaseModality } from "@/features/recommendations/modality-schemas";
 export type ModalityPanelProps = {
@@ -21,6 +23,7 @@ export type ModalityPanelProps = {
   onEditBudget: (suggestedCents?: number) => void;
 };
 type ChoiceProps = ModalityPanelProps & { choice: GuidedChoice };
+type DesktopResultProps = ChoiceProps & { exitContext?: ExitContext };
 export function focusHeading(heading: HTMLHeadingElement | null) {
   focusAndScroll(heading, "start", heading?.closest("section") ?? heading);
 }
@@ -73,7 +76,7 @@ export function ChoiceNotice({
   );
 }
 
-export function DesktopResult(props: ChoiceProps) {
+export function DesktopResult(props: DesktopResultProps) {
   const {
     choice,
     offersDisabled,
@@ -113,6 +116,13 @@ export function DesktopResult(props: ChoiceProps) {
             onEditBudget={props.onEditBudget}
             offersDisabled={offersDisabled}
           />
+          {recommended && props.exitContext && (
+            <DesktopAction
+              context={props.exitContext}
+              disabled={offersDisabled}
+              desktop={pc.desktop}
+            />
+          )}
           {result.status === "recommended" ? (
             <Button
               tone="neutral"

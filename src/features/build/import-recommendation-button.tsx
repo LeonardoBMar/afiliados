@@ -9,6 +9,7 @@ import { importRecommendation } from "./recommendation-import";
 import { editContext } from "./use-build-panel-editing";
 
 type ImportProps = {
+  desktop?: boolean;
   disabled: boolean;
   onCancel?: () => void;
   onImported?: (differenceCents?: number) => void;
@@ -45,7 +46,8 @@ export function ImportRecommendationButton(props: ImportProps) {
         aria-disabled={pending}
         onClick={submit}
       >
-        {props.exchange?.label ?? "Personalizar meu PC"}
+        {props.exchange?.label ??
+          (props.desktop ? "Personalizar na Bancada" : "Personalizar meu PC")}
       </Button>
       {pending && !preview && <p role="status">Conferindo a recomendação…</p>}
       {error && <p role="alert">{error}</p>}

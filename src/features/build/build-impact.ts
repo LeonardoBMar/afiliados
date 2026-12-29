@@ -12,7 +12,22 @@ type CostSummary = {
   knownCents: number;
   pending: number;
 };
+export type DesktopPreview = {
+  name: string;
+  revision: number;
+  priceCents?: number;
+  items: {
+    modelId: string;
+    name: string;
+    quantity: number;
+    unitsPerKit?: number;
+    included: string[];
+    reused: boolean;
+    priceCents?: number;
+  }[];
+};
 export type BuildImpact = {
+  desktop?: DesktopPreview;
   exchange?: PartExchange;
   peripherals?: CostSummary;
   accessories?: CostSummary;

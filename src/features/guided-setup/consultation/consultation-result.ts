@@ -152,6 +152,7 @@ function publicDesktop({
   pixCents,
   readyToUse,
   requiresInternalInstallation,
+  compositionKind,
   assembly,
   limitations,
   offer,
@@ -164,12 +165,13 @@ function publicDesktop({
     pixCents,
     readyToUse,
     requiresInternalInstallation,
+    compositionKind,
     pendingInstallations:
       assembly.status === "partial-assembly"
         ? assembly.pendingInstallations
         : undefined,
     limitations,
-    offer: { store: offer.store, seller: offer.seller },
+    offer: { id: offer.id, store: offer.store, seller: offer.seller },
     profile:
       profile.purpose === "study-work"
         ? { purpose: profile.purpose, workload: profile.workload }

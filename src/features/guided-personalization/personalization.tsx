@@ -42,6 +42,7 @@ function renderPersonalization({
   return (
     <ImportRecommendationButton
       key={JSON.stringify(reference)}
+      desktop={"kind" in reference.origin}
       disabled={disabled}
       onCancel={() =>
         recordMetric(context.scope, {

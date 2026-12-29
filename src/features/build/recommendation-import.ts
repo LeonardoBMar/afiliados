@@ -340,7 +340,15 @@ export async function reviewImport(
   );
   if (!result) return;
   const { items } = recommendationChanges(base, result.command.items);
-  const report = await diagnose({ ...base, items });
+  return diagnoseImport(diagnose, { ...base, items }, result);
+}
+
+export async function diagnoseImport(
+  diagnose: typeof readWorkbenchCompatibility,
+  proposed: Build,
+  result: NonNullable<Awaited<ReturnType<typeof readRecommendationImport>>>,
+) {
+  const report = await diagnose(proposed);
   if (!report) return;
   if (result.impact.exchange)
     result.impact.exchange.uncertainties = uncertainRequirements(report);

@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import { createMockQuery } from "../../../mocks/recommendations";
+import { createMockQuery } from "@/mocks/recommendations";
 import { presentedResult } from "../consultation/consultation-response";
 import { toGuidedConsultationResult } from "../consultation/consultation-result";
 import { GuidedResult } from "./guided-result";
@@ -21,7 +21,7 @@ const pc = {
   requiresInternalInstallation: false,
   readyToUse: true,
   limitations: [],
-  offer: { store: "Loja A", seller: "Loja A" },
+  offer: { id: "oferta-atlas-g", store: "Loja A", seller: "Loja A" },
   rationale: "Atende ao perfil confirmado.",
 };
 

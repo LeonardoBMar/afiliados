@@ -181,11 +181,7 @@ function applyRecommendation(
   modelFor: PositionSource,
 ) {
   const invalid = { status: "invalid", build } as const;
-  if (
-    command.type === "restore" &&
-    (build.origin?.id !== command.origin.id ||
-      build.origin.revision !== command.origin.revision)
-  )
+  if (command.type === "restore" && !sameOrigin(build.origin, command.origin))
     return invalid;
   if (!validComponents(command.items, modelFor)) return invalid;
   const { items, compositionChanged } = recommendationChanges(
@@ -401,4 +397,15 @@ export function createBuildEditor({
       },
     } as const;
   };
+}
+
+function sameOrigin(
+  left: Build["origin"],
+  right: NonNullable<Build["origin"]>,
+) {
+  return (
+    left?.id === right.id &&
+    left.revision === right.revision &&
+    left.kind === right.kind
+  );
 }

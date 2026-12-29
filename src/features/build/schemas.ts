@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { buildOriginSchema } from "@/features/catalog/recommendation-reference";
 import {
   catalogItemSchema,
   centsSchema,
-  configurationSchema,
   offerSchema,
   usageProfileSchema,
 } from "@/features/catalog/schemas";
@@ -25,7 +25,7 @@ export type BuildItem = z.infer<typeof buildItemSchema>;
 export const buildSchema = z.strictObject({
   formatVersion: z.literal(1),
   editRevision: z.int().nonnegative(),
-  origin: configurationSchema.pick({ id: true, revision: true }).optional(),
+  origin: buildOriginSchema.optional(),
   budgetCents: centsSchema.optional(),
   profile: usageProfileSchema.optional(),
   updatedAt: z.iso.datetime({ offset: true }).optional(),
@@ -64,4 +64,18 @@ export function recommendationChanges(build: Build, parts: BuildItem[]) {
 
 export function countBuildModels(build: Build) {
   return build.items.length;
+}
+
+export function restoreComponents(
+  currentItems: BuildItem[],
+  original: { modelId: string; quantity: number }[],
+) {
+  const previous = new Map(currentItems.map((item) => [item.modelId, item]));
+  return original.map<BuildItem>(({ modelId, quantity }) => {
+    const part = { modelId, quantity };
+    const current = previous.get(part.modelId);
+    return current?.kind === "component" && current.quantity === part.quantity
+      ? current
+      : { ...part, kind: "component", mode: "buy" };
+  });
 }
