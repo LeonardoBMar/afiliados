@@ -90,7 +90,9 @@ test("PC montado exige confirmação até com a montagem vazia e devolve o foco 
     ]),
   });
   expect(build.items).toHaveLength(8);
-  const removeStorage = page.getByRole("button", { name: /Remover SSD/ });
+  const removeStorage = page
+    .getByRole("table", { name: "Componentes da montagem" })
+    .getByRole("button", { name: /Remover SSD/ });
   await removeStorage.click();
   await expect.poll(async () => (await saved(page)).items).toHaveLength(7);
   await expect(removeStorage).toHaveCount(0);
