@@ -6,7 +6,7 @@ import { OfferDisclosure } from "@/components/catalog/offer-disclosure";
 import { OfferParties } from "@/components/catalog/offer-parties";
 import { useOfferExit } from "@/components/catalog/use-offer-exit";
 import { Button } from "@/components/ui/button";
-
+import { focusNotice } from "@/lib/focus";
 import { HttpError, requestJson } from "@/lib/http";
 import { recordMetric } from "../metrics/metrics-client";
 import { guidedDesktopExitResultSchema } from "../reconfirmation/reconfirmation-schemas";
@@ -71,10 +71,21 @@ export function DesktopExit({ desktop, context, onStop }: Props) {
       >
         {pending ? "Conferindo o conjunto…" : "Comprar PC montado"}
       </Button>
-      <p role="status" className="empty:hidden">
-        {messages[state.status]}
-      </p>
+      <ExitStatus status={state.status} />
     </div>
+  );
+}
+function ExitStatus({ status }: { status: keyof typeof messages }) {
+  const interrupted = status === "failed" || status === "blocked";
+  return (
+    <p
+      role="status"
+      tabIndex={-1}
+      ref={interrupted ? focusNotice : undefined}
+      className="empty:hidden"
+    >
+      {messages[status]}
+    </p>
   );
 }
 function changeMessage(reason: Changed["reason"], rationale: string) {

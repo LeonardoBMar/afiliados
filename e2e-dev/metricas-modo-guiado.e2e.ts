@@ -332,9 +332,10 @@ test("saídas do PC e das peças preservam uma tentativa e uma intenção geral"
   } finally {
     release.resolve();
   }
-  await expect(
-    page.getByText(/Não foi possível conferir a oferta/),
-  ).toBeVisible();
+  const notice = page.getByText(/Não foi possível conferir a oferta/);
+  await expect(notice).toBeVisible();
+  await expect(notice).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   await expect(buy).toBeFocused();
   expect(context.pages()).toHaveLength(1);
   const popup = page.waitForEvent("popup");
