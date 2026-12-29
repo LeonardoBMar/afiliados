@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { desktopCompositionSchema } from "@/features/catalog/desktop-composition";
 import {
   centsSchema,
   configurationSchema,
@@ -182,6 +183,7 @@ const guidedDesktopSchema = z
     profile: usageProfileSchema,
     ...configurationSchema.pick({ id: true, revision: true, name: true }).shape,
     pixCents: centsSchema,
+    compositionKind: desktopCompositionSchema.shape.kind.optional(),
     readyToUse: z.boolean(),
     requiresInternalInstallation: z.boolean(),
     pendingInstallations: z.array(modelSchema.shape.role).min(1).optional(),

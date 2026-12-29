@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useOfferTransition } from "@/components/catalog/use-offer-transition";
 import { Button } from "@/components/ui/button";
+import { formatBrlFromCents } from "@/lib/format-currency";
 import { readRecommendedBuild } from "./actions";
 import type { useBuildDemoEdits } from "./development-build";
 
@@ -20,6 +21,7 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   } = edits;
   const { origin } = build;
   if (!origin) return null;
+
   function restore(trigger: HTMLButtonElement) {
     if (!origin) return;
     const group = trigger.closest("details");
@@ -47,12 +49,7 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
   }
   return (
     <div className="grid gap-2">
-      <p>
-        Recomendação de origem · Revisão {origin.revision}
-        {prices.status === "available" &&
-          prices.personalized &&
-          " · Personalizada"}
-      </p>
+      <OriginSummary origin={origin} prices={prices} />
       <Button
         tone="neutral"
         disabled={busy || pending}
@@ -71,5 +68,47 @@ export function RestoreRecommendation({ edits }: RestoreRecommendationProps) {
         </p>
       )}
     </div>
+  );
+}
+
+function OriginSummary({
+  origin,
+  prices,
+}: {
+  origin: NonNullable<
+    RestoreRecommendationProps["edits"]["snapshot"]["build"]["origin"]
+  >;
+  prices: RestoreRecommendationProps["edits"]["snapshot"]["prices"];
+}) {
+  const pc = prices.status === "available" ? prices.desktopOrigin : undefined;
+  return (
+    <>
+      <p>
+        {origin.kind === "desktop"
+          ? "PC montado de origem"
+          : "Recomendação de origem"}{" "}
+        · Revisão {origin.revision}
+        {prices.status === "available" &&
+          prices.personalized &&
+          " · Personalizada"}
+      </p>
+      {pc && (
+        <Link
+          className="underline"
+          href={`/produto/${encodeURIComponent(pc.slug)}`}
+        >
+          Ver {pc.name} original ·{" "}
+          {pc.priceCents === undefined
+            ? "Preço indisponível"
+            : formatBrlFromCents(pc.priceCents)}
+        </Link>
+      )}
+      {origin.kind === "desktop" && prices.status === "available" && !pc && (
+        <p role="status">
+          PC retirado ou revisão alterada. A composição original não foi
+          confirmada.
+        </p>
+      )}
+    </>
   );
 }

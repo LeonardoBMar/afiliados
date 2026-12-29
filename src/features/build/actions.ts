@@ -12,13 +12,14 @@ import {
 import { isDevelopment } from "@/lib/env/server";
 import {
   developmentCatalog,
+  loadDesktopImport,
   loadPublishedConfiguration,
   loadWorkbench,
 } from "@/server/catalog/development-source";
 import { planSelection } from "./part-selection";
 import { buildPosition } from "./position";
 import { readBuildComparison, readBuildPrices } from "./pricing";
-import { buildSchema } from "./schemas";
+import { buildSchema, restoreComponents } from "./schemas";
 import { evidenceFor } from "./workbench-evidence";
 import type { BuildItem } from "./schemas";
 import type { PartAssessment } from "@/features/catalog/part-assessment";
@@ -144,26 +145,20 @@ export async function readRecommendedBuild(
   if (!build?.origin) return unavailable;
   const { id, revision } = build.origin;
   try {
-    const tower = configurationSchema.parse(
-      await loadPublishedConfiguration(id, revision),
-    );
-    const previous = new Map(build.items.map((item) => [item.modelId, item]));
-    const items = tower.items.map<BuildItem>((part) => {
-      const current = previous.get(part.modelId);
-      return current?.kind === "component" && current.quantity === part.quantity
-        ? current
-        : { ...part, kind: "component", mode: "buy" };
-    });
+    const desktop = build.origin.kind === "desktop";
+    const tower = desktop
+      ? await loadDesktopImport(build.origin)
+      : configurationSchema.parse(
+          await loadPublishedConfiguration(id, revision),
+        );
+    if (!tower) return unavailable;
+    const items = restoreComponents(build.items, tower.items);
     const optional = build.items.filter((item) => item.kind !== "component");
     const prices = await readBuildPrices(
       developmentCatalog({ journey: "build" }),
       { ...build, items: [...items, ...optional] },
     );
-    if (
-      prices.status !== "available" ||
-      prices.evidence?.id !== id ||
-      prices.evidence.revision !== revision
-    )
+    if (prices.status !== "available" || !matchesOrigin(prices, build.origin))
       return unavailable;
     const { knownCents, pending } = prices.pc;
     return { status: "available", items, knownCents, pending };
@@ -261,4 +256,18 @@ function assessCandidate(report: Diagnosis | null, id: string): PartAssessment {
       evidence: "Requisitos aplicáveis atendidos na montagem proposta.",
     };
   return unknownAssessment;
+}
+
+function matchesOrigin(
+  prices: Extract<
+    Awaited<ReturnType<typeof readBuildPrices>>,
+    { status: "available" }
+  >,
+  origin: NonNullable<ReturnType<typeof buildSchema.parse>["origin"]>,
+) {
+  if (origin.kind === "desktop") return Boolean(prices.desktopOrigin);
+  return (
+    prices.evidence?.id === origin.id &&
+    prices.evidence.revision === origin.revision
+  );
 }

@@ -20,6 +20,13 @@ const identity = modelSchema.pick({ id: true, name: true }).extend({
 export const sliceSchema = z
   .strictObject({
     configurations: z.array(configurationSchema).default([]),
+    desktopOrigin: z
+      .strictObject({
+        name: modelSchema.shape.name,
+        slug: modelSchema.shape.id,
+        priceCents: offerSchema.shape.pixCents.optional(),
+      })
+      .optional(),
     originalItems: configurationSchema.shape.items.optional(),
     models: z.array(
       z.discriminatedUnion("kind", [

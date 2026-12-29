@@ -28,3 +28,17 @@ export const recommendationReferenceSchema = z.strictObject({
 export type RecommendationReference = z.infer<
   typeof recommendationReferenceSchema
 >;
+
+export const buildOriginSchema = configurationSchema
+  .pick({ id: true, revision: true })
+  .extend({
+    kind: z.literal("desktop").optional(),
+  });
+
+export type BuildOrigin = z.infer<typeof buildOriginSchema>;
+export const desktopImportReferenceSchema = recommendationReferenceSchema
+  .pick({ profile: true, budgetCents: true })
+  .extend({ origin: buildOriginSchema.required() });
+export type DesktopImportReference = z.infer<
+  typeof desktopImportReferenceSchema
+>;

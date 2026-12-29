@@ -14,6 +14,7 @@ import {
   useOffers,
 } from "./use-offers";
 import type { Props } from "./use-offers";
+import type { DesktopImportReference } from "@/features/catalog/recommendation-reference";
 import type { ReactNode } from "react";
 type OfferActionsProps = {
   sectionId: string;
@@ -28,7 +29,8 @@ type SelectionProps = {
   total: number;
 };
 export type PersonalizationProps = {
-  reference: ReturnType<typeof recommendationReference>;
+  reference:
+    ReturnType<typeof recommendationReference> | DesktopImportReference;
   context: SelectionProps["context"];
   disabled: boolean;
 };

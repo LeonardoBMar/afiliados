@@ -15,7 +15,10 @@ import { matchingIds, publishedBrands } from "@/features/search/queries";
 import { suggestionExpansion } from "@/features/search/suggestions";
 import { isDevelopment } from "@/lib/env/server";
 import { catalogClock, guidedDemoClock } from "@/mocks/catalog-clock";
+import { desktopImportSnapshot } from "./desktop-import";
 import type { CatalogSource } from "@/features/catalog/read";
+import type { BuildOrigin } from "@/features/catalog/recommendation-reference";
+import type { Configuration } from "@/features/catalog/schemas";
 import type { GuidedDemoScenario } from "@/features/guided-setup/schemas";
 import type {
   RadarPhase,
@@ -24,7 +27,6 @@ import type {
 import type { RadarCatalog } from "@/features/radar/schemas";
 import type { Scenario } from "@/features/recommendations/preview-scenarios";
 import type { ShowcaseScenario } from "@/features/showcase/preview-scenarios";
-
 import type { DetailScenario } from "@/mocks/product-detail";
 
 type GuidedContext = { journey: "guided"; scenario: GuidedDemoScenario } & (
@@ -179,6 +181,18 @@ export async function guidedDesktopCatalog(scenario?: GuidedDemoScenario) {
   return snapshot;
 }
 
+export async function loadDesktopImport(
+  origin: BuildOrigin,
+  scenario?: GuidedDemoScenario,
+) {
+  if (!isDevelopment || origin.kind !== "desktop") return;
+  return desktopImportSnapshot(
+    await guidedDesktopCatalog(scenario),
+    origin,
+    catalogClock().getTime(),
+  );
+}
+
 async function loadProducts(comparison = false) {
   if (comparison) {
     const { createComparisonCatalog } =
@@ -201,14 +215,7 @@ async function loadBuild(input: unknown, detail?: unknown) {
   const slice = recordsForModels(catalog, ids);
   return {
     ...slice,
-    originalItems:
-      origin &&
-      catalog.configurations.find(
-        (t) =>
-          t.id === origin.id &&
-          t.revision === origin.revision &&
-          t.status === "published",
-      )?.items,
+    ...(await buildOrigin(origin, catalog.configurations)),
     configurations: catalog.configurations.filter(
       (tower) =>
         tower.status === "published" &&
@@ -323,4 +330,31 @@ export async function loadPublishedConfiguration(id: string, revision: number) {
       tower.revision === revision &&
       tower.status === "published",
   );
+}
+
+async function buildOrigin(
+  origin: ReturnType<typeof modelsRequestSchema.parse>["origin"],
+  configurations: Configuration[],
+) {
+  const desktop =
+    origin?.kind === "desktop" ? await loadDesktopImport(origin) : undefined;
+  return {
+    desktopOrigin: desktop
+      ? {
+          name: desktop.name,
+          slug: desktop.slug,
+          priceCents: desktop.priceCents,
+        }
+      : undefined,
+    originalItems:
+      origin?.kind === "desktop"
+        ? desktop?.items.map(({ modelId, quantity }) => ({ modelId, quantity }))
+        : origin &&
+          configurations.find(
+            (t) =>
+              t.id === origin.id &&
+              t.revision === origin.revision &&
+              t.status === "published",
+          )?.items,
+  };
 }

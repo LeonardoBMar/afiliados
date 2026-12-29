@@ -90,6 +90,16 @@ test("PC montado exige confirmação até com a montagem vazia e devolve o foco 
     ]),
   });
   expect(build.items).toHaveLength(8);
+  await page.getByText("Mais opções", { exact: true }).click();
+  await expect(page.getByText(/PC montado de origem/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Ver Atlas G original/ }),
+  ).toHaveAttribute("href", "/produto/atlas-g");
+  await page
+    .getByRole("button", { name: "Restaurar configuração recomendada" })
+    .click();
+  await page.getByRole("button", { name: "Confirmar restauração" }).click();
+  await expect.poll(async () => (await saved(page)).items).toEqual(build.items);
 });
 
 test("PC montado preserva periféricos e permite desfazer a substituição da montagem", async ({

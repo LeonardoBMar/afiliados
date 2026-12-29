@@ -152,6 +152,7 @@ function publicDesktop({
   pixCents,
   readyToUse,
   requiresInternalInstallation,
+  compositionKind,
   assembly,
   limitations,
   offer,
@@ -164,6 +165,7 @@ function publicDesktop({
     pixCents,
     readyToUse,
     requiresInternalInstallation,
+    compositionKind,
     pendingInstallations:
       assembly.status === "partial-assembly"
         ? assembly.pendingInstallations

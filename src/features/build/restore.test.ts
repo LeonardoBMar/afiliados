@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { restoreBuild } from "./stored-record";
 import { readRecommendedBuild } from "./actions";
 
 vi.mock("server-only", () => ({}));
@@ -83,5 +84,44 @@ it("não expõe a recomendação simulada em produção", async () => {
     });
   } finally {
     runtime.isDevelopment = true;
+  }
+});
+
+const desktopOrigin = { id: "atlas-g", revision: 1, kind: "desktop" } as const;
+it("restaura o PC conferido por ID e revisão sem exigir preço em todas as posições", async () => {
+  const persisted = {
+    ...build,
+    origin: desktopOrigin,
+    updatedAt: "2026-12-14T12:00:00Z",
+  };
+  const { build: current, recovery } = restoreBuild(JSON.stringify(persisted));
+  expect(recovery).toBeUndefined();
+  expect(current.origin).toEqual(desktopOrigin);
+  const original = await readRecommendedBuild(current);
+  expect(original).toMatchObject({
+    status: "available",
+    knownCents: 445_901,
+    pending: 2,
+  });
+  if (original.status !== "available") return;
+  expect(original.items).toHaveLength(8);
+  expect(original.items).toContainEqual({
+    kind: "component",
+    mode: "buy",
+    modelId: "flux-d32",
+    quantity: 1,
+  });
+  expect(original.items.every((item) => item.kind === "component")).toBe(true);
+});
+
+it("recusa revisão retirada ou origem com modalidade incorreta", async () => {
+  for (const origin of [
+    { ...desktopOrigin, revision: 2 },
+    { ...desktopOrigin, id: "torre-a" },
+    { id: "atlas-g", revision: 1 },
+  ]) {
+    expect(await readRecommendedBuild({ ...build, origin })).toEqual({
+      status: "unavailable",
+    });
   }
 });
