@@ -8,6 +8,7 @@ import {
   isComparisonModel,
 } from "./desktop-comparison";
 import { graphicsEvidence } from "./offer-evidence";
+import { addPeripherals } from "./peripheral-catalog";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
 import { directId, partnerId } from "./stores";
@@ -32,6 +33,7 @@ export type DetailScenario =
 
 function createDetailCatalog() {
   const catalog = createProductCatalog();
+  addPeripherals(catalog);
   addStorageVariant(catalog);
   return catalog;
 }
