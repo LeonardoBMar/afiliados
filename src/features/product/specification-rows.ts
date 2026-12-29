@@ -144,12 +144,19 @@ function otherRows(model: Exclude<Model, Component>): Row[] {
       ];
     case "mouse":
       return [
+        fact("Sensor", spec.sensor),
+        fact("Formato", spec.shape),
+        fact("Comprimento", spec.length),
+        fact("Largura", spec.width),
+        fact("Altura", spec.height),
+        fact("Bateria", spec.battery),
         fact("Peso", spec.weight),
         fact("Conexão", spec.connection),
         fact("Taxa de consulta", spec.pollingRate),
       ];
     case "headset":
       return [
+        fact("Transdutores", spec.drivers),
         fact("Conexão", spec.connection),
         fact("Peso", spec.weight),
         fact("Microfone", spec.microphone),
@@ -157,6 +164,8 @@ function otherRows(model: Exclude<Model, Component>): Row[] {
       ];
     case "keyboard":
       return [
+        fact("Tecnologia", spec.technology),
+        fact("Taxa de consulta", spec.pollingRate),
         fact("Layout", spec.layout),
         fact("Switch", spec.switchType),
         fact("Tamanho", spec.size),
@@ -165,6 +174,8 @@ function otherRows(model: Exclude<Model, Component>): Row[] {
       ];
     case "monitor":
       return [
+        fact("Conexões", spec.ports),
+        fact("Ajustes", spec.adjustments),
         fact("Diagonal", spec.diagonal),
         fact("Resolução", spec.resolution),
         fact("Painel", spec.panel),

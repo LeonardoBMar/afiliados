@@ -75,6 +75,39 @@ it.each([
 ])("localiza %s sem depender de montagem", async (term, id) => {
   expect((await search(term)).items.map((item) => item.id)).toContain(id);
 });
+it("localiza categorias básicas em português sem atributos técnicos presumidos", async () => {
+  const data = createSearchCatalog();
+  data.models.push(
+    {
+      id: "nova-a",
+      familyId: "linha-a",
+      name: "Nova A",
+      status: "published",
+      kind: "peripheral",
+      category: "iem",
+    },
+    {
+      id: "nova-b",
+      familyId: "linha-b",
+      name: "Nova B",
+      status: "published",
+      kind: "accessory",
+      category: "thermal-paste",
+    },
+  );
+  const read = createSearchQuery({
+    load: async () => data,
+    clock: catalogClock,
+  });
+  const phones = await read("fone");
+  const paste = await read("pasta térmica");
+  expect(phones.items).toMatchObject([{ id: "nova-a", category: "iem" }]);
+  expect(paste.items).toMatchObject([
+    { id: "nova-b", category: "thermal-paste" },
+  ]);
+  expect(phones.items[0]?.attributes).toStrictEqual({});
+  expect(paste.items[0]?.attributes).toStrictEqual({});
+});
 it("distingue preço pendente, publicação e correção opcional", async () => {
   const data = createSearchCatalog();
   data.offers = data.offers.filter((o) => o.modelId !== "gpu-4060-ti");

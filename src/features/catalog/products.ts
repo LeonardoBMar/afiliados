@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { validateCatalogReferences } from "./catalog-integrity";
 import {
+  accessoryCategorySchema,
   catalogSchema,
   modelSchema,
   modelStatusSchema,
   otherCategorySchema,
+  peripheralCategorySchema,
   usageEvidenceSchema,
   validateConfigurations,
 } from "./schemas";
@@ -40,7 +42,16 @@ const categoryFields = {
   mouse: mouseSpecsSchema.shape,
   headset: headsetSpecsSchema.shape,
   mousepad: {},
+  headphones: {},
+  iem: {},
   suporte: {},
+  "thermal-paste": {},
+  cable: {},
+  adapter: {},
+  extension: {},
+  hub: {},
+  lighting: {},
+  organizer: {},
 } satisfies Record<z.infer<typeof otherCategorySchema>, z.ZodRawShape>;
 const otherProduct = modelSchema.pick({ id: true, name: true }).extend({
   familyId: text,
@@ -76,8 +87,9 @@ function matchesTechnicalFields({
 }
 function matchesCategory({ kind, category }: z.infer<typeof otherProduct>) {
   if (kind === "desktop") return category === "computador";
-  if (kind === "accessory") return category === "suporte";
-  return category !== "computador" && category !== "suporte";
+  const schema =
+    kind === "accessory" ? accessoryCategorySchema : peripheralCategorySchema;
+  return schema.safeParse(category).success;
 }
 
 export const productDisplaySchema = z.union([

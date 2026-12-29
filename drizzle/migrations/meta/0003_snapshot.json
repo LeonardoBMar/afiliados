@@ -1,0 +1,1013 @@
+{
+  "id": "2cedb2a2-ffef-4a26-b995-a7b3435bc389",
+  "prevId": "0bc36684-7bac-4603-acbc-9887ceea2c9c",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "kurotech.model_identifiers": {
+      "name": "model_identifiers",
+      "schema": "kurotech",
+      "columns": {
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "identifier_kind",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "normalized": {
+          "name": "normalized",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "upper(btrim(value, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF'))",
+            "type": "stored"
+          }
+        }
+      },
+      "indexes": {
+        "identifier_lookup": {
+          "name": "identifier_lookup",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "normalized",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "model_identifiers_model_id_models_id_fk": {
+          "name": "model_identifiers_model_id_models_id_fk",
+          "tableFrom": "model_identifiers",
+          "tableTo": "models",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "model_identifiers_model_id_kind_normalized_pk": {
+          "name": "model_identifiers_model_id_kind_normalized_pk",
+          "columns": ["model_id", "kind", "normalized"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "identifier_nonempty": {
+          "name": "identifier_nonempty",
+          "value": "\"kurotech\".\"model_identifiers\".\"normalized\" <> ''"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.models": {
+      "name": "models",
+      "schema": "kurotech",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "category",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subcategory": {
+          "name": "subcategory",
+          "type": "subcategory",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hardware_revision": {
+          "name": "hardware_revision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "model_status",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "identity_locked": {
+          "name": "identity_locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "lock_version": {
+          "name": "lock_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "units_per_kit": {
+          "name": "units_per_kit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kit_source_id": {
+          "name": "kit_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "models_family_status": {
+          "name": "models_family_status",
+          "columns": [
+            {
+              "expression": "family_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "models_family_id_product_families_id_fk": {
+          "name": "models_family_id_product_families_id_fk",
+          "tableFrom": "models",
+          "tableTo": "product_families",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["family_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "models_kit_source_id_technical_sources_id_fk": {
+          "name": "models_kit_source_id_technical_sources_id_fk",
+          "tableFrom": "models",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["kit_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "model_identity_category": {
+          "name": "model_identity_category",
+          "nullsNotDistinct": false,
+          "columns": ["id", "category"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "model_text": {
+          "name": "model_text",
+          "value": "btrim(\"kurotech\".\"models\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"title\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"hardware_revision\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"models\".\"color\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
+        },
+        "model_version": {
+          "name": "model_version",
+          "value": "\"kurotech\".\"models\".\"lock_version\" > 0"
+        },
+        "model_kit": {
+          "name": "model_kit",
+          "value": "(\"kurotech\".\"models\".\"units_per_kit\" IS NULL) = (\"kurotech\".\"models\".\"kit_source_id\" IS NULL) AND \"kurotech\".\"models\".\"units_per_kit\" >= 2"
+        },
+        "model_subcategory": {
+          "name": "model_subcategory",
+          "value": "CASE \"kurotech\".\"models\".\"category\"\n WHEN 'storage' THEN \"kurotech\".\"models\".\"subcategory\" IS NOT NULL AND \"kurotech\".\"models\".\"subcategory\" IN ('ssd','hdd')\n WHEN 'cooling' THEN \"kurotech\".\"models\".\"subcategory\" IS NOT NULL AND \"kurotech\".\"models\".\"subcategory\" IN ('air-cooler','liquid-cooler','fan')\n ELSE \"kurotech\".\"models\".\"subcategory\" IS NULL END"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.product_families": {
+      "name": "product_families",
+      "schema": "kurotech",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "brand": {
+          "name": "brand",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "family_text": {
+          "name": "family_text",
+          "value": "btrim(\"kurotech\".\"product_families\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"product_families\".\"name\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"product_families\".\"brand\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.technical_sources": {
+      "name": "technical_sources",
+      "schema": "kurotech",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "source_kind",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locator": {
+          "name": "locator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retrieved_at": {
+          "name": "retrieved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "source_required_text": {
+          "name": "source_required_text",
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"id\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"technical_sources\".\"reference\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND btrim(\"kurotech\".\"technical_sources\".\"locator\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
+        },
+        "source_traceability": {
+          "name": "source_traceability",
+          "value": "btrim(\"kurotech\".\"technical_sources\".\"version\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND (\"kurotech\".\"technical_sources\".\"version\" IS NOT NULL OR \"kurotech\".\"technical_sources\".\"retrieved_at\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.cpu_specs": {
+      "name": "cpu_specs",
+      "schema": "kurotech",
+      "columns": {
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "category",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "'cpu'::kurotech.category",
+            "type": "stored"
+          }
+        },
+        "socket": {
+          "name": "socket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "socket_state": {
+          "name": "socket_state",
+          "type": "fact_state",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "socket_source_id": {
+          "name": "socket_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "cpu_specs_socket_source_id_technical_sources_id_fk": {
+          "name": "cpu_specs_socket_source_id_technical_sources_id_fk",
+          "tableFrom": "cpu_specs",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["socket_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cpu_specs_model_id_revision_model_spec_revisions_model_id_revision_fk": {
+          "name": "cpu_specs_model_id_revision_model_spec_revisions_model_id_revision_fk",
+          "tableFrom": "cpu_specs",
+          "tableTo": "model_spec_revisions",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id", "revision"],
+          "columnsTo": ["model_id", "revision"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cpu_specs_model_id_category_models_id_category_fk": {
+          "name": "cpu_specs_model_id_category_models_id_category_fk",
+          "tableFrom": "cpu_specs",
+          "tableTo": "models",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id", "category"],
+          "columnsTo": ["id", "category"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "cpu_specs_model_id_revision_pk": {
+          "name": "cpu_specs_model_id_revision_pk",
+          "columns": ["model_id", "revision"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "socket_evidence": {
+          "name": "socket_evidence",
+          "value": "(\"kurotech\".\"cpu_specs\".\"socket_state\" = 'present') = (\"kurotech\".\"cpu_specs\".\"socket\" IS NOT NULL)\n AND (\"kurotech\".\"cpu_specs\".\"socket_state\" = 'unknown' OR \"kurotech\".\"cpu_specs\".\"socket_source_id\" IS NOT NULL)"
+        },
+        "socket_nonempty": {
+          "name": "socket_nonempty",
+          "value": "btrim(\"kurotech\".\"cpu_specs\".\"socket\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.memory_specs": {
+      "name": "memory_specs",
+      "schema": "kurotech",
+      "columns": {
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "category",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "'memory'::kurotech.category",
+            "type": "stored"
+          }
+        },
+        "generation": {
+          "name": "generation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generation_state": {
+          "name": "generation_state",
+          "type": "fact_state",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "generation_source_id": {
+          "name": "generation_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "module_capacity_gb": {
+          "name": "module_capacity_gb",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "module_capacity_gb_state": {
+          "name": "module_capacity_gb_state",
+          "type": "fact_state",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "module_capacity_gb_source_id": {
+          "name": "module_capacity_gb_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transfer_rate_mts": {
+          "name": "transfer_rate_mts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transfer_rate_mts_state": {
+          "name": "transfer_rate_mts_state",
+          "type": "fact_state",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "transfer_rate_mts_source_id": {
+          "name": "transfer_rate_mts_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "memory_specs_generation_source_id_technical_sources_id_fk": {
+          "name": "memory_specs_generation_source_id_technical_sources_id_fk",
+          "tableFrom": "memory_specs",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["generation_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "memory_specs_module_capacity_gb_source_id_technical_sources_id_fk": {
+          "name": "memory_specs_module_capacity_gb_source_id_technical_sources_id_fk",
+          "tableFrom": "memory_specs",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["module_capacity_gb_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "memory_specs_transfer_rate_mts_source_id_technical_sources_id_fk": {
+          "name": "memory_specs_transfer_rate_mts_source_id_technical_sources_id_fk",
+          "tableFrom": "memory_specs",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["transfer_rate_mts_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "memory_specs_model_id_revision_model_spec_revisions_model_id_revision_fk": {
+          "name": "memory_specs_model_id_revision_model_spec_revisions_model_id_revision_fk",
+          "tableFrom": "memory_specs",
+          "tableTo": "model_spec_revisions",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id", "revision"],
+          "columnsTo": ["model_id", "revision"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "memory_specs_model_id_category_models_id_category_fk": {
+          "name": "memory_specs_model_id_category_models_id_category_fk",
+          "tableFrom": "memory_specs",
+          "tableTo": "models",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id", "category"],
+          "columnsTo": ["id", "category"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "memory_specs_model_id_revision_pk": {
+          "name": "memory_specs_model_id_revision_pk",
+          "columns": ["model_id", "revision"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "generation_evidence": {
+          "name": "generation_evidence",
+          "value": "(\"kurotech\".\"memory_specs\".\"generation_state\" = 'present') = (\"kurotech\".\"memory_specs\".\"generation\" IS NOT NULL)\n AND (\"kurotech\".\"memory_specs\".\"generation_state\" = 'unknown' OR \"kurotech\".\"memory_specs\".\"generation_source_id\" IS NOT NULL)"
+        },
+        "module_capacity_gb_evidence": {
+          "name": "module_capacity_gb_evidence",
+          "value": "(\"kurotech\".\"memory_specs\".\"module_capacity_gb_state\" = 'present') = (\"kurotech\".\"memory_specs\".\"module_capacity_gb\" IS NOT NULL)\n AND (\"kurotech\".\"memory_specs\".\"module_capacity_gb_state\" = 'unknown' OR \"kurotech\".\"memory_specs\".\"module_capacity_gb_source_id\" IS NOT NULL)"
+        },
+        "transfer_rate_mts_evidence": {
+          "name": "transfer_rate_mts_evidence",
+          "value": "(\"kurotech\".\"memory_specs\".\"transfer_rate_mts_state\" = 'present') = (\"kurotech\".\"memory_specs\".\"transfer_rate_mts\" IS NOT NULL)\n AND (\"kurotech\".\"memory_specs\".\"transfer_rate_mts_state\" = 'unknown' OR \"kurotech\".\"memory_specs\".\"transfer_rate_mts_source_id\" IS NOT NULL)"
+        },
+        "memory_values": {
+          "name": "memory_values",
+          "value": "btrim(\"kurotech\".\"memory_specs\".\"generation\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> '' AND \"kurotech\".\"memory_specs\".\"module_capacity_gb\" > 0 AND \"kurotech\".\"memory_specs\".\"transfer_rate_mts\" > 0"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.model_inclusions": {
+      "name": "model_inclusions",
+      "schema": "kurotech",
+      "columns": {
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "inclusion_role",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "fact_state",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "model_inclusions_source_id_technical_sources_id_fk": {
+          "name": "model_inclusions_source_id_technical_sources_id_fk",
+          "tableFrom": "model_inclusions",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "model_inclusions_model_id_revision_model_spec_revisions_model_id_revision_fk": {
+          "name": "model_inclusions_model_id_revision_model_spec_revisions_model_id_revision_fk",
+          "tableFrom": "model_inclusions",
+          "tableTo": "model_spec_revisions",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id", "revision"],
+          "columnsTo": ["model_id", "revision"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "model_inclusions_model_id_revision_role_pk": {
+          "name": "model_inclusions_model_id_revision_role_pk",
+          "columns": ["model_id", "revision", "role"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "inclusion_source": {
+          "name": "inclusion_source",
+          "value": "\"kurotech\".\"model_inclusions\".\"state\" = 'unknown' OR \"kurotech\".\"model_inclusions\".\"source_id\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.model_spec_revisions": {
+      "name": "model_spec_revisions",
+      "schema": "kurotech",
+      "columns": {
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_by": {
+          "name": "published_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "withdrawn_at": {
+          "name": "withdrawn_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "withdrawn_by": {
+          "name": "withdrawn_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "one_current_revision": {
+          "name": "one_current_revision",
+          "columns": [
+            {
+              "expression": "model_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NOT NULL AND \"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "model_spec_revisions_model_id_models_id_fk": {
+          "name": "model_spec_revisions_model_id_models_id_fk",
+          "tableFrom": "model_spec_revisions",
+          "tableTo": "models",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "model_spec_revisions_model_id_revision_pk": {
+          "name": "model_spec_revisions_model_id_revision_pk",
+          "columns": ["model_id", "revision"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "revision_positive": {
+          "name": "revision_positive",
+          "value": "\"kurotech\".\"model_spec_revisions\".\"revision\">0"
+        },
+        "revision_dates": {
+          "name": "revision_dates",
+          "value": "isfinite(\"kurotech\".\"model_spec_revisions\".\"created_at\") AND \"kurotech\".\"model_spec_revisions\".\"created_at\" <= statement_timestamp()\n        AND (\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NULL OR \"kurotech\".\"model_spec_revisions\".\"published_at\" BETWEEN \"kurotech\".\"model_spec_revisions\".\"created_at\" AND statement_timestamp())\n        AND (\"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" IS NULL OR (\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NOT NULL\n          AND \"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" BETWEEN \"kurotech\".\"model_spec_revisions\".\"published_at\" AND statement_timestamp()))"
+        },
+        "revision_authors": {
+          "name": "revision_authors",
+          "value": "(\"kurotech\".\"model_spec_revisions\".\"published_at\" IS NULL) = (\"kurotech\".\"model_spec_revisions\".\"published_by\" IS NULL)\n          AND (\"kurotech\".\"model_spec_revisions\".\"withdrawn_at\" IS NULL) = (\"kurotech\".\"model_spec_revisions\".\"withdrawn_by\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "kurotech.motherboard_specs": {
+      "name": "motherboard_specs",
+      "schema": "kurotech",
+      "columns": {
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "category",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "'motherboard'::kurotech.category",
+            "type": "stored"
+          }
+        },
+        "socket": {
+          "name": "socket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "socket_state": {
+          "name": "socket_state",
+          "type": "fact_state",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "socket_source_id": {
+          "name": "socket_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "memory_slots": {
+          "name": "memory_slots",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "memory_slots_state": {
+          "name": "memory_slots_state",
+          "type": "fact_state",
+          "typeSchema": "kurotech",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'unknown'"
+        },
+        "memory_slots_source_id": {
+          "name": "memory_slots_source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "motherboard_specs_socket_source_id_technical_sources_id_fk": {
+          "name": "motherboard_specs_socket_source_id_technical_sources_id_fk",
+          "tableFrom": "motherboard_specs",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["socket_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "motherboard_specs_memory_slots_source_id_technical_sources_id_fk": {
+          "name": "motherboard_specs_memory_slots_source_id_technical_sources_id_fk",
+          "tableFrom": "motherboard_specs",
+          "tableTo": "technical_sources",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["memory_slots_source_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "motherboard_specs_model_id_revision_model_spec_revisions_model_id_revision_fk": {
+          "name": "motherboard_specs_model_id_revision_model_spec_revisions_model_id_revision_fk",
+          "tableFrom": "motherboard_specs",
+          "tableTo": "model_spec_revisions",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id", "revision"],
+          "columnsTo": ["model_id", "revision"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "motherboard_specs_model_id_category_models_id_category_fk": {
+          "name": "motherboard_specs_model_id_category_models_id_category_fk",
+          "tableFrom": "motherboard_specs",
+          "tableTo": "models",
+          "schemaTo": "kurotech",
+          "columnsFrom": ["model_id", "category"],
+          "columnsTo": ["id", "category"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "motherboard_specs_model_id_revision_pk": {
+          "name": "motherboard_specs_model_id_revision_pk",
+          "columns": ["model_id", "revision"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "socket_evidence": {
+          "name": "socket_evidence",
+          "value": "(\"kurotech\".\"motherboard_specs\".\"socket_state\" = 'present') = (\"kurotech\".\"motherboard_specs\".\"socket\" IS NOT NULL)\n AND (\"kurotech\".\"motherboard_specs\".\"socket_state\" = 'unknown' OR \"kurotech\".\"motherboard_specs\".\"socket_source_id\" IS NOT NULL)"
+        },
+        "socket_nonempty": {
+          "name": "socket_nonempty",
+          "value": "btrim(\"kurotech\".\"motherboard_specs\".\"socket\", U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''"
+        },
+        "memory_slots_evidence": {
+          "name": "memory_slots_evidence",
+          "value": "(\"kurotech\".\"motherboard_specs\".\"memory_slots_state\" = 'present') = (\"kurotech\".\"motherboard_specs\".\"memory_slots\" IS NOT NULL)\n AND (\"kurotech\".\"motherboard_specs\".\"memory_slots_state\" = 'unknown' OR \"kurotech\".\"motherboard_specs\".\"memory_slots_source_id\" IS NOT NULL)"
+        },
+        "positive_slots": {
+          "name": "positive_slots",
+          "value": "\"kurotech\".\"motherboard_specs\".\"memory_slots\" > 0"
+        }
+      },
+      "isRLSEnabled": true
+    }
+  },
+  "enums": {
+    "kurotech.category": {
+      "name": "category",
+      "schema": "kurotech",
+      "values": [
+        "cpu",
+        "motherboard",
+        "memory",
+        "storage",
+        "powerSupply",
+        "case",
+        "graphics",
+        "cooling",
+        "mouse",
+        "keyboard",
+        "monitor",
+        "headset",
+        "mousepad",
+        "headphones",
+        "iem",
+        "suporte",
+        "thermal-paste",
+        "cable",
+        "adapter",
+        "extension",
+        "hub",
+        "lighting",
+        "organizer",
+        "computador"
+      ]
+    },
+    "kurotech.identifier_kind": {
+      "name": "identifier_kind",
+      "schema": "kurotech",
+      "values": ["mpn", "gtin"]
+    },
+    "kurotech.source_kind": {
+      "name": "source_kind",
+      "schema": "kurotech",
+      "values": ["manufacturer", "manual"]
+    },
+    "kurotech.model_status": {
+      "name": "model_status",
+      "schema": "kurotech",
+      "values": ["draft", "in-review", "published", "archived"]
+    },
+    "kurotech.subcategory": {
+      "name": "subcategory",
+      "schema": "kurotech",
+      "values": ["ssd", "hdd", "air-cooler", "liquid-cooler", "fan"]
+    },
+    "kurotech.fact_state": {
+      "name": "fact_state",
+      "schema": "kurotech",
+      "values": ["present", "absent", "not-applicable", "unknown"]
+    },
+    "kurotech.inclusion_role": {
+      "name": "inclusion_role",
+      "schema": "kurotech",
+      "values": ["graphics", "cooling"]
+    }
+  },
+  "schemas": {
+    "kurotech": "kurotech"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

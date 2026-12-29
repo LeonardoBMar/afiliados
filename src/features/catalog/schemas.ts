@@ -89,17 +89,11 @@ export const guidedRequestSchema = z.discriminatedUnion("purpose", [
 export type GuidedRequest = z.infer<typeof guidedRequestSchema>;
 export type GamingGuidedRequest = z.infer<typeof gamingGuidedRequestSchema>;
 
-export const peripheralCategorySchema = z.enum([
-  "mouse",
-  "keyboard",
-  "monitor",
-  "headset",
-  "mousepad",
-]);
-export const otherCategorySchema = z.union([
+export {
+  accessoryCategorySchema,
+  otherCategorySchema,
   peripheralCategorySchema,
-  z.enum(["suporte", "computador"]),
-]);
+} from "./category-schemas";
 const role = z.enum([
   "cpu",
   "motherboard",
