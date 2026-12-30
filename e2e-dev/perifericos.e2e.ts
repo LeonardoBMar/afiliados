@@ -26,6 +26,9 @@ test("abre a vitrine, compara mouses e retorna da ficha à mesma seleção", asy
   await page
     .getByRole("checkbox", { name: /Comparar Vector M2 Com Fio/ })
     .check();
+  await expect(
+    page.getByRole("status").filter({ hasText: "modelos na comparação" }),
+  ).toContainText("2 de 4");
   const compare = page.getByRole("button", { name: "Comparar", exact: true });
   await compare.click();
   await expect(page.getByRole("dialog")).toContainText("74 g");
@@ -48,30 +51,43 @@ test("abre a vitrine, compara mouses e retorna da ficha à mesma seleção", asy
   await expect(compare).toBeEnabled();
 });
 
-test("adicionar na vitrine preserva a posição e o filtro abre a Busca no celular", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page
-    .getByRole("dialog", { name: "Menu" })
-    .getByRole("link", { name: "Periféricos" })
-    .click();
-  await page.waitForURL("**/perifericos");
-  const hub = page.getByRole("article").filter({ hasText: "Arc Hub USB" });
-  await expect(page.getByRole("checkbox", { name: /Comparar/ })).toHaveCount(2);
-  const button = hub.getByRole("button", { name: /Minha Build/ });
-  await button.scrollIntoViewIfNeeded();
-  const y = await page.evaluate(() => window.scrollY);
-  await button.click();
-  await expect(hub.getByRole("button", { name: /Adicionado/ })).toBeVisible();
-  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(y, 0);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(320);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await page.getByRole("link", { name: "Peso 58 g", exact: true }).click();
-  await page.waitForURL(/\/busca\?.*peso=58\+g/);
-  await expect(page.getByRole("article")).toContainText("Vector M2 Wireless");
+test.describe("Toque", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 320, height: 720 },
+    reducedMotion: "reduce",
+  });
+  test("adicionar na vitrine preserva a posição e o filtro abre a Busca no celular", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Abrir menu" }).tap();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("link", { name: "Periféricos" })
+      .tap();
+    await page.waitForURL("**/perifericos");
+    const hub = page.getByRole("article").filter({ hasText: "Arc Hub USB" });
+    await expect(page.getByRole("checkbox", { name: /Comparar/ })).toHaveCount(
+      2,
+    );
+    const button = hub.getByRole("button", { name: /Minha Build/ });
+    await button.scrollIntoViewIfNeeded();
+    const y = await page.evaluate(() => window.scrollY);
+    await button.tap();
+    await expect(hub.getByRole("button", { name: /Adicionado/ })).toBeVisible();
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "Item adicionado à Minha Build." }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(y, 0);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("link", { name: "Peso 58 g", exact: true }).tap();
+    await page.waitForURL(/\/busca\?.*peso=58\+g/);
+    await expect(page.getByRole("article")).toContainText("Vector M2 Wireless");
+  });
 });
