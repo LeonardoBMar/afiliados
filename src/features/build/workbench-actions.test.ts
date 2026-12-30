@@ -161,6 +161,12 @@ it("ignora a alimentação externa e mantém em aberto o acessório do PC sem me
   const report = await readWorkbenchCompatibility(selection);
   expect(report?.evidence.power).toMatchObject({
     demand: { coverage: "partial", watts: 65, missing: ["arc-desk"] },
+    accessorySupplies: [
+      {
+        modelId: "arc-desk",
+        source: { reference: "Ficha simulada de arc-desk" },
+      },
+    ],
     capacity: {
       status: "unverified",
       modelIds: ["arc-desk", "cpu", "powerSupply"],

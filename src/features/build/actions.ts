@@ -100,6 +100,7 @@ function selectedComponents(
       accessories.push({
         model: { id: modelId, role: kind },
         quantity,
+        supplySource: supply.source,
         demand: supply.demand,
       });
   }
