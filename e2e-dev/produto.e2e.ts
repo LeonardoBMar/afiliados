@@ -483,12 +483,16 @@ test("PC montado troca condições junto com preço e mantém a montagem indivis
   await expect(page.getByText(/Requer instalação do sistema/)).toBeVisible();
   const delivery = page.getByRole("heading", { name: /Oferta de/ });
   await expect(delivery).toContainText(/4\.490,00/);
+  await expect(
+    page.getByText(/Mouse · incluído \(Vector M2 Wireless\)/),
+  ).toBeVisible();
   await bare.focus();
   await page.keyboard.press("ArrowDown");
   await expect(
     comparison.getByRole("radio", { name: /Montado e configurado/i }),
   ).toBeChecked();
   await expect(delivery).toContainText(/4\.750,00/);
+  await expect(page.getByText(/Mouse · não incluído/)).toBeVisible();
   await expect(page.getByText(/12 meses contra defeitos/)).toBeVisible();
   await page.keyboard.press("ArrowDown");
   const consent = page.getByRole("checkbox", { name: /Estou ciente/ });
@@ -667,4 +671,30 @@ test("a ficha compara as peças da oferta escolhida sem gravar e importa só ap�
   await dialog.getByRole("button", { name: "Substituir configuração" }).click();
   await expect(page).toHaveURL(/\/bancada$/);
   expect(await saved()).toBe(previous);
+});
+
+test("PC montado preserva uma unidade avulsa do mouse incluído ao converter em peças", async ({
+  page,
+}) => {
+  await page.goto("/produto/vector-m2");
+  await page.getByRole("button", { name: "Adicionar à Minha Build" }).click();
+  await expect(
+    page.getByRole("button", { name: /^Adicionado:/ }),
+  ).toBeVisible();
+  await page.goto("/produto/atlas-g");
+  await expect(
+    page.getByText(/Mouse · incluído \(Vector M2 Wireless\)/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Personalizar na Bancada" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("4.490,00");
+  await expect(dialog).toContainText(
+    /Periféricos mantidos · 1 × Vector M2 Wireless · R\$\s*249,90/,
+  );
+  await dialog.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page).toHaveURL(/\/bancada$/);
+  const costs = page.getByRole("region", { name: "Resumo financeiro" });
+  await expect(costs).toContainText("4.459,01");
+  await expect(costs).toContainText("249,90");
+  await expect(costs).toContainText("4.708,91");
 });

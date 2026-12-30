@@ -1,5 +1,9 @@
+import {
+  accessoryCategorySchema,
+  peripheralCategorySchema,
+} from "@/features/catalog/category-schemas";
 import { formatBrlBudget } from "@/lib/brl-budget";
-import { queryPlan, recognizedFacets } from "./facets";
+import { peripheralFacets, queryPlan, recognizedFacets } from "./facets";
 import { listUrl } from "./navigation";
 import { facetKeys } from "./result-schemas";
 import type {
@@ -9,15 +13,9 @@ import type {
 } from "./result-schemas";
 
 const applicability: Partial<Record<FacetKey, string[]>> = {
-  layout: ["keyboard"],
-  switch: ["keyboard"],
-  tamanho: ["keyboard"],
-  "rapid-trigger": ["keyboard"],
-  conexao: ["mouse", "headset", "keyboard"],
-  peso: ["mouse", "headset"],
-  "taxa-consulta": ["mouse"],
-  microfone: ["headset"],
-  bateria: ["headset"],
+  ...Object.fromEntries(
+    peripheralFacets.map(([key, , categories]) => [key, categories]),
+  ),
   montagem: ["computador"],
   sistema: ["computador"],
   composicao: ["computador"],
@@ -29,11 +27,6 @@ const applicability: Partial<Record<FacetKey, string[]>> = {
   gpu: ["computador"],
   ram: ["computador"],
   armazenamento: ["computador"],
-  diagonal: ["monitor"],
-  resolucao: ["monitor"],
-  painel: ["monitor"],
-  taxa: ["monitor"],
-  sincronizacao: ["monitor"],
   chip: ["placa-de-video"],
   video: ["placa-de-video"],
   geracao: ["memory"],
@@ -48,7 +41,7 @@ const applicability: Partial<Record<FacetKey, string[]>> = {
 export function desktopFilters(filters: CommercialFilters): CommercialFilters {
   const facets = { ...filters.facets, categoria: ["computador"] };
   facets.tipo = facets.tipo?.includes("desktop") ? ["desktop"] : undefined;
-  removeIncompatible(facets, new Set(facets.categoria), "computador");
+  removeIncompatible(facets, new Set(facets.categoria));
   return { ...filters, facets, origin: undefined, page: undefined };
 }
 
@@ -61,19 +54,14 @@ export function facetLink(
   const plan = queryPlan(query, filters);
   const recognized = recognizedFacets(plan.criteria);
   const implicit = recognized[key] === value;
-  const convert = implicit || needsCategoryCleanup(key, recognized);
-  const facets = { ...(convert ? plan.effective.facets : filters.facets) };
-  if (convert) query = withoutAttributes(plan);
-  const selected = new Set(facets[key]);
+  const selected = new Set(filters.facets?.[key]);
   const active = selected.delete(value) || implicit;
   if (!active) selected.add(value);
+  const convert = implicit || needsCategoryCleanup(key, recognized, selected);
+  const facets = { ...(convert ? plan.effective.facets : filters.facets) };
+  if (convert) query = withoutAttributes(plan);
   facets[key] = [...selected];
-  const categories = chosenCategories(
-    facets.categoria,
-    implicit ? undefined : recognized.categoria,
-  );
-  const removed =
-    key === "categoria" && removeIncompatible(facets, categories, value);
+  const removed = cleanSelection(facets, key, convert ? {} : recognized);
   return {
     href:
       listUrl(query, { ...filters, facets }) +
@@ -81,21 +69,61 @@ export function facetLink(
     "aria-current": active || undefined,
   };
 }
+function categoryKind(category: string) {
+  if (category === "computador") return "desktop";
+  if (category === "configuration") return "configuration";
+  if (Object.hasOwn(peripheralCategorySchema.enum, category))
+    return "peripheral";
+  if (Object.hasOwn(accessoryCategorySchema.enum, category)) return "accessory";
+  return "component";
+}
+
+function cleanSelection(
+  facets: NonNullable<CommercialFilters["facets"]>,
+  key: FacetKey,
+  implicit: ReturnType<typeof recognizedFacets>,
+) {
+  const types = new Set(facets.tipo);
+  if (implicit.tipo) types.add(implicit.tipo);
+  if (key === "categoria") {
+    const categories = chosenCategories(facets.categoria, implicit.categoria);
+    const removed = removeIncompatible(facets, categories);
+    if (!categories.size || !types.size) return removed;
+    if ([...categories].some((category) => types.has(categoryKind(category))))
+      return removed;
+    delete facets.tipo;
+    return true;
+  }
+  if (key !== "tipo") return false;
+  if (!types.size) return false;
+  const categories = facets.categoria ?? [];
+  const kept = categories.filter((category) =>
+    types.has(categoryKind(category)),
+  );
+  facets.categoria = kept;
+  return (
+    removeIncompatible(
+      facets,
+      chosenCategories(kept, implicit.categoria),
+      types,
+    ) || kept.length !== categories.length
+  );
+}
+
 function removeIncompatible(
   facets: NonNullable<CommercialFilters["facets"]>,
   selected: Set<string>,
-  category: string,
+  types?: Set<string>,
 ) {
-  if (!selected.size && category !== "computador") return false;
   let removed = false;
   for (const field of facetKeys) {
     const allowed = applicability[field];
     if (
       facets[field]?.length &&
       allowed &&
-      (selected.size
-        ? !allowed.some((v) => selected.has(v))
-        : allowed.includes(category))
+      !allowed.some((v) =>
+        selected.size ? selected.has(v) : types?.has(categoryKind(v)),
+      )
     ) {
       delete facets[field];
       removed = true;
@@ -106,8 +134,19 @@ function removeIncompatible(
 function needsCategoryCleanup(
   key: FacetKey,
   recognized: ReturnType<typeof recognizedFacets>,
+  selected: Set<string>,
 ) {
-  return key === "categoria" && !recognized.categoria && !!recognized.geracao;
+  if (key === "tipo" && selected.size) {
+    if (recognized.categoria)
+      return !selected.has(categoryKind(recognized.categoria));
+    return !!recognized.geracao && !selected.has("component");
+  }
+  if (key !== "categoria") return false;
+  if (recognized.tipo && selected.size)
+    return ![...selected].some(
+      (category) => categoryKind(category) === recognized.tipo,
+    );
+  return !recognized.categoria && !!recognized.geracao;
 }
 function withoutAttributes({ text, criteria }: ReturnType<typeof queryPlan>) {
   return criteria.maxPriceCents

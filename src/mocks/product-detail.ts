@@ -1,3 +1,4 @@
+import { desktopModelIds } from "@/features/catalog/desktop-offer-conditions";
 import { sourceScenario } from "@/features/catalog/detail-scenario";
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
@@ -151,9 +152,7 @@ function desktopSlice(modelId: string, scenario?: DetailScenario) {
   const model = models[0];
   applyChange(offers, model, scenario);
   applyDesktopChange(desktop, scenario);
-  const ids = new Set<string>(
-    desktop.revision.composition.items.map((item) => item.modelId),
-  );
+  const ids = desktopModelIds([desktop]);
   return {
     modelId,
     evidence: undefined,

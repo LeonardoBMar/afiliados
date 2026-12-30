@@ -71,7 +71,7 @@ export function DesktopOffers(props: DesktopOffersProps) {
                             {assemblyLabels[choice.condition.assembly.status]}
                           </span>
                         </span>
-                        <span className="font-mono text-mono-lg tabular-nums">
+                        <span className="font-mono text-mono-md tabular-nums sm:text-mono-lg">
                           {formatBrlFromCents(offer.pixCents)}{" "}
                           <span className="block font-sans text-label-md">
                             no PIX à vista
@@ -189,5 +189,5 @@ function Delivery({
 function describeItem(item: DesktopBundleItem) {
   if (item.status === "unknown") return "não confirmado";
   if (item.status === "excluded") return "não incluído";
-  return item.description ?? "incluído";
+  return item.description ? `incluído (${item.description})` : "incluído";
 }
