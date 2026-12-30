@@ -9,6 +9,7 @@ import {
   useTransition,
 } from "react";
 import { z } from "zod";
+import { focusWithinViewport } from "@/lib/focus";
 import {
   readPosition,
   rememberProduct,
@@ -20,7 +21,7 @@ const viewSchema = z.enum(["grid", "list"]);
 type View = z.infer<typeof viewSchema>;
 type SearchNavigationProps = {
   selected: string[];
-  onRestore: (ids: string[]) => void;
+  onRestore: (ids: string[], focusBar?: boolean) => void;
 };
 export function ViewSwitch() {
   const stored = useSyncExternalStore(
@@ -111,7 +112,8 @@ export function SearchNavigation({
           : undefined;
       if (card) {
         dialog?.close();
-        focusCard(card);
+        if (card.closest("dialog")) focusComparison();
+        else focusCard(card);
       } else restore(resumeSelection);
     }
     const controller = new AbortController();
@@ -133,14 +135,31 @@ export function SearchNavigation({
     </span>
   );
 }
+export function focusComparison() {
+  focusWithinViewport(
+    document.querySelector<HTMLButtonElement>(
+      "[data-comparison-bar] button[aria-haspopup=dialog]:enabled",
+    ) ?? document.getElementById("resultados"),
+  );
+}
+export function canRestoreFocus(link?: HTMLAnchorElement) {
+  const active = document.activeElement;
+  return (
+    active === document.body ||
+    active === link ||
+    (Boolean(active?.id) && window.location.hash.slice(1) === active?.id)
+  );
+}
 function productCard(main: Element, target: Element) {
   const link = target.closest("a");
   if (!link) return;
   if (link.closest("article")) return link;
   if (link.closest("dialog[data-search-comparison]"))
-    return Array.from(
-      main.querySelectorAll<HTMLAnchorElement>("article a"),
-    ).find((card) => card.href === link.href);
+    return (
+      Array.from(main.querySelectorAll<HTMLAnchorElement>("article a")).find(
+        (card) => card.href === link.href,
+      ) ?? link
+    );
 }
 function readView(): View {
   try {
@@ -154,18 +173,29 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener("storage", listener);
 }
 function searchOrigin(link: HTMLAnchorElement) {
-  return link.closest<HTMLElement>("[data-search-items]")?.dataset.returnUrl;
+  return link.closest("main")?.querySelector<HTMLElement>("[data-search-items]")
+    ?.dataset.returnUrl;
 }
 function save(link: HTMLAnchorElement, selected: string[]) {
   const url = searchOrigin(link);
   if (!url) return;
   const top = link.getBoundingClientRect().top;
   const model = link.dataset.modelId;
-  if (model) return rememberProduct(model, url, { selected, top });
+  if (model)
+    return rememberProduct(
+      model,
+      url,
+      { selected, top },
+      new URLSearchParams(link.search).get("oferta") ?? undefined,
+    );
   const id = link.closest("article")?.id;
   if (id) savePosition({ id, url, selected, top });
 }
-function restoreId(saved: ReturnType<typeof readPosition>) {
+function restoreTarget() {
+  const position = readPosition();
+  const origin = document.querySelector<HTMLElement>("[data-search-items]")
+    ?.dataset.returnUrl;
+  const saved = position?.url === origin ? position : undefined;
   const hash = window.location.hash.slice(1);
 
   const back = performance
@@ -175,33 +205,19 @@ function restoreId(saved: ReturnType<typeof readPosition>) {
         event instanceof PerformanceNavigationTiming &&
         event.type === "back_forward",
     );
-  if (
-    back &&
-    saved?.url ===
-      document.querySelector<HTMLElement>("[data-search-items]")?.dataset
-        .returnUrl
-  )
-    return saved?.id;
-  return hash.startsWith("produto-") ? hash : undefined;
+  if (back && saved) return { id: saved.id, entry: saved };
+  const id = hash.startsWith("produto-") ? hash : undefined;
+  return { id, entry: saved?.id === id ? saved : undefined };
 }
-function restore(onRestore: (ids: string[]) => void) {
-  const saved = readPosition();
-  const id = restoreId(saved);
+function restore(onRestore: SearchNavigationProps["onRestore"]) {
+  const { id, entry } = restoreTarget();
   if (!id) return;
   // O fragmento rola até o cartão. O link só recebe foco com a navegação pronta.
   const link = document.querySelector<HTMLAnchorElement>(
     `article#${CSS.escape(id)} > a`,
   );
-  if (!link) return;
-  if (
-    document.activeElement !== document.body &&
-    document.activeElement !== link
-  )
-    return;
-  if (saved?.id !== id || saved.url !== searchOrigin(link))
-    return focusCard(link);
-  if (saved.selected) onRestore(saved.selected);
-  focusCard(link, saved.top);
+  if (entry?.selected) onRestore(entry.selected, !link);
+  if (link && canRestoreFocus(link)) focusCard(link, entry?.top);
 }
 function focusCard(link: HTMLAnchorElement, top?: number) {
   if (top !== undefined)

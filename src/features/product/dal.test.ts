@@ -2,6 +2,7 @@ import "server-only";
 import { expect, it, vi } from "vitest";
 import { offerReference } from "@/features/catalog/product-detail";
 import {
+  prioritizeSearchOffer,
   readDesktopConversion,
   checkProductOffer,
   readProduct,
@@ -169,4 +170,24 @@ it("reconfere a oferta da ficha sem substituir vendedor, revisão ou preço", as
       undefined,
     ),
   ).toBeUndefined();
+});
+
+it("mantém uma única loja ao destacar uma condição que deixou de ser a menor", async () => {
+  const product = await readProduct("vector-m2", "marketplace");
+  if (product.status !== "available") throw new Error("Mouse sem ofertas");
+  const group = product.offerGroups.find(
+    (row) => row.best.offer.store === "Orbital Hardware",
+  );
+  const direct = group?.others[0];
+  if (!direct) throw new Error("Oferta direta ausente");
+  const detail = prioritizeSearchOffer(product, direct.selection);
+  expect(detail.offerGroups.map((row) => row.best.offer.store)).toEqual([
+    "Orbital Hardware",
+    "Pulso Digital",
+  ]);
+  expect(detail.offerGroups[0]?.best.offer.directSale).toBe(true);
+  expect(detail.offerGroups[0]?.others.map((row) => row.offer.seller)).toEqual([
+    "Parceiro Orbital",
+  ]);
+  expect(prioritizeSearchOffer(product, ["invalida"]).searchOffer).toBeNull();
 });

@@ -22,7 +22,11 @@ export function Variants({ product, scenario, returnId }: VariantsProps) {
       <div className="flex flex-wrap gap-2">
         {variants.map((item) => {
           const active = model.id === item.id;
-          const href = productUrl(item.id, scenario, returnId);
+          const selection =
+            active && product.searchOffer
+              ? product.offerGroups[0]?.best.selection
+              : undefined;
+          const href = productUrl(item.id, scenario, returnId, selection);
           const color = "color" in item ? item.color : undefined;
           return (
             <Link

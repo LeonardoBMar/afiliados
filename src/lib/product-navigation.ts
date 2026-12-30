@@ -8,10 +8,12 @@ export function productUrl(
   modelId: string,
   scenario?: string,
   returnId?: string,
+  offerSelection?: string,
 ) {
   const params = new URLSearchParams();
   if (scenario) params.set("cenario", scenario);
   if (returnId) params.set("retorno", returnId);
+  if (offerSelection) params.set("oferta", offerSelection);
   return `/produto/${encodeURIComponent(
     modelId,
   )}${params.size ? `?${params}` : ""}`;
@@ -55,6 +57,7 @@ export function rememberProduct(
   modelId: string,
   url: string,
   card?: Pick<Position, "selected" | "top">,
+  offerSelection?: string,
 ) {
   const returnId = crypto.randomUUID?.();
   const saved = savePosition({
@@ -64,7 +67,12 @@ export function rememberProduct(
     ...card,
   });
   recordSearchEvent("detail");
-  return productUrl(modelId, undefined, saved ? returnId : undefined);
+  return productUrl(
+    modelId,
+    undefined,
+    saved ? returnId : undefined,
+    offerSelection,
+  );
 }
 export function productReturn(
   returnId: string | undefined,

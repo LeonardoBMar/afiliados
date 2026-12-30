@@ -1,5 +1,6 @@
 import { referencePrice } from "@/features/catalog/availability";
 import { verifiedBenefits } from "@/features/catalog/benefits";
+import { presentOffer } from "@/features/catalog/present-offer";
 import { desktopCandidates } from "./desktop-search";
 import type { desktopSearchSchema } from "./desktop-search";
 import type { SearchCandidate } from "./facets";
@@ -39,15 +40,20 @@ export function pricedCandidates(
       );
     if (item.kind === "configuration") return [item];
     const { offers, bestByStore } = select(item.id, 1);
-    return [
-      priced(
-        {
-          ...item,
-          otherStoreCount: offers.length ? bestByStore.size - 1 : undefined,
-        },
-        offers[0],
-      ),
-    ];
+    const best = offers[0];
+    const candidate = priced(item, best);
+    if (best) candidate.otherStoreCount = bestByStore.size - 1;
+    const store = candidate.store;
+    if (
+      best &&
+      store &&
+      (item.kind === "peripheral" || item.kind === "accessory")
+    ) {
+      candidate.seller = best.seller;
+      if (selectedStores?.length)
+        candidate.offerSelection = presentOffer(item, best, store).selection;
+    }
+    return [candidate];
   });
   const visible = candidates.filter(
     (item) =>

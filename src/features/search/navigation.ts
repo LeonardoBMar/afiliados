@@ -135,6 +135,6 @@ export function itemUrl(
   filters?: CommercialFilters,
 ) {
   return item.kind !== "configuration"
-    ? productUrl(item.id)
+    ? productUrl(item.id, undefined, undefined, item.offerSelection)
     : searchUrl(query, item.id, item.revision, filters);
 }

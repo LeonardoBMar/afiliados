@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { buildPosition } from "@/features/build/position";
+import { offerSelectionSchema } from "@/features/catalog/schemas";
 import { DesktopPurchase } from "@/features/product-personalization/desktop-purchase";
-import { readProduct } from "@/features/product/dal";
+import { prioritizeSearchOffer, readProduct } from "@/features/product/dal";
 import { ProductDetail, ProductNotice } from "@/features/product/detail";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { productUrl, returnIdSchema } from "@/lib/product-navigation";
@@ -68,7 +69,10 @@ async function Content(props: Props) {
   );
 }
 
-function buildChoice({ model, offers }: PublishedProduct, returnId?: string) {
+function buildChoice(
+  { model, offers, searchOffer }: PublishedProduct,
+  returnId?: string,
+) {
   const kind = "role" in model ? "component" : model.kind;
   if (kind === "desktop") return null;
   const position = buildPosition(
@@ -90,11 +94,12 @@ function buildChoice({ model, offers }: PublishedProduct, returnId?: string) {
       kind={kind}
       position={position}
       options={options}
+      searchOffer={searchOffer}
     />
   );
 }
 async function lookup({ params, searchParams }: Props) {
-  const [{ modelId }, { cenario, retorno }] = await Promise.all([
+  const [{ modelId }, { cenario, retorno, oferta }] = await Promise.all([
     params,
     searchParams,
   ]);
@@ -105,7 +110,7 @@ async function lookup({ params, searchParams }: Props) {
       modelId,
       returnId,
       title: result.model.name,
-      product: result,
+      product: prioritizeSearchOffer(result, oferta),
       scenario: typeof cenario === "string" ? cenario : undefined,
     };
   if (result.status === "unavailable" || result.status === "invalid-response")
@@ -113,7 +118,12 @@ async function lookup({ params, searchParams }: Props) {
       title: "Não foi possível carregar o produto",
       modelId,
       returnId,
-      retryHref: productUrl(modelId, undefined, returnId),
+      retryHref: productUrl(
+        modelId,
+        undefined,
+        returnId,
+        offerSelectionSchema.safeParse(oferta).data,
+      ),
     };
   return { modelId, returnId, title: "Produto não encontrado" };
 }
