@@ -612,6 +612,9 @@ test("troca periférico por acessório e restaura a variante pelo histórico", a
   await expect(cards).toContainText("Vector M2 Com Fio");
   await page.getByRole("link", { name: /^Acessórios \d+$/ }).click();
   await expect(page.locator("#criterios-atualizados")).toBeFocused();
+  await expect(page.locator("#criterios-atualizados")).toHaveText(
+    "Removemos os filtros incompatíveis com a nova seleção.",
+  );
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("Arc Hub USB");
   const params = new URL(page.url()).searchParams;
@@ -631,6 +634,41 @@ test("troca periférico por acessório e restaura a variante pelo histórico", a
   await expect(page.getByRole("link", { name: /Remover Peso/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Limpar filtros", exact: true }).click();
   await expect(page).toHaveURL(/\/busca(#.*)?$/);
+});
+
+test("recupera as duas variantes do mouse após limpar uma faixa sem resultados", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=vector&precoMax=1");
+  await expect(
+    page.getByRole("heading", { name: "Nenhum resultado" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Limpar filtros", exact: true }).click();
+  await expect(
+    page.locator('article a[href="/produto/vector-m2"]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('article a[href="/produto/vector-m2-wired"]'),
+  ).toBeVisible();
+});
+
+test("no celular, voltar após confirmar acessórios restaura o mouse filtrado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/busca?categoria=mouse&peso=74+g&loja=orbital&precoMax=300");
+  const previous = page.url();
+  await page.getByRole("button", { name: "Abrir filtros" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("link", { name: /^Acessórios \d+$/ }).click();
+  await expect(
+    dialog.getByText("Removemos os filtros incompatíveis com a nova seleção."),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Ver 1 produto" }).click();
+  await expect(page.getByRole("article")).toContainText("Arc Hub USB");
+  await page.goBack();
+  await expect(page).toHaveURL(previous);
+  await expect(page.getByRole("article")).toContainText("Vector M2 Com Fio");
 });
 
 test("volta ao catálogo geral depois de explorar modalidades de PC", async ({

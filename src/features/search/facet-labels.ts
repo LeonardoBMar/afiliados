@@ -85,7 +85,7 @@ function sellerOptionLabel(
 }
 
 export const removedCriteriaNotice =
-  "Removemos as especificações incompatíveis após a mudança de categoria.";
+  "Removemos os filtros incompatíveis com a nova seleção.";
 export function resultCount(total: number) {
   return total === 1
     ? "1 resultado encontrado"
