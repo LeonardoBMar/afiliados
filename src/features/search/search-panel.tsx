@@ -23,7 +23,7 @@ import {
   removedCriteriaNotice,
 } from "./facet-labels";
 import { facetLink, optionLink } from "./facet-links";
-import { recognizedFacets } from "./facets";
+import { isSpecificationFacet, recognizedFacets } from "./facets";
 import { FilterFocus } from "./filter-focus";
 import { FilterGroup } from "./filter-group";
 import { MobileFilters } from "./mobile-filters";
@@ -183,8 +183,7 @@ function QuickSearch({ result }: { result: FilterPreview }) {
   const specs = facetKeys
     .filter(
       (k) =>
-        !["tipo", "categoria", "marca", "beneficio"].includes(k) &&
-        Object.keys(result.counts[k] ?? {}).length,
+        isSpecificationFacet(k) && Object.keys(result.counts[k] ?? {}).length,
     )
     .map((group) => <FacetGroup key={group} group={group} result={result} />);
   const term = removeSearchCriterion(result.query, "maxPriceCents");

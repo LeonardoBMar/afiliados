@@ -320,6 +320,104 @@ it("filtra periféricos das quatro categorias pelos atributos existentes sem ace
   expect(from(serialized.split("?")[1] ?? "")).toEqual(shared.filters);
 });
 
+it.each([
+  ["categoria", "mouse", "categoria=mouse&peso=58+g", ""],
+  ["categoria", "hub", "tipo=peripheral&peso=58+g", "categoria=hub"],
+  ["categoria", "mouse", "tipo=accessory", "categoria=mouse"],
+  ["tipo", "accessory", "categoria=mouse&peso=58+g", "tipo=accessory"],
+  [
+    "tipo",
+    "peripheral",
+    "tipo=peripheral&tipo=accessory&layout=ANSI",
+    "tipo=accessory",
+  ],
+  ["tipo", "peripheral", "categoria=hub", "tipo=peripheral"],
+] as const)(
+  "limpa %s ao alternar %s com %s",
+  (key, value, initial, expected) => {
+    const common = "precoMax=300&loja=pulso&marca=Arc";
+    const link = facetLink("", from(initial + "&" + common), key, value);
+    const url = new URL(link.href, "https://example.org");
+    expect(url.hash).toBe("#criterios-atualizados");
+    expect(from(url.search)).toEqual(from(expected + "&" + common));
+  },
+);
+
+it.each([
+  ["mouse", "categoria=keyboard&peso=74+g"],
+  ["acessórios", "categoria=hub"],
+])(
+  "preserva opções compatíveis com %s ao adicionar um tipo",
+  (query, initial) => {
+    const link = facetLink(query, from(initial), "tipo", "peripheral");
+    const url = new URL(link.href, "https://example.org");
+    expect(url.searchParams.get("q")).toBe(query);
+    expect(from(url.search)).toEqual(from(initial + "&tipo=peripheral"));
+    expect(url.hash).toBe("");
+  },
+);
+
+it("troca o tipo reconhecido na consulta sem perder o teto nem exibir especificações alheias", async () => {
+  const link = facetLink(
+    "mouse até 300",
+    from("peso=58+g"),
+    "tipo",
+    "accessory",
+  );
+  const url = new URL(link.href, "https://example.org");
+  expect(url.searchParams.get("q")).toBe("até 300");
+  expect(url.hash).toBe("#criterios-atualizados");
+  const result = await peripheralSearch("até 300", undefined, from(url.search));
+  expect(result.items.map((item) => item.id)).toEqual(["arc-hub"]);
+  expect(result.counts.peso).toEqual({});
+  expect(result.counts.layout).toEqual({});
+});
+
+it("filtra somente os novos atributos com evidência da categoria", async () => {
+  const data = createPeripheralCatalog();
+  const source = { kind: "manual", reference: "Manual do modelo" } as const;
+  for (const model of data.models) {
+    if (!("kind" in model)) continue;
+    if (model.id === "axis-k75")
+      model.technical = {
+        technology: { value: "Hall", source },
+        pollingRate: { value: 4000, unit: "Hz", source },
+      };
+    if (model.id === "vector-m2")
+      model.technical = {
+        sensor: { value: "Óptico", source },
+        shape: { value: "Simétrico", source },
+        length: { value: 120, unit: "mm", source },
+        width: { value: 61, unit: "mm", source },
+        height: { value: 35, unit: "mm", source },
+        battery: { value: 60, unit: "h", source },
+      };
+    if (model.id === "echo-h7")
+      model.technical = { drivers: { value: "Dinâmicos", source } };
+    if (model.id === "horizon-27q")
+      model.technical = {
+        ports: { value: "HDMI", source },
+        adjustments: { value: "Altura", source },
+      };
+  }
+  const read = createSearchQuery({
+    load: async () => data,
+    clock: catalogClock,
+  });
+  for (const [query, id] of [
+    ["tecnologia=Hall&taxa-consulta=4000+Hz", "axis-k75"],
+    [
+      "sensor=Óptico&formato-mouse=Simétrico&comprimento=120+mm&largura=61+mm&altura=35+mm&bateria=60+h",
+      "vector-m2",
+    ],
+    ["transdutores=Dinâmicos", "echo-h7"],
+    ["conexoes=HDMI&ajustes=Altura", "horizon-27q"],
+  ] as const) {
+    const result = await read("", undefined, from(query));
+    expect(result.items.map((item) => item.id)).toEqual([id]);
+  }
+});
+
 it("limpa filtros incompatíveis ao trocar entre categorias de periféricos preservando critérios comuns", async () => {
   const mouseToHeadset = facetLink(
     "",
@@ -358,7 +456,7 @@ it("limpa filtros incompatíveis ao trocar entre categorias de periféricos pres
   expect(mouseToKeyboard.href).toContain("#criterios-atualizados");
   const keyboardUrl = new URL(mouseToKeyboard.href, "https://example.org");
   expect(keyboardUrl.searchParams.get("peso")).toBeNull();
-  expect(keyboardUrl.searchParams.get("taxa-consulta")).toBeNull();
+  expect(keyboardUrl.searchParams.get("taxa-consulta")).toBe("4000 Hz");
   expect(keyboardUrl.searchParams.get("conexao")).toBe("Sem fio 2,4 GHz");
   expect(keyboardUrl.searchParams.get("layout")).toBe("ANSI");
 
