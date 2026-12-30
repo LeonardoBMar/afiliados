@@ -21,9 +21,7 @@ export type SearchCandidate = ResultItem & {
 };
 type Match = ReturnType<typeof matchComponentQuery>;
 
-export function otherAttributes(
-  model: Extract<ProductCatalog["models"][number], { kind: string }>,
-): Attributes {
+export function otherAttributes(model: OtherProduct): Attributes {
   const t = model.technical;
   if (!t) return {};
   const result: Attributes =
@@ -48,45 +46,47 @@ function confirmedValue(
   if (fact.state === "absent") return "Ausente";
   return undefined;
 }
+type OtherProduct = Extract<ProductCatalog["models"][number], { kind: string }>;
+type Technical = NonNullable<OtherProduct["technical"]>;
+export const peripheralFacets: [
+  FacetKey,
+  keyof Technical,
+  OtherProduct["category"][],
+][] = [
+  ["layout", "layout", ["keyboard"]],
+  ["switch", "switchType", ["keyboard"]],
+  ["tamanho", "size", ["keyboard"]],
+  ["rapid-trigger", "rapidTrigger", ["keyboard"]],
+  ["tecnologia", "technology", ["keyboard"]],
+  ["conexao", "connection", ["mouse", "headset", "keyboard"]],
+  ["peso", "weight", ["mouse", "headset"]],
+  ["taxa-consulta", "pollingRate", ["mouse", "keyboard"]],
+  ["microfone", "microphone", ["headset"]],
+  ["bateria", "battery", ["mouse", "headset"]],
+  ["transdutores", "drivers", ["headset"]],
+  ["sensor", "sensor", ["mouse"]],
+  ["formato-mouse", "shape", ["mouse"]],
+  ["comprimento", "length", ["mouse"]],
+  ["largura", "width", ["mouse"]],
+  ["altura", "height", ["mouse"]],
+  ["diagonal", "diagonal", ["monitor"]],
+  ["resolucao", "resolution", ["monitor"]],
+  ["painel", "panel", ["monitor"]],
+  ["taxa", "refreshRate", ["monitor"]],
+  ["sincronizacao", "sync", ["monitor"]],
+  ["conexoes", "ports", ["monitor"]],
+  ["ajustes", "adjustments", ["monitor"]],
+];
+
 function peripheralAttributes(
-  category: string,
-  t: NonNullable<
-    Extract<ProductCatalog["models"][number], { kind: string }>["technical"]
-  >,
-): Attributes {
-  switch (category) {
-    case "mouse":
-      return {
-        peso: confirmedValue(t.weight),
-        conexao: confirmedValue(t.connection),
-        "taxa-consulta": confirmedValue(t.pollingRate),
-      };
-    case "headset":
-      return {
-        conexao: confirmedValue(t.connection),
-        peso: confirmedValue(t.weight),
-        microfone: confirmedValue(t.microphone),
-        bateria: confirmedValue(t.battery),
-      };
-    case "monitor":
-      return {
-        diagonal: confirmedValue(t.diagonal),
-        resolucao: confirmedValue(t.resolution),
-        painel: confirmedValue(t.panel),
-        taxa: confirmedValue(t.refreshRate),
-        sincronizacao: confirmedValue(t.sync),
-      };
-    case "keyboard":
-      return {
-        layout: confirmedValue(t.layout),
-        switch: confirmedValue(t.switchType),
-        tamanho: confirmedValue(t.size),
-        conexao: confirmedValue(t.connection),
-        "rapid-trigger": confirmedValue(t.rapidTrigger),
-      };
-    default:
-      return {};
-  }
+  category: OtherProduct["category"],
+  technical: Technical,
+) {
+  const result: Attributes = {};
+  for (const [key, field, categories] of peripheralFacets)
+    if (categories.includes(category))
+      result[key] = confirmedValue(technical[field]);
+  return result;
 }
 
 export function recognizedFacets(criteria: SearchCriteria): Attributes {
@@ -191,11 +191,18 @@ export function countsFor(
   items: SearchCandidate[],
   filters: CommercialFilters,
 ) {
+  const { tipo, categoria } = filters.facets ?? {};
+  const matchingCategories = items.filter(
+    (item) =>
+      (!tipo?.length || tipo.includes(item.kind)) &&
+      (!categoria?.length || matchesCategory(item, categoria, filters.origin)),
+  );
   return Object.fromEntries(
     facetKeys.map((key) => {
       const options = initialCounts(filters, key);
       const counted = new Set<string>();
-      for (const item of items) {
+      const candidates = isSpecificationFacet(key) ? matchingCategories : items;
+      for (const item of candidates) {
         const choices = facetOptions(item, key);
         if (!choices.length) continue;
         const matches = matchesFacets(item, filters, key);
@@ -216,6 +223,9 @@ export function discount(item: ResultItem) {
   return item.referenceCents && item.pixCents
     ? (item.referenceCents - item.pixCents) / item.referenceCents
     : 0;
+}
+export function isSpecificationFacet(key: FacetKey) {
+  return !["tipo", "categoria", "marca", "beneficio"].includes(key);
 }
 export const pageSize = 24;
 export function resultPage(result: SearchResult): SearchResult {
