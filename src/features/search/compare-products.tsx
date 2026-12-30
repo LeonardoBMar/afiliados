@@ -12,7 +12,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { focusWithinViewport } from "@/lib/focus";
+import { focusNotice, focusWithinViewport } from "@/lib/focus";
 import { recordSearchEvent } from "@/lib/search-metrics";
 import { readComparisonItems } from "./actions";
 import { canCompare, reduceComparison } from "./comparison";
@@ -71,7 +71,7 @@ export function CompareProducts({
       {children}
       {hidden === undefined && <p role="status">Atualizando comparação…</p>}
       {hidden === null && (
-        <div role="alert">
+        <div role="alert" tabIndex={-1} ref={focusNotice}>
           Não foi possível atualizar os modelos fora dos filtros.
           <Button tone="neutral" onClick={() => restore([...ids], true)}>
             Tentar recuperar comparação

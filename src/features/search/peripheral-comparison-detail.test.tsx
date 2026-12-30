@@ -113,12 +113,12 @@ it("preserva modelo, variante, loja, vendedor e preço na comparação ao filtra
     screen
       .getByRole("link", { name: "Vector M2 Wireless" })
       .getAttribute("href"),
-  ).toBe("/produto/vector-m2");
+  ).toMatch(/^\/produto\/vector-m2\?oferta=[\w-]{43}$/);
   expect(
     screen
       .getByRole("link", { name: "Vector M2 Com Fio" })
       .getAttribute("href"),
-  ).toBe("/produto/vector-m2-wired");
+  ).toMatch(/^\/produto\/vector-m2-wired\?oferta=[\w-]{43}$/);
   expect(
     screen.getByRole("row", { name: /Peso Diferença 58 g 74 g/ }),
   ).toBeTruthy();

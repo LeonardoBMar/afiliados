@@ -302,12 +302,22 @@ test("compara teclados e confere variante, vendedor e perda da oferta filtrada",
     page.getByRole("radio", { name: /Parceiro Orbital/ }),
   ).toBeChecked();
   origin.searchParams.set("cenario", "atual-vendedor");
+  await page.getByRole("link", { name: /Axis K75 Mecânico/ }).click();
+  await expect(details).toContainText("Magnético");
+  await page.getByRole("link", { name: /Axis K75 TKL Wireless/ }).click();
+  await expect(first).toContainText("Parceiro Orbital");
+  await expect(first).toContainText("629,90");
   await page.goto(origin.href);
   await expect(offers).toContainText(
     "A oferta da busca não está mais disponível",
   );
   await expect(offers.getByText(/Oferta da busca ·/)).toHaveCount(0);
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await page.getByRole("link", { name: /Axis K75 TKL Wireless/ }).click();
+  await expect(page).toHaveURL(origin.href);
+  await expect(offers).toContainText(
+    "A oferta da busca não está mais disponível",
+  );
   await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(choices.first()).toBeChecked();
   await expect(choices.last()).toBeChecked();

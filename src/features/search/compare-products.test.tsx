@@ -232,6 +232,7 @@ it("permite recuperar a seleção quando falha a consulta do modelo fora dos fil
   const read = vi.mocked(readComparisonItems);
   read
     .mockRejectedValueOnce(new Error("Sem rede"))
+    .mockRejectedValueOnce(new Error("Ainda sem rede"))
     .mockResolvedValueOnce([mouse]);
   const grid = (available: ResultItem[]) => (
     <CompareProducts
@@ -251,6 +252,11 @@ it("permite recuperar a seleção quando falha a consulta do modelo fora dos fil
     name: "Tentar recuperar comparação",
   });
   await user.click(retry);
+  const again = await screen.findByRole("button", {
+    name: "Tentar recuperar comparação",
+  });
+  expect(document.activeElement).toBe(again.closest('[role="alert"]'));
+  await user.click(again);
   expect(await screen.findByRole("button", { name: "Comparar" })).toBeTruthy();
   expect(screen.getByText(/2 de 4/)).toBeTruthy();
 });

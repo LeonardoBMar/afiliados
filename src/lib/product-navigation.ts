@@ -8,12 +8,16 @@ export function productUrl(
   modelId: string,
   scenario?: string,
   returnId?: string,
-  offerSelection?: string,
+  offer?: { selection?: string; modelId?: string },
 ) {
   const params = new URLSearchParams();
   if (scenario) params.set("cenario", scenario);
   if (returnId) params.set("retorno", returnId);
-  if (offerSelection) params.set("oferta", offerSelection);
+  if (offer?.selection) {
+    params.set("oferta", offer.selection);
+    if (offer.modelId && offer.modelId !== modelId)
+      params.set("modeloOferta", offer.modelId);
+  }
   return `/produto/${encodeURIComponent(
     modelId,
   )}${params.size ? `?${params}` : ""}`;
@@ -67,12 +71,9 @@ export function rememberProduct(
     ...card,
   });
   recordSearchEvent("detail");
-  return productUrl(
-    modelId,
-    undefined,
-    saved ? returnId : undefined,
-    offerSelection,
-  );
+  return productUrl(modelId, undefined, saved ? returnId : undefined, {
+    selection: offerSelection,
+  });
 }
 export function productReturn(
   returnId: string | undefined,

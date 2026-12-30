@@ -50,8 +50,7 @@ export function pricedCandidates(
       (item.kind === "peripheral" || item.kind === "accessory")
     ) {
       candidate.seller = best.seller;
-      if (selectedStores?.length)
-        candidate.offerSelection = presentOffer(item, best, store).selection;
+      candidate.offerSelection = presentOffer(item, best, store).selection;
     }
     return [candidate];
   });

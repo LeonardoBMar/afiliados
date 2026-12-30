@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { buildPosition } from "@/features/build/position";
+import { detailModelIdSchema } from "@/features/catalog/offer-exit";
 import { offerSelectionSchema } from "@/features/catalog/schemas";
 import { DesktopPurchase } from "@/features/product-personalization/desktop-purchase";
 import { prioritizeSearchOffer, readProduct } from "@/features/product/dal";
@@ -99,10 +100,8 @@ function buildChoice(
   );
 }
 async function lookup({ params, searchParams }: Props) {
-  const [{ modelId }, { cenario, retorno, oferta }] = await Promise.all([
-    params,
-    searchParams,
-  ]);
+  const [{ modelId }, { cenario, retorno, oferta, modeloOferta }] =
+    await Promise.all([params, searchParams]);
   const returnId = returnIdSchema.safeParse(retorno).data;
   const result = await readProduct(modelId, cenario);
   if (result.status === "available" || result.status === "no-price")
@@ -110,7 +109,7 @@ async function lookup({ params, searchParams }: Props) {
       modelId,
       returnId,
       title: result.model.name,
-      product: prioritizeSearchOffer(result, oferta),
+      product: prioritizeSearchOffer(result, oferta, modeloOferta),
       scenario: typeof cenario === "string" ? cenario : undefined,
     };
   if (result.status === "unavailable" || result.status === "invalid-response")
@@ -118,12 +117,10 @@ async function lookup({ params, searchParams }: Props) {
       title: "Não foi possível carregar o produto",
       modelId,
       returnId,
-      retryHref: productUrl(
-        modelId,
-        undefined,
-        returnId,
-        offerSelectionSchema.safeParse(oferta).data,
-      ),
+      retryHref: productUrl(modelId, undefined, returnId, {
+        selection: offerSelectionSchema.safeParse(oferta).data,
+        modelId: detailModelIdSchema.safeParse(modeloOferta).data,
+      }),
     };
   return { modelId, returnId, title: "Produto não encontrado" };
 }

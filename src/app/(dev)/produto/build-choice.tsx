@@ -16,6 +16,7 @@ type BuildChoiceProps = Pick<
   searchOffer?: string | null;
   options: { id: string; store: string; seller: string; price: string }[];
 };
+type BuildOfferProps = Omit<BuildChoiceProps, "returnId"> & { added?: boolean };
 export function BuildChoice({
   options,
   returnId,
@@ -56,12 +57,7 @@ export function BuildChoice({
   );
 }
 
-function BuildOffer({
-  options,
-  searchOffer,
-  added,
-  ...item
-}: Omit<BuildChoiceProps, "returnId"> & { added?: boolean }) {
+function BuildOffer({ options, searchOffer, added, ...item }: BuildOfferProps) {
   const [choice, setChoice] = useState(
     searchOffer === undefined ? options[0]?.id : searchOffer,
   );

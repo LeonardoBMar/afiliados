@@ -190,4 +190,7 @@ it("mantém uma única loja ao destacar uma condição que deixou de ser a menor
     "Parceiro Orbital",
   ]);
   expect(prioritizeSearchOffer(product, ["invalida"]).searchOffer).toBeNull();
+  expect(
+    prioritizeSearchOffer(product, direct.selection, "arc-hub").searchOffer,
+  ).toBeNull();
 });
