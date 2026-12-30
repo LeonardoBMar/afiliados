@@ -13,9 +13,16 @@ type BuildChoiceProps = Pick<
   "id" | "name" | "kind" | "position"
 > & {
   returnId?: string;
+  searchOffer?: string | null;
   options: { id: string; store: string; seller: string; price: string }[];
 };
-export function BuildChoice({ options, returnId, ...item }: BuildChoiceProps) {
+type BuildOfferProps = Omit<BuildChoiceProps, "returnId"> & { added?: boolean };
+export function BuildChoice({
+  options,
+  returnId,
+  searchOffer,
+  ...item
+}: BuildChoiceProps) {
   const guided = useSyncExternalStore(
     subscribeLocalData,
     () => {
@@ -29,7 +36,6 @@ export function BuildChoice({ options, returnId, ...item }: BuildChoiceProps) {
     },
     () => Boolean(returnId),
   );
-  const [choice, setChoice] = useState(options[0]?.id);
   const edits = useBuildDemoEdits();
   const group = useRef<HTMLDivElement>(null);
   const added = edits?.ids.includes(item.id);
@@ -41,7 +47,25 @@ export function BuildChoice({ options, returnId, ...item }: BuildChoiceProps) {
   if (guided || !edits || !item.position) return null;
   return (
     <div ref={group} className="grid min-w-0 gap-2">
-      {!added && options.length > 1 && (
+      <BuildOffer
+        options={options}
+        searchOffer={searchOffer}
+        {...item}
+        added={added}
+      />
+    </div>
+  );
+}
+
+function BuildOffer({ options, searchOffer, added, ...item }: BuildOfferProps) {
+  const [choice, setChoice] = useState(
+    searchOffer === undefined ? options[0]?.id : searchOffer,
+  );
+  const requiresChoice = searchOffer === null && options.length > 0;
+  const showChoices = !added && (options.length > 1 || requiresChoice);
+  return (
+    <>
+      {showChoices && (
         <fieldset ref={restoreChoiceFocus} className="min-w-0">
           <legend className="text-label-lg">Oferta para a Minha Build</legend>
           {options.map((option) => (
@@ -68,14 +92,20 @@ export function BuildChoice({ options, returnId, ...item }: BuildChoiceProps) {
           ))}
         </fieldset>
       )}
-      <BuildProductAction
-        {...item}
-        offerId={choice}
-        label="Adicionar à Minha Build"
-        inlineNotice
-        onApplied={() => recordSearchEvent("addition")}
-      />
-    </div>
+      {showChoices && choice === null ? (
+        <p className="text-body-sm">
+          Escolha uma oferta para adicionar à Minha Build.
+        </p>
+      ) : (
+        <BuildProductAction
+          {...item}
+          offerId={choice ?? undefined}
+          label="Adicionar à Minha Build"
+          inlineNotice
+          onApplied={() => recordSearchEvent("addition")}
+        />
+      )}
+    </>
   );
 }
 

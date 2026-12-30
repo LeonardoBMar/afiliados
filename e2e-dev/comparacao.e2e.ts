@@ -261,3 +261,111 @@ test("mantém o seletor da última coluna visível ao estreitar a comparação",
   await expect(offer).toBeFocused();
   await expect(offer).toBeInViewport({ ratio: 1 });
 });
+
+test("compara teclados e confere variante, vendedor e perda da oferta filtrada", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/busca?categoria=keyboard&loja=orbital");
+  const choices = page.getByRole("checkbox", { name: /Comparar Axis/ });
+  await choices.first().press("Space");
+  await choices.last().press("Space");
+  await page
+    .getByRole("button", { name: "Comparar", exact: true })
+    .press("Enter");
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Axis K75 TKL Wireless" })
+    .press("Enter");
+  const offers = page.getByRole("region", { name: "Ofertas" });
+  const first = offers.getByRole("group").first();
+  await expect(first).toContainText("Oferta da busca");
+  await expect(first).toContainText("629,90");
+  await expect(first).toContainText("Parceiro Orbital");
+  await expect(
+    page.getByRole("radio", { name: /Parceiro Orbital/ }),
+  ).toBeChecked();
+  const details = page.getByRole("region", { name: "Ficha técnica" });
+  await expect(details).toContainText("Tátil");
+  const origin = new URL(page.url());
+  await page
+    .getByRole("link", { name: /Axis K75 TKL Wireless/ })
+    .press("Enter");
+  await expect(page).toHaveURL(origin.href);
+  await page.getByRole("link", { name: /Axis K75 Mecânico/ }).press("Enter");
+  await expect(details).toContainText("Magnético");
+  await expect(first).toContainText("579,90");
+  await expect(first).toContainText("Vendido e entregue por Orbital Hardware");
+  await page.goBack();
+  await expect(first).toContainText("629,90");
+  await expect(
+    page.getByRole("radio", { name: /Parceiro Orbital/ }),
+  ).toBeChecked();
+  origin.searchParams.set("cenario", "atual-vendedor");
+  await page.getByRole("link", { name: /Axis K75 Mecânico/ }).click();
+  await expect(details).toContainText("Magnético");
+  await page.getByRole("link", { name: /Axis K75 TKL Wireless/ }).click();
+  await expect(first).toContainText("Parceiro Orbital");
+  await expect(first).toContainText("629,90");
+  await page.goto(origin.href);
+  await expect(offers).toContainText(
+    "A oferta da busca não está mais disponível",
+  );
+  await expect(offers.getByText(/Oferta da busca ·/)).toHaveCount(0);
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await page.getByRole("link", { name: /Axis K75 TKL Wireless/ }).click();
+  await expect(page).toHaveURL(origin.href);
+  await expect(offers).toContainText(
+    "A oferta da busca não está mais disponível",
+  );
+  await page.getByRole("link", { name: "Voltar à busca" }).click();
+  await expect(choices.first()).toBeChecked();
+  await expect(choices.last()).toBeChecked();
+});
+
+test("mantém dois mouses ao filtrar por loja e peso, inclusive ao voltar da ficha", async ({
+  page,
+}) => {
+  await page.goto("/busca?categoria=mouse");
+  const choices = page.getByRole("checkbox", { name: /Comparar Vector/ });
+  await choices.first().check();
+  await choices.last().check();
+  await page.getByRole("link", { name: /^Orbital Hardware/ }).click();
+  await expect(page).toHaveURL(/loja=orbital/);
+  await expect(choices.first()).toBeChecked();
+  await expect(choices.last()).toBeChecked();
+  await page.getByRole("link", { name: /^74 g/ }).click();
+  await expect(choices).toHaveCount(1);
+  const compare = page.getByRole("button", { name: "Comparar", exact: true });
+  await compare.click();
+  const dialog = page.getByRole("dialog", { name: "Comparar modelos" });
+  await expect(
+    dialog.getByRole("row", { name: /Peso Diferença/ }).getByRole("cell"),
+  ).toHaveText(["58 g", "74 g"]);
+  await expect(
+    dialog.getByRole("row", { name: /Preço no PIX/ }).getByRole("cell"),
+  ).toContainText(["279,90", "265,00"]);
+  await dialog.getByRole("link", { name: "Vector M2 Wireless" }).click();
+  const first = page
+    .getByRole("region", { name: "Ofertas" })
+    .getByRole("group")
+    .first();
+  await expect(first).toContainText("Oferta da busca");
+  await expect(first).toContainText("279,90");
+  await expect(first).toContainText("Parceiro Orbital");
+  await page.goBack();
+  await expect(choices).toHaveCount(1);
+  await expect(compare).toBeFocused();
+  await compare.click();
+  await expect(dialog.getByRole("link")).toHaveCount(2);
+  await dialog.getByRole("link", { name: "Vector M2 Wireless" }).focus();
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
+  );
+  await expect(compare).toBeFocused();
+  await page.getByRole("button", { name: "Limpar comparação" }).click();
+  await expect(choices).toBeFocused();
+  await expect(choices).not.toBeChecked();
+});

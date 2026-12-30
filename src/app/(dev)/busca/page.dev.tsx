@@ -97,19 +97,20 @@ async function Content({ searchParams }: Props) {
     );
   }
   const content = (
-    <div
-      key={JSON.stringify(values)}
-      className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8"
-    >
+    <div className="grid grid-cols-1 items-start gap-y-4 lg:grid-cols-search lg:grid-rows-search lg:gap-x-8">
       <div className="min-w-0 lg:col-start-2">
-        <SearchField filters={filters} initial={query} />
+        <SearchField
+          key={JSON.stringify(values)}
+          filters={filters}
+          initial={query}
+        />
       </div>
       <Results filters={filters} query={query} failure={cenario === "falha"} />
     </div>
   );
   return (
     <SearchSelection
-      key={JSON.stringify(values)}
+      key={JSON.stringify([filters.origin, query])}
       filters={filters}
       query={query}
     >
@@ -150,10 +151,14 @@ async function Results({ query, preview, filters, failure }: ResultsProps) {
   return (
     <>
       <SearchVisit
+        key={`visit-${JSON.stringify(filters)}`}
         event={result.total ? "results" : "empty"}
         filtered={hasFilters(filters)}
       />
-      <SearchPanel initial={filterPreview(result)} />
+      <SearchPanel
+        key={JSON.stringify(filters)}
+        initial={filterPreview(result)}
+      />
       <Selection result={display}>
         {!filters.origin && <SearchResults result={display} />}
       </Selection>

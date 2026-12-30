@@ -141,6 +141,8 @@ const resultItem = modelSchema.pick({ id: true, name: true }).extend({
   subcategory: searchableCatalogSubcategorySchema.optional(),
   otherStoreCount: z.int().nonnegative().optional(),
   offerId: offerSchema.shape.id.optional(),
+  offerSelection: presentedOfferSchema.shape.selection.optional(),
+  seller: presentedOfferSchema.shape.offer.shape.seller.optional(),
   store: modelSchema.shape.name.optional(),
   desktopComparison: desktopComparisonSchema.optional(),
   hardwareRevision: modelSchema.shape.name.optional(),

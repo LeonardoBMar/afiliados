@@ -8,15 +8,18 @@ import { formatBrlFromCents } from "@/lib/format-currency";
 import { ExitButton } from "./exit-scope";
 import { commercialQuantity } from "./specification-rows";
 import type { PublishedProduct } from "./dal";
-type OffersProps = { product: Pick<PublishedProduct, "model" | "offerGroups"> };
+type OffersProps = {
+  product: Pick<PublishedProduct, "model" | "offerGroups" | "searchOffer">;
+};
 type OfferGroupProps = {
   group: PublishedProduct["offerGroups"][number];
   position: number;
+  searchOffer?: string | null;
   quantity: string;
 };
 type OfferDetailsProps = {
   id: string;
-  kind: "primary" | "store" | "alternative";
+  kind: "primary" | "search" | "store" | "alternative";
   row: PublishedProduct["offers"][number];
   quantity: string;
 };
@@ -44,12 +47,19 @@ export function Offers({ product }: OffersProps) {
             </span>
           )}
         </div>
+        {product.searchOffer === null && (
+          <p role="status" className="text-body-sm">
+            A oferta da busca não está mais disponível nas mesmas condições.
+            Confira as ofertas atuais.
+          </p>
+        )}
         {offerGroups.length > 0 ? (
           offerGroups.map((group, position) => (
             <OfferGroup
               key={group.best.offer.id}
               group={group}
               position={position}
+              searchOffer={product.searchOffer}
               quantity={quantity}
             />
           ))
@@ -61,17 +71,20 @@ export function Offers({ product }: OffersProps) {
   );
 }
 
-function OfferGroup({ group, position, quantity }: OfferGroupProps) {
+function OfferGroup({
+  group,
+  position,
+  quantity,
+  searchOffer,
+}: OfferGroupProps) {
   const { best, others } = group;
   const id = `oferta-${position}`;
+  let kind: OfferDetailsProps["kind"] = "store";
+  if (best.offer.id === searchOffer) kind = "search";
+  else if (position === 0 && searchOffer === undefined) kind = "primary";
   return (
     <div className="grid min-w-0 gap-3 border-t border-outline-variant pt-5">
-      <OfferDetails
-        row={best}
-        kind={position === 0 ? "primary" : "store"}
-        id={id}
-        quantity={quantity}
-      />
+      <OfferDetails row={best} kind={kind} id={id} quantity={quantity} />
       {others.length > 0 && (
         <details className="rounded-md border border-outline-variant bg-surface px-3">
           <summary
@@ -101,9 +114,13 @@ function OfferGroup({ group, position, quantity }: OfferGroupProps) {
 }
 
 function OfferDetails({ row, quantity, kind, id }: OfferDetailsProps) {
-  const primary = kind === "primary";
-  const label =
-    kind === "alternative" ? "Outra condição" : "Menor preço na loja";
+  const primary = kind === "primary" || kind === "search";
+  const label = {
+    primary: "Menor preço",
+    search: "Oferta da busca",
+    store: "Menor preço na loja",
+    alternative: "Outra condição",
+  }[kind];
   const { offer, referenceCents, benefits, coverage } = row;
   return (
     <div
@@ -113,7 +130,7 @@ function OfferDetails({ row, quantity, kind, id }: OfferDetailsProps) {
     >
       <div className="grid gap-1 text-right">
         <p className="text-on-surface-variant">
-          {primary ? "Menor preço" : label} · {quantity}
+          {label} · {quantity}
         </p>
         {referenceCents !== undefined && (
           <p className="text-on-surface-variant">

@@ -113,12 +113,12 @@ it("preserva modelo, variante, loja, vendedor e preço na comparação ao filtra
     screen
       .getByRole("link", { name: "Vector M2 Wireless" })
       .getAttribute("href"),
-  ).toBe("/produto/vector-m2");
+  ).toMatch(/^\/produto\/vector-m2\?oferta=[\w-]{43}$/);
   expect(
     screen
       .getByRole("link", { name: "Vector M2 Com Fio" })
       .getAttribute("href"),
-  ).toBe("/produto/vector-m2-wired");
+  ).toMatch(/^\/produto\/vector-m2-wired\?oferta=[\w-]{43}$/);
   expect(
     screen.getByRole("row", { name: /Peso Diferença 58 g 74 g/ }),
   ).toBeTruthy();
@@ -131,6 +131,14 @@ it("preserva modelo, variante, loja, vendedor e preço na comparação ao filtra
   expect(
     screen.getByRole("row", {
       name: /Loja Diferença Pulso Digital Orbital Hardware/,
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("row", { name: "Sensor Não informado Não informado" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("row", {
+      name: "Vendedor Diferença Pulso Digital Parceiro Orbital",
     }),
   ).toBeTruthy();
   expect(screen.getByText(/249,90/)).toBeTruthy();
@@ -239,7 +247,7 @@ it("preserva modelo, variante, vendedor e preço ao abrir os detalhes de um peri
   const href = screen
     .getByRole("link", { name: "Axis K75 TKL Wireless" })
     .getAttribute("href");
-  expect(href).toBe("/produto/axis-k75-tkl");
+  expect(href).toMatch(/^\/produto\/axis-k75-tkl\?oferta=/);
 
   const detail = await readDetail({ modelId: "axis-k75-tkl" });
   if (detail.status !== "available") throw new Error("Detalhe indisponível");
@@ -272,6 +280,9 @@ it("preserva modelo, variante, vendedor e preço ao abrir os detalhes de um peri
     pixCents: 62_990,
   });
 
+  expect(new URL(href ?? "", location.href).searchParams.get("oferta")).toBe(
+    orbitalOffer.selection,
+  );
   const reference = offerReference(detail, orbitalOffer);
   expect(
     await checkDetailOffer(

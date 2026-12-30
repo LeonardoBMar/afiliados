@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatBrlFromCents } from "@/lib/format-currency";
 import { groupLabels, optionLabel } from "./facet-labels";
+import { peripheralFacets } from "./facets";
 import { itemUrl } from "./navigation";
 import { OfferButton } from "./offer-panel";
 import {
@@ -128,6 +129,7 @@ function ModelHead({ items, query, filters }: ModelHeadProps) {
             <a
               className="mt-2 block scroll-ml-36 py-2 text-title-md underline"
               onFocus={(event) => reveal(event.currentTarget.lastElementChild)}
+              data-model-id={item.id}
               href={itemUrl(query, item, filters)}
             >
               <div className="mx-auto max-w-36">
@@ -280,15 +282,12 @@ function Specifications({ items }: { items: ResultItem[] }) {
         label="Loja"
         values={items.map((item) => item.store)}
       />
-      {facetKeys.map((key) => (
-        <Row
-          items={items}
-          key={key}
-          numeric={numericFacets.has(key)}
-          label={groupLabels[key]}
-          values={items.map((item) => item.attributes?.[key])}
-        />
-      ))}
+      <Row
+        items={items}
+        label="Vendedor"
+        values={items.map((item) => item.seller)}
+      />
+      <TechnicalRows items={items} />
       <Row
         items={items}
         label="Descrição"
@@ -309,6 +308,26 @@ function Specifications({ items }: { items: ResultItem[] }) {
       />
     </tbody>
   );
+}
+function TechnicalRows({ items }: { items: ResultItem[] }) {
+  const category = items[0]?.category;
+  const technical = new Set(
+    peripheralFacets
+      .filter(([, , categories]) =>
+        categories.some((value) => value === category),
+      )
+      .map(([key]) => key),
+  );
+  return facetKeys.map((key) => (
+    <Row
+      items={items}
+      key={key}
+      missing={technical.has(key) ? "Não informado" : undefined}
+      numeric={numericFacets.has(key)}
+      label={groupLabels[key]}
+      values={items.map((item) => item.attributes?.[key])}
+    />
+  ));
 }
 function Difference() {
   return <span className="block text-label-sm text-info">Diferença</span>;

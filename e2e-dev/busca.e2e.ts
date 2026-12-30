@@ -645,10 +645,10 @@ test("recupera as duas variantes do mouse após limpar uma faixa sem resultados"
   ).toBeVisible();
   await page.getByRole("link", { name: "Limpar filtros", exact: true }).click();
   await expect(
-    page.locator('article a[href="/produto/vector-m2"]'),
+    page.locator('article a[href^="/produto/vector-m2?oferta="]'),
   ).toBeVisible();
   await expect(
-    page.locator('article a[href="/produto/vector-m2-wired"]'),
+    page.locator('article a[href^="/produto/vector-m2-wired?oferta="]'),
   ).toBeVisible();
 });
 

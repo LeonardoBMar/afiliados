@@ -6,7 +6,7 @@ function card(page: Page, id: string) {
     .locator("article")
     .filter({
       has: page.locator(
-        `a[href="/produto/${id}"], a[href*="item=${id}&revisao="]`,
+        `a[data-model-id="${id}"], a[href*="item=${id}&revisao="]`,
       ),
     })
     .first();

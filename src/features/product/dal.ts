@@ -21,6 +21,7 @@ import {
 } from "@/features/catalog/product-detail";
 import { createProductOfferCheck } from "@/features/catalog/product-offer-check";
 import { desktopImportReferenceSchema } from "@/features/catalog/recommendation-reference";
+import { offerSelectionSchema } from "@/features/catalog/schemas";
 import { productExitDestination } from "@/lib/open-demo";
 import { desktopImportSnapshot } from "@/server/catalog/desktop-import";
 import { developmentCatalog } from "@/server/catalog/development-source";
@@ -36,7 +37,49 @@ const exitRequest = productChoiceSchema.extend({
 type ProductDetail = Awaited<
   ReturnType<ReturnType<typeof createProductDetailQuery>>
 >;
-export type PublishedProduct = Extract<ProductDetail, { model: unknown }>;
+const offerOriginSchema = z.strictObject({
+  modelId: detailModelIdSchema,
+  selection: offerSelectionSchema,
+});
+export type PublishedProduct = Extract<ProductDetail, { model: unknown }> & {
+  searchOffer?: string | null;
+  offerOrigin?: z.infer<typeof offerOriginSchema>;
+};
+
+export function prioritizeSearchOffer(
+  product: PublishedProduct,
+  input: unknown,
+  sourceModel: unknown = product.model.id,
+): PublishedProduct {
+  if (input === undefined || !("kind" in product.model) || product.desktop)
+    return product;
+  const offerOrigin = offerOriginSchema.safeParse({
+    modelId: sourceModel,
+    selection: input,
+  }).data;
+  if (!offerOrigin) return { ...product, searchOffer: null };
+  const { modelId, selection } = offerOrigin;
+  if (modelId !== product.model.id)
+    return product.variants.some((item) => item.id === modelId)
+      ? { ...product, offerOrigin }
+      : { ...product, searchOffer: null };
+  for (const group of product.offerGroups) {
+    const rows = [group.best, ...group.others];
+    const selected = rows.find((row) => row.selection === selection);
+    if (!selected) continue;
+    const others = rows.filter((row) => row.selection !== selection);
+    const remaining = product.offerGroups.filter(
+      (item) => item.best.offer.id !== group.best.offer.id,
+    );
+    return {
+      ...product,
+      searchOffer: selected.offer.id,
+      offerOrigin,
+      offerGroups: [{ best: selected, others }, ...remaining],
+    };
+  }
+  return { ...product, offerOrigin, searchOffer: null };
+}
 
 // Compartilha a leitura entre os metadados e a página apenas na requisição atual.
 export const readProduct = cache(async function readProduct(
