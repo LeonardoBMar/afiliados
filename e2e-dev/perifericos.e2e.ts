@@ -1,12 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("abre a vitrine, compara mouses e retorna da ficha à mesma seleção", async ({
-  page,
-}) => {
-  await page.goto("/");
+async function expectBuildInsideHeader(page: Page) {
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
-  for (const width of [1024, 1440]) {
+  for (const width of [1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const capsule = await nav.boundingBox();
     const build = await nav
@@ -17,6 +14,13 @@ test("abre a vitrine, compara mouses e retorna da ficha à mesma seleção", asy
       capsule.x + capsule.width,
     );
   }
+}
+
+test("abre a vitrine, compara mouses e retorna da ficha à mesma seleção", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expectBuildInsideHeader(page);
   await page.getByRole("link", { name: "Periféricos", exact: true }).click();
   await page.waitForURL("**/perifericos");
   const mouse = page
@@ -89,5 +93,10 @@ test.describe("Toque", () => {
     await page.getByRole("link", { name: "Peso 58 g", exact: true }).tap();
     await page.waitForURL(/\/busca\?.*peso=58\+g/);
     await expect(page.getByRole("article")).toContainText("Vector M2 Wireless");
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Minha Build 1 modelo", exact: true }),
+    ).toBeVisible();
+    await expectBuildInsideHeader(page);
   });
 });
