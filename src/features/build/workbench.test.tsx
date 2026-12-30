@@ -2,6 +2,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { evaluateBuildCompatibility } from "@/features/catalog/build-evaluation";
+import { formatBrlFromCents } from "@/lib/format-currency";
+import { catalogClock } from "@/mocks/catalog-clock";
+import { directStore, offer } from "@/mocks/stores";
 import { readBuildPrices } from "./pricing";
 import { Workbench } from "./workbench";
 import type { BuildSnapshot } from "./local-store";
@@ -52,6 +55,61 @@ const item = {
   quantity: 1,
 } as const;
 const selected = { ...build, items: [item] };
+it.each([
+  ["comprado", "Total no PIX", 35400],
+  ["reaproveitado", "Total no PIX", 26500],
+  ["pendente", "Subtotal conhecido", 26500],
+] as const)(
+  "separa os custos sem PC com mouse e hub %s",
+  async (state, label, amount) => {
+    const mouse = {
+      kind: "peripheral",
+      modelId: "vector-m2-wired",
+      mode: "buy",
+      quantity: 1,
+    } as const;
+    const hub = {
+      kind: "accessory",
+      modelId: "arc-hub",
+      mode: state === "reaproveitado" ? "reuse" : "buy",
+      quantity: 1,
+    } as const;
+    const current = { ...build, items: [mouse, hub] };
+    const prices = await readBuildPrices(
+      {
+        clock: catalogClock,
+        load: async () => ({
+          stores: [directStore("loja-a", "Loja A")],
+          models: current.items.map(({ modelId, kind }) => ({
+            id: modelId,
+            name: modelId,
+            kind,
+            status: "published",
+          })),
+          offers: [
+            offer(mouse.modelId, 1, 26500),
+            { ...offer(hub.modelId, 1, 8900), inStock: state !== "pendente" },
+          ],
+        }),
+      },
+      current,
+    );
+    read.mockResolvedValue(evaluateBuildCompatibility({ items: [] }));
+    show({ build: current, prices });
+    await screen.findByRole("button", { name: /Diagnóstico da montagem/ });
+    const costs = screen.getByRole("region", {
+      name: "Resumo financeiro",
+    }).textContent;
+    expect(costs).toContain("Periféricos" + formatBrlFromCents(26500));
+    expect(costs).toContain(
+      "Acessórios" + formatBrlFromCents(state === "comprado" ? 8900 : 0),
+    );
+    expect(costs).toContain(label + formatBrlFromCents(amount));
+    expect(costs).toContain("sem frete");
+    if (state === "pendente") expect(costs).toContain("Preços pendentes · 1");
+    if (state === "reaproveitado") expect(costs).toContain("Já possuo · 1");
+  },
+);
 it("mantém o item ao falhar a consulta e permite recuperar o diagnóstico", async () => {
   read
     .mockResolvedValueOnce(null)

@@ -25,22 +25,24 @@ function saved(page: Page) {
   );
 }
 
-async function seedBuild(page: Page) {
-  const initial = {
+const optionalItems = [
+  { kind: "peripheral", modelId: "vector-m2", quantity: 1, mode: "buy" },
+  { kind: "accessory", modelId: "arc-hub", quantity: 2, mode: "buy" },
+];
+
+async function seedBuild(
+  page: Page,
+  base = {
     formatVersion: 1,
     editRevision: 4,
     updatedAt: "2026-12-01T00:00:00Z",
     budgetCents: 300000,
     items: [
       { kind: "component", modelId: "video-b", quantity: 1, mode: "reuse" },
-      {
-        kind: "peripheral",
-        modelId: "vector-m2",
-        quantity: 1,
-        mode: "buy",
-      },
     ],
-  };
+  },
+) {
+  const initial = { ...base, items: [...base.items, ...optionalItems] };
   await page.evaluate(
     (data) =>
       localStorage.setItem("kurotech:minha-build", JSON.stringify(data)),
@@ -90,12 +92,17 @@ test("PC montado exige confirmação até com a montagem vazia e devolve o foco 
     ]),
   });
   expect(build.items).toHaveLength(8);
+  const mixed = await seedBuild(page, { ...build, editRevision: 2 });
+  const costs = page.getByRole("region", { name: "Resumo financeiro" });
+  await expect(costs).toContainText("4.708,91");
+  await expect(costs).toContainText("Preços pendentes · 3");
   const removeStorage = page
     .getByRole("table", { name: "Componentes da montagem" })
     .getByRole("button", { name: /Remover SSD/ });
   await removeStorage.click();
-  await expect.poll(async () => (await saved(page)).items).toHaveLength(7);
+  await expect.poll(async () => (await saved(page)).items).toHaveLength(9);
   await expect(removeStorage).toHaveCount(0);
+  await expect(costs).toContainText("4.058,91");
   await page.getByText("Mais opções", { exact: true }).click();
   await expect(page.getByText(/PC montado de origem/)).toBeVisible();
   await expect(
@@ -106,7 +113,8 @@ test("PC montado exige confirmação até com a montagem vazia e devolve o foco 
     .click();
   await page.getByRole("button", { name: "Confirmar restauração" }).click();
   await expect(removeStorage).toBeVisible();
-  await expect.poll(async () => (await saved(page)).items).toEqual(build.items);
+  await expect.poll(async () => (await saved(page)).items).toEqual(mixed.items);
+  await expect(costs).toContainText("4.708,91");
 });
 
 test("PC montado preserva periféricos e permite desfazer a substituição da montagem", async ({
@@ -120,7 +128,12 @@ test("PC montado preserva periféricos e permite desfazer a substituição da mo
   expect(await saved(page)).toEqual(initial);
   await dialog.getByRole("button", { name: "Substituir configuração" }).click();
   await expect(page).toHaveURL(/\/bancada$/);
-  expect((await saved(page)).items).toContainEqual(initial.items[1]);
+  expect((await saved(page)).items).toEqual(
+    expect.arrayContaining(optionalItems),
+  );
+  const costs = page.getByRole("region", { name: "Resumo financeiro" });
+  await expect(costs).toContainText(/Periféricos\s*R\$\s*249,90/);
+  await expect(costs).toContainText(/Acessórios\s*R\$\s*0,00/);
   await page.getByRole("button", { name: "Desfazer", exact: true }).click();
   await expect
     .poll(() => saved(page))
@@ -130,6 +143,8 @@ test("PC montado preserva periféricos e permite desfazer a substituição da mo
       items: initial.items,
     });
   expect(await saved(page)).not.toHaveProperty("origin");
+  await expect(costs).toContainText(/Subtotal conhecido\s*R\$\s*249,90/);
+  await expect(costs).toContainText("Preços pendentes · 1");
 });
 
 for (const study of [false, true]) {
@@ -223,7 +238,9 @@ test.describe("Toque", () => {
         .getByRole("button", { name: "Substituir configuração" })
         .click();
       await expect(page).toHaveURL(/\/bancada$/);
-      expect((await saved(page)).items).toContainEqual(initial.items[1]);
+      expect((await saved(page)).items).toEqual(
+        expect.arrayContaining(optionalItems),
+      );
       await page.getByRole("button", { name: "Desfazer", exact: true }).click();
       await expect
         .poll(() => saved(page))
