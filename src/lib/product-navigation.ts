@@ -29,7 +29,7 @@ const position = z.strictObject({
   top: z.number().finite().optional(),
   url: z
     .string()
-    .regex(/^\/busca(?:\?[^#\s]*)?$/)
+    .regex(/^\/(?:busca(?:\?[^#\s]*)?|perifericos)$/)
     .refine(
       (url) => !new URLSearchParams(url.slice("/busca".length)).has("item"),
     ),

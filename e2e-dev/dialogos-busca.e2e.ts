@@ -37,7 +37,7 @@ test("percorre a região rolável e os links da comparação sem sair do diálog
   const trigger = page.getByRole("button", { name: "Comparar", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Comparar modelos" });
-  const exit = dialog.getByRole("button", { name: "Voltar à busca" });
+  const exit = dialog.getByRole("button", { name: "Fechar comparação" });
   async function visibleName(index: number) {
     const text = dialog.getByRole("link").nth(index);
     const visible = await text.evaluate((link) => {

@@ -110,7 +110,7 @@ test("devolve o foco a Comparar ao fechar após voltar pelo link de detalhes", a
   await compare.click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Voltar à busca" })
+    .getByRole("button", { name: "Fechar comparação" })
     .click();
   await expect(compare).toBeFocused();
 });

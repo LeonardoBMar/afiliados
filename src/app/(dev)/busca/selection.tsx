@@ -54,8 +54,8 @@ type SelectionActionProps = {
 };
 type FreeSelectionProps = {
   children: ReactNode;
-  checking: boolean;
-  assess: Assess;
+  checking?: boolean;
+  assess?: Assess;
 };
 type ReferenceProps = Pick<ActiveProps, "snapshot" | "entry"> & {
   current?: string;
@@ -88,6 +88,51 @@ export function Selection({ result, children }: SelectionProps) {
     <SelectionContent snapshot={snapshot} result={result}>
       {children}
     </SelectionContent>
+  );
+}
+export function FreeSelection({
+  checking = false,
+  children,
+  assess,
+}: FreeSelectionProps) {
+  const edits = useBuildDemoEdits();
+  const build = edits?.snapshot.build;
+  const notice = (
+    <div className="max-h-28 shrink-0 overflow-auto">
+      <div ref={edits?.noticeTarget} />
+      {edits?.feedback && <p role="status">{edits.feedback}</p>}
+    </div>
+  );
+  return (
+    <EvaluationContext
+      value={
+        assess && build && build.items.length > 0
+          ? {
+              assess(id) {
+                return assess(build, id);
+              },
+            }
+          : null
+      }
+    >
+      <BuildActionContext
+        value={{
+          action(item, placement) {
+            return productAction(
+              item,
+              placement,
+              assess && build && item.kind === "component"
+                ? assess(build, item.id)
+                : undefined,
+              checking,
+            );
+          },
+          notice,
+        }}
+      >
+        {children}
+      </BuildActionContext>
+    </EvaluationContext>
   );
 }
 function SelectionContent({ snapshot, result, children }: ContentProps) {
@@ -148,47 +193,6 @@ function AssessmentError({ retry }: { retry: () => void }) {
       Falha ao conferir alternativas.{" "}
       <Button onClick={retry}>Reavaliar alternativas</Button>
     </div>
-  );
-}
-function FreeSelection({ checking, children, assess }: FreeSelectionProps) {
-  const edits = useBuildDemoEdits();
-  const build = edits?.snapshot.build;
-  const notice = (
-    <div className="max-h-28 shrink-0 overflow-auto">
-      <div ref={edits?.noticeTarget} />
-      {edits?.feedback && <p role="status">{edits.feedback}</p>}
-    </div>
-  );
-  return (
-    <EvaluationContext
-      value={
-        build && build.items.length > 0
-          ? {
-              assess(id) {
-                return assess(build, id);
-              },
-            }
-          : null
-      }
-    >
-      <BuildActionContext
-        value={{
-          action(item, placement) {
-            return productAction(
-              item,
-              placement,
-              build && item.kind === "component"
-                ? assess(build, item.id)
-                : undefined,
-              checking,
-            );
-          },
-          notice,
-        }}
-      >
-        {children}
-      </BuildActionContext>
-    </EvaluationContext>
   );
 }
 function ActiveSelection(props: ActiveProps) {

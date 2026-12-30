@@ -60,7 +60,7 @@ export function HeaderControls({
                 <DesktopLink
                   href={href}
                   aria-current={current}
-                  className={`inline-flex min-h-11 items-center rounded-full ${links.length > 3 ? "px-2 xl:px-gutter-md" : "px-gutter-md"} text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui`}
+                  className={`inline-flex min-h-11 items-center rounded-full ${links.length > 3 ? "px-1" : "px-gutter-md"} text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui`}
                 >
                   {name}
                 </DesktopLink>
@@ -71,7 +71,7 @@ export function HeaderControls({
       )}
       <div className="flex items-center gap-2">
         <div className="hidden md:flex">
-          <ThemeSwitch />
+          <ThemeSwitch compact={Boolean(desktop)} />
         </div>
         {search}
         <BuildShortcut />
@@ -139,6 +139,11 @@ function navigationDestinations(
   ];
 
   const links: NavigationLink[] = [
+    {
+      href: "/perifericos",
+      name: "Periféricos",
+      current: desktop.section === "peripherals" ? "page" : undefined,
+    },
     {
       href: "/busca?ofertas=1",
       name: "Ofertas",

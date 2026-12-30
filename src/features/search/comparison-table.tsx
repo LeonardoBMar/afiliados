@@ -80,7 +80,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
           Comparar modelos
         </h2>
         <Button tone="neutral" size="sm" onClick={onReturn}>
-          Voltar à busca
+          Fechar comparação
         </Button>
       </header>
       <p className="px-3 pt-2 text-label-sm text-on-surface-variant">
