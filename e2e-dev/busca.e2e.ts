@@ -662,7 +662,9 @@ test("no celular, voltar após confirmar acessórios restaura o mouse filtrado",
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("link", { name: /^Acessórios \d+$/ }).click();
   await expect(
-    dialog.getByText("Removemos os filtros incompatíveis com a nova seleção."),
+    dialog.getByRole("status").filter({
+      hasText: "Removemos os filtros incompatíveis com a nova seleção.",
+    }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Ver 1 produto" }).click();
   await expect(page.getByRole("article")).toContainText("Arc Hub USB");
