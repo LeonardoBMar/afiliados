@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 export type DesktopAccess = {
   href: string;
-  section?: "build" | "search" | "offers";
+  section?: "build" | "search" | "offers" | "peripherals";
 };
 
 export const DesktopAccessContext = createContext<DesktopAccess | null>(null);

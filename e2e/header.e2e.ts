@@ -204,6 +204,7 @@ test("o catálogo de desenvolvimento não fica disponível em produção", async
 }) => {
   const response = await request.get("/design-system");
   expect(response.status()).toBe(404);
+  expect((await request.get("/perifericos")).status()).toBe(404);
 });
 
 test("o atalho ativo acompanha fragmentos, histórico e menu móvel", async ({

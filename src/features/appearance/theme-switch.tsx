@@ -7,7 +7,8 @@ const themes = [
   { id: "light", name: "Alabaster", label: "Alabaster, tema claro", Icon: Sun },
 ] as const;
 type Theme = (typeof themes)[number]["id"];
-export function ThemeSwitch() {
+type ThemeSwitchProps = { compact?: boolean };
+export function ThemeSwitch({ compact = false }: ThemeSwitchProps) {
   // A página estática ainda desconhece a preferência aplicada pelo navegador.
   const activeTheme = useSyncExternalStore<Theme | undefined>(
     subscribe,
@@ -32,10 +33,13 @@ export function ThemeSwitch() {
             activeTheme === undefined ? undefined : activeTheme === id
           }
           onClick={() => choose(id)}
-          className="inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-transparent px-2 text-label-md text-on-surface-variant enabled:hover:text-on-surface disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui lg:px-3 theme-selected:inset-ring-2 theme-selected:inset-ring-info theme-selected:enabled:bg-surface-container-high theme-selected:enabled:text-on-surface"
+          className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-2 rounded-full border border-transparent px-2 text-label-md text-on-surface-variant enabled:hover:text-on-surface disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled disabled:text-on-disabled motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui ${compact ? "lg:px-1.5" : "lg:px-3"} theme-selected:inset-ring-2 theme-selected:inset-ring-info theme-selected:enabled:bg-surface-container-high theme-selected:enabled:text-on-surface`}
         >
           <Icon aria-hidden="true" size={16} />
-          <span className="hidden lg:inline" translate="no">
+          <span
+            className={compact ? "hidden xl:inline" : "hidden lg:inline"}
+            translate="no"
+          >
             {name}
           </span>
         </button>

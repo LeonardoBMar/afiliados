@@ -1,0 +1,67 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("abre a vitrine, compara mouses e retorna da ficha à mesma seleção", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Navegação principal" });
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const capsule = await nav.boundingBox();
+    const build = await nav
+      .getByRole("button", { name: /Minha Build/ })
+      .boundingBox();
+    if (!capsule || !build) throw new Error("Cabeçalho indisponível");
+    expect(build.x + build.width).toBeLessThanOrEqual(
+      capsule.x + capsule.width,
+    );
+  }
+  await page.getByRole("link", { name: "Periféricos", exact: true }).click();
+  await page.waitForURL("**/perifericos");
+  const mouse = page
+    .getByRole("article")
+    .filter({ hasText: "Vector M2 Wireless" });
+  await mouse.getByRole("checkbox").check();
+  await page
+    .getByRole("checkbox", { name: /Comparar Vector M2 Com Fio/ })
+    .check();
+  const compare = page.getByRole("button", { name: "Comparar", exact: true });
+  await compare.click();
+  await expect(page.getByRole("dialog")).toContainText("74 g");
+  await page.keyboard.press("Escape");
+  await expect(compare).toBeFocused();
+  await mouse.getByRole("link").press("Enter");
+  await page.waitForURL("**/produto/vector-m2?retorno=*");
+  await page.getByRole("link", { name: "Voltar a Periféricos" }).click();
+  await expect(mouse.getByRole("link")).toBeFocused();
+  await expect(mouse.getByRole("checkbox")).toBeChecked();
+  await expect(compare).toBeEnabled();
+});
+
+test("adicionar na vitrine preserva a posição e o filtro abre a Busca no celular", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page
+    .getByRole("dialog", { name: "Menu" })
+    .getByRole("link", { name: "Periféricos" })
+    .click();
+  await page.waitForURL("**/perifericos");
+  const hub = page.getByRole("article").filter({ hasText: "Arc Hub USB" });
+  const button = hub.getByRole("button", { name: /Minha Build/ });
+  await button.scrollIntoViewIfNeeded();
+  const y = await page.evaluate(() => window.scrollY);
+  await button.click();
+  await expect(hub.getByRole("button", { name: /Adicionado/ })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(y, 0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("link", { name: "Peso 58 g", exact: true }).click();
+  await page.waitForURL(/\/busca\?.*peso=58\+g/);
+  await expect(page.getByRole("article")).toContainText("Vector M2 Wireless");
+});

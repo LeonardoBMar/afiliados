@@ -17,7 +17,10 @@ export function ProductReturn({ returnId, models }: ProductReturnProps) {
   const arrow = <ArrowLeft size={17} aria-hidden="true" />;
   return origin ? (
     <a href={origin} className={className}>
-      {arrow} Voltar à busca
+      {arrow}{" "}
+      {origin.startsWith("/perifericos#")
+        ? "Voltar a Periféricos"
+        : "Voltar à busca"}
     </a>
   ) : (
     <Link href="/busca" className={className}>
