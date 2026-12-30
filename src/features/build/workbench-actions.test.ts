@@ -125,3 +125,75 @@ it("prioriza apenas evidência completa e relata o soquete nos dois sentidos", a
     ]?.status,
   ).toBe("conflict");
 });
+
+it("soma cada hub reaproveitado uma vez com a CPU, mantendo a placa sem medição em aberto", async () => {
+  const selection = build("cpu", "motherboard", "powerSupply");
+  selection.items.push({
+    kind: "accessory",
+    modelId: "arc-hub",
+    quantity: 2,
+    mode: "reuse",
+  });
+  const report = await readWorkbenchCompatibility(selection);
+  expect(report?.evidence.power).toMatchObject({
+    demand: {
+      coverage: "partial",
+      watts: 75,
+      missing: ["motherboard"],
+      evidence: [
+        { modelId: "arc-hub", quantity: 2, watts: 10 },
+        { modelId: "cpu", quantity: 1, watts: 65 },
+      ],
+    },
+    capacity: { status: "unverified", reason: "incomplete-demand" },
+  });
+});
+
+it("ignora a alimentação externa e mantém em aberto o acessório do PC sem medição", async () => {
+  const selection = build("cpu", "powerSupply");
+  for (const modelId of ["arc-base", "arc-desk"])
+    selection.items.push({
+      kind: "accessory",
+      modelId,
+      quantity: 1,
+      mode: "buy",
+    });
+  const report = await readWorkbenchCompatibility(selection);
+  expect(report?.evidence.power).toMatchObject({
+    demand: { coverage: "partial", watts: 65, missing: ["arc-desk"] },
+    accessorySupplies: [
+      {
+        modelId: "arc-desk",
+        source: { reference: "Ficha simulada de arc-desk" },
+      },
+    ],
+    capacity: {
+      status: "unverified",
+      modelIds: ["arc-desk", "cpu", "powerSupply"],
+    },
+  });
+});
+
+it("só acusa insuficiência quando a carga documentada ultrapassa os 550 W da fonte", async () => {
+  const selection = build("cpu", "motherboard", "powerSupply");
+  const hubs = {
+    kind: "accessory",
+    modelId: "arc-hub",
+    quantity: 97,
+    mode: "reuse",
+  };
+  selection.items.push(hubs);
+  expect(
+    (await readWorkbenchCompatibility(selection))?.evidence.power,
+  ).toMatchObject({
+    demand: { coverage: "partial", watts: 550 },
+    capacity: { status: "unverified" },
+  });
+  hubs.quantity = 98;
+  const report = await readWorkbenchCompatibility(selection);
+  expect(report?.evidence.power).toMatchObject({
+    demand: { coverage: "partial", watts: 555 },
+    capacity: { status: "conflict", reason: "below-demand" },
+  });
+  expect(report?.summary).toMatchObject({ conflicts: 1, partial: true });
+});

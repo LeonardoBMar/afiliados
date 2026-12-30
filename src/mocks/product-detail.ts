@@ -3,7 +3,7 @@ import { sourceScenario } from "@/features/catalog/detail-scenario";
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
-import { towerInclusions } from "./catalog-specifications";
+import { towerInclusions, workbenchPower } from "./catalog-specifications";
 import {
   createComparisonCatalog,
   isComparisonModel,
@@ -42,6 +42,7 @@ export function createWorkbenchSlice(ids: ReadonlySet<string>) {
   return {
     models: createDetailCatalog().models.filter((model) => ids.has(model.id)),
     inclusions: towerInclusions,
+    power: workbenchPower(ids),
   };
 }
 
