@@ -234,6 +234,11 @@ it("alinha preço, garantia e prontidão à oferta resolvida de cada vendedor", 
   const result = await desktopQuery("atlas-g");
   expect(result.status).toBe("available");
   if (result.status !== "available") return;
+  expect(result.desktop?.choices[0]?.condition.bundle.mouse).toEqual({
+    status: "included",
+    modelId: "vector-m2",
+    description: "Vector M2 Wireless",
+  });
   expect(result.offers.map((row) => row.offer.pixCents)).toEqual([
     449_000, 475_000, 489_000,
   ]);
@@ -271,7 +276,7 @@ it("distingue versão variável, esgotamento e falha da fonte", async () => {
   });
 });
 
-it("não publica garantia sem comprovação do vendedor", async () => {
+it("não publica garantia ou conteúdo do pacote sem comprovação do vendedor", async () => {
   const modelId = "atlas-g";
   const data = createDetailSlice({ kind: "detail", modelId });
   if (!("desktop" in data)) throw new Error("Ficha de PC ausente");
@@ -288,4 +293,9 @@ it("não publica garantia sem comprovação do vendedor", async () => {
   expect(
     result.desktop?.choices.some((choice) => choice.condition.warranty),
   ).toBe(false);
+  expect(result.desktop?.choices[0]?.condition.bundle).toEqual({
+    monitor: { status: "unknown" },
+    keyboard: { status: "unknown" },
+    mouse: { status: "unknown" },
+  });
 });

@@ -189,5 +189,5 @@ function Delivery({
 function describeItem(item: DesktopBundleItem) {
   if (item.status === "unknown") return "não confirmado";
   if (item.status === "excluded") return "não incluído";
-  return item.description ?? "incluído";
+  return item.description ? `incluído (${item.description})` : "incluído";
 }

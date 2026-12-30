@@ -106,6 +106,20 @@ export const desktopListingSchema = z.strictObject({
 });
 export type DesktopOfferCondition = z.infer<typeof desktopOfferConditionSchema>;
 
+export function desktopModelIds(
+  listings: readonly z.infer<typeof desktopListingSchema>[],
+) {
+  const ids = new Set<string>();
+  for (const { revision, conditions } of listings) {
+    for (const item of revision.composition.items) ids.add(item.modelId);
+    const contents = conditions.flatMap(({ bundle }) => Object.values(bundle));
+    for (const item of contents) {
+      if (item.status === "included" && item.modelId) ids.add(item.modelId);
+    }
+  }
+  return ids;
+}
+
 export type DesktopBundlePeripheral = Extract<
   ProductCatalog["models"][number],
   { kind: string }

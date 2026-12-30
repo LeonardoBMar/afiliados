@@ -48,6 +48,9 @@ it("mantém preço e entrega do mesmo vendedor ao comparar pelo teclado", async 
     .getByRole("heading", { name: /Oferta de .*4\.490,00/ })
     .closest('[aria-live="polite"]');
   screen.getByText(/Requer instalação do sistema/);
+  screen.getByText(/Monitor · não confirmado/);
+  screen.getByText(/Teclado · incluído.*USB/);
+  screen.getByText(/Mouse · incluído/);
   expect(screen.queryByText("Pronto para usar")).toBeNull();
   await user.tab();
   expect(document.activeElement).toBe(first);
@@ -63,6 +66,10 @@ it("mantém preço e entrega do mesmo vendedor ao comparar pelo teclado", async 
   );
   expect(second.closest("label")?.textContent).toMatch(/4\.750,00/);
   screen.getByText("Pronto para usar");
+  screen.getByText(
+    /Monitor · não incluído.*Teclado · não incluído.*Mouse · não incluído/,
+  );
+  expect(screen.queryByText(/USB/)).toBeNull();
   screen.getByText(/12 meses com a loja/);
   expect(screen.queryByRole("link")).toBeNull();
 });
