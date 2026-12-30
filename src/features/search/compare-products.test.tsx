@@ -204,7 +204,7 @@ it("atualiza a comparação aberta quando o PC perde as ofertas", async () => {
   expect(document.activeElement).toBe(
     screen.getByRole("region", { name: /Tabela de comparação/ }),
   );
-  const back = screen.getByRole("button", { name: "Voltar à busca" });
+  const back = screen.getByRole("button", { name: "Fechar comparação" });
   back.focus();
   rerender(list([]));
   expect(document.activeElement).toBe(back);
