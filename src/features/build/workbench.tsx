@@ -8,7 +8,12 @@ import { useDiagnosis } from "./use-diagnosis";
 import { useWorkbenchEditor } from "./use-workbench-editor";
 import { Findings } from "./workbench-diagnosis";
 import { WorkbenchOptions } from "./workbench-options";
-import { Costs, secondary, Summary } from "./workbench-summary";
+import {
+  Costs,
+  hasWorkbenchTotal,
+  secondary,
+  Summary,
+} from "./workbench-summary";
 import { unpriced, WorkbenchTable } from "./workbench-table";
 import type { BuildSnapshot } from "./local-store";
 import type { Diagnosis } from "./workbench-diagnosis";
@@ -152,11 +157,9 @@ function Board({ edits, QuickView, onRefresh }: BoardProps) {
     items.map((item) => [item.modelId, item.name ?? "Modelo indisponível"]),
   );
   const summary = {
-    full:
-      available?.combined.status === "total" &&
-      report?.composition.complete === true,
+    full: hasWorkbenchTotal(available, report),
     prices: available,
-    report: report || undefined,
+    report: report ?? undefined,
     budget: build.budgetCents,
     onCheck: () => setPanel({}),
   };

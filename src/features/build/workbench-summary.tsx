@@ -14,6 +14,10 @@ type SummaryProps = {
 };
 export const secondary =
   "inline-flex min-h-11 items-center justify-center rounded-control border border-outline bg-surface-container-low px-4 text-label-md hover:border-primary";
+export function hasWorkbenchTotal(prices?: Prices, report?: Diagnosis | null) {
+  if (prices?.combined.status !== "total") return false;
+  return prices.pc.status === "empty" || report?.composition.complete === true;
+}
 export function Summary({
   prices,
   report,
@@ -115,9 +119,9 @@ function Consumption({ report }: Pick<SummaryProps, "report">) {
   );
 }
 function Amounts({ prices, full }: Pick<SummaryProps, "prices" | "full">) {
+  const owned = prices?.items.filter((item) => item.mode === "reuse").length;
   return (
     <>
-      {" "}
       {(["pc", "peripherals", "accessories", "combined"] as const).map(
         (key) => {
           const total = prices?.[key];
@@ -141,6 +145,14 @@ function Amounts({ prices, full }: Pick<SummaryProps, "prices" | "full">) {
             </div>
           );
         },
+      )}
+      {prices && <p>Valores no PIX, sem frete.</p>}
+      {!!owned && (
+        <p>
+          Já possuo · {owned}{" "}
+          {owned === 1 ? "modelo excluído" : "modelos excluídos"} do custo de
+          compra.
+        </p>
       )}
     </>
   );
