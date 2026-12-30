@@ -30,7 +30,10 @@ test("Bancada vazia oferece posições e acesso ao Guiado", async ({ page }) => 
     "/modo-guiado",
   );
   await main.getByRole("link", { name: "Escolher Processador" }).click();
-  await expect(page).toHaveURL(/busca\?categoria=cpu/);
+  await page.waitForURL(/\/busca\?categoria=cpu&origem=bancada/);
+  await expect(
+    page.getByRole("heading", { name: "Bancada · Processador" }),
+  ).toBeVisible();
 });
 test("Bancada recupera a montagem e explica uma única ocorrência de slots", async ({
   page,
