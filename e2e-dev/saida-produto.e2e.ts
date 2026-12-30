@@ -25,6 +25,7 @@ async function completePurchase(
   button: Locator,
   expected: { modelId: string; offerId: string; scenario?: string },
 ) {
+  await expect(button).toBeEnabled();
   const previous = await page.evaluate(() => JSON.stringify(localStorage));
   const popup = page.waitForEvent("popup");
   const request = page.waitForRequest((req) => req.url().endsWith(api));
