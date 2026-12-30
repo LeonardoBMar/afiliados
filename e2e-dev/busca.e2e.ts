@@ -603,6 +603,36 @@ test("filtra o PC montado por uma oferta completa e preserva o preço da seleç�
   await expect(pc).toContainText(/4\.490,00/);
 });
 
+test("troca periférico por acessório e restaura a variante pelo histórico", async ({
+  page,
+}) => {
+  await page.goto("/busca?categoria=mouse&peso=74+g&loja=orbital&precoMax=300");
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Vector M2 Com Fio");
+  await page.getByRole("link", { name: /^Acessórios \d+$/ }).click();
+  await expect(page.locator("#criterios-atualizados")).toBeFocused();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Arc Hub USB");
+  const params = new URL(page.url()).searchParams;
+  expect(params.get("loja")).toBe("orbital");
+  expect(params.get("precoMax")).toBe("300");
+  expect(params.has("peso")).toBe(false);
+  expect(params.has("categoria")).toBe(false);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Peso", exact: true }),
+  ).toHaveCount(0);
+  await page.goBack();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Vector M2 Com Fio");
+  await page.getByRole("link", { name: "Remover Categoria · Mouse" }).click();
+  await expect(page.locator("#criterios-atualizados")).toBeFocused();
+  await expect(page.getByRole("link", { name: /Remover Peso/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Limpar filtros", exact: true }).click();
+  await expect(page).toHaveURL(/\/busca(#.*)?$/);
+});
+
 test("volta ao catálogo geral depois de explorar modalidades de PC", async ({
   page,
 }) => {
