@@ -3,12 +3,17 @@
 import { z } from "zod";
 import { evaluateBuildCompatibility } from "@/features/catalog/build-evaluation";
 import { inclusionSchema } from "@/features/catalog/composition";
+import {
+  demandSchema,
+  powerScenarioSchema,
+} from "@/features/catalog/power-demand";
 import { productDisplaySchema } from "@/features/catalog/products";
 import {
   catalogItemSchema,
   configurationSchema,
   peripheralCategorySchema,
 } from "@/features/catalog/schemas";
+import { technicalSourceSchema } from "@/features/catalog/specifications";
 import { isDevelopment } from "@/lib/env/server";
 import {
   developmentCatalog,
@@ -24,45 +29,82 @@ import { evidenceFor } from "./workbench-evidence";
 import type { BuildItem } from "./schemas";
 import type { PartAssessment } from "@/features/catalog/part-assessment";
 
-const modelsSchema = z.array(productDisplaySchema);
-type WorkbenchData = {
-  models: z.infer<typeof modelsSchema>;
+const workbenchSchema = z.object({
+  models: z.array(productDisplaySchema),
+  power: z.strictObject({
+    scenario: powerScenarioSchema,
+    components: z.record(catalogItemSchema.shape.modelId, demandSchema),
+    accessories: z.record(
+      catalogItemSchema.shape.modelId,
+      z.discriminatedUnion("supply", [
+        z.strictObject({
+          supply: z.literal("pc"),
+          source: technicalSourceSchema,
+          demand: demandSchema.optional(),
+        }),
+        z.strictObject({
+          supply: z.literal("external"),
+          source: technicalSourceSchema,
+        }),
+      ]),
+    ),
+  }),
+});
+type WorkbenchData = z.infer<typeof workbenchSchema> & {
   inclusions: Awaited<ReturnType<typeof loadWorkbench>>["inclusions"];
 };
 async function workbenchData(ids: string[]): Promise<WorkbenchData> {
-  const { models, inclusions } = await loadWorkbench(ids);
-  return { models: modelsSchema.parse(models), inclusions };
+  const data = await loadWorkbench(ids);
+  return { ...workbenchSchema.parse(data), inclusions: data.inclusions };
+}
+
+function workbenchIdentity(
+  model: WorkbenchData["models"][number],
+  kind: BuildItem["kind"],
+) {
+  const position =
+    "role" in model
+      ? buildPosition(
+          kind,
+          model.role,
+          "subcategory" in model ? model.subcategory : undefined,
+        )
+      : buildPosition(kind);
+  const category =
+    "category" in model
+      ? peripheralCategorySchema.safeParse(model.category).data
+      : undefined;
+  return { modelId: model.id, name: model.name, position, category };
 }
 
 function selectedComponents(
   selection: BuildItem[],
-  models: WorkbenchData["models"],
+  { models, power }: WorkbenchData,
 ) {
   const byId = new Map(models.map((model) => [model.id, model]));
   const items = [];
+  const accessories = [];
   const identities = [];
   for (const { modelId, kind, quantity } of selection) {
     const model = byId.get(modelId);
     if (!model || model.status !== "published") continue;
-    const position =
-      "role" in model
-        ? buildPosition(
-            kind,
-            model.role,
-            "subcategory" in model ? model.subcategory : undefined,
-          )
-        : buildPosition(kind);
-    const category =
-      "category" in model
-        ? peripheralCategorySchema.safeParse(model.category).data
-        : undefined;
-    identities.push({ modelId, name: model.name, position, category });
+    identities.push(workbenchIdentity(model, kind));
     if ("role" in model) {
       if (kind !== "component") return null;
-      items.push({ model, quantity });
-    } else if (kind !== model.kind) return null;
+      items.push({ model, quantity, demand: power.components[modelId] });
+      continue;
+    }
+    if (kind !== model.kind) return null;
+    const supply = power.accessories[modelId];
+    if (kind === "accessory" && supply?.supply === "pc")
+      accessories.push({
+        model: { id: modelId, role: kind },
+        quantity,
+        supplySource: supply.source,
+        demand: supply.demand,
+      });
   }
-  return { items, identities };
+  return { items, identities, accessories };
 }
 
 type Diagnosis = ReturnType<typeof evaluateBuildCompatibility> &
@@ -86,15 +128,20 @@ export async function readWorkbenchCompatibility(
 }
 
 function diagnose(selection: BuildItem[], data: WorkbenchData) {
-  const { models } = data;
+  const { scenario } = data.power;
   const inclusions = inclusionSchema.parse(
     data.inclusions(new Set(selection.map((item) => item.modelId))),
   );
-  const resolved = selectedComponents(selection, models);
+  const resolved = selectedComponents(selection, data);
   if (!resolved || (selection.length && !resolved.identities.length))
     return null;
-  const { identities, items } = resolved;
-  const result = evaluateBuildCompatibility({ items, inclusions });
+  const { identities, items, accessories } = resolved;
+  const result = evaluateBuildCompatibility({
+    items,
+    inclusions,
+    scenario,
+    accessories: items.length ? accessories : [],
+  });
   if (identities.length !== selection.length) {
     result.summary.partial = true;
     if (result.summary.status === "satisfied")
@@ -189,7 +236,7 @@ export async function readCandidateAssessments(
     ];
     const data = await workbenchData(all);
     const { models } = data;
-    const resolved = selectedComponents(selected, models);
+    const resolved = selectedComponents(selected, data);
     if (!resolved) return null;
     const positions = new Map(
       resolved.identities.map((i) => [i.modelId, i.position]),

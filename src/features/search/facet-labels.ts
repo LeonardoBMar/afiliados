@@ -20,6 +20,15 @@ export const groupLabels: Record<FacetKey, string> = {
   "taxa-consulta": "Taxa de consulta",
   microfone: "Microfone",
   bateria: "Bateria",
+  tecnologia: "Tecnologia",
+  transdutores: "Transdutores",
+  sensor: "Sensor",
+  "formato-mouse": "Formato do mouse",
+  comprimento: "Comprimento",
+  largura: "Largura",
+  altura: "Altura",
+  conexoes: "Conexões do monitor",
+  ajustes: "Ajustes do monitor",
   montagem: "Montagem",
   sistema: "Sistema operacional",
   composicao: "Composição",
@@ -76,7 +85,7 @@ function sellerOptionLabel(
 }
 
 export const removedCriteriaNotice =
-  "Removemos as especificações incompatíveis após a mudança de categoria.";
+  "Removemos os filtros incompatíveis com a nova seleção.";
 export function resultCount(total: number) {
   return total === 1
     ? "1 resultado encontrado"

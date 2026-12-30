@@ -276,12 +276,19 @@ export const memorySpecsSchema = z.strictObject({
 });
 
 export const mouseSpecsSchema = z.strictObject({
+  sensor: textFact.optional(),
+  shape: textFact.optional(),
+  length: measurement("mm", z.number().positive()).optional(),
+  width: measurement("mm", z.number().positive()).optional(),
+  height: measurement("mm", z.number().positive()).optional(),
+  battery: measurement("h").optional(),
   weight: measurement("g").optional(),
   connection: textFact.optional(),
   pollingRate: measurement("Hz").optional(),
 });
 
 export const headsetSpecsSchema = z.strictObject({
+  drivers: textFact.optional(),
   connection: textFact.optional(),
   weight: measurement("g").optional(),
   microphone: textFact.optional(),
@@ -289,6 +296,8 @@ export const headsetSpecsSchema = z.strictObject({
 });
 
 export const monitorSpecsSchema = z.strictObject({
+  ports: textFact.optional(),
+  adjustments: textFact.optional(),
   diagonal: measurement("polegadas", z.number().positive().finite()).optional(),
   resolution: textFact.optional(),
   panel: textFact.optional(),
@@ -297,6 +306,8 @@ export const monitorSpecsSchema = z.strictObject({
 });
 
 export const keyboardSpecsSchema = z.strictObject({
+  technology: textFact.optional(),
+  pollingRate: measurement("Hz").optional(),
   layout: textFact.optional(),
   switchType: textFact.optional(),
   size: textFact.optional(),

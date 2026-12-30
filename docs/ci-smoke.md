@@ -1,5 +1,7 @@
 # Casos essenciais do CI rápido
 
+No [M09](aceite-m09.md), a seleção por impacto de Busca e Produto inclui `perifericos.e2e.ts`. A vitrine usa o painel de ofertas da Busca e restaura a seleção e o foco ao voltar da ficha. Os dois casos ampliados mantêm o inventário de `@smoke` e as chaves de jornada existentes.
+
 A seleção inicial de [CI04](https://github.com/LeonardoBMar/afiliados/issues/204) corresponde aos 38 casos de referência em `5204fc1`. As 19 jornadas obrigatórias receberam as chaves estáveis de CI01. Os demais 19 cobrem riscos nas fronteiras entre páginas, navegação e decisões comerciais. A seleção por linha incluía seis parametrizações extras.
 
 Com PCM12, o inventário reúne 52 casos essenciais, incluindo 33 jornadas obrigatórias. A revisão preserva as chaves existentes. Mudanças locais na Busca também selecionam os testes de personalização e sessão do Guiado para cobrir filtros, cancelamento, foco e retorno com a montagem salva. Mudanças em `guided-personalization` afetam também a Minha Build e acionam a regressão integral.

@@ -55,6 +55,7 @@ const itemSchema = z.object({
     .strictObject({ modelId: id, source: technicalSourceSchema })
     .optional(),
   demand: demandSchema.optional(),
+  supplySource: technicalSourceSchema.optional(),
   requirements: powerRequirementsSchema.optional(),
 });
 type Item = z.infer<typeof itemSchema>;
@@ -196,6 +197,9 @@ export function checkPowerCompatibility(input: unknown) {
     scenario,
     demand,
     nominal: supply?.technical?.power,
+    accessorySupplies: items
+      .filter((item) => item.model.role === "accessory" && item.supplySource)
+      .map((item) => ({ modelId: item.model.id, source: item.supplySource })),
     sizing,
     included: items
       .filter((item) => item.includedIn)

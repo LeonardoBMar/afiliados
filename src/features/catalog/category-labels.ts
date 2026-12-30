@@ -18,6 +18,8 @@ export const categoryLabels = {
   monitor: "Monitor",
   headset: "Headset",
   mousepad: "Mousepad",
+  headphones: "Fone de ouvido",
+  iem: "Fone intra-auricular (IEM)",
   memory: "RAM",
   mouse: "Mouse",
   ssd: "SSD",
@@ -38,6 +40,13 @@ export const categoryLabels = {
   keyboard: "Teclado",
   computador: "PC montado",
   suporte: "Suporte",
+  "thermal-paste": "Pasta térmica",
+  cable: "Cabo",
+  adapter: "Adaptador",
+  extension: "Extensão",
+  hub: "Hub",
+  lighting: "Iluminação",
+  organizer: "Organizador",
 } satisfies Record<Category, string>;
 
 export const fullCategoryLabels = {

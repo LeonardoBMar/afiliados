@@ -1,13 +1,15 @@
+import { desktopModelIds } from "@/features/catalog/desktop-offer-conditions";
 import { sourceScenario } from "@/features/catalog/detail-scenario";
 import { categoryImages } from "@/features/catalog/product-detail";
 import { recordsForModels } from "@/features/catalog/slices";
 import { expiredAtBoundary } from "./catalog";
-import { towerInclusions } from "./catalog-specifications";
+import { towerInclusions, workbenchPower } from "./catalog-specifications";
 import {
   createComparisonCatalog,
   isComparisonModel,
 } from "./desktop-comparison";
 import { graphicsEvidence } from "./offer-evidence";
+import { addPeripherals } from "./peripheral-catalog";
 import { createProductCatalog } from "./products";
 import { addStorageVariant } from "./storage-variants";
 import { directId, partnerId } from "./stores";
@@ -32,6 +34,7 @@ export type DetailScenario =
 
 function createDetailCatalog() {
   const catalog = createProductCatalog();
+  addPeripherals(catalog);
   addStorageVariant(catalog);
   return catalog;
 }
@@ -39,6 +42,7 @@ export function createWorkbenchSlice(ids: ReadonlySet<string>) {
   return {
     models: createDetailCatalog().models.filter((model) => ids.has(model.id)),
     inclusions: towerInclusions,
+    power: workbenchPower(ids),
   };
 }
 
@@ -148,9 +152,7 @@ function desktopSlice(modelId: string, scenario?: DetailScenario) {
   const model = models[0];
   applyChange(offers, model, scenario);
   applyDesktopChange(desktop, scenario);
-  const ids = new Set<string>(
-    desktop.revision.composition.items.map((item) => item.modelId),
-  );
+  const ids = desktopModelIds([desktop]);
   return {
     modelId,
     evidence: undefined,

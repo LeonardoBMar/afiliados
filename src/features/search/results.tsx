@@ -95,7 +95,7 @@ export function SearchResults({ result }: SearchResultsProps) {
         </h2>
         <div className="flex flex-wrap items-center gap-3 text-label-md">
           <span>Catálogo simulado</span>
-          <SortOrder result={result} />
+          <SortOrder key={JSON.stringify(filters)} result={result} />
           <ViewSwitch />
         </div>
       </div>

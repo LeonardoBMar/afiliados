@@ -60,6 +60,7 @@ it("compartilha as identidades da Busca, Radar e Minha Build sem duplicar a GPU 
   const second = await search("", undefined, { page: 2 });
   const items = [...first.items, ...second.items];
   expect(items).toHaveLength(first.total);
+  expect(new Set(items.map((item) => item.id)).size).toBe(first.total);
   const addable = items.filter((item) =>
     ["component", "peripheral", "accessory"].includes(item.kind),
   );
@@ -92,6 +93,49 @@ it("compartilha as identidades da Busca, Radar e Minha Build sem duplicar a GPU 
           ...(item.pixCents === undefined ? { status: "no-offer" } : {}),
         },
       ],
+    });
+  }
+});
+
+it("preserva modelos, variantes e ofertas dos periféricos entre Busca e ficha", async () => {
+  const search = createSearchQuery(developmentCatalog({ journey: "search" }));
+  const detail = createProductDetailQuery(
+    developmentCatalog({ journey: "detail" }),
+  );
+  const items = (await search("periféricos")).items;
+  expect(items.map((item) => item.id)).toEqual(
+    expect.arrayContaining([
+      "horizon-27q",
+      "horizon-24f",
+      "echo-h7",
+      "echo-h7-wired",
+      "axis-k75-tkl",
+      "vector-m2-wired",
+      "arc-pad",
+    ]),
+  );
+  expect(items.find((item) => item.id === "arc-24")?.attributes).toStrictEqual(
+    {},
+  );
+  const accessories = (await search("acessórios")).items;
+  expect(accessories.find((item) => item.id === "arc-hub")).toMatchObject({
+    pixCents: 8900,
+  });
+  for (const item of [...items, ...accessories]) {
+    if (item.category === "suporte") continue;
+    expect(item.offerId).toBeDefined();
+    const result = await detail({ modelId: item.id });
+    expect(result).toMatchObject({
+      status: "available",
+      offers: expect.arrayContaining([
+        expect.objectContaining({
+          offer: expect.objectContaining({
+            id: item.offerId,
+            pixCents: item.pixCents,
+            store: item.store,
+          }),
+        }),
+      ]),
     });
   }
 });
@@ -408,7 +452,10 @@ it("limita anúncios e modelos ao recorte solicitado pela busca e pelas sugestõ
   expect(await suggest("mo")).toContainEqual(
     expect.objectContaining({ id: "vector-m2" }),
   );
-  expect((await load.mock.results.at(-1)!.value).models).toHaveLength(1);
+  expect((await load.mock.results.at(-1)!.value).models).toMatchObject([
+    { id: "vector-m2" },
+    { id: "vector-m2-wired" },
+  ]);
   expect(
     (await suggest("cs2")).filter((s) => s.kind === "configuration"),
   ).toHaveLength(3);

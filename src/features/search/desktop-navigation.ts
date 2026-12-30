@@ -14,6 +14,7 @@ export function desktopNavigation(
 ): DesktopAccess {
   if (pathname !== "/busca")
     return {
+      section: pathname === "/perifericos" ? "peripherals" : undefined,
       href: desktopHref(
         context?.budgetCents,
         context?.profile && [profileLabel(context.profile)],

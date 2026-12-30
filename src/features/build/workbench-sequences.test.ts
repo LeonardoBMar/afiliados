@@ -67,6 +67,7 @@ async function verify(
 }
 
 function modelFor(id: string) {
+  if (id === "arc-hub") return { kind: "accessory" } as const;
   if (id === "cpu" || id === "cpu-b") return { role: "cpu" } as const;
   if (id === "motherboard" || id === "memory") return { role: id } as const;
 }
@@ -229,3 +230,53 @@ for (const { mode, label } of undoCases) {
     },
   );
 }
+
+it("preserva o hub e seu custo separado ao adicionar, trocar e retirar o PC", async () => {
+  const empty: Build = {
+    formatVersion: 1,
+    editRevision: 0,
+    budgetCents: 150_000,
+    items: [],
+  };
+  const hub = { ...cpu, kind: "accessory", modelId: "arc-hub" } as const;
+  const standalone = edit(empty, { type: "add", item: hub }).build;
+  expect(
+    (await readWorkbenchCompatibility(standalone))?.evidence.power.capacity
+      .modelIds,
+  ).toEqual([]);
+  const first = edit(standalone, { type: "add", item: cpu }).build;
+  expect(
+    (await readWorkbenchCompatibility(first))?.evidence.power.demand.watts,
+  ).toBe(70);
+  expect(await readDevelopmentBuild(first, [])).toMatchObject({
+    status: "available",
+    pc: { knownCents: 102_000 },
+    accessories: { knownCents: 8900 },
+    balanceCents: 48_000,
+  });
+  const proposal = edit(first, {
+    type: "replace",
+    modelId: "cpu",
+    item: replacement,
+  });
+  if (proposal.status !== "confirmation")
+    throw new Error("Faltou confirmação da troca");
+  const next = proposal.decide(first, "confirm").build;
+  expect(
+    (await readWorkbenchCompatibility(next))?.evidence.power.demand,
+  ).toMatchObject({
+    coverage: "partial",
+    watts: 5,
+    missing: ["cpu-b"],
+  });
+  const last = edit(next, { type: "remove", modelId: "cpu-b" }).build;
+  expect(last.items).toEqual([hub]);
+  expect(
+    (await readWorkbenchCompatibility(last))?.evidence.power.capacity.modelIds,
+  ).toEqual([]);
+  expect(await readDevelopmentBuild(last, [])).toMatchObject({
+    status: "available",
+    combined: { knownCents: 8900 },
+    balanceCents: 150_000,
+  });
+});

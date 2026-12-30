@@ -295,6 +295,23 @@ function parseOtherProduct(model: unknown) {
   }).models[0];
 }
 
+it.each(["headphones", "iem", "mousepad"])(
+  "preserva a identidade de %s sem aceitar campos de headset",
+  (category) => {
+    const model = {
+      id: "modelo-v2",
+      familyId: "linha",
+      status: "published",
+      name: "Modelo",
+      kind: "peripheral",
+      category,
+    };
+    expect(parseOtherProduct(model)).toEqual(model);
+    const technical = { microphone: { value: "Destacável", source } };
+    expect(() => parseOtherProduct({ ...model, technical })).toThrow(ZodError);
+  },
+);
+
 it("valida peso, conexão e taxa de consulta de mouse com fonte e unidades", () => {
   const technical = {
     weight: { value: 58, unit: "g", source },

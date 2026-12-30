@@ -7,6 +7,7 @@ import config from "../drizzle.config.ts";
 import { and, eq, sql } from "drizzle-orm";
 import { createSelectSchema, createInsertSchema } from "drizzle-zod";
 import {
+  category,
   models,
   modelIdentifiers,
   technicalSources,
@@ -68,7 +69,8 @@ it.each(["\t\r\n", "\u00a0\u2003", "\ufeff"])(
 it("atualiza uma base populada em 0001 sem perder o kit ou desproteger a ficha antiga", async () => {
   const previous = new PGlite();
   try {
-    const [identity, specs, history] = readMigrationFiles(migrations);
+    const [identity, specs, history, categories] =
+      readMigrationFiles(migrations);
     await previous.exec(identity.sql.join("\n"));
     await previous.exec(specs.sql.join("\n"));
     await previous.exec(kitFixture);
@@ -89,6 +91,11 @@ it("atualiza uma base populada em 0001 sem perder o kit ou desproteger a ficha a
       "UPDATE model_spec_revisions SET published_by=gen_random_uuid(),published_at=now() WHERE model_id='ram'",
     );
     await previous.exec(history.sql.join("\n"));
+    await previous.exec(categories.sql.join("\n"));
+    const values = await previous.query(
+      "SELECT unnest(enum_range(NULL::kurotech.category))::text AS value",
+    );
+    expect(values.rows.map((row) => row.value)).toEqual(category.enumValues);
     await expect(
       previous.exec(
         "UPDATE kurotech.models SET units_per_kit=4 WHERE id='ram'",

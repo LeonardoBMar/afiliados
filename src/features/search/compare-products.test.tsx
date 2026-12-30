@@ -2,13 +2,18 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { storeIdSchema } from "@/features/catalog/sellers";
 import { catalogClock } from "@/mocks/catalog-clock";
 import { createComparisonCatalog } from "@/mocks/desktop-comparison";
+import { readComparisonItems } from "./actions";
 import { createSearchQuery } from "./queries";
 import { ComparisonTable } from "./comparison-table";
 import { CompareProducts, CompareToggle } from "./compare-products";
 import type { ResultItem } from "./result-schemas";
-vi.mock("./actions", () => ({ checkSearchOffer: vi.fn() }));
+vi.mock("./actions", () => ({
+  checkSearchOffer: vi.fn(),
+  readComparisonItems: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(cleanup);
 const comparison: NonNullable<ResultItem["desktopComparison"]> = {
@@ -204,7 +209,7 @@ it("atualiza a comparação aberta quando o PC perde as ofertas", async () => {
   expect(document.activeElement).toBe(
     screen.getByRole("region", { name: /Tabela de comparação/ }),
   );
-  const back = screen.getByRole("button", { name: "Voltar à busca" });
+  const back = screen.getByRole("button", { name: "Fechar comparação" });
   back.focus();
   rerender(list([]));
   expect(document.activeElement).toBe(back);
@@ -213,4 +218,45 @@ it("atualiza a comparação aberta quando o PC perde as ofertas", async () => {
   ).toBeTruthy();
   expect(screen.getAllByText("Preço pendente")).toHaveLength(2);
   expect(screen.queryByText(/5\.190,00/)).toBeNull();
+});
+
+it("permite recuperar a seleção quando falha a consulta do modelo fora dos filtros", async () => {
+  const user = userEvent.setup();
+  const mouse: ResultItem = {
+    kind: "peripheral",
+    category: "mouse",
+    id: "a",
+    name: "Mouse A",
+  };
+  const other = { ...mouse, id: "b", name: "Mouse B" };
+  const read = vi.mocked(readComparisonItems);
+  read
+    .mockRejectedValueOnce(new Error("Sem rede"))
+    .mockRejectedValueOnce(new Error("Ainda sem rede"))
+    .mockResolvedValueOnce([mouse]);
+  const grid = (available: ResultItem[]) => (
+    <CompareProducts
+      available={available}
+      query=""
+      filters={{ stores: [storeIdSchema.parse("orbital")] }}
+    >
+      {available.map((item) => (
+        <CompareToggle key={item.id} item={item} />
+      ))}
+    </CompareProducts>
+  );
+  const { rerender } = render(grid([mouse, other]));
+  for (const box of screen.getAllByRole("checkbox")) await user.click(box);
+  rerender(grid([other]));
+  const retry = await screen.findByRole("button", {
+    name: "Tentar recuperar comparação",
+  });
+  await user.click(retry);
+  const again = await screen.findByRole("button", {
+    name: "Tentar recuperar comparação",
+  });
+  expect(document.activeElement).toBe(again.closest('[role="alert"]'));
+  await user.click(again);
+  expect(await screen.findByRole("button", { name: "Comparar" })).toBeTruthy();
+  expect(screen.getByText(/2 de 4/)).toBeTruthy();
 });

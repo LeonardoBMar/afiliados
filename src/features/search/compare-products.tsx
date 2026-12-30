@@ -1,13 +1,28 @@
 "use client";
 import { X } from "lucide-react";
-import { createContext, useContext, useReducer, useRef } from "react";
+import {
+  createContext,
+  startTransition,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
-import { focusWithinViewport } from "@/lib/focus";
+import { focusNotice, focusWithinViewport } from "@/lib/focus";
 import { recordSearchEvent } from "@/lib/search-metrics";
+import { readComparisonItems } from "./actions";
 import { canCompare, reduceComparison } from "./comparison";
 import { ComparisonTable } from "./comparison-table";
-import { SearchNavigation } from "./presentation";
+import {
+  canRestoreFocus,
+  focusComparison,
+  SearchNavigation,
+} from "./presentation";
+import { resultSchema } from "./result-schemas";
 import { useSearchDialog } from "./use-search-dialog";
 import type { CommercialFilters, ResultItem } from "./result-schemas";
 import type { ReactNode, RefObject } from "react";
@@ -18,12 +33,17 @@ type CompareProductsProps = {
   filters: CommercialFilters;
 };
 type CompareToggleProps = { item: ResultItem };
-type Selection = { items: ResultItem[]; toggle: (item: ResultItem) => void };
+type Selection = {
+  items: ResultItem[];
+  toggle: (item: ResultItem) => void;
+  locked: boolean;
+};
 const ComparisonContext = createContext<Selection | null>(null);
 
 type ComparisonBarProps = Pick<CompareProductsProps, "filters" | "query"> & {
   items: ResultItem[];
   notice: string;
+  pending: boolean;
   onRemove: (item?: ResultItem) => void;
 };
 type SelectedModelsProps = {
@@ -37,22 +57,8 @@ export function CompareProducts({
   query,
   filters,
 }: CompareProductsProps) {
-  const [{ items: selected, notice }, dispatch] = useReducer(reduceComparison, {
-    status: "ready",
-    items: [],
-    notice: "",
-  });
-  const items = selected.map((item): ResultItem => {
-    if (item.kind !== "desktop") return item;
-    const current = available.find((model) => model.id === item.id);
-    if (current?.desktopComparison) return current;
-    return {
-      id: item.id,
-      name: item.name,
-      kind: item.kind,
-      category: item.category,
-    };
-  });
+  const { items, dispatch, selection, hidden, restore, ids, locked } =
+    useComparison(available, filters);
   function toggle(item: ResultItem) {
     dispatch({
       type: items.some((model) => model.id === item.id) ? "remove" : "add",
@@ -60,18 +66,34 @@ export function CompareProducts({
     });
   }
   return (
-    <ComparisonContext value={{ items, toggle }}>
-      <SearchNavigation
-        selected={items.map((item) => item.id)}
-        onRestore={(ids) => dispatch({ type: "restore", ids, available })}
-      />
+    <ComparisonContext value={{ items, toggle, locked }}>
+      <SearchNavigation selected={ids} onRestore={restore} />
       {children}
-      {items.length > 0 && (
+      {hidden === undefined && <p role="status">Atualizando comparação…</p>}
+      {hidden === null && (
+        <div role="alert" tabIndex={-1} ref={focusNotice}>
+          Não foi possível atualizar os modelos fora dos filtros.
+          <Button tone="neutral" onClick={() => restore([...ids], true)}>
+            Tentar recuperar comparação
+          </Button>
+          <Button
+            tone="neutral"
+            onClick={() => {
+              dispatch({ type: "clear" });
+              focusWithinViewport(document.getElementById("resultados"));
+            }}
+          >
+            Limpar comparação
+          </Button>
+        </div>
+      )}
+      {items.length > 0 && hidden !== null && !locked && (
         <ComparisonBar
           query={query}
           filters={filters}
           items={items}
-          notice={notice}
+          pending={hidden === undefined}
+          notice={selection.notice}
           onRemove={(item) =>
             dispatch(item ? { type: "remove", item } : { type: "clear" })
           }
@@ -88,6 +110,7 @@ export function CompareToggle({ item }: CompareToggleProps) {
       <input
         id={controlId(item)}
         type="checkbox"
+        disabled={selection.locked}
         className="size-5 accent-primary"
         checked={selection.items.some((model) => model.id === item.id)}
         onChange={() => selection.toggle(item)}
@@ -100,6 +123,7 @@ export function CompareToggle({ item }: CompareToggleProps) {
 function ComparisonBar({
   items,
   notice,
+  pending,
   onRemove,
   query,
   filters,
@@ -107,11 +131,12 @@ function ComparisonBar({
   const { open, show, requestClose, dialog, titleId } = useSearchDialog();
   const first = useRef<HTMLButtonElement>(null);
   function remove(item?: ResultItem) {
-    const origin = items[0];
+    const origin = items
+      .map((model) => document.getElementById(controlId(model)))
+      .find(Boolean);
     flushSync(() => onRemove(item));
     if (item && items.length > 1) first.current?.focus();
-    else if (origin)
-      focusWithinViewport(document.getElementById(controlId(origin)));
+    else focusWithinViewport(origin ?? document.getElementById("resultados"));
   }
   return (
     <>
@@ -136,7 +161,7 @@ function ComparisonBar({
           </button>
           <Button
             size="sm"
-            disabled={items.length < 2}
+            disabled={items.length < 2 || pending}
             aria-haspopup="dialog"
             onClick={(event) => {
               show(event.currentTarget);
@@ -198,4 +223,92 @@ function controlId(item: ResultItem) {
 
 function modelLabel(item: ResultItem) {
   return [item.name, item.hardwareRevision].filter(Boolean).join(" ");
+}
+
+function useComparison(available: ResultItem[], filters: CommercialFilters) {
+  const [selection, setSelection] = useState<
+    Parameters<typeof reduceComparison>[0]
+  >({ status: "ready", items: [], notice: "" });
+  const [restored, setRestored] = useState<string[]>();
+  const ids = useMemo(
+    () => restored ?? selection.items.map((item) => item.id),
+    [restored, selection.items],
+  );
+  const hidden = useHiddenModels(ids, available, filters);
+  const focusBar = useRef(false);
+  const current = reduceComparison(selection, {
+    type: "restore",
+    ids,
+    available: [...available, ...(hidden ?? [])],
+  });
+  const items = restored
+    ? current.items
+    : selection.items.map((item): ResultItem => {
+        const model = current.items.find((model) => model.id === item.id);
+        if (model) return model;
+        return {
+          id: item.id,
+          name: item.name,
+          kind: item.kind,
+          hardwareRevision: item.hardwareRevision,
+          category: item.category,
+        };
+      });
+  useLayoutEffect(() => {
+    if (!restored || !focusBar.current || !hidden) return;
+    focusBar.current = false;
+    if (canRestoreFocus()) focusComparison();
+  }, [hidden, restored]);
+  function dispatch(action: Parameters<typeof reduceComparison>[1]) {
+    setRestored(undefined);
+    setSelection(reduceComparison({ ...selection, items }, action));
+  }
+
+  function restore(ids: string[], focus?: boolean) {
+    focusBar.current = Boolean(focus);
+    setRestored(ids);
+  }
+  const locked = Boolean(restored && !hidden);
+  return { items, dispatch, selection, hidden, restore, ids, locked };
+}
+function useHiddenModels(
+  ids: string[],
+  available: ResultItem[],
+  filters: CommercialFilters,
+) {
+  const request = useMemo(() => {
+    if (!available.length && !Object.keys(filters).length) return;
+    const missing = ids.filter(
+      (id) => !available.some((item) => item.id === id),
+    );
+    if (missing.length)
+      return {
+        ids: missing,
+        stores: filters.stores,
+        scenario: filters.scenario,
+      };
+  }, [ids, available, filters]);
+  const [response, setResponse] = useState<{
+    request: typeof request;
+    items: ResultItem[] | null;
+  }>();
+  useEffect(() => {
+    if (!request) return;
+    let active = true;
+    startTransition(async () => {
+      try {
+        const items = resultSchema.shape.items.parse(
+          await readComparisonItems(request),
+        );
+        if (active) setResponse({ request, items });
+      } catch {
+        if (active) setResponse({ request, items: null });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [request]);
+  if (!request) return [];
+  return response?.request === request ? response.items : undefined;
 }

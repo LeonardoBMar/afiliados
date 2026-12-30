@@ -68,20 +68,6 @@ const peripheralFixtureModels: PeripheralModel[] = [
     },
   },
   {
-    id: "mouse-sem-ficha",
-    familyId: "vector-u",
-    brand: "Vector",
-    name: "Vector M0",
-    status: "published",
-    kind: "peripheral",
-    category: "mouse",
-    technical: {
-      weight: { state: "unknown" },
-      connection: { state: "unknown" },
-      pollingRate: { state: "unknown" },
-    },
-  },
-  {
     id: "echo-h7",
     familyId: "echo-h",
     brand: "Echo",
@@ -112,21 +98,6 @@ const peripheralFixtureModels: PeripheralModel[] = [
       weight: { value: 240, unit: "g", source: dataSheet("echo-h7-wired") },
       microphone: { state: "absent", source: dataSheet("echo-h7-wired") },
       battery: { state: "absent", source: dataSheet("echo-h7-wired") },
-    },
-  },
-  {
-    id: "headset-sem-ficha",
-    familyId: "echo-u",
-    brand: "Echo",
-    name: "Echo H0",
-    status: "published",
-    kind: "peripheral",
-    category: "headset",
-    technical: {
-      connection: { state: "unknown" },
-      weight: { state: "unknown" },
-      microphone: { state: "unknown" },
-      battery: { state: "unknown" },
     },
   },
   {
@@ -178,22 +149,6 @@ const peripheralFixtureModels: PeripheralModel[] = [
     },
   },
   {
-    id: "monitor-sem-ficha",
-    familyId: "horizon-u",
-    brand: "Horizon",
-    name: "Horizon 0",
-    status: "published",
-    kind: "peripheral",
-    category: "monitor",
-    technical: {
-      diagonal: { state: "unknown" },
-      resolution: { state: "unknown" },
-      panel: { state: "unknown" },
-      refreshRate: { state: "unknown" },
-      sync: { state: "unknown" },
-    },
-  },
-  {
     id: "axis-k75-tkl",
     familyId: "axis-k",
     brand: "Axis",
@@ -210,6 +165,97 @@ const peripheralFixtureModels: PeripheralModel[] = [
         source: dataSheet("axis-k75-tkl"),
       },
       rapidTrigger: { state: "absent", source: dataSheet("axis-k75-tkl") },
+    },
+  },
+  {
+    id: "arc-pad",
+    familyId: "arc-pad",
+    brand: "Arc",
+    name: "Arc Pad",
+    status: "published",
+    kind: "peripheral",
+    category: "mousepad",
+  },
+  {
+    id: "arc-hub",
+    familyId: "arc-hub",
+    brand: "Arc",
+    name: "Arc Hub USB",
+    status: "published",
+    kind: "accessory",
+    category: "hub",
+  },
+];
+
+export function addPeripherals(catalog: ProductCatalog) {
+  for (const model of catalog.models) {
+    const technical = peripheralTechnicalById[model.id];
+    if (technical && "kind" in model)
+      model.technical = structuredClone(technical);
+  }
+  catalog.models.push(...structuredClone(peripheralFixtureModels));
+  catalog.offers.push(
+    peripheralOffer("vector-m2", "orbital", 27_990, true),
+    peripheralOffer("vector-m2-wired", "orbital", 26_500, true),
+    peripheralOffer("vector-m2-wired", "pulso", 28_990),
+    peripheralOffer("echo-h7", "pulso", 48_990),
+    peripheralOffer("echo-h7", "orbital", 51_990, true),
+    peripheralOffer("echo-h7-wired", "orbital", 34_990),
+    peripheralOffer("horizon-27q", "orbital", 159_900, true),
+    peripheralOffer("horizon-27q", "pulso", 164_900),
+    peripheralOffer("horizon-24f", "pulso", 129_900),
+    peripheralOffer("axis-k75", "pulso", 59_990),
+    peripheralOffer("axis-k75-tkl", "orbital", 62_990, true),
+    peripheralOffer("axis-k75-tkl", "pulso", 54_990),
+    peripheralOffer("arc-pad", "pulso", 6900),
+    peripheralOffer("arc-hub", "orbital", 8900),
+  );
+}
+
+const unknownModels: PeripheralModel[] = [
+  {
+    id: "mouse-sem-ficha",
+    familyId: "vector-u",
+    brand: "Vector",
+    name: "Vector M0",
+    status: "published",
+    kind: "peripheral",
+    category: "mouse",
+    technical: {
+      weight: { state: "unknown" },
+      connection: { state: "unknown" },
+      pollingRate: { state: "unknown" },
+    },
+  },
+  {
+    id: "headset-sem-ficha",
+    familyId: "echo-u",
+    brand: "Echo",
+    name: "Echo H0",
+    status: "published",
+    kind: "peripheral",
+    category: "headset",
+    technical: {
+      connection: { state: "unknown" },
+      weight: { state: "unknown" },
+      microphone: { state: "unknown" },
+      battery: { state: "unknown" },
+    },
+  },
+  {
+    id: "monitor-sem-ficha",
+    familyId: "horizon-u",
+    brand: "Horizon",
+    name: "Horizon 0",
+    status: "published",
+    kind: "peripheral",
+    category: "monitor",
+    technical: {
+      diagonal: { state: "unknown" },
+      resolution: { state: "unknown" },
+      panel: { state: "unknown" },
+      refreshRate: { state: "unknown" },
+      sync: { state: "unknown" },
     },
   },
   {
@@ -231,32 +277,14 @@ const peripheralFixtureModels: PeripheralModel[] = [
 ];
 
 export function createPeripheralCatalog() {
-  const base = createProductCatalog();
-  const models = base.models.map((model) => {
-    const technical = peripheralTechnicalById[model.id];
-    return technical && "kind" in model ? { ...model, technical } : model;
-  });
-  return productCatalogSchema.parse({
-    ...base,
-    models: [...models, ...structuredClone(peripheralFixtureModels)],
-    offers: [
-      ...base.offers,
-      peripheralOffer("vector-m2", "orbital", 27_990, true),
-      peripheralOffer("vector-m2-wired", "orbital", 26_500, true),
-      peripheralOffer("vector-m2-wired", "pulso", 28_990),
-      peripheralOffer("mouse-sem-ficha", "pulso", 19_990),
-      peripheralOffer("echo-h7", "pulso", 48_990),
-      peripheralOffer("echo-h7", "orbital", 51_990, true),
-      peripheralOffer("echo-h7-wired", "orbital", 34_990),
-      peripheralOffer("headset-sem-ficha", "pulso", 22_990),
-      peripheralOffer("horizon-27q", "orbital", 159_900, true),
-      peripheralOffer("horizon-27q", "pulso", 164_900),
-      peripheralOffer("horizon-24f", "pulso", 129_900),
-      peripheralOffer("monitor-sem-ficha", "pulso", 89_900),
-      peripheralOffer("axis-k75", "pulso", 59_990),
-      peripheralOffer("axis-k75-tkl", "orbital", 62_990, true),
-      peripheralOffer("axis-k75-tkl", "pulso", 54_990),
-      peripheralOffer("keyboard-sem-ficha", "pulso", 29_990),
-    ],
-  });
+  const catalog = createProductCatalog();
+  addPeripherals(catalog);
+  catalog.models.push(...structuredClone(unknownModels));
+  catalog.offers.push(
+    peripheralOffer("mouse-sem-ficha", "pulso", 19_990),
+    peripheralOffer("headset-sem-ficha", "pulso", 22_990),
+    peripheralOffer("monitor-sem-ficha", "pulso", 89_900),
+    peripheralOffer("keyboard-sem-ficha", "pulso", 29_990),
+  );
+  return productCatalogSchema.parse(catalog);
 }

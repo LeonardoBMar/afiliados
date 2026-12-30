@@ -8,9 +8,16 @@ test("mantém o foco visível após fechar as sugestões em altura reduzida", as
   await page.goto("/busca");
   const input = page.getByRole("combobox");
   await input.fill("mo");
-  const option = page.getByRole("option", { name: /Vector M2/ });
-  await expect(option).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   await input.press("ArrowUp");
+  const option = page.getByRole("option", { selected: true });
+  await expect(option).toBeVisible();
+  await expect(input).toHaveAttribute(
+    "aria-activedescendant",
+    (await option.getAttribute("id")) ?? "",
+  );
   const header = await page.locator("header").first().boundingBox();
   const bottom = header!.y + header!.height;
   await expect
@@ -159,11 +166,15 @@ test("a busca mantém o termo ao explorar uma sugestão e voltar pelo teclado", 
   await expect(page.getByText("Catálogo simulado")).toBeVisible();
   const box = page.getByRole("combobox", { name: "Buscar produtos ou jogos" });
   await box.fill("mo");
-  await expect(page.getByRole("option", { name: /Vector M2/ })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   await box.press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await box.fill("mou");
-  await expect(page.getByRole("option", { name: /Vector M2/ })).toBeVisible();
+  await expect(
+    page.getByRole("option", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   await box.press("ArrowDown");
   await box.press("ArrowDown");
   await box.press("Enter");
@@ -186,7 +197,9 @@ test("remove o teto sem perder o restante da busca e corrige apenas por escolha"
     page.getByRole("heading", { name: "Nenhum resultado" }),
   ).toBeVisible();
   await page.getByRole("link", { name: /Remover.*200/ }).click();
-  await expect(page.getByRole("link", { name: /Vector M2/ })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Vector M2 Wireless/ }),
+  ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
@@ -314,7 +327,7 @@ test("mantém o foco ao restaurar relevância sem resultados", async ({
 test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   page,
 }) => {
-  await page.goto("/busca?categoria=mouse&precoMax=300&build=privado");
+  await page.goto("/busca?categoria=mouse&precoMax=250&build=privado");
   const cards = page.getByRole("article");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Vector M2");
@@ -330,9 +343,9 @@ test("restaura facetas, teto e página pública sem copiar a montagem", async ({
   await expect(page).toHaveURL(/pagina=2/);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "29 resultados encontrados" }),
+    page.getByRole("heading", { name: "37 resultados encontrados" }),
   ).toBeVisible();
-  await expect(cards).toHaveCount(5);
+  await expect(cards).toHaveCount(13);
   await cards.first().getByRole("link").click();
   await page.getByRole("link", { name: "Voltar à busca" }).click();
   await expect(page).toHaveURL(/pagina=2/);
@@ -502,7 +515,7 @@ test("mostra preços da categoria e recupera filtros restritivos", async ({
   await page.getByRole("button", { name: "Aplicar faixa" }).click();
   await expect(page.getByText(/filtros atuais/)).toBeVisible();
   await page.getByRole("link", { name: /Remover Máximo/ }).click();
-  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toHaveCount(2);
 });
 test("pesquisa marcas, recolhe o grupo e preserva a consulta na recuperação", async ({
   page,
@@ -588,6 +601,76 @@ test("filtra o PC montado por uma oferta completa e preserva o preço da seleç�
   await expect(pc).toContainText(/4\.750,00/);
   await page.goBack();
   await expect(pc).toContainText(/4\.490,00/);
+});
+
+test("troca periférico por acessório e restaura a variante pelo histórico", async ({
+  page,
+}) => {
+  await page.goto("/busca?categoria=mouse&peso=74+g&loja=orbital&precoMax=300");
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Vector M2 Com Fio");
+  await page.getByRole("link", { name: /^Acessórios \d+$/ }).click();
+  await expect(page.locator("#criterios-atualizados")).toBeFocused();
+  await expect(page.locator("#criterios-atualizados")).toHaveText(
+    "Removemos os filtros incompatíveis com a nova seleção.",
+  );
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Arc Hub USB");
+  const params = new URL(page.url()).searchParams;
+  expect(params.get("loja")).toBe("orbital");
+  expect(params.get("precoMax")).toBe("300");
+  expect(params.has("peso")).toBe(false);
+  expect(params.has("categoria")).toBe(false);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Peso", exact: true }),
+  ).toHaveCount(0);
+  await page.goBack();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Vector M2 Com Fio");
+  await page.getByRole("link", { name: "Remover Categoria · Mouse" }).click();
+  await expect(page.locator("#criterios-atualizados")).toBeFocused();
+  await expect(page.getByRole("link", { name: /Remover Peso/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Limpar filtros", exact: true }).click();
+  await expect(page).toHaveURL(/\/busca(#.*)?$/);
+});
+
+test("recupera as duas variantes do mouse após limpar uma faixa sem resultados", async ({
+  page,
+}) => {
+  await page.goto("/busca?q=vector&precoMax=1");
+  await expect(
+    page.getByRole("heading", { name: "Nenhum resultado" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Limpar filtros", exact: true }).click();
+  await expect(
+    page.locator('article a[href^="/produto/vector-m2?oferta="]'),
+  ).toBeVisible();
+  await expect(
+    page.locator('article a[href^="/produto/vector-m2-wired?oferta="]'),
+  ).toBeVisible();
+});
+
+test("no celular, voltar após confirmar acessórios restaura o mouse filtrado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/busca?categoria=mouse&peso=74+g&loja=orbital&precoMax=300");
+  const previous = page.url();
+  await page.getByRole("button", { name: "Abrir filtros" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("link", { name: /^Acessórios \d+$/ }).click();
+  await expect(
+    dialog.getByRole("status").filter({
+      hasText: "Removemos os filtros incompatíveis com a nova seleção.",
+    }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Ver 1 produto" }).click();
+  await expect(page.getByRole("article")).toContainText("Arc Hub USB");
+  await page.goBack();
+  await expect(page).toHaveURL(previous);
+  await expect(page.getByRole("article")).toContainText("Vector M2 Com Fio");
 });
 
 test("volta ao catálogo geral depois de explorar modalidades de PC", async ({

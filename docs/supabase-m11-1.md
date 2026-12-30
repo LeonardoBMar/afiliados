@@ -11,6 +11,7 @@ O [schema Drizzle](../drizzle/schema/catalog.ts) e as [fichas técnicas](../driz
 | 0000  | Famílias, modelos exatos, códigos e fontes. A família concentra a marca. Um kit exige quantidade e fonte juntas. A normalização remove espaços externos e converte letras em maiúsculas. Colisões entre modelos ficam disponíveis para revisão.                             |
 | 0001  | Revisões, inclusões, CPU, placa-mãe e memória. FK composta garante categoria e revisão. Cada fato presente exige valor e fonte. Ausência e inaplicabilidade exigem apenas fonte. Um fato desconhecido admite fonte opcional e nenhum valor.                                 |
 | 0002  | SQL customizado protege IDs, fontes e histórico. Registre a revisão como rascunho, preencha os fatos e publique na mesma transação. Para corrigir, retire a anterior e publique a nova atomicamente. A edição bloqueia a linha da revisão para serializar com a publicação. |
+| 0003  | Acrescenta nove categorias de periféricos e acessórios ao enum `kurotech.category`. Preserva os valores anteriores. Conclua a migração antes de gravar modelos com as novas categorias.                                                                                     |
 
 O índice parcial admite uma única revisão publicada vigente por modelo. O cooler fornecido vem de `model_inclusions`. A composição de kits e as decisões de compatibilidade continuam no domínio. Preços, vendedores, ofertas, BIOS e demais regras da Bancada seguem seus contratos próprios. Nenhuma tabela comercial ou matriz de compatibilidade foi antecipada.
 

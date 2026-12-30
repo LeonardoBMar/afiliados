@@ -30,7 +30,10 @@ test("Bancada vazia oferece posições e acesso ao Guiado", async ({ page }) => 
     "/modo-guiado",
   );
   await main.getByRole("link", { name: "Escolher Processador" }).click();
-  await expect(page).toHaveURL(/busca\?categoria=cpu/);
+  await page.waitForURL(/\/busca\?categoria=cpu&origem=bancada/);
+  await expect(
+    page.getByRole("heading", { name: "Bancada · Processador" }),
+  ).toBeVisible();
 });
 test("Bancada recupera a montagem e explica uma única ocorrência de slots", async ({
   page,
@@ -535,10 +538,10 @@ test("Busca recupera periféricos sem origem e devolve o foco ao segundo modelo"
   await page.goto("/busca?categoria=peripheral&origem=bancada");
   await expect(page).toHaveURL(/tipo=peripheral/);
   await expect(
-    page.getByRole("article").filter({ hasText: "Vector M2" }),
+    page.getByRole("article").filter({ hasText: "Vector M2 Wireless" }),
   ).toBeVisible();
   await page.goto("/bancada");
-  for (const name of ["Vector M2", "Axis K75"]) {
+  for (const name of ["Vector M2 Wireless", "Axis K75 Mecânico"]) {
     await page
       .getByRole("link", { name: /(Escolher|Adicionar outro ·) Periféricos/ })
       .click();

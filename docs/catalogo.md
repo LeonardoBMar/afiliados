@@ -21,6 +21,8 @@ Home, Guiado, Bancada, Busca, Minha Build, Radar, Periféricos, páginas de deta
 
 Usar poucos níveis, como Hardware → Armazenamento → SSD, Hardware → Refrigeração → Ventoinha e Periféricos → Áudio → Headset. Tratar DDR4, DDR5, NVMe, OLED e efeito Hall como atributos. Acessórios opcionais têm subtotal próprio e ficam fora do orçamento do PC.
 
+No M09, monitor, mouse, teclado e headset têm atributos técnicos especializados. Mousepads, fones de ouvido, IEMs e os acessórios opcionais da tabela usam inicialmente a ficha básica de identidade, categoria e ofertas. Classificar como IEM apenas quando o modelo estiver identificado como tal. Fones e IEMs não herdam atributos de headset. A ausência de informação técnica não implica ausência de um recurso e não gera filtro técnico.
+
 Excluir notebooks, celulares, consoles, TVs, cadeiras, mesas, usados, recondicionados, programas e licenças de sistema operacional. Aplicar aos [PCs montados](pcs-montados.md) a seleção própria do piloto. Distinguir variante, revisão de composição e entrega por oferta. Registrar o sistema incluído como condição comercial do PC.
 
 ## Especificações e evidência (Q11–Q16)

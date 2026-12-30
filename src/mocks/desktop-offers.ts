@@ -50,6 +50,11 @@ function partnerCondition() {
     storeId: "orbital",
     sellerId: partnerId,
     assembly: { status: "without-os" },
+    bundle: {
+      monitor: { status: "unknown" },
+      keyboard: { status: "included", description: "USB com fio" },
+      mouse: { status: "included", modelId: "vector-m2" },
+    },
     operatingSystem: { installed: "absent" },
     source: { kind: "seller", reference: "Anúncio simulado da Orbital" },
   });

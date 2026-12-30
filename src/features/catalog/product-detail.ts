@@ -15,6 +15,10 @@ import {
 } from "./products";
 import { modelSchema, presentedOfferSchema } from "./schemas";
 import { detailInputSchema } from "./slices";
+import type {
+  DesktopBundleContents,
+  ResolvedDesktopOfferCondition,
+} from "./desktop-offer-conditions";
 import type { RankedOffers } from "./present-offer";
 import type { ProductCatalog } from "./products";
 import type { CatalogSource } from "./read";
@@ -98,6 +102,30 @@ export function productVariant(model: Product) {
   };
 }
 
+function presentBundle({
+  condition,
+  includedPeripherals,
+}: ResolvedDesktopOfferCondition): DesktopBundleContents {
+  if (!condition.source) {
+    return {
+      monitor: { status: "unknown" },
+      keyboard: { status: "unknown" },
+      mouse: { status: "unknown" },
+    };
+  }
+  const bundle = { ...condition.bundle };
+  for (const { slot, model, description } of includedPeripherals) {
+    if (model?.status === "published" && !description) {
+      bundle[slot] = {
+        status: "included",
+        modelId: model.id,
+        description: model.name,
+      };
+    }
+  }
+  return bundle;
+}
+
 function desktopSelection(
   data: z.infer<typeof detailSliceSchema>,
   now: number,
@@ -120,17 +148,21 @@ function desktopSelection(
     revision: revision.revision,
   });
   const ranked = rankDesktopOffers(selected.offers);
-  const choices = selected.offers.map(({ condition }) => ({
-    condition: {
-      offerId: condition.offerId,
-      assembly: condition.assembly,
-      operatingSystem: condition.operatingSystem,
-      bundle: condition.bundle,
-      confirmed: Boolean(condition.source),
-      warranty: condition.source && condition.warranty,
-    },
-    readyToUse: evaluateDesktopReadiness(data, revision, condition).readyToUse,
-  }));
+  const choices = selected.offers.map((entry) => {
+    const { condition } = entry;
+    return {
+      condition: {
+        offerId: condition.offerId,
+        assembly: condition.assembly,
+        operatingSystem: condition.operatingSystem,
+        bundle: presentBundle(entry),
+        confirmed: Boolean(condition.source),
+        warranty: condition.source && condition.warranty,
+      },
+      readyToUse: evaluateDesktopReadiness(data, revision, condition)
+        .readyToUse,
+    };
+  });
   return {
     ranked,
     desktop: {
