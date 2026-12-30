@@ -1,5 +1,6 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
+import { desktopModelIds } from "@/features/catalog/desktop-offer-conditions";
 import { buildDetailSchema } from "@/features/catalog/detail-scenario";
 import { productThumbnail } from "@/features/catalog/products";
 import {
@@ -141,16 +142,7 @@ function desktopRecords(
   const desktops = catalog.desktops.filter(({ revision }) =>
     ids.has(revision.desktopId),
   );
-  const components = new Set<string>();
-  for (const { revision, conditions } of desktops) {
-    for (const item of revision.composition.items) components.add(item.modelId);
-    for (const part of conditions.flatMap(({ bundle }) =>
-      Object.values(bundle),
-    )) {
-      if (part.status === "included" && part.modelId)
-        components.add(part.modelId);
-    }
-  }
+  const components = desktopModelIds(desktops);
   return {
     desktops,
     desktopModels: catalog.models.filter(
