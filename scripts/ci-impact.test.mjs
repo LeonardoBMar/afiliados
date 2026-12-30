@@ -32,6 +32,7 @@ it("inclui o retorno pela pesquisa global quando só o produto mudou", () => {
   ]);
   expect(grep).toBeDefined();
   expect("pesquisa-global.e2e.ts").toMatch(new RegExp(grep));
+  expect("perifericos.e2e.ts").toMatch(new RegExp(grep));
 });
 
 it("inclui a Busca local e suas integrações", () => {
@@ -41,6 +42,7 @@ it("inclui a Busca local e suas integrações", () => {
     "busca",
     "bancada",
     "comparacao",
+    "perifericos",
     "selecao",
     "pesquisa-global",
     "produto",
