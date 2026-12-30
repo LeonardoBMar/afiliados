@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CompareProducts } from "@/features/search/compare-products";
 import { readResults } from "@/features/search/dal";
+import { OfferPanel } from "@/features/search/offer-panel";
 import { PeripheralShowcase } from "@/features/search/peripheral-showcase";
 import { FreeSelection } from "../busca/selection";
 import { CatalogShell } from "../catalog-shell";
@@ -48,13 +49,15 @@ async function Showcase() {
     return <p role="status">Nenhum periférico ou acessório disponível.</p>;
   return (
     <FreeSelection>
-      <CompareProducts
-        query=""
-        filters={result.filters}
-        available={result.items}
-      >
-        <PeripheralShowcase items={result.items} />
-      </CompareProducts>
+      <OfferPanel>
+        <CompareProducts
+          query=""
+          filters={result.filters}
+          available={result.items}
+        >
+          <PeripheralShowcase items={result.items} />
+        </CompareProducts>
+      </OfferPanel>
     </FreeSelection>
   );
 }

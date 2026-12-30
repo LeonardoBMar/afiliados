@@ -134,6 +134,7 @@ function Shortcuts({ items }: ShowcaseProps) {
 }
 
 function Product({ item, featured, preload }: ProductProps) {
+  const facts = facetKeys.filter((key) => item.attributes?.[key]);
   return (
     <article
       id={productAnchor(item.id)}
@@ -156,20 +157,17 @@ function Product({ item, featured, preload }: ProductProps) {
         <h3 className={featured ? "text-headline-md" : "text-title-md"}>
           {item.name}
         </h3>
-        {item.attributes && Object.keys(item.attributes).length > 0 && (
+        {facts.length > 0 && (
           <dl className="flex flex-wrap gap-2 text-body-sm text-on-surface-variant">
-            {facetKeys.map(
-              (key) =>
-                item.attributes?.[key] && (
-                  <div
-                    key={key}
-                    className="rounded-md bg-surface-container-high px-2 py-1"
-                  >
-                    <dt className="text-label-sm">{groupLabels[key]}</dt>
-                    <dd>{item.attributes[key]}</dd>
-                  </div>
-                ),
-            )}
+            {facts.map((key) => (
+              <div
+                key={key}
+                className="rounded-md bg-surface-container-high px-2 py-1"
+              >
+                <dt className="text-label-sm">{groupLabels[key]}</dt>
+                <dd>{item.attributes?.[key]}</dd>
+              </div>
+            ))}
           </dl>
         )}
         <div className={featured ? "order-first mt-auto" : "mt-auto"}>
@@ -178,7 +176,7 @@ function Product({ item, featured, preload }: ProductProps) {
       </a>
       <div className={item.kind === "accessory" ? "lg:w-60" : undefined}>
         <PartEvaluation item={item} />
-        <CompareToggle item={item} />
+        {featured && <CompareToggle item={item} />}
       </div>
     </article>
   );

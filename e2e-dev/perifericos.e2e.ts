@@ -29,7 +29,16 @@ test("abre a vitrine, compara mouses e retorna da ficha à mesma seleção", asy
   const compare = page.getByRole("button", { name: "Comparar", exact: true });
   await compare.click();
   await expect(page.getByRole("dialog")).toContainText("74 g");
+  const offers = page.getByRole("button", {
+    name: /outra loja de Vector M2 Wireless/,
+  });
+  await offers.click();
+  await expect(
+    page.getByRole("dialog", { name: /Vector M2 Wireless/ }),
+  ).toContainText("249,90");
   await page.keyboard.press("Escape");
+  await expect(offers).toBeFocused();
+  await page.getByRole("button", { name: "Fechar comparação" }).click();
   await expect(compare).toBeFocused();
   await mouse.getByRole("link").press("Enter");
   await page.waitForURL("**/produto/vector-m2?retorno=*");
@@ -51,6 +60,7 @@ test("adicionar na vitrine preserva a posição e o filtro abre a Busca no celul
     .click();
   await page.waitForURL("**/perifericos");
   const hub = page.getByRole("article").filter({ hasText: "Arc Hub USB" });
+  await expect(page.getByRole("checkbox", { name: /Comparar/ })).toHaveCount(2);
   const button = hub.getByRole("button", { name: /Minha Build/ });
   await button.scrollIntoViewIfNeeded();
   const y = await page.evaluate(() => window.scrollY);
