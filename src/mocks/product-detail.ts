@@ -41,7 +41,7 @@ export function createWorkbenchSlice(ids: ReadonlySet<string>) {
   return {
     models: createDetailCatalog().models.filter((model) => ids.has(model.id)),
     inclusions: towerInclusions,
-    power: workbenchPower(),
+    power: workbenchPower(ids),
   };
 }
 

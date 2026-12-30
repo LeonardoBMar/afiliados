@@ -109,11 +109,17 @@ function measurement(modelId: string, watts: number) {
   };
 }
 
-export function workbenchPower() {
+export function workbenchPower(ids: ReadonlySet<string>) {
+  function selected<T>(records: Record<string, T>) {
+    return Object.fromEntries(
+      Object.entries(records).filter(([id]) => ids.has(id)),
+    );
+  }
+
   return {
-    scenario,
-    components: { cpu: measurement("cpu", 65) },
-    accessories: {
+    scenario: structuredClone(scenario),
+    components: selected({ cpu: measurement("cpu", 65) }),
+    accessories: selected({
       "arc-hub": {
         supply: "pc",
         source: dataSheet("arc-hub"),
@@ -121,6 +127,6 @@ export function workbenchPower() {
       },
       "arc-base": { supply: "external", source: dataSheet("arc-base") },
       "arc-desk": { supply: "pc", source: dataSheet("arc-desk") },
-    },
+    }),
   };
 }
