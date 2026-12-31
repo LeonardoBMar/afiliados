@@ -20,6 +20,10 @@ const shortcuts = [
 ];
 const guidedShortcut = { href: "/modo-guiado", name: "Modo Guiado" };
 const benchShortcut = { href: "/bancada", name: "Modo Bancada" };
+const pageShortcuts = [
+  { href: "/#radar-titulo", name: "Radar de Ofertas" },
+  { href: "/como-funciona", name: "Como funciona" },
+];
 type HeaderControlsProps = {
   home: boolean;
   destinations?: readonly NavigationLink[];
@@ -41,8 +45,11 @@ export function HeaderControls({
   );
   const destinationsForPage = home
     ? homeDestinations(active, guidedAvailable, benchAvailable)
-    : destinations;
-  const { modes, links } = navigationDestinations(desktop, destinationsForPage);
+    : [...destinations, ...pageShortcuts];
+  const { modes, links, drawerLinks } = navigationDestinations(
+    desktop,
+    destinationsForPage,
+  );
 
   return (
     <>
@@ -60,7 +67,7 @@ export function HeaderControls({
                 <DesktopLink
                   href={href}
                   aria-current={current}
-                  className={`inline-flex min-h-11 items-center rounded-full ${links.length > 3 ? "px-1" : "px-gutter-md"} text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui`}
+                  className="inline-flex min-h-11 items-center rounded-full px-gutter-md text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface aria-[current]:bg-surface-container-high aria-[current]:text-on-surface aria-[current]:underline motion-safe:transition-colors motion-safe:duration-state-change motion-safe:ease-ui"
                 >
                   {name}
                 </DesktopLink>
@@ -81,12 +88,11 @@ export function HeaderControls({
               href: "/",
               name: "Início",
               current:
-                home && !links.some((link) => link.current)
+                home && !drawerLinks.some((link) => link.current)
                   ? "page"
                   : undefined,
             },
-            ...modes,
-            ...links,
+            ...drawerLinks,
           ]}
         />
       </div>
@@ -111,7 +117,12 @@ function navigationDestinations(
   desktop: DesktopAccess | null,
   destinationsForPage: readonly NavigationLink[],
 ) {
-  if (!desktop) return { modes: [], links: destinationsForPage };
+  if (!desktop)
+    return {
+      modes: [],
+      links: destinationsForPage,
+      drawerLinks: destinationsForPage,
+    };
   const modes: NavigationLink[] = [
     {
       ...guidedShortcut,
@@ -149,12 +160,16 @@ function navigationDestinations(
       name: "Ofertas",
       current: desktop.section === "offers" ? "location" : undefined,
     },
+  ];
+  const drawerLinks = [
+    ...modes,
+    ...links,
     ...destinationsForPage.filter(
       (link) =>
         link.href !== guidedShortcut.href && link.href !== benchShortcut.href,
     ),
   ];
-  return { modes, links };
+  return { modes, links, drawerLinks };
 }
 function currentSection() {
   const hash = window.location.hash;
