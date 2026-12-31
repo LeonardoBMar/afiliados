@@ -201,7 +201,7 @@ test("categoria substitui a entrada do diálogo e Voltar retorna à origem", asy
   await expect(dialog).toBeHidden();
 });
 
-for (const path of ["/", "/modo-guiado"]) {
+for (const path of ["/", "/modo-guiado", "/bancada"]) {
   test(`sugestão em ${path} abre o detalhe com retorno à pesquisa`, async ({
     page,
   }) => {

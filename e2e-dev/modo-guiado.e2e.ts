@@ -78,12 +78,7 @@ test("mostra o destino ativo na cápsula e organiza as áreas a partir de 1024 p
     navigation.getByRole("link", { name: "Modo Guiado" }),
   ).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
-  await expect(
-    navigation.getByRole("link", { name: "Radar de Ofertas" }),
-  ).toHaveAttribute("href", "/#radar-titulo");
-  await expect(
-    navigation.getByRole("link", { name: "Como funciona" }),
-  ).toHaveAttribute("href", "/como-funciona");
+  await expect(buildMenu).toBeFocused();
 
   const questions = page.getByRole("region", { name: "Suas preferências" });
   const result = page.getByRole("region", {
@@ -147,6 +142,12 @@ test("percorre a demonstração por teclado e restaura foco e tema no celular", 
   const drawer = page.getByRole("dialog", { name: "Menu" });
   await expect(drawer).toBeVisible();
   await expect(drawer).toHaveCSS("transition-duration", "0s");
+  await expect(
+    drawer.getByRole("link", { name: "Radar de Ofertas" }),
+  ).toHaveAttribute("href", "/#radar-titulo");
+  await expect(
+    drawer.getByRole("link", { name: "Como funciona" }),
+  ).toHaveAttribute("href", "/como-funciona");
   await expect(
     drawer.getByRole("link", { name: "Modo Guiado" }),
   ).toHaveAttribute("aria-current", "page");

@@ -42,6 +42,22 @@ it("oferece o Modo Bancada no desktop e no menu móvel só quando disponível", 
   );
 });
 
+it("mantém os atalhos locais da Home na gaveta sem repetir seções na cápsula integrada", () => {
+  render(
+    <DesktopAccessContext value={{ href: "/busca?categoria=computador" }}>
+      <HeaderControls home />
+    </DesktopAccessContext>,
+  );
+  expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Periféricos",
+    "Ofertas",
+  ]);
+  const drawer = screen.getByRole("dialog", { hidden: true });
+  drawer.setAttribute("open", "");
+  for (const name of ["Jogos", "Radar de Ofertas", "Como funciona"])
+    expect(within(drawer).getByRole("link", { name })).toBeTruthy();
+});
+
 it("destaca PCs montados em Montar PC e no menu móvel com o destino contextual", () => {
   const href = "/busca?categoria=computador&precoMax=3500";
   render(
@@ -63,6 +79,16 @@ it("destaca PCs montados em Montar PC e no menu móvel com o destino contextual"
   const drawer = screen.getByRole("dialog", { hidden: true });
   drawer.setAttribute("open", "");
   expect(within(drawer).getByRole("link", pc).getAttribute("href")).toBe(href);
+  expect(
+    within(drawer)
+      .getByRole("link", { name: "Como funciona" })
+      .getAttribute("href"),
+  ).toBe("/como-funciona");
+  expect(
+    within(drawer)
+      .getByRole("link", { name: "Radar de Ofertas" })
+      .getAttribute("href"),
+  ).toBe("/#radar-titulo");
 });
 
 it("marca Ofertas nos dois menus e limpa a marca ao voltar para a busca geral", () => {

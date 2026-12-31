@@ -223,7 +223,21 @@ test("Montar PC e Ofertas indicam a seção atual na cápsula e no menu móvel",
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/");
-  const { navigation, build } = headerControls(page);
+  const { navigation, brand, build } = headerControls(page);
+  await expect(brand).toHaveAttribute("aria-current", "page");
+  await brand.focus();
+  for (const control of [
+    build,
+    navigation.getByRole("link", { name: "Periféricos" }),
+    navigation.getByRole("link", { name: "Ofertas", exact: true }),
+    navigation.getByRole("button", { name: /tema escuro/ }),
+    navigation.getByRole("button", { name: /tema claro/ }),
+    navigation.getByRole("button", { name: "Buscar peça...", exact: true }),
+    navigation.getByRole("button", { name: "Minha Build", exact: true }),
+  ]) {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+  }
   await build.press("Enter");
   const desktops = navigation.getByRole("link", { name: "PCs montados" });
   await expect(desktops).toHaveAccessibleDescription(

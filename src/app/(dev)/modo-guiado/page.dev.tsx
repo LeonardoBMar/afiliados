@@ -10,9 +10,6 @@ import type { Metadata } from "next";
 
 const destinations = [
   { href: "/modo-guiado", name: "Modo Guiado", current: "page" },
-  { href: "/bancada", name: "Modo Bancada" },
-  { href: "/#radar-titulo", name: "Radar de Ofertas" },
-  { href: "/como-funciona", name: "Como funciona" },
 ] satisfies readonly NavigationLink[];
 
 const canonical = new URL("/modo-guiado", env.SITE_URL);

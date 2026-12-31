@@ -9,9 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 const destinations = [
-  { name: "Modo Guiado", href: "/modo-guiado" },
   { name: "Modo Bancada", href: "/bancada", current: "page" },
-  { name: "Radar de Ofertas", href: "/#radar-titulo" },
 ] as const;
 export default function WorkbenchPage() {
   return (
